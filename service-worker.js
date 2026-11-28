@@ -16,7 +16,7 @@ async function addDesignAssets(response) {
   }
   const enhanced = html
     .replace(/<head([^>]*)>/i, '<head$1><link rel="stylesheet" href="/assets/match-native-design.css">')
-    .replace(/<\\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
+    .replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");

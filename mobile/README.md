@@ -8,7 +8,7 @@ This folder is an isolated Capacitor workspace. The existing root website remain
 - `scripts/prepare-web.mjs` copies the main app and its same-origin script, stylesheet, icon, manifest, and legal-page dependencies into `www/`.
 - Supabase remains the shared backend. No database migrations or production data changes are part of this workspace.
 - The website's existing OneSignal browser worker is not a native push integration. Native push will be configured as a separate step after confirming the OneSignal app configuration and platform credentials.
-- The app ID in `capacitor.config.ts` is provisional for development and must be confirmed before store submission.
+- The app ID in `capacitor.config.json` is provisional for development and must be confirmed before store submission.
 
 ## Local commands
 

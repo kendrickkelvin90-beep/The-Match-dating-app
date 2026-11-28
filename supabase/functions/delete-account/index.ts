@@ -42,7 +42,7 @@ function b2ObjectKey(value: unknown, userId: string): string | null {
   const raw = value.trim();
   if (!raw.startsWith("b2://")) return null;
   const key = raw.slice("b2://".length);
-  if (!key.startsWith(`users/${userId}/`) || key.includes("..") || key.includes("\\")) {
+  if (!key.startsWith(`users/${userId}/`) || key.split("/").includes("..") || key.includes("\\")) {
     throw new Error("A stored B2 media path did not belong to the deleting account.");
   }
   return key;

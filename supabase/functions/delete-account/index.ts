@@ -126,13 +126,17 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const [photos, stories, selfies, profile] = await Promise.all([
+    const [photos, stories, selfies, profile, chatMediaSent, chatMediaReceived, eventAssets, events] = await Promise.all([
       admin.from("profile_photos").select("storage_path").eq("user_id", userId),
       admin.from("stories").select("media_url").eq("user_id", userId),
       admin.from("verification_requests").select("selfie_path").eq("user_id", userId),
       admin.from("profiles").select("avatar_url").eq("id", userId).maybeSingle(),
+      admin.from("chat_media").select("storage_path").eq("sender_id", userId),
+      admin.from("chat_media").select("storage_path").eq("receiver_id", userId),
+      admin.from("match_event_poster_assets").select("storage_path").eq("organiser_id", userId),
+      admin.from("match_events").select("poster_path").eq("organiser_id", userId),
     ]);
-    for (const result of [photos, stories, selfies, profile]) {
+    for (const result of [photos, stories, selfies, profile, chatMediaSent, chatMediaReceived, eventAssets, events]) {
       if (result.error) {
         console.error("Could not prepare account data cleanup:", result.error.message);
         return response({ error: "Could not prepare deletion. No account data was deleted." }, 500);
@@ -143,6 +147,8 @@ Deno.serve(async (req: Request) => {
       "profile-photos": new Set<string>(),
       "story-media": new Set<string>(),
       "verification-selfies": new Set<string>(),
+      "chat-media": new Set<string>(),
+      "event-posters": new Set<string>(),
     };
     const b2Keys = new Set<string>();
 
@@ -168,6 +174,24 @@ Deno.serve(async (req: Request) => {
       if (key) b2Keys.add(key);
       const path = storagePath(row.selfie_path, "verification-selfies");
       if (path) files["verification-selfies"].add(path);
+    }
+    for (const row of [...(chatMediaSent.data || []), ...(chatMediaReceived.data || [])]) {
+      const key = b2ObjectKey(row.storage_path, userId);
+      if (key) b2Keys.add(key);
+      const path = storagePath(row.storage_path, "chat-media");
+      if (path) files["chat-media"].add(path);
+    }
+    for (const row of eventAssets.data || []) {
+      const key = b2ObjectKey(row.storage_path, userId);
+      if (key) b2Keys.add(key);
+      const path = storagePath(row.storage_path, "event-posters");
+      if (path) files["event-posters"].add(path);
+    }
+    for (const row of events.data || []) {
+      const key = b2ObjectKey(row.poster_path, userId);
+      if (key) b2Keys.add(key);
+      const path = storagePath(row.poster_path, "event-posters");
+      if (path) files["event-posters"].add(path);
     }
 
     // Delete every B2 object referenced by this member before removing their account.

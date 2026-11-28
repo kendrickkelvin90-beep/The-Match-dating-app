@@ -53,18 +53,21 @@ jobs:
                   self.active = False
                   self.current = []
                   self.inline = []
+                  self.json_ld = False
               def handle_starttag(self, tag, attrs):
                   if tag == "script":
                       self.active = True
                       self.current = []
-                      self.external = any(k == "src" for k, _ in attrs)
+                      attr_map = dict(attrs)
+                      self.external = "src" in attr_map
+                      self.json_ld = attr_map.get("type", "").lower() == "application/ld+json"
               def handle_data(self, data):
                   if self.active:
                       self.current.append(data)
               def handle_endtag(self, tag):
                   if tag == "script" and self.active:
                       source = "".join(self.current)
-                      if not self.external and source.strip():
+                      if not self.external and not self.json_ld and source.strip():
                           self.inline.append(source)
                       self.active = False
           parser = Scripts()

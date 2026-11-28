@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'mobile/**'
+      - 'download/**'
       - '.github/workflows/mobile-app-builds.yml'
       - 'index.html'
       - '*.js'

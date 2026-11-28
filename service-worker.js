@@ -11,13 +11,13 @@ async function addDesignAssets(response) {
   if (!type.includes("text/html")) return response;
 
   const html = await response.text();
-  if (html.includes("/assets/match-native-design.css")) {
-    return new Response(html, { status: response.status, statusText: response.statusText, headers: response.headers });
-  }
-  const enhanced = html
-    .replace(/<head([^>]*)>/i, '<head$1><link rel="stylesheet" href="/assets/match-native-design.css">')
-    .replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
+  const enhanced = html.includes("/assets/match-native-design.css")
+    ? html
+    : html
+        .replace(/<head([^>]*)>/i, '<head$1><link rel="stylesheet" href="/assets/match-native-design.css">')
+        .replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
+  // The body has been read and rebuilt; encoded length and validators no longer apply.
   headers.delete("content-length");
   headers.delete("content-encoding");
   headers.delete("etag");

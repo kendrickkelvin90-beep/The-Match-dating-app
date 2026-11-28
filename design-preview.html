@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100b0f">
+<title>The Match — Native Design Preview</title>
+<link rel="stylesheet" href="/assets/match-native-design.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#100b0f;color:#f8f4f6;font-family:Inter,system-ui,sans-serif}
+  .preview{max-width:1120px;margin:auto;padding:28px 20px 60px}
+  .preview-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+  .wordmark{font-size:13px;font-weight:750;letter-spacing:.19em;text-transform:uppercase}
+  .eyebrow{color:#d94d70;font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:750}
+  h1{font-size:clamp(28px,5vw,46px);line-height:1.05;letter-spacing:-.04em;margin:8px 0}
+  .sub{color:#b9aab2;max-width:650px;margin:0}
+  .layout{display:grid;grid-template-columns:minmax(280px,390px) 1fr;gap:28px;align-items:start;margin-top:30px}
+  .phone{background:#0a080a;border:7px solid #30252d;border-radius:36px;padding:12px;box-shadow:0 24px 65px #0008;max-width:390px;width:100%;margin:auto}
+  .screen{min-height:690px;border-radius:25px;overflow:hidden;background:#171117;position:relative;padding:15px 14px 78px}
+  .status{font-size:10px;color:#b9aab2;display:flex;justify-content:space-between;padding:0 4px 15px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+  .top .brand{font-size:17px;font-weight:800;letter-spacing:-.04em}
+  .top .brand span{color:#e35b7d}
+  .icon-btn{width:38px;height:38px;border:1px solid #40313b;border-radius:50%;display:grid;place-items:center;color:#f5eaf0;background:#211820}
+  .sectionline{display:flex;justify-content:space-between;align-items:center;margin:12px 1px}
+  .sectionline strong{font-size:13px}
+  .sectionline small{font-size:11px;color:#b9aab2}
+  .stories{display:flex;gap:12px;overflow:hidden;margin-bottom:16px}
+  .story{width:48px;flex:0 0 48px;text-align:center;font-size:9px;color:#cdbfc6}
+  .story-ring{height:46px;width:46px;border-radius:50%;padding:2px;border:1.5px solid #dc5a7a;margin:0 auto 5px}
+  .story-face{height:100%;border-radius:50%;background:linear-gradient(145deg,#81516b,#382331);display:grid;place-items:center;color:#f6dce5}
+  .story-face svg{width:19px}
+  .profile{height:405px;border-radius:19px;overflow:hidden;position:relative;background:linear-gradient(155deg,#503344,#241c27 48%,#17151d);border:1px solid #59404d}
+  .profile-art{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .profile-art:before{content:"";position:absolute;width:235px;height:310px;border-radius:48% 48% 20% 20%;background:linear-gradient(145deg,#a87585,#5b3b4c);top:75px;filter:blur(.2px)}
+  .profile-art:after{content:"";position:absolute;width:150px;height:170px;border-radius:50%;background:linear-gradient(145deg,#d0a0a0,#805b69);top:32px;box-shadow:0 0 0 20px #4b3542}
+  .profile-caption{position:absolute;z-index:2;bottom:0;left:0;right:0;padding:60px 16px 15px;background:linear-gradient(transparent,#0b080cdd)}
+  .profile-caption h2{font-size:24px;letter-spacing:-.04em;margin:0 0 3px}
+  .profile-caption p{margin:0;color:#e0d4db;font-size:12px}
+  .verified{display:inline-grid;place-items:center;width:17px;height:17px;background:#d94d70;border-radius:50%;vertical-align:2px;margin-left:5px}
+  .verified svg{width:11px;height:11px;stroke:#fff}
+  .actions{display:flex;align-items:center;justify-content:center;gap:19px;margin:14px 0 0}
+  .action{width:48px;height:48px;border-radius:50%;border:1px solid #493541;background:#251a23;color:#f7eaf0;display:grid;place-items:center}
+  .action svg{width:21px;height:21px}
+  .action.like{background:#d94d70;border-color:#d94d70;color:white;width:56px;height:56px}
+  .action.super{color:#e7c78d}
+  .bottomnav{position:absolute;bottom:0;left:0;right:0;height:65px;background:#120e13;border-top:1px solid #352832;display:flex;justify-content:space-around;align-items:center}
+  .navitem{font-size:9px;color:#a99aa3;display:grid;gap:4px;justify-items:center}
+  .navitem svg{width:19px;height:19px}
+  .navitem.active{color:#ef7895}
+  .notes{display:grid;gap:13px}
+  .note{border:1px solid #352832;background:#191319;border-radius:15px;padding:17px}
+  .note h3{font-size:14px;margin:0 0 5px}
+  .note p{font-size:13px;line-height:1.6;color:#b9aab2;margin:0}
+  .token-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .token{border:1px solid #493541;border-radius:99px;padding:6px 10px;color:#d8cbd2;font-size:11px}
+  @media(max-width:760px){.layout{grid-template-columns:1fr}.preview{padding:22px 14px 40px}.notes{max-width:390px;margin:auto}}
+</style>
+</head>
+<body>
+<main class="preview">
+  <header class="preview-head"><div class="wordmark">THE <span style="color:#e35b7d">MATCH</span></div><div class="eyebrow">Design system · Preview</div></header>
+  <div class="eyebrow">A more considered product experience</div>
+  <h1>Designed to feel like a real app.</h1>
+  <p class="sub">A restrained visual direction using custom vector icons, a clear type hierarchy, deliberate spacing and functional controls — not stock AI artwork or decorative effects.</p>
+  <section class="layout">
+    <div class="phone" aria-label="Illustrative mobile app preview">
+      <div class="screen">
+        <div class="status"><span>9:41</span><span>● ● ●  ▰</span></div>
+        <div class="top"><div class="brand">the <span>match</span></div><div class="icon-btn"><svg class="tm-icon"><use href="/assets/match-icons.svg#filter"/></svg></div></div>
+        <div class="sectionline"><strong>Stories</strong><small>See what's happening</small></div>
+        <div class="stories">
+          <div class="story"><div class="story-ring"><div class="story-face">+</div></div>Your story</div>
+          <div class="story"><div class="story-ring"><div class="story-face"><svg class="tm-icon"><use href="/assets/match-icons.svg#user"/></svg></div></div>Amara</div>
+          <div class="story"><div class="story-ring"><div class="story-face"><svg class="tm-icon"><use href="/assets/match-icons.svg#user"/></svg></div></div>Jordan</div>
+          <div class="story"><div class="story-ring"><div class="story-face"><svg class="tm-icon"><use href="/assets/match-icons.svg#user"/></svg></div></div>Sam</div>
+        </div>
+        <div class="sectionline"><strong>Discover</strong><small>Profiles picked for you</small></div>
+        <div class="profile">
+          <div class="profile-art"></div>
+          <div class="profile-caption"><h2>Alex, 27 <span class="verified"><svg class="tm-icon"><use href="/assets/match-icons.svg#check"/></svg></span></h2><p><svg class="tm-icon tm-icon--sm"><use href="/assets/match-icons.svg#location"/></svg> Lagos · 4 km away</p></div>
+        </div>
+        <div class="actions">
+          <div class="action"><svg class="tm-icon"><use href="/assets/match-icons.svg#close"/></svg></div>
+          <div class="action super"><svg class="tm-icon"><use href="/assets/match-icons.svg#sparkle"/></svg></div>
+          <div class="action like"><svg class="tm-icon"><use href="/assets/match-icons.svg#heart"/></svg></div>
+        </div>
+        <nav class="bottomnav">
+          <div class="navitem active"><svg class="tm-icon"><use href="/assets/match-icons.svg#discover"/></svg>Discover</div>
+          <div class="navitem"><svg class="tm-icon"><use href="/assets/match-icons.svg#heart"/></svg>Likes</div>
+          <div class="navitem"><svg class="tm-icon"><use href="/assets/match-icons.svg#message"/></svg>Messages</div>
+          <div class="navitem"><svg class="tm-icon"><use href="/assets/match-icons.svg#user"/></svg>Profile</div>
+        </nav>
+      </div>
+    </div>
+    <aside class="notes">
+      <article class="note"><h3>01 · A consistent visual language</h3><p>Reusable spacing, typography, borders and surfaces make every screen feel like part of one product.</p><div class="token-row"><span class="token">Typography</span><span class="token">Spacing</span><span class="token">Contrast</span></div></article>
+      <article class="note"><h3>02 · Purpose-built SVG icons</h3><p>Vector symbols stay crisp at every density. The set is designed specifically for The Match instead of mixing unrelated icon packs.</p><div class="token-row"><span class="token">Discover</span><span class="token">Messages</span><span class="token">Coins</span><span class="token">Verification</span></div></article>
+      <article class="note"><h3>03 · Product-first, not decoration-first</h3><p>Profile content remains the focus. Controls are easy to recognise and reach, with subtle feedback rather than unnecessary glow and animation.</p></article>
+      <article class="note"><h3>04 · A safe rollout</h3><p>This is a standalone visual prototype. Existing login, signup, payments, Supabase, chat and matchmaking code is not modified by this preview.</p></article>
+    </aside>
+  </section>
+</main>
+<script defer src="/assets/match-native-design.js"></script>
+</body>
+</html>

@@ -3,7 +3,8 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  if (root.dataset.matchNativeDesign === 'ready') return;
+  // Keep the first rollout isolated to Discover; auth and all other screens stay untouched.
+  if (!document.querySelector('#discover') || root.dataset.matchNativeDesign === 'ready') return;
   root.dataset.matchNativeDesign = 'ready';
 
   const sprite = '/assets/match-icons.svg';

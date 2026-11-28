@@ -85,3 +85,96 @@ html[data-match-native-design="ready"] :where(img, svg) {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Discover screen — first real screen using the native design foundation.
+   Presentation only: profile rendering, swipe handlers and entitlements remain in index.html. */
+html[data-match-native-design="ready"] #discover .discover-profile-card-stack {
+  margin-top: 10px !important;
+  padding-bottom: 8px !important;
+}
+html[data-match-native-design="ready"] #discover .discover-option3-card {
+  border-radius: 22px !important;
+  background: #111014 !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.24) !important;
+}
+html[data-match-native-design="ready"] #discover .discover-option3-photo,
+html[data-match-native-design="ready"] #discover .discover-option3-image {
+  border-radius: 22px !important;
+}
+html[data-match-native-design="ready"] #discover .discover-profile-overlay {
+  padding: 76px 16px max(16px, env(safe-area-inset-bottom)) !important;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(8,8,10,.12) 24%,
+    rgba(8,8,10,.76) 57%,
+    rgba(8,8,10,.97) 100%
+  ) !important;
+  gap: 0 !important;
+}
+html[data-match-native-design="ready"] #discover .discover-profile-overlay > h2 {
+  max-width: 100%;
+  margin-bottom: 6px !important;
+  font-family: var(--tm-font) !important;
+  font-size: clamp(25px, 6.2vw, 32px) !important;
+  font-weight: 760 !important;
+  letter-spacing: -.7px !important;
+  line-height: 1.12 !important;
+}
+html[data-match-native-design="ready"] #discover .discover-profile-overlay .distance {
+  margin: 0 0 10px !important;
+  color: #f0d8b0 !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  text-shadow: 0 1px 8px rgba(0,0,0,.8) !important;
+}
+html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-floating-actions {
+  gap: clamp(12px, 4vw, 20px) !important;
+  margin-top: 10px !important;
+  pointer-events: auto !important;
+}
+html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-floating-actions button {
+  flex-basis: clamp(66px, 19vw, 78px) !important;
+  width: clamp(66px, 19vw, 78px) !important;
+  height: clamp(66px, 19vw, 78px) !important;
+  min-height: clamp(66px, 19vw, 78px) !important;
+  max-width: clamp(66px, 19vw, 78px) !important;
+  border-radius: 50% !important;
+  font-family: var(--tm-font) !important;
+  transition: transform .16s ease, filter .16s ease, opacity .16s ease !important;
+}
+html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-floating-actions .discover-super-like {
+  border-color: rgba(239,211,153,.9) !important;
+  background: linear-gradient(145deg,#f3dfb2,#c49b5b) !important;
+  color: #21180d !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.28) !important;
+}
+html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-floating-actions button:disabled {
+  filter: grayscale(.75);
+  opacity: .38 !important;
+}
+html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-floating-actions button:focus-visible {
+  outline: 3px solid rgba(255,255,255,.9) !important;
+  outline-offset: 4px !important;
+}
+html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-option3-overlay,
+html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-option3-overlay button {
+  pointer-events: auto;
+}
+html[data-match-native-design="ready"] body.light-theme #discover .discover-option3-card {
+  background: #17151a !important;
+}
+@media (max-height: 700px) {
+  html[data-match-native-design="ready"] #discover .discover-profile-overlay {
+    padding-top: 48px !important;
+    padding-bottom: 12px !important;
+  }
+  html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-floating-actions button {
+    flex-basis: 62px !important;
+    width: 62px !important;
+    height: 62px !important;
+    min-height: 62px !important;
+    max-width: 62px !important;
+  }
+}

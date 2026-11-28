@@ -177,3 +177,198 @@ html[data-match-native-design="ready"] body.light-theme #discover .discover-opti
     max-width: 62px !important;
   }
 }
+
+
+/* Messages and supporting screens — visual layer only; no chat or account behaviour changes. */
+html[data-match-native-design="ready"] #messages,
+html[data-match-native-design="ready"] #callHistoryPage,
+html[data-match-native-design="ready"] #likes,
+html[data-match-native-design="ready"] #profile,
+html[data-match-native-design="ready"] #nearbyPage,
+html[data-match-native-design="ready"] #eventsPage {
+  font-family: var(--tm-font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html[data-match-native-design="ready"] #messages > h2,
+html[data-match-native-design="ready"] #likes .likes-hero h2,
+html[data-match-native-design="ready"] #profile .profile-navigation-actions h2,
+html[data-match-native-design="ready"] #nearbyPage > h2,
+html[data-match-native-design="ready"] #eventsPage .events-heading h2,
+html[data-match-native-design="ready"] #callHistoryPage h2 {
+  letter-spacing: -.035em;
+  line-height: 1.12;
+}
+html[data-match-native-design="ready"] #messages #messageInboxFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 12px;
+}
+html[data-match-native-design="ready"] #messages .message-inbox-filter {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid var(--tm-line);
+  border-radius: 999px;
+  background: var(--tm-surface-raised);
+  color: var(--tm-muted);
+  font: 600 13px/1 var(--tm-font);
+}
+html[data-match-native-design="ready"] #messages .message-inbox-filter.active,
+html[data-match-native-design="ready"] #messages .message-inbox-filter[aria-pressed="true"] {
+  border-color: var(--tm-accent);
+  background: var(--tm-accent-soft);
+  color: var(--tm-text);
+}
+html[data-match-native-design="ready"] #messages #conversationList {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+html[data-match-native-design="ready"] #messages #refreshConversationsButton,
+html[data-match-native-design="ready"] #messages #openCallHistoryButton {
+  min-height: 42px;
+}
+html[data-match-native-design="ready"] #messages #activeConversation {
+  min-width: 0;
+}
+html[data-match-native-design="ready"] #messages #chatPartnerName {
+  margin: 12px 0;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+html[data-match-native-design="ready"] #messages #chatComposer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--tm-line);
+  border-radius: 18px;
+  background: var(--tm-surface-raised);
+}
+html[data-match-native-design="ready"] #messages #chatComposer textarea {
+  min-width: 0;
+  min-height: 42px;
+  max-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--tm-line);
+  border-radius: 13px;
+  background: var(--tm-ink);
+  color: var(--tm-text);
+  font: 14px/1.4 var(--tm-font);
+  resize: vertical;
+}
+html[data-match-native-design="ready"] #messages #chatComposer button {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+}
+html[data-match-native-design="ready"] #messages #sendChatMessage {
+  background: var(--tm-accent);
+  color: #fff;
+}
+html[data-match-native-design="ready"] #messages #chatEmojiPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--tm-line);
+  border-radius: 14px;
+  background: var(--tm-surface);
+}
+html[data-match-native-design="ready"] #messages #chatEmojiPicker button {
+  min-width: 38px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tm-surface-raised);
+  font-size: 20px;
+}
+html[data-match-native-design="ready"] #likes .likes-hero,
+html[data-match-native-design="ready"] #profile .profile-home-identity,
+html[data-match-native-design="ready"] #nearbyPage .nearby-map-heading {
+  gap: 14px;
+}
+html[data-match-native-design="ready"] #likes .likes-premium-banner,
+html[data-match-native-design="ready"] #profile .profile-home-premium {
+  border-radius: var(--tm-radius-md);
+}
+html[data-match-native-design="ready"] #profile .profile-home-action {
+  min-height: 62px;
+  border-radius: var(--tm-radius-md);
+  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+}
+html[data-match-native-design="ready"] #profile .profile-home-action:focus-visible,
+html[data-match-native-design="ready"] #nearbyPage button:focus-visible,
+html[data-match-native-design="ready"] #likes button:focus-visible,
+html[data-match-native-design="ready"] #eventsPage button:focus-visible {
+  outline: 2px solid var(--tm-focus);
+  outline-offset: 3px;
+}
+html[data-match-native-design="ready"] #nearbyPage .nearby-view-toggle {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0;
+}
+html[data-match-native-design="ready"] #nearbyPage .nearby-view-toggle button {
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid var(--tm-line);
+  border-radius: 999px;
+  background: var(--tm-surface-raised);
+  color: var(--tm-muted);
+}
+html[data-match-native-design="ready"] #nearbyPage .nearby-view-toggle button.active,
+html[data-match-native-design="ready"] #nearbyPage .nearby-view-toggle button[aria-pressed="true"] {
+  border-color: var(--tm-accent);
+  background: var(--tm-accent-soft);
+  color: var(--tm-text);
+}
+html[data-match-native-design="ready"] #nearbyPage #nearbyMembersMap {
+  overflow: hidden;
+  border-radius: var(--tm-radius-lg);
+}
+html[data-match-native-design="ready"] #eventsPage .events-shell {
+  font-family: var(--tm-font);
+}
+html[data-match-native-design="ready"] #eventsPage .events-toolbar {
+  gap: 8px;
+}
+html[data-match-native-design="ready"] #eventsPage .events-tab,
+html[data-match-native-design="ready"] #eventsPage .event-filter-chip {
+  min-height: 40px;
+  border-radius: 999px;
+}
+html[data-match-native-design="ready"] #eventsPage .events-search-wrap,
+html[data-match-native-design="ready"] #eventsPage .events-date-grid input,
+html[data-match-native-design="ready"] #eventsPage .events-date-grid select {
+  border-radius: var(--tm-radius-sm);
+}
+html[data-match-native-design="ready"] #callHistoryPage .voice-call-history {
+  border-radius: var(--tm-radius-lg);
+}
+html[data-match-native-design="ready"] body.light-theme #messages #chatComposer,
+html[data-match-native-design="ready"] body.light-theme #messages #chatEmojiPicker {
+  background: #fff;
+  border-color: rgba(32, 23, 29, .14);
+}
+html[data-match-native-design="ready"] body.light-theme #messages #chatComposer textarea {
+  background: #f7f4f6;
+  color: #211820;
+  border-color: rgba(32, 23, 29, .16);
+}
+@media (max-width: 420px) {
+  html[data-match-native-design="ready"] #messages #chatComposer {
+    gap: 6px;
+    padding: 7px;
+  }
+  html[data-match-native-design="ready"] #messages #chatComposer button {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+}

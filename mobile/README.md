@@ -24,6 +24,14 @@ npx cap sync
 
 Android builds require Android Studio and an Android SDK. iOS builds require macOS and Xcode. The GitHub Actions workflow provides unsigned CI builds so the project can be tested without a local computer.
 
+## Public distribution strategy
+
+- Android: distribute a signed release APK from the official website download centre at `/download/`. Do not publish the debug APK as the public installer.
+- iPhone: keep the existing website/PWA available and guide Safari users to Share → Add to Home Screen. This does not require App Store distribution.
+- The download centre reads `download/release.json`. It intentionally remains in a preparing state until a signed, device-tested APK has a stable HTTPS download URL. Do not point it at a GitHub Actions debug artifact.
+- Keep the existing PWA installation prompt and normal website routes intact.
+- Google Play and Apple App Store submissions are later optional distribution milestones, not launch blockers for this strategy.
+
 ## Important integration work before release
 
 1. Verify every local route and static asset in the bundled app.

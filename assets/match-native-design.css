@@ -77,8 +77,27 @@ html[data-match-native-design="ready"] #discover :where(img, svg) {
 .tm-icon--sm { width: 1em; height: 1em; }
 .tm-icon--lg { width: 1.5em; height: 1.5em; }
 @media (prefers-reduced-motion: reduce) {
-  html[data-match-native-design="ready"] *, html[data-match-native-design="ready"] *::before,
-  html[data-match-native-design="ready"] *::after {
+  html[data-match-native-design="ready"] #discover *,
+  html[data-match-native-design="ready"] #discover *::before,
+  html[data-match-native-design="ready"] #discover *::after,
+  html[data-match-native-design="ready"] #messages *,
+  html[data-match-native-design="ready"] #messages *::before,
+  html[data-match-native-design="ready"] #messages *::after,
+  html[data-match-native-design="ready"] #callHistoryPage *,
+  html[data-match-native-design="ready"] #callHistoryPage *::before,
+  html[data-match-native-design="ready"] #callHistoryPage *::after,
+  html[data-match-native-design="ready"] #likes *,
+  html[data-match-native-design="ready"] #likes *::before,
+  html[data-match-native-design="ready"] #likes *::after,
+  html[data-match-native-design="ready"] #profile *,
+  html[data-match-native-design="ready"] #profile *::before,
+  html[data-match-native-design="ready"] #profile *::after,
+  html[data-match-native-design="ready"] #nearbyPage *,
+  html[data-match-native-design="ready"] #nearbyPage *::before,
+  html[data-match-native-design="ready"] #nearbyPage *::after,
+  html[data-match-native-design="ready"] #eventsPage *,
+  html[data-match-native-design="ready"] #eventsPage *::before,
+  html[data-match-native-design="ready"] #eventsPage *::after {
     scroll-behavior: auto !important;
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
@@ -221,8 +240,6 @@ html[data-match-native-design="ready"] #messages .message-inbox-filter[aria-pres
   color: var(--tm-text);
 }
 html[data-match-native-design="ready"] #messages #conversationList {
-  display: grid;
-  gap: 8px;
   margin-top: 12px;
 }
 html[data-match-native-design="ready"] #messages #refreshConversationsButton,
@@ -371,4 +388,16 @@ html[data-match-native-design="ready"] body.light-theme #messages #chatComposer 
     height: 36px;
     min-height: 36px;
   }
+}
+
+html[data-match-native-design="ready"] body.light-theme #messages .message-inbox-filter {
+  background: #fff;
+  color: #55434d;
+  border-color: rgba(32, 23, 29, .16);
+}
+html[data-match-native-design="ready"] body.light-theme #messages .message-inbox-filter.active,
+html[data-match-native-design="ready"] body.light-theme #messages .message-inbox-filter[aria-pressed="true"] {
+  background: #f8e8ed;
+  color: #542236;
+  border-color: #d94d70;
 }

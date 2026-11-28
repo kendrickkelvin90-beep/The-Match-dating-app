@@ -17548,7 +17548,11 @@ name.appendChild(document.createTextNode(" ❤️"));
         photo.style.cssText =
           "width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px;background:#171116;cursor:pointer;";
 
-        
+        const photoFrame = document.createElement("div");
+        photoFrame.className = "tm-profile-photo-frame";
+        photoFrame.dataset.memberId = memberId;
+        photoFrame.style.cssText = "position:relative;min-width:0;overflow:hidden;border-radius:16px;";
+
 photo.onclick = () => {
   const viewer = document.createElement("div");
   viewer.setAttribute("role", "dialog");
@@ -17593,7 +17597,8 @@ photo.onclick = () => {
   closeButton.focus();
 };
 
-        gallery.appendChild(photo);
+        photoFrame.appendChild(photo);
+        gallery.appendChild(photoFrame);
       }
     } else {
       const noPhotos = document.createElement("p");
@@ -20175,6 +20180,7 @@ button.textContent = "➤";
 
       const item=document.createElement("div");
       item.className="photo-item";
+      item.dataset.userId=currentUser.id;
 
       const img=document.createElement("img");
       img.src=url;
@@ -23652,7 +23658,7 @@ body.light-theme #eventsPage .events-featured-meta strong {
 }
 
 </style>
-<script src="/coin-wallet.js?v=20261128-animated-effects-fix"></script>
+<script src="/coin-wallet.js?v=20261128-profile-effect-surfaces"></script>
 <script src="/gifts.js"></script>
 <script src="/member-engagement.js" defer></script>
 

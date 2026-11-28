@@ -353,7 +353,9 @@
     for(const node of nodes){
       const id=node.dataset.userId||node.dataset.profileId||node.dataset.memberId;
       if(!id||! /^[0-9a-f-]{36}$/i.test(id))continue;
-      const host=node.closest("[data-profile-card],[data-discover-card],.profile-card,.discover-card,.profile-details,.profile-modal,.profile-view,article")||node;
+      const host=node.matches(".photo-item,.tm-profile-photo-frame")
+        ? node
+        : (node.closest("[data-profile-card],[data-discover-card],.profile-card,.discover-card,.profile-details,.profile-modal,.profile-view,article")||node);
       if(!byId.has(id))byId.set(id,new Set());
       byId.get(id).add(host);
     }

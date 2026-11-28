@@ -158,8 +158,7 @@ html[data-match-native-design="ready"] #discover .discover-profile-overlay .disc
   outline: 3px solid rgba(255,255,255,.9) !important;
   outline-offset: 4px !important;
 }
-html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-option3-overlay,
-html[data-match-native-design="ready"] #discover .discover-profile-overlay .discover-option3-overlay button {
+html[data-match-native-design="ready"] #discover .discover-profile-overlay > * {
   pointer-events: auto;
 }
 html[data-match-native-design="ready"] body.light-theme #discover .discover-option3-card {

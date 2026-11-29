@@ -1,0 +1,107 @@
+name: Premium status helper privacy checks
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/*private_premium_status_helper.sql"
+      - "supabase/tests/premium_status_helper_privacy.sql"
+      - ".github/workflows/premium-status-helper-privacy.yml"
+  push:
+    branches:
+      - main
+      - "security/private-premium-status-helper"
+    paths:
+      - "supabase/migrations/*private_premium_status_helper.sql"
+      - "supabase/tests/premium_status_helper_privacy.sql"
+      - ".github/workflows/premium-status-helper-privacy.yml"
+
+jobs:
+  postgres-premium-helper-privacy:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: match_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d match_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Prepare minimal Supabase-compatible policy schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d match_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          CREATE SCHEMA auth;
+          CREATE SCHEMA private;
+          CREATE SCHEMA storage;
+          GRANT USAGE ON SCHEMA private TO authenticated, service_role;
+          CREATE FUNCTION auth.uid() RETURNS uuid
+            LANGUAGE sql STABLE
+            AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          CREATE TABLE public.premium_memberships (
+            user_id uuid PRIMARY KEY,
+            premium_until timestamptz
+          );
+          CREATE TABLE public.lite_memberships (
+            user_id uuid PRIMARY KEY,
+            lite_until timestamptz
+          );
+          CREATE TABLE public.chat_media (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            sender_id uuid NOT NULL,
+            receiver_id uuid NOT NULL,
+            storage_path text NOT NULL,
+            view_once boolean NOT NULL DEFAULT false,
+            opened_at timestamptz
+          );
+          CREATE TABLE public.likes (liker_id uuid, liked_id uuid);
+          CREATE TABLE public.messages (sender_id uuid, receiver_id uuid);
+          CREATE TABLE storage.objects (bucket_id text, name text);
+          CREATE FUNCTION public.can_chat_with_member(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
+          CREATE FUNCTION public.are_users_mutual_matches(uuid,uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+          CREATE FUNCTION public.match_plus_active_tier() RETURNS text LANGUAGE sql AS $$ SELECT null::text $$;
+          CREATE FUNCTION public.is_match_premium(p_user_id uuid) RETURNS boolean
+            LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+            AS $$ SELECT EXISTS(SELECT 1 FROM public.premium_memberships pm WHERE pm.user_id=p_user_id AND pm.premium_until>now()) $$;
+          GRANT EXECUTE ON FUNCTION public.is_match_premium(uuid) TO authenticated, service_role;
+          CREATE POLICY "Chat participants read chat media" ON public.chat_media FOR SELECT TO authenticated
+            USING ((auth.uid()=sender_id OR auth.uid()=receiver_id) AND public.can_chat_with_member(receiver_id)
+              AND (public.is_match_premium(sender_id) OR public.are_users_mutual_matches(sender_id,receiver_id))
+              AND ((NOT view_once) OR opened_at IS NULL OR auth.uid()=sender_id));
+          CREATE POLICY "Members send chat media to permitted conversations" ON public.chat_media FOR INSERT TO authenticated
+            WITH CHECK (auth.uid()=sender_id AND public.can_chat_with_member(receiver_id)
+              AND (public.is_match_premium(sender_id) OR public.are_users_mutual_matches(sender_id,receiver_id)));
+          CREATE POLICY "Premium Lite or higher coin tiers can view received likes" ON public.likes FOR SELECT TO authenticated
+            USING (auth.uid()=liked_id AND (public.is_match_premium(auth.uid())
+              OR EXISTS(SELECT 1 FROM public.lite_memberships lm WHERE lm.user_id=auth.uid() AND lm.lite_until>now())
+              OR public.match_plus_active_tier()=ANY(ARRAY['quarterly'::text,'annual'::text])));
+          CREATE POLICY "Premium members or mutual matches can send unless blocked" ON public.messages FOR INSERT TO authenticated
+            WITH CHECK (auth.uid()=sender_id AND public.can_chat_with_member(receiver_id)
+              AND (public.is_match_premium(auth.uid()) OR public.are_users_mutual_matches(sender_id,receiver_id)));
+          CREATE POLICY "Chat participants read chat media objects" ON storage.objects FOR SELECT TO authenticated
+            USING (bucket_id='chat-media' AND EXISTS(SELECT 1 FROM public.chat_media cm
+              WHERE cm.storage_path=name AND (auth.uid()=cm.sender_id OR auth.uid()=cm.receiver_id)
+              AND public.can_chat_with_member(cm.receiver_id)
+              AND (public.is_match_premium(cm.sender_id) OR public.are_users_mutual_matches(cm.sender_id,cm.receiver_id))
+              AND ((NOT cm.view_once) OR cm.opened_at IS NULL OR auth.uid()=cm.sender_id)));
+          SQL
+      - name: Apply private premium helper migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261129133000_private_premium_status_helper.sql
+      - name: Run premium status privacy assertions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -v ON_ERROR_STOP=1 -f supabase/tests/premium_status_helper_privacy.sql

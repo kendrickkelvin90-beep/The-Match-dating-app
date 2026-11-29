@@ -24,6 +24,7 @@ create table public.chat_media (
   opened_at timestamptz,
   created_at timestamptz not null default now()
 );
+grant select on public.chat_media to authenticated;
 
 create or replace function public.can_interact_with_member(target_user_id uuid)
 returns boolean language sql stable security definer set search_path=''

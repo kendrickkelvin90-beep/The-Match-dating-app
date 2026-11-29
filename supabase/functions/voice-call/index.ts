@@ -65,15 +65,23 @@ Deno.serve(async (req: Request) => {
 
     async function canCall(otherId: string) {
       if (!otherId || otherId === userId) return false;
-      const [forward, reverse, blocks] = await Promise.all([
+      const [forward, reverse, blocks, moderation] = await Promise.all([
         admin.from("likes").select("liker_id").eq("liker_id", userId).eq("liked_id", otherId).maybeSingle(),
         admin.from("likes").select("liker_id").eq("liker_id", otherId).eq("liked_id", userId).maybeSingle(),
         admin.from("member_blocks").select("blocker_id").or(
           `and(blocker_id.eq.${userId},blocked_id.eq.${otherId}),and(blocker_id.eq.${otherId},blocked_id.eq.${userId})`
         ).limit(1),
+        admin.from("member_moderation").select("user_id,status,expires_at").in("user_id", [userId, otherId]),
       ]);
-      if (forward.error || reverse.error || blocks.error) throw new Error("Could not verify match and block status.");
-      return !!forward.data && !!reverse.data && (blocks.data?.length ?? 0) === 0;
+      if (forward.error || reverse.error || blocks.error || moderation.error) {
+        throw new Error("Could not verify match, block, or moderation status.");
+      }
+      const now = Date.now();
+      const restricted = (moderation.data || []).some((row) =>
+        row.status === "banned" ||
+        (row.status === "suspended" && row.expires_at && new Date(row.expires_at).getTime() > now)
+      );
+      return !!forward.data && !!reverse.data && (blocks.data?.length ?? 0) === 0 && !restricted;
     }
 
     if (action === "start") {
@@ -106,6 +114,26 @@ Deno.serve(async (req: Request) => {
     const otherId = call.caller_id === userId ? call.callee_id : call.caller_id;
 
     if (action === "status") {
+      // Re-check match, block, and moderation state during polling so a newly
+      // blocked or suspended member cannot remain in an active call.
+      if (["ringing", "accepted"].includes(call.status) && !(await canCall(otherId))) {
+        const now = new Date().toISOString();
+        const { data: ended, error: endError } = await admin.from("call_sessions")
+          .update({ status: "ended", ended_at: now, updated_at: now })
+          .eq("id", callId)
+          .in("status", ["ringing", "accepted"])
+          .select("id,status")
+          .maybeSingle();
+        if (endError) throw endError;
+        return reply({ call: {
+          id: call.id,
+          status: ended?.status || "ended",
+          caller_id: call.caller_id,
+          callee_id: call.callee_id,
+          caller_muted: call.caller_muted === true,
+          callee_muted: call.callee_muted === true,
+        } });
+      }
       // Only the two participants may read this minimal call state.
       return reply({ call: {
         id: call.id,

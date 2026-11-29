@@ -12360,9 +12360,23 @@ if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle) {
   syncDatingCommunityFields();
 }
 
-await loadNearby();
-await loadStories();
+// All required profile, dating-detail, and onboarding writes have succeeded.
+// Navigate immediately; non-essential feeds must never hold the profile save open.
 show("discover");
+status("discoverStatus", "Profile saved successfully.");
+
+// Refresh Discover feeds in the background so a slow feed cannot leave the
+// Save Profile button spinning after the member's data has been persisted.
+void Promise.allSettled([loadNearby(), loadStories()]).then(results => {
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.warn(
+        index === 0 ? "Nearby feed failed after profile save:" : "Stories feed failed after profile save:",
+        result.reason
+      );
+    }
+  });
+});
 }catch(e){status("profileStatus","Could not save profile: "+friendly(e),true);}
 finally{b.disabled=false;}
 };

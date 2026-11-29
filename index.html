@@ -12272,8 +12272,20 @@ if (approxLocation && discoveryLocationEnabled) {
 // through the ordinary member profile write.
 let r=await db.from("profiles")
   .update(p)
-  .eq("id",currentUser.id);
+  .eq("id",currentUser.id)
+  .select("id")
+  .maybeSingle();
 if(r.error)throw r.error;
+
+// Existing profiles are updated above. First-time members need an INSERT;
+// an UPDATE against a missing row silently affects zero rows.
+if(!r.data){
+  r=await db.from("profiles")
+    .insert({...p,id:currentUser.id})
+    .select("id")
+    .single();
+  if(r.error)throw r.error;
+}
 
 const selectedDatingInterests = Array.from(
   document.querySelectorAll('input[name="datingInterest"]:checked')

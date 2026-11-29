@@ -9114,10 +9114,9 @@ function show(id, addToHistory = true) {
   }
 
   currentPage = id;
-  // Keep Nearby GPS tracking active only while the Nearby page is open.
-  if (id === "nearbyPage" && currentUser) {
-    startNearbyGpsTracking();
-  } else {
+  // Stop GPS tracking as soon as the member leaves Nearby. Tracking starts
+  // only after Nearby has confirmed location-sharing consent and a valid GPS fix.
+  if (id !== "nearbyPage" || !currentUser) {
     stopNearbyGpsTracking();
   }
 

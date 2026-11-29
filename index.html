@@ -14644,8 +14644,8 @@ async function loadStories(){
         let storyOwnerIndex = orderedStoryUsers.indexOf(story.user_id);
         let storyTimer = null;
         let storyTimerStartedAt = 0;
-        let storyDuration = 5000;
-        let storyRemaining = 5000;
+        let storyDuration = 10000;
+        let storyRemaining = 10000;
         let storyPaused = false;
   
 
@@ -15162,8 +15162,8 @@ reactionsInfo.onclick = async event => {
         async function renderStory(){
           if (storyTimer) clearTimeout(storyTimer);
           storyPaused = false;
-          storyDuration = 5000;
-          storyRemaining = 5000;
+          storyDuration = 10000;
+          storyRemaining = 10000;
           overlay.querySelectorAll("video").forEach(v=>v.pause());
           mediaArea.replaceChildren();
           caption.textContent="";
@@ -15442,7 +15442,7 @@ viewersInfo.onclick = async event => {
                   }
                 });
               } else {
-                storyDuration = 5000;
+                storyDuration = 10000;
                 storyRemaining = storyDuration;
                 media.alt = "Story photo by " + storyOwnerName;
               }
@@ -15525,6 +15525,7 @@ viewersInfo.onclick = async event => {
         // They must still support press-and-hold pause; only visible controls are excluded.
         let storyHoldPointerId = null;
         let storyHoldStartedAt = 0;
+        let storyWasPausedAtPointerDown = false;
         let suppressStoryTapAfterHold = false;
 
         overlay.addEventListener("pointerdown", event => {
@@ -15537,22 +15538,38 @@ viewersInfo.onclick = async event => {
 
           storyHoldPointerId = event.pointerId;
           storyHoldStartedAt = Date.now();
+          storyWasPausedAtPointerDown = storyPaused;
           suppressStoryTapAfterHold = false;
           pauseStory();
-
-          // The window-level pointerup listener also resumes if the finger
-          // is released outside the Story overlay; avoid retargeting the click.
         }, true);
 
         window.addEventListener("pointerup", event => {
           if (storyHoldPointerId !== event.pointerId) return;
           const heldFor = Date.now() - storyHoldStartedAt;
           storyHoldPointerId = null;
+
           if (heldFor >= 250) {
+            // Keep the existing press-and-hold behavior: pause while held,
+            // then resume when released.
             suppressStoryTapAfterHold = true;
             setTimeout(() => { suppressStoryTapAfterHold = false; }, 0);
+            resumeStory();
+            return;
           }
-          resumeStory();
+
+          const navigationTap = event.target && event.target.closest &&
+            event.target.closest(
+              'button[aria-label="Previous story"],button[aria-label="Next story"]'
+            );
+
+          if (navigationTap) {
+            // Edge taps still navigate; they must not leave the next Story paused.
+            resumeStory();
+          } else if (storyWasPausedAtPointerDown) {
+            // A second ordinary tap resumes from the exact remaining time.
+            resumeStory();
+          }
+          // First ordinary tap pauses and stays paused until the next tap.
         }, true);
 
         window.addEventListener("pointercancel", event => {

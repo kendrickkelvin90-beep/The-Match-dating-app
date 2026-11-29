@@ -159,6 +159,38 @@ Deno.serve(async (req: Request) => {
       return reply({ call: { id: callId, status: nextStatus } });
     }
 
+    if (action === "reject") {
+      if (call.callee_id !== userId || call.status !== "ringing") {
+        return reply({ error: "Only the invited member can reject a ringing call." }, 403);
+      }
+      const now = new Date().toISOString();
+      const { data, error } = await admin.from("call_sessions")
+        .update({ status: "rejected", ended_at: now, updated_at: now })
+        .eq("id", callId)
+        .eq("status", "ringing")
+        .select("id,status")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return reply({ error: "The call was already answered or cancelled." }, 409);
+      return reply({ call: data });
+    }
+
+    if (action === "end") {
+      if (!["ringing", "accepted"].includes(call.status)) {
+        return reply({ error: "This call has already ended." }, 409);
+      }
+      const now = new Date().toISOString();
+      const { data, error } = await admin.from("call_sessions")
+        .update({ status: "ended", ended_at: now, updated_at: now })
+        .eq("id", callId)
+        .in("status", ["ringing", "accepted"])
+        .select("id,status")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return reply({ error: "This call has already ended." }, 409);
+      return reply({ call: data });
+    }
+
     if (action === "token") {
       if (call.status !== "accepted") return reply({ error: "The other member must accept before you can join." }, 403);
       if (!(await canCall(otherId))) {

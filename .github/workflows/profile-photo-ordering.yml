@@ -1,0 +1,66 @@
+name: Atomic profile photo ordering checks
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/migrations/*atomic_profile_photo_ordering.sql"
+      - "supabase/tests/profile_photo_ordering_rpc.sql"
+      - ".github/workflows/profile-photo-ordering.yml"
+  push:
+    branches:
+      - main
+      - "fix/atomic-profile-photo-ordering"
+    paths:
+      - "index.html"
+      - "supabase/migrations/*atomic_profile_photo_ordering.sql"
+      - "supabase/tests/profile_photo_ordering_rpc.sql"
+      - ".github/workflows/profile-photo-ordering.yml"
+
+jobs:
+  postgres-photo-ordering:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: match_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d match_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Prepare minimal Supabase-compatible photo schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d match_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE SCHEMA auth;
+          CREATE FUNCTION auth.uid() RETURNS uuid
+            LANGUAGE sql STABLE
+            AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          CREATE TABLE public.profile_photos (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            user_id uuid NOT NULL,
+            storage_path text NOT NULL UNIQUE,
+            position integer NOT NULL DEFAULT 0 CHECK (position >= 0 AND position <= 6),
+            created_at timestamptz NOT NULL DEFAULT now()
+          );
+          SQL
+      - name: Apply atomic profile photo migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261129130000_atomic_profile_photo_ordering.sql
+      - name: Run profile photo ordering and security assertions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -v ON_ERROR_STOP=1 -f supabase/tests/profile_photo_ordering_rpc.sql

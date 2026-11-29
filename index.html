@@ -6572,7 +6572,7 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.58;cur
     <div class="profile-home-identity">
       <div class="profile-home-avatar" id="profileHomeAvatar">♥</div>
       <div class="profile-home-identity-copy"><h3 id="profileHomeName">Your profile</h3><p id="profileHomeMeta">Your Match account</p></div>
-      <span class="profile-home-status">● Active</span>
+      <span class="profile-home-status" id="profileHomePresence" data-online="false"><span class="profile-home-presence-dot" aria-hidden="true"></span><span class="profile-home-presence-label">Offline</span></span>
     </div>
     <p class="profile-home-intro">Your profile, your way. Manage your details whenever you need to.</p>
     <button type="button" class="profile-home-action profile-home-action-primary" id="viewMyProfileDetails"><span class="profile-home-action-icon">◉</span><span><strong>View my profile</strong><small>See your profile details and how members may see you</small></span><span class="profile-home-chevron">›</span></button>
@@ -6582,6 +6582,7 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.58;cur
     <a class="profile-home-action" href="/advertiser-portal.html" aria-label="Advertise with The Match" style="text-decoration:none;">
       <span class="profile-home-action-icon" aria-hidden="true">↗</span><span><strong>Advertise with The Match</strong><small>Promote your brand, business or event</small></span><span class="profile-home-chevron" aria-hidden="true">›</span>
     </a>
+    <button type="button" class="profile-home-action" id="openHelpSupportFromProfile"><span class="profile-home-action-icon">?</span><span><strong>Help &amp; Support</strong><small>Get help with your account or contact our support team</small></span><span class="profile-home-chevron">›</span></button>
     <div class="profile-home-premium"><div><strong>Get more with Premium</strong><small>Explore your membership benefits</small></div><button type="button" id="openPremiumFromProfileHome">Explore</button></div>
     <p class="status" id="profileHomeStatus" aria-live="polite"></p>
   </div>
@@ -7802,7 +7803,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   </div>
 
   
-  <div class="member-card">
+  <div class="member-card" id="settingsHelpSupport">
     <h3>💬 Help &amp; Support</h3>
     <p class="small">Need help with your account, Premium subscription, payments, privacy or using The Match? Contact us by email or WhatsApp.</p>
     <a class="btn secondary" href="mailto:thematchsuppprt@gmail.com" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">Email The Match Support</a>
@@ -8424,6 +8425,17 @@ let conversationListRefreshInProgress = false;
 let onlinePresenceChannel = null;
 let onlinePresenceUserId = null;
 let onlinePresenceState = {};
+
+function updateProfileHomeOnlineStatus() {
+  const status = document.getElementById("profileHomePresence");
+  if (!status) return;
+  const userId = currentUser?.id;
+  const sessions = userId ? onlinePresenceState?.[userId] : null;
+  const online = Array.isArray(sessions) && sessions.length > 0;
+  status.dataset.online = online ? "true" : "false";
+  const label = status.querySelector(".profile-home-presence-label");
+  if (label) label.textContent = online ? "Active" : "Offline";
+}
 let incomingMessagesChannel = null;
 let conversationPreviewRefreshTimer = null;
 let chatTypingChannel = null;
@@ -8692,6 +8704,7 @@ async function startOnlinePresence(user) {
   const refreshPresenceSnapshot = () => {
     if (!onlinePresenceChannel) return;
     onlinePresenceState = onlinePresenceChannel.presenceState();
+    updateProfileHomeOnlineStatus();
     refreshOutgoingVoiceCallPresence();
 
     if (activeChatUserId) updateChatOnlineStatus(activeChatUserId);
@@ -24958,7 +24971,10 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
 #profile .profile-home-identity-copy{min-width:0;flex:1}
 #profile .profile-home-identity-copy h3{margin:0;color:#f4dfad;font-size:19px}
 #profile .profile-home-identity-copy p{margin:4px 0 0;color:#aaa;font-size:12px}
-#profile .profile-home-status{color:#d9bd7b;font-size:11px;white-space:nowrap}
+#profile .profile-home-status{display:inline-flex;align-items:center;gap:6px;color:var(--tm-muted,#aaa);font-size:11px;white-space:nowrap}
+#profile .profile-home-presence-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#929292;box-shadow:0 0 0 2px rgba(146,146,146,.14)}
+#profile .profile-home-status[data-online="true"] .profile-home-presence-dot{background:#16b86a;box-shadow:0 0 0 2px rgba(22,184,106,.18),0 0 9px rgba(22,184,106,.45)}
+#profile .profile-home-status[data-online="true"] .profile-home-presence-label{color:#16b86a}
 #profile .profile-home-intro{margin:0 2px 5px;color:var(--tm-muted,#aaa);font-size:13px;line-height:1.5}
 #profile .profile-home-action{display:flex;align-items:center;gap:13px;width:100%;min-height:76px;padding:13px 14px;border:1px solid rgba(218,185,112,.18);border-radius:15px;background:#111;color:#f5f1e8;text-align:left}
 #profile .profile-home-action-primary{border-color:rgba(218,185,112,.42);background:linear-gradient(110deg,rgba(218,185,112,.10),rgba(255,255,255,.025))}
@@ -25465,6 +25481,7 @@ body.light-theme #chatPage:not(.hidden) .chat-empty-state,[data-empty-message]{b
  $('editMyProfile')?.addEventListener('click',showEdit);$('editFromProfilePreview')?.addEventListener('click',showEdit);
  $('viewMyProfileDetails')?.addEventListener('click',showPreview);$('backToProfileHome')?.addEventListener('click',showHome);
  $('openVerificationFromProfile')?.addEventListener('click',()=>window.show?.('verificationPage'));
+ $('openHelpSupportFromProfile')?.addEventListener('click',()=>{window.show?.('settings');window.setTimeout(()=>$('settingsHelpSupport')?.scrollIntoView({behavior:'smooth',block:'start'}),250);});
  $('openSettingsFromProfileHome')?.addEventListener('click',()=>window.show?.('settings'));
  $('openPremiumFromProfileHome')?.addEventListener('click',()=>window.show?.('premium'));
  $('openSettingsFromProfile')?.addEventListener('click',()=>window.show?.('settings'));

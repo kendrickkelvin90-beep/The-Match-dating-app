@@ -60,10 +60,18 @@ BEGIN
     RAISE EXCEPTION 'Main-photo selection did not produce the expected stable order';
   END IF;
 
-  SELECT public.add_my_profile_photo('b2://added') INTO v_added;
+  SELECT public.add_my_profile_photo('b2://users/'||v_user::text||'/added') INTO v_added;
   IF NOT EXISTS (SELECT 1 FROM public.profile_photos WHERE id=v_added AND position=3) THEN
     RAISE EXCEPTION 'Photo append did not add the next contiguous position';
   END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.add_my_profile_photo('b2://users/'||v_other::text||'/foreign');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Append RPC accepted another member storage path'; END IF;
 
   SELECT public.delete_my_profile_photo(v_second) INTO v_path;
   IF v_path IS DISTINCT FROM 'b2://second' THEN RAISE EXCEPTION 'Delete RPC returned the wrong storage path'; END IF;
@@ -95,7 +103,7 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub',v_limit_user::text,true);
   v_rejected := false;
   BEGIN
-    PERFORM public.add_my_profile_photo('b2://eighth');
+    PERFORM public.add_my_profile_photo('b2://users/'||v_limit_user::text||'/eighth');
   EXCEPTION WHEN SQLSTATE '22023' THEN
     v_rejected := true;
   END;

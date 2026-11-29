@@ -7,7 +7,12 @@ as $function$
 declare v_user_id uuid := auth.uid(); v_photo_id uuid; v_count integer;
 begin
   if v_user_id is null then raise exception 'Authentication required' using errcode = '28000'; end if;
-  if p_storage_path is null or length(btrim(p_storage_path)) = 0 or length(p_storage_path) > 2048 then
+  if p_storage_path is null
+     or length(btrim(p_storage_path)) = 0
+     or length(p_storage_path) > 505
+     or p_storage_path not like ('b2://users/' || v_user_id::text || '/%')
+     or position('..' in p_storage_path) > 0
+     or position(pg_catalog.chr(92) in p_storage_path) > 0 then
     raise exception 'Invalid photo storage path' using errcode = '22023';
   end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_user_id::text, 0));

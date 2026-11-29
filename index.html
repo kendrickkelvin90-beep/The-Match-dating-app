@@ -20301,17 +20301,17 @@ button.textContent = "➤";
         const main=document.createElement("button");
         main.textContent="Make main photo";
         main.onclick=async()=>{
-          const ordered=[p,...photos.filter(x=>x.id!==p.id)];
-          for(let i=0;i<ordered.length;i++){
-            const {error}=await db.from("profile_photos")
-              .update({position:i}).eq("id",ordered[i].id)
-              .eq("user_id",currentUser.id);
-            if(error){
-              status("photoStatus","Could not change main photo.",true);
-              return;
-            }
+          main.disabled=true;
+          try{
+            const {error}=await db.rpc("set_my_main_profile_photo",{p_photo_id:p.id});
+            if(error) throw error;
+            await loadMyPhotos();
+          }catch(error){
+            console.warn("Main profile photo update failed:",error);
+            status("photoStatus","Could not change main photo. Please try again.",true);
+          }finally{
+            main.disabled=false;
           }
-          await loadMyPhotos();
         };
         item.appendChild(main);
       }
@@ -20326,15 +20326,21 @@ del.setAttribute("aria-label", "Delete photo");
           return;
         }
         if(!await matchConfirm("Delete this photo?"))return;
-        // Remove the owner-scoped database reference first. If media cleanup
-        // later fails, the profile cannot keep pointing at a missing object.
-        const {error:dbError}=await db.from("profile_photos")
-          .delete().eq("id",p.id).eq("user_id",currentUser.id);
-        if(dbError){
-          status("photoStatus","Photo record could not be deleted.",true);
+        // Delete the row and compact its remaining positions atomically.
+        del.disabled=true;
+        const {data:deletedStoragePath,error:dbError}=await db.rpc(
+          "delete_my_profile_photo",{p_photo_id:p.id}
+        );
+        if(dbError || !deletedStoragePath){
+          del.disabled=false;
+          status("photoStatus",dbError?.message||"Photo record could not be deleted.",true);
           return;
         }
-
+        if(deletedStoragePath!==p.storage_path){
+          await loadMyPhotos();
+          status("photoStatus","The photo reference changed unexpectedly. Its storage file was left untouched for safety.",true);
+          return;
+        }
         let mediaCleanupFailed = false;
         try {
           if (p.storage_path.startsWith("b2://")) {
@@ -20353,31 +20359,6 @@ del.setAttribute("aria-label", "Delete photo");
           mediaCleanupFailed = true;
         }
 
-        // Re-number the remaining photos after every deletion.
-        // If position 0 was deleted, the next photo becomes the new main photo.
-        const {data:remainingPhotos,error:remainingError}=await db
-          .from("profile_photos")
-          .select("id,position")
-          .eq("user_id",currentUser.id)
-          .order("position", { ascending: true }).order("id", { ascending: true });
-        if(remainingError){
-          await loadMyPhotos();
-          status("photoStatus","Photo deleted, but the remaining photo order could not be refreshed. Please reload your profile.",true);
-          return;
-        }
-        for(let i=0;i<(remainingPhotos||[]).length;i++){
-          if(remainingPhotos[i].position!==i){
-            const {error:positionError}=await db.from("profile_photos")
-              .update({position:i})
-              .eq("id",remainingPhotos[i].id)
-              .eq("user_id",currentUser.id);
-            if(positionError){
-              await loadMyPhotos();
-              status("photoStatus","Photo deleted, but the remaining photo order could not be saved. Please reload your profile.",true);
-              return;
-            }
-          }
-        }
         await loadMyPhotos();
         if (mediaCleanupFailed) {
           status("photoStatus","Photo removed from your profile, but its private storage file could not be cleaned up. Please contact support if this persists.",true);
@@ -20480,12 +20461,9 @@ async function uploadSelectedPhotos(){
       const uploadData = { objectKey: uploadResult.objectKey };
       const path = "b2://" + uploadData.objectKey;
 
-      const {error:insertError}=await db.from("profile_photos")
-        .insert({
-          user_id:currentUser.id,
-          storage_path:path,
-          position:existing.length
-        });
+      const {error:insertError}=await db.rpc("add_my_profile_photo",{
+        p_storage_path:path
+      });
 
       if(insertError){
         await db.functions.invoke("b2-media", { body: { action: "delete-upload", objectKey: uploadData.objectKey } });

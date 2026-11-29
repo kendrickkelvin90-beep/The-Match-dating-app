@@ -20311,26 +20311,31 @@ del.setAttribute("aria-label", "Delete photo");
           return;
         }
         if(!await matchConfirm("Delete this photo?"))return;
-        if (p.storage_path.startsWith("b2://")) {
-          const { data: deleteData, error } = await db.functions.invoke("b2-media", {
-            body: { action: "delete-object", objectKey: p.storage_path.slice(5) }
-          });
-          if (error || !deleteData?.deleted) {
-            status("photoStatus","Could not securely delete photo.",true);
-            return;
-          }
-        } else {
-          const {error}=await db.storage.from("profile-photos").remove([p.storage_path]);
-          if(error){
-            status("photoStatus","Could not delete photo.",true);
-            return;
-          }
-        }
+        // Remove the owner-scoped database reference first. If media cleanup
+        // later fails, the profile cannot keep pointing at a missing object.
         const {error:dbError}=await db.from("profile_photos")
           .delete().eq("id",p.id).eq("user_id",currentUser.id);
         if(dbError){
           status("photoStatus","Photo record could not be deleted.",true);
           return;
+        }
+
+        let mediaCleanupFailed = false;
+        try {
+          if (p.storage_path.startsWith("b2://")) {
+            const { data: deleteData, error } = await db.functions.invoke("b2-media", {
+              // The owner-scoped delete-upload action permits cleanup after the
+              // profile row is removed and still restricts keys to this user.
+              body: { action: "delete-upload", objectKey: p.storage_path.slice(5) }
+            });
+            if (error || !deleteData?.deleted) mediaCleanupFailed = true;
+          } else {
+            const {error}=await db.storage.from("profile-photos").remove([p.storage_path]);
+            if(error) mediaCleanupFailed = true;
+          }
+        } catch (cleanupError) {
+          console.warn("Profile photo media cleanup failed:", cleanupError);
+          mediaCleanupFailed = true;
         }
 
         // Re-number the remaining photos after every deletion.
@@ -20359,6 +20364,9 @@ del.setAttribute("aria-label", "Delete photo");
           }
         }
         await loadMyPhotos();
+        if (mediaCleanupFailed) {
+          status("photoStatus","Photo removed from your profile, but its private storage file could not be cleaned up. Please contact support if this persists.",true);
+        }
       };
       item.appendChild(del);
       grid.appendChild(item);

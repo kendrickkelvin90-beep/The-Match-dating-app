@@ -151,12 +151,19 @@ Deno.serve(async (req: Request) => {
       if (action === "end" && !["ringing", "accepted"].includes(call.status)) {
         return reply({ error: "This call has already ended." }, 409);
       }
+
       const nextStatus = action === "reject" ? "rejected" : "ended";
-      const { error } = await admin.from("call_sessions").update({
-        status: nextStatus, ended_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-      }).eq("id", callId);
+      const allowedCurrentStatuses = action === "reject" ? ["ringing"] : ["ringing", "accepted"];
+      const now = new Date().toISOString();
+      const { data, error } = await admin.from("call_sessions")
+        .update({ status: nextStatus, ended_at: now, updated_at: now })
+        .eq("id", callId)
+        .in("status", allowedCurrentStatuses)
+        .select("id,status")
+        .maybeSingle();
       if (error) throw error;
-      return reply({ call: { id: callId, status: nextStatus } });
+      if (!data) return reply({ error: "The call was already answered, ended, or cancelled." }, 409);
+      return reply({ call: data });
     }
 
     if (action === "token") {

@@ -15,18 +15,6 @@ function reply(body: Record<string, unknown>, status = 200) {
   });
 }
 
-function isAdvertiserSession(token: string): boolean {
-  try {
-    const segment = token.split(".")[1];
-    if (!segment) return false;
-    const normalized = segment.replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
-    return payload.role === "anon" && payload.user_role === "advertiser";
-  } catch {
-    return false;
-  }
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
@@ -53,7 +41,6 @@ Deno.serve(async (req: Request) => {
     });
     const { data: authData, error: authError } = await authClient.auth.getUser(jwt);
     if (authError || !authData.user) return reply({ error: "Your session is invalid. Please sign in again." }, 401);
-    if (isAdvertiserSession(jwt)) return reply({ error: "Advertiser accounts cannot use member calling services." }, 403);
     const userId = authData.user.id;
 
     const admin = createClient(supabaseUrl, serviceKey, {
@@ -157,38 +144,6 @@ Deno.serve(async (req: Request) => {
       }).eq("id", callId);
       if (error) throw error;
       return reply({ call: { id: callId, status: nextStatus } });
-    }
-
-    if (action === "reject") {
-      if (call.callee_id !== userId || call.status !== "ringing") {
-        return reply({ error: "Only the invited member can reject a ringing call." }, 403);
-      }
-      const now = new Date().toISOString();
-      const { data, error } = await admin.from("call_sessions")
-        .update({ status: "rejected", ended_at: now, updated_at: now })
-        .eq("id", callId)
-        .eq("status", "ringing")
-        .select("id,status")
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return reply({ error: "The call was already answered or cancelled." }, 409);
-      return reply({ call: data });
-    }
-
-    if (action === "end") {
-      if (!["ringing", "accepted"].includes(call.status)) {
-        return reply({ error: "This call has already ended." }, 409);
-      }
-      const now = new Date().toISOString();
-      const { data, error } = await admin.from("call_sessions")
-        .update({ status: "ended", ended_at: now, updated_at: now })
-        .eq("id", callId)
-        .in("status", ["ringing", "accepted"])
-        .select("id,status")
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return reply({ error: "This call has already ended." }, 409);
-      return reply({ call: data });
     }
 
     if (action === "token") {

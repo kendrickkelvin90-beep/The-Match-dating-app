@@ -8429,7 +8429,7 @@ let onlinePresenceState = {};
 function updateProfileHomeOnlineStatus() {
   const status = document.getElementById("profileHomePresence");
   if (!status) return;
-  const userId = currentUser?.id;
+  const userId = onlinePresenceUserId;
   const sessions = userId ? onlinePresenceState?.[userId] : null;
   const online = Array.isArray(sessions) && sessions.length > 0;
   status.dataset.online = online ? "true" : "false";
@@ -25475,7 +25475,7 @@ body.light-theme #chatPage:not(.hidden) .chat-empty-state,[data-empty-message]{b
   $('profilePreviewBio').textContent=value('bio')||'Add a short introduction to tell members about yourself.';
   $('profilePreviewFacts').replaceChildren(...facts().map(item=>{const span=document.createElement('span');span.textContent=item;return span;}));
  }
- function showHome(){root.classList.remove('profile-edit-mode','profile-preview-mode');refreshPreview();}
+ function showHome(){root.classList.remove('profile-edit-mode','profile-preview-mode');refreshPreview();updateProfileHomeOnlineStatus();}
  function showEdit(){root.classList.remove('profile-preview-mode');root.classList.add('profile-edit-mode');const p=$('profile');if(p)p.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});}
  function showPreview(){refreshPreview();root.classList.remove('profile-edit-mode');root.classList.add('profile-preview-mode');}
  $('editMyProfile')?.addEventListener('click',showEdit);$('editFromProfilePreview')?.addEventListener('click',showEdit);

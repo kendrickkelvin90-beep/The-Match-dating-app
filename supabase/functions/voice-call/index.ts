@@ -162,6 +162,13 @@ Deno.serve(async (req: Request) => {
 
     if (action === "mute") {
       if (call.status !== "accepted") return reply({ error: "Mute controls are available only during a connected call." }, 409);
+      if (!(await canCall(otherId))) {
+        const now = new Date().toISOString();
+        await admin.from("call_sessions").update({
+          status: "ended", ended_at: now, updated_at: now,
+        }).eq("id", callId).eq("status", "accepted");
+        return reply({ error: "This call is no longer available." }, 403);
+      }
       const muted = body.muted === true;
       const muteColumn = call.caller_id === userId ? "caller_muted" : "callee_muted";
       const { error } = await admin.from("call_sessions").update({

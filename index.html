@@ -12911,7 +12911,7 @@ if (!people.length && !discoverEventCards.length) {
             .from("profile_photos")
             .select("storage_path")
             .eq("user_id", userId)
-            .order("position");
+            .order("position", { ascending: true }).order("id", { ascending: true });
           if (photosError) throw photosError;
           return Promise.all((photos || []).map(item =>
             resolveProfilePhotoUrl(item.storage_path)
@@ -13738,14 +13738,14 @@ like.onclick=async()=>{
         .from("profile_photos")
         .select("storage_path")
         .eq("user_id",likerId)
-        .order("position")
+        .order("position", { ascending: true }).order("id", { ascending: true })
         .limit(1);
 
       const {data:theirPhotos}=await db
         .from("profile_photos")
         .select("storage_path")
         .eq("user_id",p.id)
-        .order("position")
+        .order("position", { ascending: true }).order("id", { ascending: true })
         .limit(1);
 
       $("matchMyName").textContent=myProfile?.display_name||"You";
@@ -14486,7 +14486,7 @@ async function loadPremiumNearby(){
       }
       const avatar=document.createElement("img");avatar.alt=(p.display_name||"Member")+"'s profile photo";avatar.loading="lazy";
       avatar.style.cssText="display:block;width:100%;height:280px;object-fit:cover;object-position:center;border-radius:14px;margin-bottom:14px;background:#111;border:1px solid #c6a15b;";
-      db.from("profile_photos").select("storage_path,position").eq("user_id",p.id).order("position",{ascending:true}).limit(1)
+      db.from("profile_photos").select("storage_path,position").eq("user_id",p.id).order("position", { ascending: true }).order("id", { ascending: true }).limit(1)
         .then(async({data:photos,error:photoError})=>{
           if(photoError){console.warn("Nearby profile photo failed:",photoError);avatar.style.display="none";return;}
           if(photos&&photos.length&&photos[0].storage_path){avatar.src=await resolveProfilePhotoUrl(photos[0].storage_path);avatar.onerror=()=>{avatar.style.display="none";};}
@@ -17078,7 +17078,7 @@ if(countError)throw countError;
         .from("profile_photos")
         .select("storage_path")
         .eq("user_id",id)
-        .order("position")
+        .order("position", { ascending: true }).order("id", { ascending: true })
         .limit(1);
 
       if(photoError)throw photoError;
@@ -17205,7 +17205,7 @@ if(countError)throw countError;
               .from("profile_photos")
               .select("storage_path")
               .eq("user_id",currentUser.id)
-              .order("position")
+              .order("position", { ascending: true }).order("id", { ascending: true })
               .limit(1);
 
             if(myPhotoError)throw myPhotoError;
@@ -17214,7 +17214,7 @@ if(countError)throw countError;
               .from("profile_photos")
               .select("storage_path")
               .eq("user_id",id)
-              .order("position")
+              .order("position", { ascending: true }).order("id", { ascending: true })
               .limit(1);
 
             if(theirPhotoError)throw theirPhotoError;
@@ -17594,7 +17594,7 @@ name.appendChild(document.createTextNode(" ❤️"));
       .from("profile_photos")
       .select("storage_path,position")
       .eq("user_id", memberId)
-      .order("position");
+      .order("position", { ascending: true }).order("id", { ascending: true });
 
     if (memberPhotosError) throw memberPhotosError;
 
@@ -18083,7 +18083,7 @@ async function loadMyMatches(){
       .from("profile_photos")
       .select("user_id,storage_path,position")
       .in("user_id", profileIds)
-      .order("position", { ascending: true });
+      .order("position", { ascending: true }).order("id", { ascending: true });
 
     if (photosError) throw photosError;
 
@@ -18393,7 +18393,7 @@ const { data: allPhotos, error: allPhotosError } = await db
   .from("profile_photos")
   .select("user_id,storage_path,position")
   .in("user_id", (profiles || []).map(profile => profile.id))
-  .order("position");
+  .order("position", { ascending: true }).order("id", { ascending: true });
 
 if (allPhotosError) {
   console.warn("Could not load profile photos:", allPhotosError);
@@ -18921,7 +18921,7 @@ if (conversationListNode && activeConversationNode instanceof HTMLElement) {
         .from("profile_photos")
         .select("storage_path,position")
         .eq("user_id",userId)
-        .order("position")
+        .order("position", { ascending: true }).order("id", { ascending: true })
         .limit(1);
       if(photoError) throw photoError;
       if(chatPhotos && chatPhotos.length){
@@ -20215,7 +20215,7 @@ button.textContent = "➤";
       .from("profile_photos")
       .select("id,user_id,storage_path,position")
       .eq("user_id",currentUser.id)
-      .order("position");
+      .order("position", { ascending: true }).order("id", { ascending: true });
 
     if(error)throw error;
     const hadRequiredPhotos = hasRequiredProfilePhotos;
@@ -20311,26 +20311,31 @@ del.setAttribute("aria-label", "Delete photo");
           return;
         }
         if(!await matchConfirm("Delete this photo?"))return;
-        if (p.storage_path.startsWith("b2://")) {
-          const { data: deleteData, error } = await db.functions.invoke("b2-media", {
-            body: { action: "delete-object", objectKey: p.storage_path.slice(5) }
-          });
-          if (error || !deleteData?.deleted) {
-            status("photoStatus","Could not securely delete photo.",true);
-            return;
-          }
-        } else {
-          const {error}=await db.storage.from("profile-photos").remove([p.storage_path]);
-          if(error){
-            status("photoStatus","Could not delete photo.",true);
-            return;
-          }
-        }
+        // Remove the owner-scoped database reference first. If media cleanup
+        // later fails, the profile cannot keep pointing at a missing object.
         const {error:dbError}=await db.from("profile_photos")
           .delete().eq("id",p.id).eq("user_id",currentUser.id);
         if(dbError){
           status("photoStatus","Photo record could not be deleted.",true);
           return;
+        }
+
+        let mediaCleanupFailed = false;
+        try {
+          if (p.storage_path.startsWith("b2://")) {
+            const { data: deleteData, error } = await db.functions.invoke("b2-media", {
+              // The owner-scoped delete-upload action permits cleanup after the
+              // profile row is removed and still restricts keys to this user.
+              body: { action: "delete-upload", objectKey: p.storage_path.slice(5) }
+            });
+            if (error || !deleteData?.deleted) mediaCleanupFailed = true;
+          } else {
+            const {error}=await db.storage.from("profile-photos").remove([p.storage_path]);
+            if(error) mediaCleanupFailed = true;
+          }
+        } catch (cleanupError) {
+          console.warn("Profile photo media cleanup failed:", cleanupError);
+          mediaCleanupFailed = true;
         }
 
         // Re-number the remaining photos after every deletion.
@@ -20339,7 +20344,7 @@ del.setAttribute("aria-label", "Delete photo");
           .from("profile_photos")
           .select("id,position")
           .eq("user_id",currentUser.id)
-          .order("position",{ascending:true});
+          .order("position", { ascending: true }).order("id", { ascending: true });
         if(remainingError){
           await loadMyPhotos();
           status("photoStatus","Photo deleted, but the remaining photo order could not be refreshed. Please reload your profile.",true);
@@ -20359,6 +20364,9 @@ del.setAttribute("aria-label", "Delete photo");
           }
         }
         await loadMyPhotos();
+        if (mediaCleanupFailed) {
+          status("photoStatus","Photo removed from your profile, but its private storage file could not be cleaned up. Please contact support if this persists.",true);
+        }
       };
       item.appendChild(del);
       grid.appendChild(item);
@@ -20414,7 +20422,7 @@ async function uploadSelectedPhotos(){
 
   const {data:existing,error}=await db.from("profile_photos")
     .select("id,position").eq("user_id",currentUser.id)
-    .order("position");
+    .order("position", { ascending: true }).order("id", { ascending: true });
 
   if(error){
     status("photoStatus","Could not check your photos.",true);
@@ -21814,7 +21822,7 @@ const organiserIds=[...new Set(eventsCache.map(x=>x.organiser_id).filter(Boolean
 if(organiserIds.length){
  const {data:profiles,error:profileError}=await db.from("profiles").select("id,display_name,city,is_verified").in("id",organiserIds);
  if(profileError)throw profileError;
- const {data:photos,error:photoError}=await db.from("profile_photos").select("user_id,storage_path,position").in("user_id",organiserIds).order("position");
+ const {data:photos,error:photoError}=await db.from("profile_photos").select("user_id,storage_path,position").in("user_id",organiserIds).order("position", { ascending: true }).order("id", { ascending: true });
  if(photoError)throw photoError;
  await Promise.all((profiles||[]).map(async p=>{const photo=(photos||[]).find(x=>x.user_id===p.id);eventOrganisers[p.id]={...p,photoUrl:photo?await window.resolveProfilePhotoUrl(photo.storage_path):null};}));
 }

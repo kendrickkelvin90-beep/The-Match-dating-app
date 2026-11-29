@@ -13,10 +13,8 @@ DECLARE
   v_added uuid;
   v_two_a uuid;
   v_two_b uuid;
-  v_limit_photo uuid;
   v_ok boolean;
   v_path text;
-  v_count integer;
   v_rejected boolean;
 BEGIN
   FOREACH v_function IN ARRAY ARRAY[
@@ -39,13 +37,19 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Start with a gap and duplicate position, then choose a new main photo.
   INSERT INTO public.profile_photos(user_id,storage_path,position)
   VALUES (v_user,'b2://first',0) RETURNING id INTO v_first;
   INSERT INTO public.profile_photos(user_id,storage_path,position)
   VALUES (v_user,'b2://second',2) RETURNING id INTO v_second;
   INSERT INTO public.profile_photos(user_id,storage_path,position)
   VALUES (v_user,'b2://third',2) RETURNING id INTO v_third;
+
+  -- A second member owns two photos, allowing cross-member access to be tested
+  -- independently from the two-photo minimum.
+  INSERT INTO public.profile_photos(user_id,storage_path,position)
+  VALUES (v_other,'b2://other-a',0) RETURNING id INTO v_two_a;
+  INSERT INTO public.profile_photos(user_id,storage_path,position)
+  VALUES (v_other,'b2://other-b',1) RETURNING id INTO v_two_b;
 
   PERFORM set_config('request.jwt.claim.sub',v_user::text,true);
   SELECT public.set_my_main_profile_photo(v_second) INTO v_ok;
@@ -69,7 +73,6 @@ BEGIN
     RAISE EXCEPTION 'Delete RPC did not promote the next photo and compact positions';
   END IF;
 
-  -- A member cannot reorder another member's photo.
   PERFORM set_config('request.jwt.claim.sub',v_other::text,true);
   v_rejected := false;
   BEGIN
@@ -79,11 +82,6 @@ BEGIN
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Cross-member photo reorder was not rejected'; END IF;
 
-  -- The two-photo minimum is enforced atomically.
-  INSERT INTO public.profile_photos(user_id,storage_path,position)
-  VALUES (v_other,'b2://other-a',0) RETURNING id INTO v_two_a;
-  INSERT INTO public.profile_photos(user_id,storage_path,position)
-  VALUES (v_other,'b2://other-b',1) RETURNING id INTO v_two_b;
   v_rejected := false;
   BEGIN
     PERFORM public.delete_my_profile_photo(v_two_a);
@@ -92,10 +90,8 @@ BEGIN
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Delete RPC did not preserve the two-photo minimum'; END IF;
 
-  -- The seven-photo maximum is enforced by the append RPC.
   INSERT INTO public.profile_photos(user_id,storage_path,position)
-  SELECT v_limit_user,'b2://limit-'||n,n-1 FROM generate_series(1,7) n
-  RETURNING id INTO v_limit_photo;
+  SELECT v_limit_user,'b2://limit-'||n,n-1 FROM generate_series(1,7) n;
   PERFORM set_config('request.jwt.claim.sub',v_limit_user::text,true);
   v_rejected := false;
   BEGIN

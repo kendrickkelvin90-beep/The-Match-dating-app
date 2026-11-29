@@ -6327,6 +6327,42 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.58;cur
 }
 </script>
 
+<style id="onboarding-modern-style">
+#onboarding{max-width:620px;margin:0 auto;padding:clamp(16px,4vw,26px);background:#101012;border:1px solid rgba(212,175,95,.16);border-radius:20px}
+#onboarding .onboarding-heading{margin-bottom:22px}
+#onboarding .onboarding-kicker{display:inline-block;color:#c9a45d;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:7px}
+#onboarding .onboarding-heading h2{margin:0 0 5px;font-size:clamp(22px,5vw,27px);letter-spacing:-.5px}
+#onboarding .onboarding-heading p{margin:0;color:#a9a6a0}
+#onboarding .onboarding-progress-wrap{margin:0 0 22px}
+#onboarding .onboarding-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#onboarding #onboardingStepLabel{font-size:13px;color:#e8e3d9}
+#onboarding #onboardingProgressText{font-size:12px;color:#aaa49a}
+#onboarding .onboarding-progress-track{height:4px;margin-top:10px;background:#29282a;border-radius:10px;overflow:hidden}
+#onboarding #onboardingProgress{height:100%;width:11%;background:#d4af5f;border-radius:10px;transition:width .22s ease}
+#onboarding .onboarding-question-card{margin:0 0 16px;padding:clamp(16px,4vw,22px);background:#171719;border:1px solid #303034;border-radius:16px;box-shadow:none}
+#onboarding .onboarding-question-meta{margin-bottom:8px;color:#c9a45d;font-size:11px;font-weight:700;letter-spacing:1px}
+#onboarding #onboardingQuestion{margin:0 0 7px;font-size:clamp(19px,4.7vw,23px);line-height:1.28;letter-spacing:-.35px}
+#onboarding #onboardingHelp{margin:0;color:#aaa6a0;font-size:13px;line-height:1.5}
+#onboarding .onboarding-answers{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px}
+#onboarding .onboarding-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:14px 16px;text-align:left;border:1px solid #39383a;border-radius:12px;background:#1a1a1c;color:#d7b66e;font-size:15px;font-weight:600;box-shadow:none;transition:background .16s ease,border-color .16s ease,color .16s ease}
+#onboarding .onboarding-option .onboarding-option-label{flex:1;min-width:0}
+#onboarding .onboarding-option .onboarding-option-check{display:none;flex:0 0 22px;width:22px;height:22px;align-items:center;justify-content:center;border-radius:50%;background:#171717;color:#f2d58e;font-size:14px;font-weight:900}
+#onboarding .onboarding-option.selected{background:#d4af5f!important;border:1px solid #f0d58f!important;color:#171512!important;font-weight:750;box-shadow:0 0 0 2px rgba(212,175,95,.12)!important}
+#onboarding .onboarding-option.selected .onboarding-option-check{display:flex}
+#onboarding .onboarding-check-option{display:flex;align-items:flex-start;gap:11px;padding:13px 14px;border:1px solid #39383a;border-radius:12px;background:#1a1a1c;color:#e8e3d9;line-height:1.45}
+#onboarding .onboarding-check-option:has(input:checked){border-color:#d4af5f;background:rgba(212,175,95,.10)}
+#onboarding .onboarding-check-option input{accent-color:#d4af5f;flex:0 0 auto;margin-top:3px}
+#onboarding #onboardingAnswerInput{width:100%;min-height:50px;background:#1a1a1c;color:#f5f1e9;border:1px solid #454247;border-radius:12px;padding:13px 14px;font-size:16px}
+#onboarding #onboardingBack,#onboarding #onboardingNext{min-height:48px;border-radius:12px;margin-top:4px}
+#onboarding #onboardingBack{flex:0 0 34%;width:34%;border:1px solid #625137;background:transparent;color:#d7b66e}
+#onboarding #onboardingNext{flex:1;width:auto}
+#onboarding #onboardingNext:disabled{opacity:.42;filter:saturate(.45);box-shadow:none;cursor:not-allowed}
+#onboarding #onboardingNext:not(:disabled){background:#d4af5f;color:#171512;border-color:#e6c879}
+#onboarding #onboardingBack:disabled{opacity:.35}
+#onboarding .onboarding-question-card~p.small{color:#aaa6a0;line-height:1.5}
+@media(max-width:420px){#onboarding{padding:15px;border-radius:16px}#onboarding .onboarding-option{min-height:50px;padding:12px 13px;font-size:14px}#onboarding #onboardingBack{flex-basis:31%;width:31%}}
+@media(prefers-reduced-motion:reduce){#onboarding #onboardingProgress,#onboarding .onboarding-option{transition:none}}
+</style>
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -6438,41 +6474,25 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.58;cur
 
 
 <section class="panel hidden" id="onboarding">
-  <h2>Let's get to know you ❤️</h2>
-  <p class="small">
-    A few important questions help us keep The Match safe
-    and help you find meaningful connections.
-  </p>
-
-  <div style="margin:18px 0;">
-    <div style="display:flex;justify-content:space-between;gap:10px;">
-      <strong id="onboardingStepLabel">Step 1 of 3</strong>
-      <span class="small" id="onboardingProgressText">Question 1 of 10</span>
-    </div>
-    <div style="height:6px;background:#333;border-radius:10px;margin-top:10px;overflow:hidden;">
-      <div id="onboardingProgress"
-           style="height:100%;width:10%;background:#ff3c79;border-radius:10px;transition:width .2s;">
-      </div>
-    </div>
+  <div class="onboarding-heading">
+    <span class="onboarding-kicker">THE MATCH</span>
+    <h2>Quick account setup</h2>
+    <p class="small">A few details to help create a better, safer experience.</p>
   </div>
-
-  <div class="member-card" style="margin:18px 0;">
-    <h3 id="onboardingQuestion">
-      Welcome to The Match! Are you 18 years old or older?
-    </h3>
-    <p class="small" id="onboardingHelp">
-      The Match is strictly for adults aged 18 and above.
-    </p>
-
-    <div id="onboardingAnswers" style="display:grid;gap:12px;margin-top:18px;">
-      <button class="btn secondary" type="button"
-              data-onboarding-answer="yes">
-        Yes, I'm 18 or older
-      </button>
-      <button class="btn secondary" type="button"
-              data-onboarding-answer="no">
-        No, I'm under 18
-      </button>
+  <div class="onboarding-progress-wrap">
+    <div class="onboarding-progress-meta">
+      <strong id="onboardingStepLabel">Quick account setup</strong>
+      <span class="small" id="onboardingProgressText">Question 1 of 9</span>
+    </div>
+    <div class="onboarding-progress-track"><div id="onboardingProgress"></div></div>
+  </div>
+  <div class="member-card onboarding-question-card">
+    <div class="onboarding-question-meta" id="onboardingQuestionMeta">01 / 09</div>
+    <h3 id="onboardingQuestion">Are you 18 years old or older?</h3>
+    <p class="small" id="onboardingHelp">The Match is only for adults aged 18 and above.</p>
+    <div id="onboardingAnswers" class="onboarding-answers">
+      <button class="btn secondary" type="button" data-onboarding-answer="yes">Yes, I'm 18 or older</button>
+      <button class="btn secondary" type="button" data-onboarding-answer="no">No, I'm under 18</button>
     </div>
   </div>
 
@@ -10561,6 +10581,10 @@ function renderOnboardingQuestion() {
 
   $("onboardingProgressText").textContent =
     `Question ${onboardingIndex + 1} of ${onboardingQuestions.length}`;
+  const questionMeta = $("onboardingQuestionMeta");
+  if (questionMeta) questionMeta.textContent =
+    String(onboardingIndex + 1).padStart(2, "0") + " / " +
+    String(onboardingQuestions.length).padStart(2, "0");
 
   $("onboardingProgress").style.width =
     `${((onboardingIndex + 1) / onboardingQuestions.length) * 100}%`;
@@ -10572,7 +10596,7 @@ function renderOnboardingQuestion() {
   if (Array.isArray(q.checklist)) {
     q.checklist.forEach(item => {
       const label = document.createElement("label");
-      label.style.cssText = "display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid rgba(210,173,104,.28);border-radius:12px;line-height:1.5;";
+      label.className = "onboarding-check-option";
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = onboardingAnswers[item.key] === "yes";
@@ -10607,17 +10631,25 @@ input.addEventListener("input", () => {
     q.options.forEach((option, i) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "btn secondary";
-
-      button.textContent = option;
+      button.className = "btn secondary onboarding-option";
       button.dataset.answerValue = q.values ? q.values[i] : option;
-      button.setAttribute("aria-pressed",
-        String(onboardingAnswers[q.key] === button.dataset.answerValue));
-
+      const label = document.createElement("span");
+      label.className = "onboarding-option-label";
+      label.textContent = option;
+      const check = document.createElement("span");
+      check.className = "onboarding-option-check";
+      check.setAttribute("aria-hidden", "true");
+      check.textContent = "✓";
+      button.append(label, check);
+      const isSelected = onboardingAnswers[q.key] === button.dataset.answerValue;
+      button.classList.toggle("selected", isSelected);
+      button.setAttribute("aria-pressed", String(isSelected));
       button.onclick = () => {
         onboardingAnswers[q.key] = button.dataset.answerValue;
-        $("onboardingAnswers").querySelectorAll("button").forEach(b => {
-          b.setAttribute("aria-pressed", String(b === button));
+        $("onboardingAnswers").querySelectorAll(".onboarding-option").forEach(b => {
+          const selected = b === button;
+          b.classList.toggle("selected", selected);
+          b.setAttribute("aria-pressed", String(selected));
         });
         $("onboardingNext").disabled = false;
       };

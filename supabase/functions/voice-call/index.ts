@@ -65,15 +65,12 @@ Deno.serve(async (req: Request) => {
 
     async function canCall(otherId: string) {
       if (!otherId || otherId === userId) return false;
-      const [forward, reverse, blocks] = await Promise.all([
-        admin.from("likes").select("liker_id").eq("liker_id", userId).eq("liked_id", otherId).maybeSingle(),
-        admin.from("likes").select("liker_id").eq("liker_id", otherId).eq("liked_id", userId).maybeSingle(),
-        admin.from("member_blocks").select("blocker_id").or(
-          `and(blocker_id.eq.${userId},blocked_id.eq.${otherId}),and(blocker_id.eq.${otherId},blocked_id.eq.${userId})`
-        ).limit(1),
-      ]);
-      if (forward.error || reverse.error || blocks.error) throw new Error("Could not verify match and block status.");
-      return !!forward.data && !!reverse.data && (blocks.data?.length ?? 0) === 0;
+      const { data, error } = await admin.rpc("can_voice_call_members", {
+        p_user_id: userId,
+        p_other_id: otherId,
+      });
+      if (error) throw new Error("Could not verify match, block, or moderation status.");
+      return data === true;
     }
 
     if (action === "start") {
@@ -106,6 +103,26 @@ Deno.serve(async (req: Request) => {
     const otherId = call.caller_id === userId ? call.callee_id : call.caller_id;
 
     if (action === "status") {
+      // Re-check match, block, and moderation state during polling so a newly
+      // blocked or suspended member cannot remain in an active call.
+      if (["ringing", "accepted"].includes(call.status) && !(await canCall(otherId))) {
+        const now = new Date().toISOString();
+        const { data: ended, error: endError } = await admin.from("call_sessions")
+          .update({ status: "ended", ended_at: now, updated_at: now })
+          .eq("id", callId)
+          .in("status", ["ringing", "accepted"])
+          .select("id,status")
+          .maybeSingle();
+        if (endError) throw endError;
+        return reply({ call: {
+          id: call.id,
+          status: ended?.status || "ended",
+          caller_id: call.caller_id,
+          callee_id: call.callee_id,
+          caller_muted: call.caller_muted === true,
+          callee_muted: call.callee_muted === true,
+        } });
+      }
       // Only the two participants may read this minimal call state.
       return reply({ call: {
         id: call.id,
@@ -134,6 +151,13 @@ Deno.serve(async (req: Request) => {
 
     if (action === "mute") {
       if (call.status !== "accepted") return reply({ error: "Mute controls are available only during a connected call." }, 409);
+      if (!(await canCall(otherId))) {
+        const now = new Date().toISOString();
+        await admin.from("call_sessions").update({
+          status: "ended", ended_at: now, updated_at: now,
+        }).eq("id", callId).eq("status", "accepted");
+        return reply({ error: "This call is no longer available." }, 403);
+      }
       const muted = body.muted === true;
       const muteColumn = call.caller_id === userId ? "caller_muted" : "callee_muted";
       const { error } = await admin.from("call_sessions").update({
@@ -151,12 +175,19 @@ Deno.serve(async (req: Request) => {
       if (action === "end" && !["ringing", "accepted"].includes(call.status)) {
         return reply({ error: "This call has already ended." }, 409);
       }
+
       const nextStatus = action === "reject" ? "rejected" : "ended";
-      const { error } = await admin.from("call_sessions").update({
-        status: nextStatus, ended_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-      }).eq("id", callId);
+      const allowedCurrentStatuses = action === "reject" ? ["ringing"] : ["ringing", "accepted"];
+      const now = new Date().toISOString();
+      const { data, error } = await admin.from("call_sessions")
+        .update({ status: nextStatus, ended_at: now, updated_at: now })
+        .eq("id", callId)
+        .in("status", allowedCurrentStatuses)
+        .select("id,status")
+        .maybeSingle();
       if (error) throw error;
-      return reply({ call: { id: callId, status: nextStatus } });
+      if (!data) return reply({ error: "The call was already answered, ended, or cancelled." }, 409);
+      return reply({ call: data });
     }
 
     if (action === "token") {

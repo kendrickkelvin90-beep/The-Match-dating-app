@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { S3Client, DeleteObjectCommand } from "npm:@aws-sdk/client-s3";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,6 +17,8 @@ function response(body: Record<string, unknown>, status = 200) {
 function storagePath(value: unknown, bucket: string): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const raw = value.trim();
+  // B2 objects are removed through the S3 API, never Supabase Storage.
+  if (raw.startsWith("b2://")) return null;
   const markers = [
     "/storage/v1/object/public/" + bucket + "/",
     "/storage/v1/object/sign/" + bucket + "/",
@@ -34,12 +37,15 @@ function storagePath(value: unknown, bucket: string): string | null {
   return null;
 }
 
-async function sha256Email(email: string): Promise<string> {
-  const normalized = email.trim().toLowerCase();
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
+function b2ObjectKey(value: unknown, userId: string): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const raw = value.trim();
+  if (!raw.startsWith("b2://")) return null;
+  const key = raw.slice("b2://".length);
+  if (!key.startsWith(`users/${userId}/`) || key.split("/").includes("..") || key.includes("\\")) {
+    throw new Error("A stored B2 media path did not belong to the deleting account.");
+  }
+  return key;
 }
 
 function isAdvertiserSession(token: string): boolean {
@@ -50,6 +56,33 @@ function isAdvertiserSession(token: string): boolean {
     const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
     return payload.role === "anon" && payload.user_role === "advertiser";
   } catch { return false; }
+}
+
+function makeB2Client() {
+  const keyId = Deno.env.get("B2_KEY_ID");
+  const applicationKey = Deno.env.get("B2_APPLICATION_KEY");
+  const bucket = Deno.env.get("B2_BUCKET_NAME");
+  const endpoint = Deno.env.get("B2_S3_ENDPOINT");
+  if (!keyId || !applicationKey || !bucket || !endpoint) {
+    throw new Error("Backblaze account deletion is not configured.");
+  }
+  let endpointRegion: string | undefined;
+  try {
+    const host = new URL(endpoint).hostname.toLowerCase();
+    endpointRegion = /^s3\.([a-z0-9-]+)\.backblazeb2\.com$/.exec(host)?.[1];
+  } catch {
+    throw new Error("The Backblaze S3 endpoint is invalid.");
+  }
+  const region = Deno.env.get("B2_REGION") || endpointRegion || "us-east-005";
+  return {
+    bucket,
+    client: new S3Client({
+      region,
+      endpoint,
+      forcePathStyle: true,
+      credentials: { accessKeyId: keyId, secretAccessKey: applicationKey },
+    }),
+  };
 }
 
 Deno.serve(async (req: Request) => {
@@ -75,7 +108,9 @@ Deno.serve(async (req: Request) => {
     });
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return response({ error: "Your session is invalid. Sign in again." }, 401);
-    if (isAdvertiserSession(token)) return response({ error: "Use the advertiser account controls to close an advertiser account." }, 403);
+    if (isAdvertiserSession(token)) {
+      return response({ error: "Use the advertiser account controls to close an advertiser account." }, 403);
+    }
 
     const body = await req.json().catch(() => ({}));
     if (body?.confirm !== "DELETE_MY_ACCOUNT") {
@@ -83,20 +118,24 @@ Deno.serve(async (req: Request) => {
     }
 
     const userId = userData.user.id;
-    const email = userData.user.email;
-    if (!email) return response({ error: "A verified email is required to permanently delete this account." }, 400);
+    if (!userData.user.email) {
+      return response({ error: "A verified email is required to permanently delete this account." }, 400);
+    }
 
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const [photos, stories, selfies, profile] = await Promise.all([
+    const [photos, stories, selfies, profile, chatMediaSent, eventAssets, events] = await Promise.all([
       admin.from("profile_photos").select("storage_path").eq("user_id", userId),
       admin.from("stories").select("media_url").eq("user_id", userId),
       admin.from("verification_requests").select("selfie_path").eq("user_id", userId),
       admin.from("profiles").select("avatar_url").eq("id", userId).maybeSingle(),
+      admin.from("chat_media").select("storage_path").eq("sender_id", userId),
+      admin.from("match_event_poster_assets").select("storage_path").eq("organiser_id", userId),
+      admin.from("match_events").select("poster_path").eq("organiser_id", userId),
     ]);
-    for (const result of [photos, stories, selfies, profile]) {
+    for (const result of [photos, stories, selfies, profile, chatMediaSent, eventAssets, events]) {
       if (result.error) {
         console.error("Could not prepare account data cleanup:", result.error.message);
         return response({ error: "Could not prepare deletion. No account data was deleted." }, 500);
@@ -107,57 +146,84 @@ Deno.serve(async (req: Request) => {
       "profile-photos": new Set<string>(),
       "story-media": new Set<string>(),
       "verification-selfies": new Set<string>(),
+      "chat-media": new Set<string>(),
+      "event-posters": new Set<string>(),
     };
+    const b2Keys = new Set<string>();
+
     for (const row of photos.data || []) {
+      const key = b2ObjectKey(row.storage_path, userId);
+      if (key) b2Keys.add(key);
       const path = storagePath(row.storage_path, "profile-photos");
       if (path) files["profile-photos"].add(path);
     }
-    const avatar = storagePath(profile.data?.avatar_url, "profile-photos");
-    if (avatar) files["profile-photos"].add(avatar);
+    const avatarKey = b2ObjectKey(profile.data?.avatar_url, userId);
+    if (avatarKey) b2Keys.add(avatarKey);
+    const avatarPath = storagePath(profile.data?.avatar_url, "profile-photos");
+    if (avatarPath) files["profile-photos"].add(avatarPath);
+
     for (const row of stories.data || []) {
+      const key = b2ObjectKey(row.media_url, userId);
+      if (key) b2Keys.add(key);
       const path = storagePath(row.media_url, "story-media");
       if (path) files["story-media"].add(path);
     }
     for (const row of selfies.data || []) {
+      const key = b2ObjectKey(row.selfie_path, userId);
+      if (key) b2Keys.add(key);
       const path = storagePath(row.selfie_path, "verification-selfies");
       if (path) files["verification-selfies"].add(path);
+    }
+    for (const row of (chatMediaSent.data || [])) {
+      const key = b2ObjectKey(row.storage_path, userId);
+      if (key) b2Keys.add(key);
+      const path = storagePath(row.storage_path, "chat-media");
+      if (path) files["chat-media"].add(path);
+    }
+    for (const row of eventAssets.data || []) {
+      const key = b2ObjectKey(row.storage_path, userId);
+      if (key) b2Keys.add(key);
+      const path = storagePath(row.storage_path, "event-posters");
+      if (path) files["event-posters"].add(path);
+    }
+    for (const row of events.data || []) {
+      const key = b2ObjectKey(row.poster_path, userId);
+      if (key) b2Keys.add(key);
+      const path = storagePath(row.poster_path, "event-posters");
+      if (path) files["event-posters"].add(path);
+    }
+
+    // Delete every B2 object referenced by this member before removing their account.
+    // Deletion is idempotent, so a failed attempt can safely be retried.
+    if (b2Keys.size > 0) {
+      const b2 = makeB2Client();
+      for (const key of b2Keys) {
+        await b2.client.send(new DeleteObjectCommand({ Bucket: b2.bucket, Key: key }));
+      }
     }
 
     for (const [bucket, paths] of Object.entries(files)) {
       if (paths.size === 0) continue;
       const { error } = await admin.storage.from(bucket).remove([...paths]);
       if (error) {
-        console.error("Storage cleanup failed for bucket", bucket, error.message);
-        return response({ error: "Could not safely remove account files. No account data was deleted; please try again or contact support." }, 500);
+        console.error("Supabase Storage cleanup failed for bucket", bucket, error.message);
+        return response({
+          error: "The account was not deleted. Some media cleanup may have completed; please retry to finish safely.",
+        }, 500);
       }
-    }
-
-    // Retain only a normalized email hash to prevent the deleted address being reused.
-    const emailHash = await sha256Email(email);
-    const { error: blockError } = await admin
-      .from("deleted_account_email_blocks")
-      .insert({ email_hash: emailHash, source: "self_service_account_deletion" });
-
-    const createdBlock = !blockError;
-    if (blockError && blockError.code !== "23505") {
-      console.error("Could not record deleted-account block:", blockError.message);
-      return response({ error: "Could not safely complete account deletion. Please try again or contact support." }, 500);
     }
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
     if (deleteError) {
       console.error("Auth account deletion failed:", deleteError.message);
-      if (createdBlock) {
-        const { error: rollbackError } = await admin
-          .from("deleted_account_email_blocks")
-          .delete()
-          .eq("email_hash", emailHash);
-        if (rollbackError) console.error("Could not roll back deletion block after failed deletion:", rollbackError.message);
-      }
       return response({ error: "Could not delete your account. Please contact support." }, 500);
     }
 
-    return response({ success: true, message: "Your account and associated database records have been deleted. This email address cannot be used to create another account." });
+    return response({
+      success: true,
+      message: "Your account and associated database and Backblaze media records have been deleted.",
+      deletedMediaObjects: b2Keys.size,
+    });
   } catch (error) {
     console.error("Unexpected account deletion error:", error instanceof Error ? error.message : "Unknown error");
     return response({ error: "Account deletion failed. Please contact support." }, 500);

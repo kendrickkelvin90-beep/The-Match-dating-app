@@ -8,7 +8,8 @@ alter table public.notifications add constraint notifications_type_check
     'verification_grace_expired','like','message','premium_welcome',
     'premium_expired','story_uploaded','story_limit','membership_payment_rejected',
     'coins_credited','coin_purchase_rejected','account_suspended','account_banned',
-    'event_published','premium_expiring','premium_expiring_soon','member_welcome_back'
+    'event_published','advertising_campaign_approved','advertising_campaign_rejected',
+    'premium_expiring','premium_expiring_soon','member_welcome_back'
   ]));
 
 -- Reusable audience check for a specific viewer/owner pair. The regular

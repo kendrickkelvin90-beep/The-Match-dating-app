@@ -30,6 +30,10 @@ create or replace function public.can_interact_with_member(target_user_id uuid)
 returns boolean language sql stable security definer set search_path=''
 as $fn$ select target_user_id is not null $fn$;
 
+create or replace function public.can_chat_with_member(target_user_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $fn$ select target_user_id is not null $fn$;
+
 create table public.test_premium_senders(user_id uuid primary key);
 create table storage.objects (
   bucket_id text not null,
@@ -56,6 +60,7 @@ as $$ select public.is_match_premium(p_user_id) $$;
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to public;
 grant execute on function public.can_interact_with_member(uuid) to authenticated;
+grant execute on function public.can_chat_with_member(uuid) to authenticated;
 grant execute on function public.is_match_premium(uuid) to authenticated;
 grant execute on function public.are_users_mutual_matches(uuid,uuid) to authenticated;
 grant usage on schema private to authenticated;

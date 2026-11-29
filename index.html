@@ -13643,6 +13643,21 @@ pass.onclick = async () => {
   // Start the card transition at once while the pass is saved in the background.
   const exitAnimation = animateCardExit("left");
   try {
+    // Re-check the live server-side eligibility before writing. Discover can
+    // include unassigned members as read-only profiles, and eligibility can
+    // also change after the card was rendered.
+    const { data: canPass, error: eligibilityError } = await db.rpc(
+      "member_can_interact_with_discover_profile",
+      { target_user_id: p.id }
+    );
+    if (eligibilityError) throw eligibilityError;
+    if (canPass !== true) {
+      await exitAnimation;
+      personIndex++;
+      await showPerson();
+      return;
+    }
+
     const savePromise = db
       .from("profile_passes")
       .upsert(

@@ -65,23 +65,12 @@ Deno.serve(async (req: Request) => {
 
     async function canCall(otherId: string) {
       if (!otherId || otherId === userId) return false;
-      const [forward, reverse, blocks, moderation] = await Promise.all([
-        admin.from("likes").select("liker_id").eq("liker_id", userId).eq("liked_id", otherId).maybeSingle(),
-        admin.from("likes").select("liker_id").eq("liker_id", otherId).eq("liked_id", userId).maybeSingle(),
-        admin.from("member_blocks").select("blocker_id").or(
-          `and(blocker_id.eq.${userId},blocked_id.eq.${otherId}),and(blocker_id.eq.${otherId},blocked_id.eq.${userId})`
-        ).limit(1),
-        admin.from("member_moderation").select("user_id,status,expires_at").in("user_id", [userId, otherId]),
-      ]);
-      if (forward.error || reverse.error || blocks.error || moderation.error) {
-        throw new Error("Could not verify match, block, or moderation status.");
-      }
-      const now = Date.now();
-      const restricted = (moderation.data || []).some((row) =>
-        row.status === "banned" ||
-        (row.status === "suspended" && row.expires_at && new Date(row.expires_at).getTime() > now)
-      );
-      return !!forward.data && !!reverse.data && (blocks.data?.length ?? 0) === 0 && !restricted;
+      const { data, error } = await admin.rpc("can_voice_call_members", {
+        p_user_id: userId,
+        p_other_id: otherId,
+      });
+      if (error) throw new Error("Could not verify match, block, or moderation status.");
+      return data === true;
     }
 
     if (action === "start") {

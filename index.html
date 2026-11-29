@@ -8436,6 +8436,9 @@ function updateProfileHomeOnlineStatus() {
   const label = status.querySelector(".profile-home-presence-label");
   if (label) label.textContent = online ? "Active" : "Offline";
 }
+// This controller is defined inside an IIFE, so expose the updater for the
+// separate Profile Home controller script that calls it.
+window.updateProfileHomeOnlineStatus = updateProfileHomeOnlineStatus;
 let incomingMessagesChannel = null;
 let conversationPreviewRefreshTimer = null;
 let chatTypingChannel = null;

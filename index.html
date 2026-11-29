@@ -12911,7 +12911,7 @@ if (!people.length && !discoverEventCards.length) {
             .from("profile_photos")
             .select("storage_path")
             .eq("user_id", userId)
-            .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true });
+            .order("position", { ascending: true }).order("id", { ascending: true });
           if (photosError) throw photosError;
           return Promise.all((photos || []).map(item =>
             resolveProfilePhotoUrl(item.storage_path)
@@ -13738,14 +13738,14 @@ like.onclick=async()=>{
         .from("profile_photos")
         .select("storage_path")
         .eq("user_id",likerId)
-        .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true })
+        .order("position", { ascending: true }).order("id", { ascending: true })
         .limit(1);
 
       const {data:theirPhotos}=await db
         .from("profile_photos")
         .select("storage_path")
         .eq("user_id",p.id)
-        .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true })
+        .order("position", { ascending: true }).order("id", { ascending: true })
         .limit(1);
 
       $("matchMyName").textContent=myProfile?.display_name||"You";
@@ -17078,7 +17078,7 @@ if(countError)throw countError;
         .from("profile_photos")
         .select("storage_path")
         .eq("user_id",id)
-        .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true })
+        .order("position", { ascending: true }).order("id", { ascending: true })
         .limit(1);
 
       if(photoError)throw photoError;
@@ -17205,7 +17205,7 @@ if(countError)throw countError;
               .from("profile_photos")
               .select("storage_path")
               .eq("user_id",currentUser.id)
-              .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true })
+              .order("position", { ascending: true }).order("id", { ascending: true })
               .limit(1);
 
             if(myPhotoError)throw myPhotoError;
@@ -17214,7 +17214,7 @@ if(countError)throw countError;
               .from("profile_photos")
               .select("storage_path")
               .eq("user_id",id)
-              .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true })
+              .order("position", { ascending: true }).order("id", { ascending: true })
               .limit(1);
 
             if(theirPhotoError)throw theirPhotoError;
@@ -17594,7 +17594,7 @@ name.appendChild(document.createTextNode(" ❤️"));
       .from("profile_photos")
       .select("storage_path,position")
       .eq("user_id", memberId)
-      .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true });
+      .order("position", { ascending: true }).order("id", { ascending: true });
 
     if (memberPhotosError) throw memberPhotosError;
 
@@ -18393,7 +18393,7 @@ const { data: allPhotos, error: allPhotosError } = await db
   .from("profile_photos")
   .select("user_id,storage_path,position")
   .in("user_id", (profiles || []).map(profile => profile.id))
-  .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true });
+  .order("position", { ascending: true }).order("id", { ascending: true });
 
 if (allPhotosError) {
   console.warn("Could not load profile photos:", allPhotosError);
@@ -18921,7 +18921,7 @@ if (conversationListNode && activeConversationNode instanceof HTMLElement) {
         .from("profile_photos")
         .select("storage_path,position")
         .eq("user_id",userId)
-        .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true })
+        .order("position", { ascending: true }).order("id", { ascending: true })
         .limit(1);
       if(photoError) throw photoError;
       if(chatPhotos && chatPhotos.length){
@@ -20215,7 +20215,7 @@ button.textContent = "➤";
       .from("profile_photos")
       .select("id,user_id,storage_path,position")
       .eq("user_id",currentUser.id)
-      .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true });
+      .order("position", { ascending: true }).order("id", { ascending: true });
 
     if(error)throw error;
     const hadRequiredPhotos = hasRequiredProfilePhotos;
@@ -20414,7 +20414,7 @@ async function uploadSelectedPhotos(){
 
   const {data:existing,error}=await db.from("profile_photos")
     .select("id,position").eq("user_id",currentUser.id)
-    .order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true });
+    .order("position", { ascending: true }).order("id", { ascending: true });
 
   if(error){
     status("photoStatus","Could not check your photos.",true);
@@ -21814,7 +21814,7 @@ const organiserIds=[...new Set(eventsCache.map(x=>x.organiser_id).filter(Boolean
 if(organiserIds.length){
  const {data:profiles,error:profileError}=await db.from("profiles").select("id,display_name,city,is_verified").in("id",organiserIds);
  if(profileError)throw profileError;
- const {data:photos,error:photoError}=await db.from("profile_photos").select("user_id,storage_path,position").in("user_id",organiserIds).order("position", { ascending: true }).order("id", { ascending: true }).order("id", { ascending: true });
+ const {data:photos,error:photoError}=await db.from("profile_photos").select("user_id,storage_path,position").in("user_id",organiserIds).order("position", { ascending: true }).order("id", { ascending: true });
  if(photoError)throw photoError;
  await Promise.all((profiles||[]).map(async p=>{const photo=(photos||[]).find(x=>x.user_id===p.id);eventOrganisers[p.id]={...p,photoUrl:photo?await window.resolveProfilePhotoUrl(photo.storage_path):null};}));
 }

@@ -9114,6 +9114,11 @@ function show(id, addToHistory = true) {
   }
 
   currentPage = id;
+  // Stop GPS tracking as soon as the member leaves Nearby. Tracking starts
+  // only after Nearby has confirmed location-sharing consent and a valid GPS fix.
+  if (id !== "nearbyPage" || !currentUser) {
+    stopNearbyGpsTracking();
+  }
 
   if (id === "settings" && currentUser) {
     window.setTimeout(() => {
@@ -14336,6 +14341,69 @@ let nearbyMapTileLayer = null;
 let nearbyMapRadiusCircle = null;
 let nearbyPremiumPromptTimer = null;
 
+// Track meaningful movement only while the member is viewing Nearby.
+// The browser supplies coordinates to this device; exact coordinates are
+// written only through the existing private location RPC.
+let nearbyGpsWatchId = null;
+let nearbyGpsLastFix = null;
+let nearbyGpsLastRefreshAt = 0;
+let nearbyGpsRefreshInProgress = false;
+const NEARBY_GPS_MOVE_THRESHOLD_METERS = 1000;
+const NEARBY_GPS_REFRESH_COOLDOWN_MS = 45000;
+
+function nearbyGpsDistanceMeters(a, b) {
+  if (!a || !b) return Infinity;
+  const radians = value => value * Math.PI / 180;
+  const lat1 = radians(a.latitude), lat2 = radians(b.latitude);
+  const dLat = lat2 - lat1, dLon = radians(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function stopNearbyGpsTracking() {
+  if (nearbyGpsWatchId !== null && navigator.geolocation?.clearWatch) {
+    navigator.geolocation.clearWatch(nearbyGpsWatchId);
+  }
+  nearbyGpsWatchId = null;
+  nearbyGpsLastFix = null;
+  nearbyGpsRefreshInProgress = false;
+}
+
+function startNearbyGpsTracking() {
+  if (!currentUser || currentPage !== "nearbyPage" || !navigator.geolocation || nearbyGpsWatchId !== null) return;
+  nearbyGpsWatchId = navigator.geolocation.watchPosition(position => {
+    if (currentPage !== "nearbyPage" || document.hidden) return;
+    const fix = {
+      latitude: Number(position.coords.latitude),
+      longitude: Number(position.coords.longitude),
+      accuracy: Number(position.coords.accuracy)
+    };
+    if (!Number.isFinite(fix.latitude) || !Number.isFinite(fix.longitude) ||
+        !Number.isFinite(fix.accuracy) || fix.accuracy > 1000 ||
+        fix.latitude < -90 || fix.latitude > 90 || fix.longitude < -180 || fix.longitude > 180) return;
+
+    if (!nearbyGpsLastFix) {
+      nearbyGpsLastFix = fix;
+      return;
+    }
+    const movedMeters = nearbyGpsDistanceMeters(nearbyGpsLastFix, fix);
+    if (movedMeters < NEARBY_GPS_MOVE_THRESHOLD_METERS || nearbyGpsRefreshInProgress ||
+        Date.now() - nearbyGpsLastRefreshAt < NEARBY_GPS_REFRESH_COOLDOWN_MS) return;
+
+    nearbyGpsRefreshInProgress = true;
+    nearbyGpsLastRefreshAt = Date.now();
+    nearbyGpsLastFix = fix;
+    console.debug("[The Match][Nearby] Meaningful GPS movement detected; refreshing 50 km search.", Math.round(movedMeters), "m");
+    void loadPremiumNearby().finally(() => {
+      nearbyGpsRefreshInProgress = false;
+    });
+  }, error => {
+    // Do not expose coordinates or GPS errors to other members. The existing
+    // Nearby status remains responsible for explaining permission failures.
+    console.warn("[The Match][Nearby] GPS movement tracking unavailable:", error?.message || error);
+  }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+}
+
 function showNearbyPremiumPrompt() {
   const prompt = $("nearbyPremiumPrompt");
   if (!prompt) return;
@@ -14545,6 +14613,9 @@ async function loadPremiumNearby(){
     }
     const ownCenter=locationRefresh.latitude!=null&&locationRefresh.longitude!=null
       ? [locationRefresh.latitude,locationRefresh.longitude] : null;
+    // Begin watching movement only after location sharing and GPS access have
+    // both been confirmed by the existing Nearby load flow.
+    startNearbyGpsTracking();
     status("nearbyMembersStatus","Loading nearby members...");
     const mapCount=await renderNearbyMapMarkers(ownCenter);
 
@@ -18748,7 +18819,19 @@ $("chatReplyCancel")?.addEventListener("click", () => {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     refreshMessagesAfterReconnect();
-    refreshNearbyCurrentLocation();
+    if (currentPage === "nearbyPage" && currentUser) {
+      // Mobile browsers may pause GPS callbacks in the background. Re-check
+      // the new position and rebuild Nearby when the member returns.
+      void loadPremiumNearby();
+    } else {
+      refreshNearbyCurrentLocation();
+    }
+  }
+});
+
+window.addEventListener("pageshow", () => {
+  if (currentPage === "nearbyPage" && currentUser && !document.hidden) {
+    void loadPremiumNearby();
   }
 });
 

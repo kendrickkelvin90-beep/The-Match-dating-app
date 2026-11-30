@@ -7505,11 +7505,14 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <span></span>
   </header>  <div id="chatMediaPreviewStage">
     <p id="chatMediaPreviewPlaceholder">Your selected photo or video will appear here.</p>
-  </div>  <label class="chat-media-preview-once" for="chatViewOncePreview">
+  </div>
+  <textarea id="chatMediaCaption" maxlength="500" rows="2" placeholder="Add a caption…" aria-label="Optional media caption"></textarea>
+  <label class="chat-media-preview-once" for="chatViewOncePreview">
     <input type="checkbox" id="chatViewOncePreview">
     <strong>View Once</strong>
-    <span>Optional</span>
+    <span>Disappears after they open it</span>
   </label>
+  <div id="chatMediaUploadProgress" role="progressbar" aria-label="Uploading media"><span></span></div>
   <button type="button" id="chatMediaPreviewSend"
   style="position:relative;z-index:10002;pointer-events:auto;touch-action:manipulation;">
   ➤ Send media
@@ -21323,10 +21326,9 @@ $("chatMediaPreviewSend").onclick = async () => {
   const file = mediaInput?.files?.[0];
   
 const previewStatus = $("chatMediaPreviewStatus");
-
-if (previewStatus) {
-  previewStatus.textContent = "";
-}
+const uploadProgress = $("chatMediaUploadProgress");
+if (previewStatus) previewStatus.textContent = "";
+if (uploadProgress) uploadProgress.classList.remove("active");
 
 
   if (!currentUser) {
@@ -21362,11 +21364,15 @@ if (previewStatus) {
   const senderId = currentUser.id;
   const receiverId = activeChatUserId;
   const viewOnce = Boolean(previewToggle?.checked);
+  const mediaCaption = $("chatMediaCaption")?.value?.trim() || "";
   let storagePath = null;
   let saved = false;
 
   previewButton.disabled = true;
-  previewButton.textContent = "Sending...";
+  previewButton.textContent = "Sending…";
+  preview?.setAttribute("aria-busy", "true");
+  uploadProgress?.classList.add("active");
+  if (previewStatus) previewStatus.textContent = "Uploading media…";
 
   try {
     const { data: allowed, error: blockError } = await db.rpc(
@@ -21411,6 +21417,14 @@ if (previewStatus) {
     if (saveError) throw saveError;
 
     saved = true;
+    if (mediaCaption) {
+      const { error: captionError } = await db.from("messages").insert({
+        sender_id: senderId,
+        receiver_id: receiverId,
+        body: mediaCaption
+      });
+      if (captionError) throw captionError;
+    }
 
     // Close the preview only after the upload and database save succeed.
     preview.classList.add("hidden");
@@ -21423,6 +21437,7 @@ if (previewStatus) {
     mediaInput.value = "";
     previewToggle.checked = false;
     $("chatViewOnce").checked = false;
+    if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
     $("chatMediaPreviewStage").replaceChildren();
 
     await loadChatMessages();
@@ -21436,8 +21451,16 @@ if (previewStatus) {
     console.error("Media preview send failed:", error);
 
     if (previewStatus) {
-      previewStatus.textContent =
-        "Could not send: " + (error?.message || friendly(error));
+      previewStatus.textContent = saved
+        ? "Media was sent, but the caption could not be sent. Please send it as a separate message."
+        : "Could not send: " + (error?.message || friendly(error));
+    }
+    if (saved) {
+      preview?.classList.add("hidden");
+      if (chatMediaPreviewUrl) { URL.revokeObjectURL(chatMediaPreviewUrl); chatMediaPreviewUrl = null; }
+      if (mediaInput) mediaInput.value = "";
+      if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
+      $("chatMediaPreviewStage")?.replaceChildren();
     }
 
     // Keep the preview open so the user can retry.
@@ -21462,6 +21485,9 @@ if (previewStatus) {
   } finally {
     previewButton.disabled = false;
     previewButton.textContent = "➤ Send media";
+    preview?.removeAttribute("aria-busy");
+    uploadProgress?.classList.remove("active");
+    if (previewStatus && !preview.classList.contains("hidden")) previewStatus.textContent = "";
   }
 };
 

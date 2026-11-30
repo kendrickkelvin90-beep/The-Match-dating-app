@@ -11435,8 +11435,8 @@ function showFeaturePromoSequence() {
     {
       key: "events",
       kicker: "Beyond the swipe",
-      title: "Explore community events",
-      body: "Find inclusive gatherings, shared experiences and events across The Match community.",
+      title: "Discover Events",
+      body: "Explore events, connect with people and discover what’s happening around you.",
       action: "Explore Events",
       page: "eventsPage",
       open: () => {
@@ -12915,7 +12915,6 @@ if (!people.length && viewerPremium && savedPreferences.expandRange && (preferre
         .from("match_events")
         .select("id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,community")
         .eq("status", "published")
-        .eq("community", currentMemberCommunity)
         .gte("ends_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
         .limit(30);
@@ -14234,7 +14233,8 @@ async function offerProfileLocationUpdateFromGps(profileCity, detectedCity, dete
 
     const cityInput = $("city");
     if (cityInput && document.activeElement !== cityInput) cityInput.value = newLocation;
-    localStorage.removeItem(dismissedKey);
+    // Remember acceptance too: GPS refreshes may still hold a stale profile snapshot.
+    localStorage.setItem(dismissedKey, newNormalized);
     status("profileStatus", "Your profile location has been updated to " + newLocation + ".");
   } catch (error) {
     console.error("Could not update public profile location:", error);
@@ -21960,13 +21960,13 @@ async function load(){
 if(!currentUser?.id)throw Error("Please sign in to view Events.");
 await loadCurrentMemberOrientation();
 // No fallback community assignment.
-if(!["lgbtq","straight"].includes(currentMemberCommunity)){E("eventsPageStatus").textContent="Select your private sexual orientation in your profile to enter the correct Events lane.";eventsCache=[];renderEvents();return;}
+
 const {data:p,error:pe}=await db.from("profiles").select("is_verified").eq("id",currentUser.id).maybeSingle();if(pe)throw pe;
 verifiedMember=p?.is_verified===true;
 const info=E("eventsCreatePanel")?.querySelector(".events-info-card"),form=E("eventSubmissionForm");
 if(info){info.querySelector("strong").textContent=verifiedMember?"Verified organisers only":"Verification required";info.querySelector("p").textContent=verifiedMember?"Submit your event and pay the organiser promotion fee starting at ₦10,000. It stays unpublished until approved by an admin.":"Only verified members can organise events. Complete verification before submitting.";}
 if(form)form.hidden=!verifiedMember;
-let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").gte("ends_at",new Date().toISOString());if(!isMatchAdmin)publicEventsQuery=publicEventsQuery.eq("community",currentMemberCommunity);const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
+let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").gte("ends_at",new Date().toISOString());const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
 eventsCache=pub||[];
 const {data:posterAssets}=await db.from("match_event_poster_assets").select("event_id,storage_path").in("event_id",eventsCache.map(x=>x.id));
 await Promise.all(eventsCache.map(async x=>{const asset=(posterAssets||[]).find(a=>a.event_id===x.id);if(asset){try{x.posterUrl=asset.storage_path.startsWith("b2://")?await window.resolveB2MediaUrl("event_posters",asset.storage_path):(await db.storage.from("event-posters").createSignedUrl(asset.storage_path,3600)).data?.signedUrl||null;}catch(error){console.warn("Event poster could not be loaded:",error);x.posterUrl=null;}}}));
@@ -26943,27 +26943,27 @@ var css=document.createElement("style");
 css.textContent="#tm-network-status{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10050;display:none;align-items:center;gap:9px;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid rgba(212,175,95,.5);border-radius:999px;background:rgba(20,18,15,.97);color:#f8edcf;font:600 12px/1.25 Arial,sans-serif;box-shadow:0 5px 22px rgba(0,0,0,.25);pointer-events:none}#tm-network-status.tm-visible{display:inline-flex}#tm-network-status:before{content:'';width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#d4af5f;box-shadow:0 0 0 3px rgba(212,175,95,.14)}#tm-network-status[data-state=weak]{color:#f6dfaa;border-color:#c99d43}#tm-network-status[data-state=weak]:before{background:#e6b84f}#tm-network-status[data-state=offline],#tm-network-status[data-state=unreachable]{color:#ffe1e1;background:rgba(35,13,15,.98);border-color:#bd5555}#tm-network-status[data-state=offline]:before,#tm-network-status[data-state=unreachable]:before{background:#ef6262}#tm-network-status[data-state=reconnecting]:before{animation:tm-network-pulse 1s ease-in-out infinite alternate}@keyframes tm-network-pulse{to{opacity:.4;transform:scale(.85)}}body.light-theme #tm-network-status{background:#fff;color:#303936;border-color:#d9c69d}body.light-theme #tm-network-status[data-state=offline],body.light-theme #tm-network-status[data-state=unreachable]{background:#fff5f4;color:#762d2d;border-color:#e7b7b7}@media(prefers-reduced-motion:reduce){#tm-network-status:before{animation:none!important}}";
 (document.head||document.documentElement).appendChild(css);
 var el=document.createElement("div");el.id="tm-network-status";el.setAttribute("role","status");el.setAttribute("aria-live","polite");el.setAttribute("aria-atomic","true");document.body.appendChild(el);
-function show(st,msg,ms){clearTimeout(s.hideTimer);el.dataset.state=st;el.textContent=msg;el.classList.add("tm-visible");if(ms)s.hideTimer=setTimeout(function(){if(s.lastGood&&navigator.onLine!==false)el.classList.remove("tm-visible")},ms)}
+function show(st,msg,ms){clearTimeout(s.hideTimer);el.dataset.state=st;el.textContent=msg;el.classList.add("tm-visible");if(ms)s.hideTimer=setTimeout(function(){if(st!=="offline"&&st!=="unreachable"&&s.lastGood&&navigator.onLine!==false)el.classList.remove("tm-visible")},ms)}
 function hide(){clearTimeout(s.hideTimer);el.classList.remove("tm-visible")}
 function conn(){return navigator.connection||navigator.mozConnection||navigator.webkitConnection||null}
 function slow(){var c=conn();if(!c)return false;var t=String(c.effectiveType||"").toLowerCase();return t==="2g"||t==="slow-2g"||Number(c.rtt)>=1200||(Number(c.downlink)>0&&Number(c.downlink)<=.5)}
 async function check(){
 if(s.inFlight||document.visibilityState==="prerender")return;
-if(navigator.onLine===false){s.lastGood=false;show("offline","No internet connection");return}
+if(navigator.onLine===false){s.lastGood=false;show("offline","No internet connection. Please check your network.");return}
 s.inFlight=true;var start=Date.now(),controller=typeof AbortController!=="undefined"?new AbortController():null;
 var timer=setTimeout(function(){if(controller)controller.abort()},6500);
 try{
 var r=await fetch(location.origin+"/?tm_network_check="+start,{method:"HEAD",cache:"no-store",credentials:"same-origin",signal:controller?controller.signal:undefined});
 if(!r.ok)throw new Error("Server unavailable");
 var latency=Date.now()-start;s.failures=0;s.lastGood=true;
-if(slow()||latency>=1800){s.recovering=false;show("weak","Weak connection — some features may load slowly")}
+if(slow()||latency>=1800){s.recovering=false;show("weak","Slow connection — some features may take longer to load.",4500)}
 else if(s.recovering){s.recovering=false;show("reconnecting","Connection restored",2600)}
 else hide();
-}catch(e){s.failures++;s.lastGood=false;if(navigator.onLine===false)show("offline","No internet connection");else if(s.failures>=2)show("unreachable","Can't reach The Match — checking connection");else show("reconnecting","Connection interrupted — reconnecting")}
+}catch(e){s.failures++;s.lastGood=false;if(navigator.onLine===false)show("offline","No internet connection. Please check your network.");else if(s.failures>=2)show("unreachable","Can't reach The Match — checking connection");else show("reconnecting","Connection interrupted — reconnecting",3500)}
 finally{clearTimeout(timer);s.inFlight=false}
 }
-window.addEventListener("offline",function(){s.lastGood=false;s.recovering=true;show("offline","No internet connection")});
-window.addEventListener("online",function(){s.recovering=true;s.failures=0;show("reconnecting","Internet restored — reconnecting");check()});
+window.addEventListener("offline",function(){s.lastGood=false;s.recovering=true;show("offline","No internet connection. Please check your network.")});
+window.addEventListener("online",function(){s.recovering=true;s.failures=0;show("reconnecting","Connection restored.",2600);check()});
 var c=conn();if(c&&c.addEventListener)c.addEventListener("change",function(){if(slow())show("weak","Weak connection — some features may load slowly");else check()});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")check()});
 check();setInterval(check,25000);

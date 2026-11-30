@@ -30,6 +30,21 @@ BEGIN
     RAISE EXCEPTION 'One or more owner-only RLS policies are missing';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('member_onboarding', 'member_private_details')
+      AND policyname IN ('Members manage own onboarding', 'Members manage own private details')
+      AND (
+        qual NOT ILIKE '%auth.uid%'
+        OR qual NOT ILIKE '%user_id%'
+        OR with_check NOT ILIKE '%auth.uid%'
+        OR with_check NOT ILIKE '%user_id%'
+      )
+  ) THEN
+    RAISE EXCEPTION 'Private member-data policies are not scoped to the signed-in owner';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public'

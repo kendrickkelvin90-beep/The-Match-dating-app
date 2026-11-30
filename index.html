@@ -27078,8 +27078,8 @@ check();setInterval(check,25000);
   const premium=[...panel.querySelectorAll("button")].find(b=>/See when your messages are read/i.test(b.textContent));
   const loading=/Loading your conversations/i.test($("#messagesStatus")?.textContent||"");
   const hasConversations=!!list.querySelector(".conversation-row");
-  list.querySelectorAll(".tm-inbox-skeleton").forEach(node=>node.remove());
-  if(loading&&!hasConversations){for(let i=0;i<3;i++){const sk=document.createElement("div");sk.className="tm-inbox-skeleton";sk.setAttribute("aria-hidden","true");list.appendChild(sk);}}
+  if(loading&&!hasConversations){if(!list.querySelector(".tm-inbox-skeleton")){for(let i=0;i<3;i++){const sk=document.createElement("div");sk.className="tm-inbox-skeleton";sk.setAttribute("aria-hidden","true");list.appendChild(sk);}}}
+  else list.querySelectorAll(".tm-inbox-skeleton").forEach(node=>node.remove());
   if(premium){
    premium.classList.add("tm-premium-seen-banner");
    if(localStorage.getItem("tmPremiumSeenBannerDismissed")==="1")premium.hidden=true;

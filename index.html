@@ -6368,6 +6368,40 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.58;cur
 @media(max-width:420px){#onboarding{padding:15px;border-radius:16px}#onboarding .onboarding-option{min-height:50px;padding:12px 13px;font-size:14px}#onboarding #onboardingBack{flex-basis:31%;width:31%}}
 @media(prefers-reduced-motion:reduce){#onboarding #onboardingProgress,#onboarding .onboarding-option{transition:none}}
 </style>
+
+<style>
+/* MATCH_MEDIA_MATCHES_THEME_POLISH_2026_12_01 */
+#chatMediaPreview{box-sizing:border-box;gap:12px}
+#chatMediaPreviewStage{width:100%;height:min(60vh,560px);max-height:60vh;min-height:220px;flex:0 1 60vh;box-sizing:border-box}
+#chatMediaPreviewStage img,#chatMediaPreviewStage video{width:100%;height:100%;max-width:100%;max-height:60vh;object-fit:contain}
+#chatMediaCaption{flex:0 0 auto;min-height:48px;max-height:96px}
+#chatMediaPreview .chat-media-preview-once{min-height:42px;padding:7px 11px;border:1px solid rgba(211,177,112,.35);border-radius:13px;background:rgba(211,177,112,.07)}
+#chatMediaPreview #chatViewOncePreview{appearance:none;-webkit-appearance:none;width:42px;height:24px;min-width:42px;border:1px solid #9d7b3e;border-radius:99px;background:#51432d;position:relative;cursor:pointer;transition:background .18s,border-color .18s}
+#chatMediaPreview #chatViewOncePreview:before{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#eee2c8;transition:transform .18s}
+#chatMediaPreview #chatViewOncePreview:checked{background:#c39a52;border-color:#e2c27e}
+#chatMediaPreview #chatViewOncePreview:checked:before{transform:translateX(18px);background:#17120a}
+#chatMediaUploadProgress{flex:0 0 4px}
+#chatMediaPreviewSend:disabled{opacity:.62;cursor:wait}
+#matchesList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:9px;align-items:stretch}
+#matchesList>.profile-card{min-height:96px!important;margin:0!important;padding:10px!important;box-sizing:border-box!important}
+#matchesList>.profile-card>div:nth-child(2){min-width:0}
+#matchesList .profile-card img{width:72px;height:72px}
+#matchesList .profile-card button{white-space:nowrap}
+#matchesList .profile-card [aria-label="Online"],#matchesList .profile-card [aria-label="Offline"]{width:8px;height:8px}
+body.light-theme #chatMediaPreview{background:#f8f4ea!important;color:#30291f!important}
+body.light-theme #chatMediaPreview .chat-media-preview-header strong{color:#30291f!important}
+body.light-theme #chatMediaPreviewStage{background:#eeeae1!important;border-color:#ded3bf!important}
+body.light-theme #chatMediaPreviewPlaceholder{color:#655d50!important}
+body.light-theme #chatMediaCaption{background:#fffdf8!important;color:#30291f!important;border-color:#d8c9ad!important}
+body.light-theme #chatMediaCaption::placeholder{color:#817764!important}
+body.light-theme #chatMediaPreview .chat-media-preview-once{background:#fffaf0!important;border-color:#d8bd83!important;color:#30291f!important}
+body.light-theme #chatMediaPreview .chat-media-preview-once span{color:#76684f!important}
+body.light-theme #matchesList>.profile-card{background:#fff!important;border-color:#ded9cf!important;color:#30291f!important;box-shadow:0 3px 12px rgba(30,20,10,.06)!important}
+body.light-theme #matchesList .profile-card [style*="color:#ffe5ef"]{color:#30291f!important}
+body.light-theme #matchesList .profile-card [style*="color:#cdb8c2"]{color:#655d50!important}
+body.light-theme #matchesList .profile-card [style*="color:#b9aa8e"]{color:#76684f!important}
+@media(max-width:380px){#chatMediaPreviewStage{min-height:190px;height:min(56vh,460px)}#matchesList{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -7422,7 +7456,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
 </section>
 <section class="panel hidden" id="matches">
   <h2>❤️ Your Matches</h2>
-  <p class="small">Your mutual matches will appear here.</p>
+  <p class="small" id="matchesEmptyState" hidden>Your mutual matches will appear here.</p>
   <div id="matchesList"></div>
   <p class="status" id="matchesStatus"></p>
   <button class="btn secondary" id="backFromMatches" type="button">Back to Discover</button>
@@ -7505,11 +7539,14 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <span></span>
   </header>  <div id="chatMediaPreviewStage">
     <p id="chatMediaPreviewPlaceholder">Your selected photo or video will appear here.</p>
-  </div>  <label class="chat-media-preview-once" for="chatViewOncePreview">
+  </div>
+  <textarea id="chatMediaCaption" maxlength="500" rows="2" placeholder="Add a caption…" aria-label="Optional media caption"></textarea>
+  <label class="chat-media-preview-once" for="chatViewOncePreview">
     <input type="checkbox" id="chatViewOncePreview">
     <strong>View Once</strong>
-    <span>Optional</span>
+    <span>Disappears after they open it</span>
   </label>
+  <div id="chatMediaUploadProgress" role="progressbar" aria-label="Uploading media"><span></span></div>
   <button type="button" id="chatMediaPreviewSend"
   style="position:relative;z-index:10002;pointer-events:auto;touch-action:manipulation;">
   ➤ Send media
@@ -18213,6 +18250,8 @@ async function loadMyMatches(){
 
   const list=$("matchesList");
   list.replaceChildren();
+  const matchesEmptyState = $("matchesEmptyState");
+  if (matchesEmptyState) matchesEmptyState.hidden = true;
   status("matchesStatus","Loading your matches...");
 
   try{
@@ -18253,9 +18292,11 @@ async function loadMyMatches(){
 
 
     if(!mutualIds.length){
+      if (matchesEmptyState) matchesEmptyState.hidden = false;
       status("matchesStatus","No mutual matches yet. Keep discovering members and sending likes.");
       return;
     }
+    if (matchesEmptyState) matchesEmptyState.hidden = true;
 
     const {data:profiles,error:profileError}=await db
       .from("profiles")
@@ -18303,13 +18344,30 @@ async function loadMyMatches(){
       }
     });
 
+    let messagedMatchIds = new Set();
+    let messageHistoryAvailable = true;
+    try {
+      const { data: matchMessages, error: matchMessagesError } = await db
+        .from("messages")
+        .select("sender_id,receiver_id")
+        .or("sender_id.eq." + currentUser.id + ",receiver_id.eq." + currentUser.id)
+        .limit(1000);
+      if (matchMessagesError) throw matchMessagesError;
+      messagedMatchIds = new Set((matchMessages || []).map(row =>
+        row.sender_id === currentUser.id ? row.receiver_id : row.sender_id
+      ));
+    } catch (messageHistoryError) {
+      messageHistoryAvailable = false;
+      console.warn("Could not check which matches have existing conversations:", messageHistoryError);
+    }
+
 (profiles||[]).forEach(p=>{
   const card=document.createElement("div");
   card.className="profile-card";
   card.style.cssText=
-    "display:flex;align-items:center;gap:18px;padding:18px;" +
-    "margin-bottom:16px;background:#000;border:1px solid #292929;" +
-    "border-radius:24px;min-height:220px;box-sizing:border-box;" +
+    "display:flex;align-items:center;gap:12px;padding:11px 12px;" +
+    "margin-bottom:9px;background:#111;border:1px solid #39332a;" +
+    "border-radius:17px;min-height:96px;box-sizing:border-box;" +
     "width:100%;cursor:pointer;";
 
   card.onclick=()=>openMemberProfile(p.id);
@@ -18317,7 +18375,7 @@ async function loadMyMatches(){
   const avatar=document.createElement("img");
   avatar.alt=(p.display_name||"Member")+" profile photo";
   avatar.style.cssText=
-    "width:120px;height:160px;min-width:120px;border-radius:18px;" +
+    "width:72px;height:72px;min-width:72px;border-radius:50%;" +
     "object-fit:cover;background:#24131c;flex-shrink:0;";
 
   const showPhotoFallback=()=>{
@@ -18327,10 +18385,10 @@ async function loadMyMatches(){
       fallback.dataset.matchPhotoFallback="true";
       fallback.textContent=(p.display_name||"M").trim().charAt(0).toUpperCase();
       fallback.style.cssText=
-        "width:120px;height:160px;min-width:120px;border-radius:18px;" +
+        "width:72px;height:72px;min-width:72px;border-radius:50%;" +
         "display:flex;align-items:center;justify-content:center;" +
-        "background:linear-gradient(145deg,#42142b,#10090e);" +
-        "color:#ff8db6;font-size:54px;font-weight:800;flex-shrink:0;";
+        "background:linear-gradient(145deg,#302719,#100e0b);" +
+        "color:#e6c77f;font-size:28px;font-weight:800;flex-shrink:0;";
       avatar.parentElement.insertBefore(fallback,avatar);
     }
   };
@@ -18340,13 +18398,13 @@ async function loadMyMatches(){
   const details=document.createElement("div");
   details.style.cssText=
     "display:flex;flex-direction:column;align-items:flex-start;" +
-    "justify-content:center;gap:12px;min-width:0;flex:1;";
+    "justify-content:center;gap:4px;min-width:0;flex:1;";
 
   
   const name=document.createElement("div");
   name.style.cssText=
-    "font-size:22px;font-weight:800;color:#ffe5ef;" +
-    "overflow-wrap:anywhere;";
+    "display:flex;align-items:center;gap:5px;flex-wrap:wrap;" +
+    "font-size:16px;font-weight:800;color:#ffe5ef;overflow-wrap:anywhere;";
 
   name.appendChild(
     document.createTextNode(p.display_name || "Member")
@@ -18362,15 +18420,41 @@ async function loadMyMatches(){
   }
 
 
+  const onlineDot=document.createElement("span");
+  onlineDot.setAttribute("aria-label", isUserOnline(p.id) ? "Online" : "Offline");
+  onlineDot.title = isUserOnline(p.id) ? "Online" : "Offline";
+  onlineDot.style.cssText="display:inline-block;width:8px;height:8px;border-radius:50%;background:"+(isUserOnline(p.id)?"#45c982":"#777")+";flex:0 0 8px;";
   const age=document.createElement("div");
   age.textContent=p.age ? String(p.age)+" years old" : "Age not provided";
-  age.style.cssText="font-size:16px;color:#cdb8c2;";
-
-  const hint=document.createElement("div");
-  hint.textContent="Tap to view profile";
-  hint.style.cssText="font-size:14px;color:#ff8db6;";
-
-  details.append(name,age,hint);
+  age.style.cssText="font-size:12px;color:#cdb8c2;";
+  const city=document.createElement("div");
+  city.textContent=p.city || "Location not provided";
+  city.style.cssText="font-size:12px;color:#b9aa8e;";
+  const meta=document.createElement("div");
+  meta.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
+  meta.append(age,city);
+  const actions=document.createElement("div");
+  actions.style.cssText="display:flex;align-items:center;gap:7px;margin-top:5px;";
+  if (messageHistoryAvailable && !messagedMatchIds.has(p.id)) {
+    const fresh=document.createElement("span");
+    fresh.textContent="New";
+    fresh.style.cssText="display:inline-flex;align-items:center;padding:3px 7px;border-radius:99px;background:rgba(212,175,55,.16);border:1px solid rgba(212,175,55,.42);color:#d9b86c;font-size:10px;font-weight:800;";
+    actions.appendChild(fresh);
+  }
+  const messageButton=document.createElement("button");
+  messageButton.type="button";
+  messageButton.textContent="Message";
+  messageButton.style.cssText="min-height:30px;padding:5px 13px;border:0;border-radius:99px;background:linear-gradient(135deg,#e6c77f,#c49b54);color:#17120a;font-size:12px;font-weight:800;";
+  messageButton.addEventListener("click",async event=>{
+    event.stopPropagation();
+    messageButton.disabled=true;
+    try { show("messages"); await loadMyConversations(); await openChat(p.id,p.display_name||"Member"); }
+    catch(error) { status("matchesStatus","Could not open chat: "+friendly(error),true); }
+    finally { messageButton.disabled=false; }
+  });
+  actions.appendChild(messageButton);
+  name.appendChild(onlineDot);
+  details.append(name,meta,actions);
   card.append(avatar,details);
 
   const photoPath = firstMatchPhotoByUser.get(p.id);
@@ -21242,6 +21326,8 @@ media.playsInline = true;
 
 stage.appendChild(media);
 $("chatViewOncePreview").checked = false;
+if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
+if ($("chatMediaPreviewStatus")) $("chatMediaPreviewStatus").textContent = "";
 preview.classList.remove("hidden");
 };
 
@@ -21268,6 +21354,8 @@ $("chatMediaPreviewClose").onclick = () => {
   if (previewToggle) {
     previewToggle.checked = false;
   }
+  if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
+  if ($("chatMediaPreviewStatus")) $("chatMediaPreviewStatus").textContent = "";
 
   if (stage) {
     stage.replaceChildren();
@@ -21284,10 +21372,9 @@ $("chatMediaPreviewSend").onclick = async () => {
   const file = mediaInput?.files?.[0];
   
 const previewStatus = $("chatMediaPreviewStatus");
-
-if (previewStatus) {
-  previewStatus.textContent = "";
-}
+const uploadProgress = $("chatMediaUploadProgress");
+if (previewStatus) previewStatus.textContent = "";
+if (uploadProgress) uploadProgress.classList.remove("active");
 
 
   if (!currentUser) {
@@ -21323,11 +21410,15 @@ if (previewStatus) {
   const senderId = currentUser.id;
   const receiverId = activeChatUserId;
   const viewOnce = Boolean(previewToggle?.checked);
+  const mediaCaption = $("chatMediaCaption")?.value?.trim() || "";
   let storagePath = null;
   let saved = false;
 
   previewButton.disabled = true;
-  previewButton.textContent = "Sending...";
+  previewButton.textContent = "Sending…";
+  preview?.setAttribute("aria-busy", "true");
+  uploadProgress?.classList.add("active");
+  if (previewStatus) previewStatus.textContent = "Uploading media…";
 
   try {
     const { data: allowed, error: blockError } = await db.rpc(
@@ -21372,6 +21463,14 @@ if (previewStatus) {
     if (saveError) throw saveError;
 
     saved = true;
+    if (mediaCaption) {
+      const { error: captionError } = await db.from("messages").insert({
+        sender_id: senderId,
+        receiver_id: receiverId,
+        body: mediaCaption
+      });
+      if (captionError) throw captionError;
+    }
 
     // Close the preview only after the upload and database save succeed.
     preview.classList.add("hidden");
@@ -21384,6 +21483,7 @@ if (previewStatus) {
     mediaInput.value = "";
     previewToggle.checked = false;
     $("chatViewOnce").checked = false;
+    if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
     $("chatMediaPreviewStage").replaceChildren();
 
     await loadChatMessages();
@@ -21397,8 +21497,16 @@ if (previewStatus) {
     console.error("Media preview send failed:", error);
 
     if (previewStatus) {
-      previewStatus.textContent =
-        "Could not send: " + (error?.message || friendly(error));
+      previewStatus.textContent = saved
+        ? "Media was sent, but the caption could not be sent. Please send it as a separate message."
+        : "Could not send: " + (error?.message || friendly(error));
+    }
+    if (saved) {
+      preview?.classList.add("hidden");
+      if (chatMediaPreviewUrl) { URL.revokeObjectURL(chatMediaPreviewUrl); chatMediaPreviewUrl = null; }
+      if (mediaInput) mediaInput.value = "";
+      if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
+      $("chatMediaPreviewStage")?.replaceChildren();
     }
 
     // Keep the preview open so the user can retry.
@@ -21423,6 +21531,9 @@ if (previewStatus) {
   } finally {
     previewButton.disabled = false;
     previewButton.textContent = "➤ Send media";
+    preview?.removeAttribute("aria-busy");
+    uploadProgress?.classList.remove("active");
+    if (previewStatus && !preview.classList.contains("hidden")) previewStatus.textContent = "";
   }
 };
 
@@ -27138,6 +27249,59 @@ body.light-theme #tm-network-status[data-state="online"]{color:#22623a!important
 <script id="tm-call-history-header-placement-20261130">
 (function(){const page=document.getElementById("callHistoryPage");const back=document.getElementById("backFromCallHistory");const heading=page&&page.querySelector(".call-history-page-heading");if(back&&heading&&!heading.contains(back))heading.insertBefore(back,heading.firstChild);})();
 </script>
+
+<style id="media-matches-theme-refinement">
+/* Media preview: large contained media with a compact caption and accessible toggle. */
+#chatMediaPreview{background:#080808;color:#f5e3bd}
+#chatMediaPreviewStage{flex:0 0 auto;width:100%;height:min(60vh,620px);min-height:180px;max-height:60vh;box-sizing:border-box;background:#111;border-color:#4b3b20}
+#chatMediaPreviewStage img,#chatMediaPreviewStage video{width:100%;height:100%;max-height:60vh;object-fit:contain}
+#chatMediaPreview .chat-media-preview-once{display:flex;align-items:center;gap:10px;padding:8px 2px}
+#chatMediaPreview #chatViewOncePreview{appearance:none;-webkit-appearance:none;width:44px;height:25px;flex:0 0 44px;border:1px solid #80652f;border-radius:99px;background:#39332a;position:relative;cursor:pointer;transition:background .18s}
+#chatMediaPreview #chatViewOncePreview:before{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#ddd;transition:transform .18s}
+#chatMediaPreview #chatViewOncePreview:checked{background:linear-gradient(120deg,#f0d89d,#c69a52)}
+#chatMediaPreview #chatViewOncePreview:checked:before{transform:translateX(19px);background:#17120a}
+#chatMediaPreview .chat-media-preview-once strong{font-size:14px}
+#chatMediaPreview .chat-media-preview-once span{margin-left:0;color:#c9b98f;font-size:12px}
+#chatMediaCaption{width:100%;min-height:46px;max-height:90px;resize:vertical;box-sizing:border-box;padding:12px 14px;border:1px solid #55462d;border-radius:13px;background:#171717;color:#fff;font:inherit;font-size:14px}
+#chatMediaCaption::placeholder{color:#a99d88}
+#chatMediaUploadProgress{height:4px;width:100%;overflow:hidden;border-radius:99px;background:#30291e;display:none}
+#chatMediaUploadProgress.active{display:block}
+#chatMediaUploadProgress span{display:block;width:36%;height:100%;border-radius:99px;background:linear-gradient(90deg,#b98d42,#f0d89d);animation:chatMediaUploadIndeterminate 1.1s ease-in-out infinite}
+@keyframes chatMediaUploadIndeterminate{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+#chatMediaPreviewSend:disabled{opacity:.62;cursor:wait}
+body.light-theme #chatMediaPreview{background:#f8f4ea;color:#30291f}
+body.light-theme #chatMediaPreview .chat-media-preview-header strong{color:#30291f}
+body.light-theme #chatMediaPreviewStage{background:#eee8dc;border-color:#d8c49c}
+body.light-theme #chatMediaPreviewStage img,body.light-theme #chatMediaPreviewStage video{background:#f8f4ea}
+body.light-theme #chatMediaPreview .chat-media-preview-once{color:#30291f}
+body.light-theme #chatMediaPreview .chat-media-preview-once span{color:#6b6254}
+body.light-theme #chatMediaCaption{background:#fff;color:#30291f;border-color:#d8c49c}
+body.light-theme #chatMediaPreviewStatus{color:#6c5428!important}
+body.light-theme #chatMediaPreviewClose{background:#fff;color:#765522;border-color:#d8c49c}
+body.light-theme #chatMediaPreviewSend{background:linear-gradient(135deg,#e6c77f,#c49b54);color:#17120a}
+body.light-theme #matchesList .profile-card{background:#fff!important;color:#30291f!important;border-color:#dfd3bb!important}
+body.light-theme #matchesList .profile-card div{color:var(--tm-light-text)!important}
+@media(max-width:480px){#chatMediaPreview{gap:11px;padding-left:12px;padding-right:12px}#chatMediaPreviewStage{height:min(56vh,520px);max-height:60vh}#chatMediaPreviewSend{min-height:50px}}
+</style>
+<style id="recent-ui-light-theme-compatibility">
+body.light-theme #tm-network-status{background:#fffdf8!important;color:#4a3a20!important;border-color:rgba(180,139,65,.5)!important;box-shadow:0 5px 18px rgba(55,47,31,.12)!important}
+body.light-theme #messages .tm-inbox-empty{color:#30291f!important}
+body.light-theme #messages .tm-inbox-empty .tm-empty-icon{color:#9b742f!important}
+body.light-theme #messages .tm-inbox-empty button{background:linear-gradient(135deg,#e6c77f,#c49b54)!important;color:#17120a!important;border-color:#c49b54!important}
+body.light-theme #messages .tm-premium-seen-banner{background:#f4eddf!important;color:#40331f!important;border-color:#d8c49c!important}
+body.light-theme #messages .tm-premium-seen-banner .tm-premium-dismiss{color:#795b25!important}
+body.light-theme #messages #refreshConversationsButton,body.light-theme #messages #openCallHistoryButton{background:#fffdf8!important;color:#765522!important;border-color:#d8c49c!important}
+body.light-theme #chatPage #chatMessages .chat-bubble{background:#eee9e0!important;color:#30291f!important}
+body.light-theme #chatPage #chatMessages .chat-bubble.sent{background:#f3e7d0!important;color:#30291f!important}
+body.light-theme #chatPage #chatMessages .chat-meta-row small{color:#6b6254!important}
+body.light-theme #chatPage #chatMessages .chat-bubble button{color:#765522!important}
+body.light-theme #callHistoryPage .voice-call-history{background:#fff!important;border:1px solid #dfd3bb!important;color:#30291f!important}
+body.light-theme #callHistoryPage .voice-call-history-item{background:#fff!important;color:#30291f!important;border-color:#dfd3bb!important}
+body.light-theme #callHistoryPage .voice-call-history-item *{color:inherit}
+body.light-theme #callHistoryPage #refreshVoiceCallHistory{background:#fffdf8!important;color:#765522!important;border-color:#d8c49c!important}
+body.light-theme #callHistoryPage .profile-eyebrow{color:#765522!important}
+
+</style>
 </body></html>
 
 

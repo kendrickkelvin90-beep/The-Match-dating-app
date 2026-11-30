@@ -9985,18 +9985,18 @@ async function loadAdminActivityDetail(){
    adminActivityRows=(result.data||[]).map(row=>{const profile=byId.get(row.user_id)||{};return {_title:profile.display_name||("Member "+String(row.user_id).slice(0,8)+"…"),member_id:row.user_id,city:profile.city||"Not provided",status:row.premium_until&&new Date(row.premium_until).getTime()>Date.now()?"Active":"Expired",premium_started_at:row.premium_started_at,premium_until:row.premium_until};});
   }
  }else if(key==="stories"){
-  result=await db.from("stories").select("id,user_id,story_group_id,media_type,caption,created_at,expires_at").order("created_at",{ascending:false}).limit(100);
-  if(!result.error)adminActivityRows=(result.data||[]).map(row=>({_title:"Story "+String(row.id).slice(0,8),id:row.id,user_id:row.user_id,story_group_id:row.story_group_id,media_type:row.media_type,caption:row.caption,created_at:row.created_at,expires_at:row.expires_at}));
+  result=await db.rpc("get_admin_activity_detail",{p_type:"stories",p_limit:100});
+  if(!result.error)adminActivityRows=(result.data||[]).map(item=>item.record||item);
  }else if(key==="chatMedia"){
-  result=await db.from("chat_media").select("id,sender_id,receiver_id,media_type,view_once,opened_at,created_at").order("created_at",{ascending:false}).limit(100);
-  if(!result.error)adminActivityRows=(result.data||[]).map(row=>({_title:"Chat media "+String(row.id).slice(0,8),id:row.id,sender_id:row.sender_id,receiver_id:row.receiver_id,media_type:row.media_type,view_once:row.view_once,opened_at:row.opened_at,created_at:row.created_at}));
+  result=await db.rpc("get_admin_activity_detail",{p_type:"chatMedia",p_limit:100});
+  if(!result.error)adminActivityRows=(result.data||[]).map(item=>item.record||item);
  }else if(key==="members"){
   await loadAdminModerationStatuses();
   result=await db.from("profiles").select("id,display_name,city,age,is_verified,created_at").order("created_at",{ascending:false}).limit(100);
   if(!result.error)adminActivityRows=(result.data||[]).map(row=>({_title:row.display_name||("Member "+String(row.id).slice(0,8)),member_id:row.id,city:row.city,age:row.age,verified:row.is_verified,registered_at:row.created_at}));
  }else if(key==="likes"){
-  result=await db.from("likes").select("id,liker_id,liked_id,created_at").order("created_at",{ascending:false}).limit(100);
-  if(!result.error)adminActivityRows=(result.data||[]).map(row=>({_title:"Like "+String(row.id).slice(0,8),id:row.id,liker_id:row.liker_id,liked_id:row.liked_id,created_at:row.created_at}));
+  result=await db.rpc("get_admin_activity_detail",{p_type:"likes",p_limit:100});
+  if(!result.error)adminActivityRows=(result.data||[]).map(item=>item.record||item);
  }else if(key==="messages"){
   result=await db.from("messages").select("id,sender_id,receiver_id,created_at,read_at").order("created_at",{ascending:false}).limit(100);
   if(!result.error)adminActivityRows=(result.data||[]).map(row=>({_title:"Message "+String(row.id).slice(0,8),id:row.id,sender_id:row.sender_id,receiver_id:row.receiver_id,created_at:row.created_at,read_at:row.read_at,read_status:row.read_at?"Read":"Unread"}));

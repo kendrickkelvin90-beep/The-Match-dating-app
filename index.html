@@ -6368,6 +6368,40 @@ button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:.58;cur
 @media(max-width:420px){#onboarding{padding:15px;border-radius:16px}#onboarding .onboarding-option{min-height:50px;padding:12px 13px;font-size:14px}#onboarding #onboardingBack{flex-basis:31%;width:31%}}
 @media(prefers-reduced-motion:reduce){#onboarding #onboardingProgress,#onboarding .onboarding-option{transition:none}}
 </style>
+
+<style>
+/* MATCH_MEDIA_MATCHES_THEME_POLISH_2026_12_01 */
+#chatMediaPreview{box-sizing:border-box;gap:12px}
+#chatMediaPreviewStage{width:100%;height:min(60vh,560px);max-height:60vh;min-height:220px;flex:0 1 60vh;box-sizing:border-box}
+#chatMediaPreviewStage img,#chatMediaPreviewStage video{width:100%;height:100%;max-width:100%;max-height:60vh;object-fit:contain}
+#chatMediaCaption{flex:0 0 auto;min-height:48px;max-height:96px}
+#chatMediaPreview .chat-media-preview-once{min-height:42px;padding:7px 11px;border:1px solid rgba(211,177,112,.35);border-radius:13px;background:rgba(211,177,112,.07)}
+#chatMediaPreview #chatViewOncePreview{appearance:none;-webkit-appearance:none;width:42px;height:24px;min-width:42px;border:1px solid #9d7b3e;border-radius:99px;background:#51432d;position:relative;cursor:pointer;transition:background .18s,border-color .18s}
+#chatMediaPreview #chatViewOncePreview:before{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#eee2c8;transition:transform .18s}
+#chatMediaPreview #chatViewOncePreview:checked{background:#c39a52;border-color:#e2c27e}
+#chatMediaPreview #chatViewOncePreview:checked:before{transform:translateX(18px);background:#17120a}
+#chatMediaUploadProgress{flex:0 0 4px}
+#chatMediaPreviewSend:disabled{opacity:.62;cursor:wait}
+#matchesList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:9px;align-items:stretch}
+#matchesList>.profile-card{min-height:96px!important;margin:0!important;padding:10px!important;box-sizing:border-box!important}
+#matchesList>.profile-card>div:nth-child(2){min-width:0}
+#matchesList .profile-card img{width:72px;height:72px}
+#matchesList .profile-card button{white-space:nowrap}
+#matchesList .profile-card [aria-label="Online"],#matchesList .profile-card [aria-label="Offline"]{width:8px;height:8px}
+body.light-theme #chatMediaPreview{background:#f8f4ea!important;color:#30291f!important}
+body.light-theme #chatMediaPreview .chat-media-preview-header strong{color:#30291f!important}
+body.light-theme #chatMediaPreviewStage{background:#eeeae1!important;border-color:#ded3bf!important}
+body.light-theme #chatMediaPreviewPlaceholder{color:#655d50!important}
+body.light-theme #chatMediaCaption{background:#fffdf8!important;color:#30291f!important;border-color:#d8c9ad!important}
+body.light-theme #chatMediaCaption::placeholder{color:#817764!important}
+body.light-theme #chatMediaPreview .chat-media-preview-once{background:#fffaf0!important;border-color:#d8bd83!important;color:#30291f!important}
+body.light-theme #chatMediaPreview .chat-media-preview-once span{color:#76684f!important}
+body.light-theme #matchesList>.profile-card{background:#fff!important;border-color:#ded9cf!important;color:#30291f!important;box-shadow:0 3px 12px rgba(30,20,10,.06)!important}
+body.light-theme #matchesList .profile-card [style*="color:#ffe5ef"]{color:#30291f!important}
+body.light-theme #matchesList .profile-card [style*="color:#cdb8c2"]{color:#655d50!important}
+body.light-theme #matchesList .profile-card [style*="color:#b9aa8e"]{color:#76684f!important}
+@media(max-width:380px){#chatMediaPreviewStage{min-height:190px;height:min(56vh,460px)}#matchesList{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -18419,7 +18453,8 @@ async function loadMyMatches(){
     finally { messageButton.disabled=false; }
   });
   actions.appendChild(messageButton);
-  details.append(name,onlineDot,meta,actions);
+  name.appendChild(onlineDot);
+  details.append(name,meta,actions);
   card.append(avatar,details);
 
   const photoPath = firstMatchPhotoByUser.get(p.id);

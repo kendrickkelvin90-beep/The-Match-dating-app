@@ -13786,11 +13786,17 @@ rewind.dataset.locked=canRewind?"false":"true";
 rewind.title=canRewind?"Rewind last swipe":"Rewind locked · Match Plus or Premium";
 rewind.onclick=async()=>{
   if(rewind.disabled)return;
-  if(!canRewind){
+  let canRewindNow=canRewind;
+  if(!canRewindNow){
+    try{canRewindNow=await matchCanRewind();}catch{canRewindNow=false;}
+  }
+  if(!canRewindNow){
     status("discoverStatus","Rewind is included with eligible Match Plus tiers or Premium. Explore your options in Coins.");
     document.querySelector('#bottomNavigation [data-page="coinWalletPage"]')?.click();
     return;
   }
+  rewind.dataset.locked="false";
+  rewind.title="Rewind last swipe";
   rewind.disabled=true;
   try{
     const {data,error}=await db.rpc("rewind_my_last_swipe");

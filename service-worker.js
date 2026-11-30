@@ -2,7 +2,7 @@
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = "the-match-shell-v7";
+const CACHE_NAME = "the-match-shell-v8";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg"];
 
 async function addDesignAssets(response) {
@@ -15,7 +15,7 @@ async function addDesignAssets(response) {
     ? html
     : html
         .replace(/<head([^>]*)>/i, '<head$1><link rel="stylesheet" href="/assets/match-native-design.css">')
-        .replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
+        .replace(/<\\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
   // The body has been read and rebuilt; encoded length and validators no longer apply.
   headers.delete("content-length");
@@ -26,9 +26,16 @@ async function addDesignAssets(response) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      // Bypass any stale browser HTTP cache when refreshing the offline app shell.
+      await Promise.all(APP_SHELL.map(async (path) => {
+        const response = await fetch(new Request(path, { cache: "reload" }));
+        if (!response.ok) throw new Error("Could not refresh app shell: " + path);
+        await cache.put(path, response);
+      }));
+      await self.skipWaiting();
+    })()
   );
 });
 

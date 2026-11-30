@@ -7535,7 +7535,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   </div>
   <p class="small">Chat one-to-one with your mutual matches.</p>
   
-  <button class="btn secondary" type="button" onclick="show('premium')">Want to know if your message has been seen? Tap here to explore Premium.</button>
+  <button class="btn secondary" type="button" onclick="show('premium')">See when your messages are read · Premium</button>
 
   <div id="conversationList"></div>
 
@@ -27075,7 +27075,7 @@ check();setInterval(check,25000);
    header.appendChild(actions);
   }
   const list=$("#conversationList");if(!list)return;
-  const premium=[...panel.querySelectorAll("button")].find(b=>/Want to know if your message has been seen/i.test(b.textContent));
+  const premium=[...panel.querySelectorAll("button")].find(b=>/See when your messages are read/i.test(b.textContent));
   const loading=/Loading your conversations/i.test($("#messagesStatus")?.textContent||"");
   const hasConversations=!!list.querySelector(".conversation-row");
   list.querySelectorAll(".tm-inbox-skeleton").forEach(node=>node.remove());
@@ -27122,7 +27122,7 @@ body.light-theme #tm-network-status[data-state="online"]{color:#22623a!important
 #messages .tm-premium-seen-banner .tm-premium-dismiss{flex:0 0 26px!important;margin-left:auto!important}
 #messages #conversationList .conversation-row{min-height:68px!important;padding:7px 9px!important;margin-bottom:5px!important;gap:10px!important}
 #messages #conversationList .conversation-row img{width:56px!important;height:56px!important;min-width:56px!important;max-width:56px!important;aspect-ratio:1/1!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;display:block!important}
-#callHistoryPage .call-history-page-heading .small,#callHistoryPage .voice-call-history-heading .small{display:none!important}
+#callHistoryPage .voice-call-history-heading .small{display:none!important}
 #callHistoryPage .voice-call-history-heading{align-items:center!important}
 #callHistoryPage #refreshVoiceCallHistory{width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;margin:0!important;border-radius:50%!important;font-size:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
 #callHistoryPage #refreshVoiceCallHistory:after{content:"↻";font-size:20px;color:#d6b56d}
@@ -27134,6 +27134,10 @@ body.light-theme #tm-network-status[data-state="online"]{color:#22623a!important
 @keyframes tm-skeleton-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(prefers-reduced-motion:reduce){#messages .tm-inbox-skeleton{animation:none!important}}
 </style>
+
+<script id="tm-call-history-header-placement-20261130">
+(function(){const page=document.getElementById("callHistoryPage");const back=document.getElementById("backFromCallHistory");const heading=page&&page.querySelector(".call-history-page-heading");if(back&&heading&&!heading.contains(back))heading.insertBefore(back,heading.firstChild);})();
+</script>
 </body></html>
 
 

@@ -12911,11 +12911,18 @@ if (!people.length && viewerPremium && savedPreferences.expandRange && (preferre
 // Published community events are additional Discover cards, never dating profiles.
     let discoverEventCards = [];
     try {
+      const { data: discoverEventsLane, error: discoverEventsLaneError } =
+        await db.rpc("current_member_dating_community");
+      if (discoverEventsLaneError) throw discoverEventsLaneError;
+      const authoritativeDiscoverLane = String(discoverEventsLane || "").trim().toLowerCase();
+      if (!["lgbtq", "straight"].includes(authoritativeDiscoverLane)) {
+        throw new Error("Your private dating lane is not available yet.");
+      }
       const { data: publishedEvents, error: publishedEventsError } = await db
         .from("match_events")
         .select("id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,community")
         .eq("status", "published")
-        .eq("community", currentMemberCommunity)
+        .eq("community", authoritativeDiscoverLane)
         .gte("ends_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
         .limit(30);
@@ -14166,17 +14173,17 @@ function showProfileLocationUpdateToast(oldLocation, newLocation) {
       "transition:opacity .22s ease,visibility .22s ease;";
     const panel = document.createElement("div");
     panel.style.cssText =
-      "box-sizing:border-box;width:100%;max-width:480px;padding:26px 22px;" +
-      "border:1px solid rgba(228,196,125,.85);border-radius:22px;" +
-      "background:#171313;color:#fff;box-shadow:0 18px 60px rgba(0,0,0,.65);";
+      "box-sizing:border-box;width:100%;max-width:480px;max-height:calc(100dvh - 40px);overflow-y:auto;" +
+      "overscroll-behavior:contain;padding:30px 24px;border:2px solid rgba(240,209,139,.95);" +
+      "border-radius:24px;background:#171313;color:#fff;box-shadow:0 22px 70px rgba(0,0,0,.78);";
     const title = document.createElement("strong");
     title.textContent = "Your location has changed 📍";
-    title.style.cssText = "display:block;font-size:21px;line-height:1.3;color:#e4c47d;margin-bottom:14px;";
+    title.style.cssText = "display:block;font-size:24px;line-height:1.3;font-weight:900;color:#ffe2a0;margin-bottom:16px;";
     const message = document.createElement("p");
     message.textContent = "Your profile currently shows " + oldLocation +
       ", but your GPS location is now detected as " + newLocation +
       ". Would you like to update your profile location to " + newLocation + "?";
-    message.style.cssText = "font-size:16px;line-height:1.65;margin:0 0 22px;color:#fff;";
+    message.style.cssText = "font-size:18px;line-height:1.7;font-weight:600;margin:0 0 26px;color:#fff;overflow-wrap:anywhere;";
     const actions = document.createElement("div");
     actions.style.cssText = "display:flex;gap:12px;width:100%;";
     const keepButton = document.createElement("button");
@@ -14184,15 +14191,15 @@ function showProfileLocationUpdateToast(oldLocation, newLocation) {
     keepButton.textContent = "No";
     keepButton.setAttribute("aria-label", "No, keep my current profile location");
     keepButton.style.cssText =
-      "flex:1;min-width:0;min-height:54px;padding:14px 12px;border:1px solid #c6a15b;" +
-      "border-radius:13px;background:transparent;color:#fff;font-weight:800;font-size:16px;";
+      "flex:1;min-width:0;min-height:60px;padding:15px 12px;border:2px solid #f0d18b;" +
+      "border-radius:14px;background:#29221a;color:#fff;font-weight:900;font-size:18px;";
     const updateButton = document.createElement("button");
     updateButton.type = "button";
     updateButton.textContent = "Yes";
     updateButton.setAttribute("aria-label", "Yes, update my profile location");
     updateButton.style.cssText =
-      "flex:1;min-width:0;min-height:54px;padding:14px 12px;border:0;border-radius:13px;" +
-      "background:linear-gradient(100deg,#b98d43,#f0d18b);color:#171313;font-weight:900;font-size:16px;";
+      "flex:1;min-width:0;min-height:60px;padding:15px 12px;border:0;border-radius:14px;" +
+      "background:linear-gradient(100deg,#c99d50,#ffe3a0);color:#171313;font-weight:900;font-size:18px;";
     let settled = false;
     const finish = value => {
       if (settled) return;
@@ -14230,8 +14237,10 @@ async function offerProfileLocationUpdateFromGps(profileCity, detectedCity, dete
       (cityNormalized && (oldNormalized === cityNormalized ||
         oldNormalized.includes(cityNormalized) || cityNormalized.includes(oldNormalized)))) return;
 
-  const dismissedKey = "theMatchDismissedProfileLocation:" + currentUser.id;
-  const lastDetectedKey = "theMatchLastDetectedGpsState:" + currentUser.id;
+  // Version the decision keys so stale dismissals from the earlier prompt
+  // cannot suppress this clearer location-change prompt.
+  const dismissedKey = "theMatchDismissedProfileLocation:v2:" + currentUser.id;
+  const lastDetectedKey = "theMatchLastDetectedGpsState:v2:" + currentUser.id;
   const previousDetectedState = localStorage.getItem(lastDetectedKey);
   // A different detected state means the member has genuinely moved; allow a
   // fresh choice even if they previously dismissed a prompt for this state.
@@ -21982,14 +21991,16 @@ list.innerHTML=rows.length?rows.map(x=>'<article class="event-card">'+(x.posterU
 async function load(){
 if(!currentUser?.id)throw Error("Please sign in to view Events.");
 await loadCurrentMemberOrientation();
-// Events remain limited to the member's own dating lane.
-if(!["lgbtq","straight"].includes(currentMemberCommunity)){E("eventsPageStatus").textContent="Select your private dating lane in your profile to view Events.";eventsCache=[];renderEvents();return;}
+const {data:serverEventsLane,error:serverEventsLaneError}=await db.rpc("current_member_dating_community");
+if(serverEventsLaneError)throw serverEventsLaneError;
+const eventsLane=String(serverEventsLane||"").trim().toLowerCase();
+if(!["lgbtq","straight"].includes(eventsLane)){E("eventsPageStatus").textContent="Select your private dating lane in your profile to view Events.";eventsCache=[];renderEvents();return;}
 const {data:p,error:pe}=await db.from("profiles").select("is_verified").eq("id",currentUser.id).maybeSingle();if(pe)throw pe;
 verifiedMember=p?.is_verified===true;
 const info=E("eventsCreatePanel")?.querySelector(".events-info-card"),form=E("eventSubmissionForm");
 if(info){info.querySelector("strong").textContent=verifiedMember?"Verified organisers only":"Verification required";info.querySelector("p").textContent=verifiedMember?"Submit your event and pay the organiser promotion fee starting at ₦10,000. It stays unpublished until approved by an admin.":"Only verified members can organise events. Complete verification before submitting.";}
 if(form)form.hidden=!verifiedMember;
-let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").gte("ends_at",new Date().toISOString());if(!isMatchAdmin)publicEventsQuery=publicEventsQuery.eq("community",currentMemberCommunity);const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
+let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").eq("community",eventsLane).gte("ends_at",new Date().toISOString());const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
 eventsCache=pub||[];
 const {data:posterAssets}=await db.from("match_event_poster_assets").select("event_id,storage_path").in("event_id",eventsCache.map(x=>x.id));
 await Promise.all(eventsCache.map(async x=>{const asset=(posterAssets||[]).find(a=>a.event_id===x.id);if(asset){try{x.posterUrl=asset.storage_path.startsWith("b2://")?await window.resolveB2MediaUrl("event_posters",asset.storage_path):(await db.storage.from("event-posters").createSignedUrl(asset.storage_path,3600)).data?.signedUrl||null;}catch(error){console.warn("Event poster could not be loaded:",error);x.posterUrl=null;}}}));

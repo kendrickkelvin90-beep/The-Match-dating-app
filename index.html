@@ -21529,7 +21529,7 @@ async function loadVoiceCallHistory() {
       const now = new Date();
       const sameDay = callDate && callDate.toDateString() === now.toDateString();
       const yesterday = new Date(now); yesterday.setDate(now.getDate()-1);
-      const date = !callDate ? "Date unavailable" : sameDay ? "Today, " + callDate.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false}) : callDate.toDateString() === yesterday.toDateString() ? "Yesterday" : callDate.toLocaleDateString([], {day:"numeric",month:"short"});
+      const date = !callDate ? "Date unavailable" : sameDay ? "Today, " + callDate.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false}) : callDate.toDateString() === yesterday.toDateString() ? "Yesterday" : callDate.getDate()+" "+callDate.toLocaleDateString([], {month:"short"});
       details.textContent = (outgoing ? "Outgoing" : "Incoming") + " · " + date;
       person.append(name, details);
       const result = document.createElement("div");
@@ -27130,7 +27130,7 @@ body.light-theme #tm-network-status[data-state="online"]{color:#22623a!important
 #callHistoryPage .voice-call-history-person{flex:1 1 auto!important;min-width:0!important}
 #callHistoryPage .voice-call-history-result{max-width:86px!important;white-space:nowrap!important}
 #callHistoryPage .voice-call-callback{flex:0 0 34px!important;width:34px!important;height:34px!important;border-radius:50%!important;border:1px solid #806638!important;background:#17130d!important;color:#d6b56d!important;font-size:17px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
-#callHistoryPage #backFromCallHistory{display:inline-flex!important;align-items:center!important;gap:6px!important}
+#callHistoryPage #backFromCallHistory{display:inline-flex!important;align-items:center!important;gap:6px!important;width:auto!important;max-width:max-content!important;margin:0 0 10px!important;padding:8px 12px!important}
 @keyframes tm-skeleton-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(prefers-reduced-motion:reduce){#messages .tm-inbox-skeleton{animation:none!important}}
 </style>

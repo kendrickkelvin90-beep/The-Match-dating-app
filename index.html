@@ -18310,15 +18310,22 @@ async function loadMyMatches(){
       }
     });
 
-    const { data: matchMessages, error: matchMessagesError } = await db
-      .from("messages")
-      .select("sender_id,receiver_id")
-      .or("sender_id.eq." + currentUser.id + ",receiver_id.eq." + currentUser.id)
-      .limit(1000);
-    if (matchMessagesError) throw matchMessagesError;
-    const messagedMatchIds = new Set((matchMessages || []).map(row =>
-      row.sender_id === currentUser.id ? row.receiver_id : row.sender_id
-    ));
+    let messagedMatchIds = new Set();
+    let messageHistoryAvailable = true;
+    try {
+      const { data: matchMessages, error: matchMessagesError } = await db
+        .from("messages")
+        .select("sender_id,receiver_id")
+        .or("sender_id.eq." + currentUser.id + ",receiver_id.eq." + currentUser.id)
+        .limit(1000);
+      if (matchMessagesError) throw matchMessagesError;
+      messagedMatchIds = new Set((matchMessages || []).map(row =>
+        row.sender_id === currentUser.id ? row.receiver_id : row.sender_id
+      ));
+    } catch (messageHistoryError) {
+      messageHistoryAvailable = false;
+      console.warn("Could not check which matches have existing conversations:", messageHistoryError);
+    }
 
 (profiles||[]).forEach(p=>{
   const card=document.createElement("div");
@@ -18394,7 +18401,7 @@ async function loadMyMatches(){
   meta.append(age,city);
   const actions=document.createElement("div");
   actions.style.cssText="display:flex;align-items:center;gap:7px;margin-top:5px;";
-  if (!messagedMatchIds.has(p.id)) {
+  if (messageHistoryAvailable && !messagedMatchIds.has(p.id)) {
     const fresh=document.createElement("span");
     fresh.textContent="New";
     fresh.style.cssText="display:inline-flex;align-items:center;padding:3px 7px;border-radius:99px;background:rgba(212,175,55,.16);border:1px solid rgba(212,175,55,.42);color:#d9b86c;font-size:10px;font-weight:800;";
@@ -27253,6 +27260,12 @@ body.light-theme #chatPage #chatMessages .chat-bubble{background:#eee9e0!importa
 body.light-theme #chatPage #chatMessages .chat-bubble.sent{background:#f3e7d0!important;color:#30291f!important}
 body.light-theme #chatPage #chatMessages .chat-meta-row small{color:#6b6254!important}
 body.light-theme #chatPage #chatMessages .chat-bubble button{color:#765522!important}
+body.light-theme #callHistoryPage .voice-call-history{background:#fff!important;border:1px solid #dfd3bb!important;color:#30291f!important}
+body.light-theme #callHistoryPage .voice-call-history-item{background:#fff!important;color:#30291f!important;border-color:#dfd3bb!important}
+body.light-theme #callHistoryPage .voice-call-history-item *{color:inherit}
+body.light-theme #callHistoryPage #refreshVoiceCallHistory{background:#fffdf8!important;color:#765522!important;border-color:#d8c49c!important}
+body.light-theme #callHistoryPage .profile-eyebrow{color:#765522!important}
+
 </style>
 </body></html>
 

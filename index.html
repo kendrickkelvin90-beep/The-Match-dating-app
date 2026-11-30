@@ -5430,6 +5430,11 @@ body.light-theme #eventsPage .event-response-actions .btn.primary{
 #matchFeaturePromoCard h3{margin:0 34px 9px 0;color:#fff;font-size:23px;line-height:1.2}
 #matchFeaturePromoCard p{margin:0 0 18px;color:#d0c8b9;font-size:14px;line-height:1.6}
 #matchFeaturePromoCard .match-promo-action{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border:1px solid #b99553;border-radius:999px;background:rgba(211,174,105,.12);color:#f0d49b;font-size:13px;font-weight:750}
+ #matchFeaturePromoCard.match-events-promo-compact{width:auto;min-width:132px;max-width:160px;padding:17px 30px;text-align:center;border-radius:16px}
+ #matchFeaturePromoCard.match-events-promo-compact .match-promo-kicker,
+ #matchFeaturePromoCard.match-events-promo-compact p,
+ #matchFeaturePromoCard.match-events-promo-compact .match-promo-action{display:none}
+ #matchFeaturePromoCard.match-events-promo-compact h3{margin:0;font-size:18px;line-height:1.2;text-align:center}
 #matchFeaturePromoClose{position:absolute;top:12px;right:12px;width:36px;height:36px;border:1px solid rgba(211,174,105,.35);border-radius:50%;background:rgba(255,255,255,.06);color:#f2dfbd;font-size:23px;line-height:1;cursor:pointer}
 body.light-theme #matchFeaturePromoCard{background:linear-gradient(145deg,#fffefa,#f5f0e5);color:#29251e;border-color:#c5a15e;box-shadow:0 20px 60px rgba(48,39,20,.2)}
 body.light-theme #matchFeaturePromoCard h3{color:#24211b}
@@ -11492,7 +11497,7 @@ function showFeaturePromoSequence() {
 
     // Always render the universal event promotion copy for every member.
     if (promo.key === "events") {
-      promo = { ...promo, kicker: "Beyond the swipe", title: "Discover Events", body: "Find verified community events and meet people.", action: "Explore Events" };
+      promo = { ...promo, kicker: "", title: "Events", body: "", action: "" };
     }
 
     if (promo.key === "premium") {
@@ -11520,6 +11525,7 @@ function showFeaturePromoSequence() {
     layer.id = "matchFeaturePromoLayer";
     const card = document.createElement("div");
     card.id = "matchFeaturePromoCard";
+    if (promo.key === "events") card.classList.add("match-events-promo-compact");
     card.setAttribute("role", "button");
     card.setAttribute("tabindex", "0");
     card.setAttribute("aria-label", promo.title + ". " + promo.action);

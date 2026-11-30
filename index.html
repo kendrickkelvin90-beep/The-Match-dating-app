@@ -12911,11 +12911,18 @@ if (!people.length && viewerPremium && savedPreferences.expandRange && (preferre
 // Published community events are additional Discover cards, never dating profiles.
     let discoverEventCards = [];
     try {
+      const { data: discoverEventsLane, error: discoverEventsLaneError } =
+        await db.rpc("current_member_dating_community");
+      if (discoverEventsLaneError) throw discoverEventsLaneError;
+      const authoritativeDiscoverLane = String(discoverEventsLane || "").trim().toLowerCase();
+      if (!["lgbtq", "straight"].includes(authoritativeDiscoverLane)) {
+        throw new Error("Your private dating lane is not available yet.");
+      }
       const { data: publishedEvents, error: publishedEventsError } = await db
         .from("match_events")
         .select("id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,community")
         .eq("status", "published")
-        .eq("community", currentMemberCommunity)
+        .eq("community", authoritativeDiscoverLane)
         .gte("ends_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
         .limit(30);
@@ -14155,49 +14162,59 @@ function showProfileLocationUpdateToast(oldLocation, newLocation) {
     const toast = document.createElement("section");
     toast.id = "profileLocationUpdateToast";
     toast.setAttribute("role", "dialog");
-    toast.setAttribute("aria-live", "polite");
+    toast.setAttribute("aria-modal", "true");
+    toast.setAttribute("aria-live", "assertive");
     toast.setAttribute("aria-label", "Profile location update");
+    toast.tabIndex = -1;
     toast.style.cssText =
-      "position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));" +
-      "z-index:6000;padding:16px;border:1px solid rgba(228,196,125,.65);" +
-      "border-radius:18px;background:#171313;color:#fff;" +
-      "box-shadow:0 10px 36px #000b;transform:translateY(140%);opacity:0;" +
-      "transition:transform .28s ease,opacity .28s ease;max-width:560px;margin:0 auto;";
+      "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;" +
+      "box-sizing:border-box;padding:18px 14px calc(18px + env(safe-area-inset-bottom));" +
+      "background:rgba(0,0,0,.82);opacity:0;visibility:hidden;" +
+      "transition:opacity .22s ease,visibility .22s ease;";
+    const panel = document.createElement("div");
+    panel.style.cssText =
+      "box-sizing:border-box;width:100%;max-width:480px;max-height:calc(100dvh - 40px);overflow-y:auto;" +
+      "overscroll-behavior:contain;padding:28px 22px;border:2px solid rgba(240,209,139,.95);" +
+      "border-radius:24px;background:#171313;color:#fff;box-shadow:0 22px 70px rgba(0,0,0,.78);";
     const title = document.createElement("strong");
     title.textContent = "Your location has changed 📍";
-    title.style.cssText = "display:block;font-size:15px;color:#e4c47d;margin-bottom:7px;";
+    title.style.cssText = "display:block;font-size:23px;line-height:1.3;font-weight:900;color:#ffe2a0;margin-bottom:16px;";
     const message = document.createElement("p");
     message.textContent = "Your profile currently shows " + oldLocation +
       ", but it looks like you're now in " + newLocation +
       ". Would you like to update your profile location to " + newLocation + "?";
-    message.style.cssText = "font-size:13px;line-height:1.5;margin:0 0 13px;color:#f1e9e9;";
+    message.style.cssText = "font-size:18px;line-height:1.7;font-weight:600;margin:0 0 24px;color:#fff;overflow-wrap:anywhere;";
     const actions = document.createElement("div");
-    actions.style.cssText = "display:flex;gap:9px;";
+    actions.style.cssText = "display:flex;gap:14px;width:100%;";
     const keepButton = document.createElement("button");
     keepButton.type = "button";
-    keepButton.textContent = "Keep current";
-    keepButton.style.cssText = "flex:1;padding:11px 8px;border:1px solid #705d50;border-radius:11px;background:transparent;color:#fff;font-weight:700;font-size:12px;";
+    keepButton.textContent = "No";
+    keepButton.setAttribute("aria-label", "No, keep my current profile location");
+    keepButton.style.cssText = "flex:1;min-width:0;min-height:60px;padding:14px 10px;border:2px solid #f0d18b;border-radius:14px;background:#29221a;color:#fff;font-weight:900;font-size:18px;";
     const updateButton = document.createElement("button");
     updateButton.type = "button";
-    updateButton.textContent = "Update location";
-    updateButton.style.cssText = "flex:1;padding:11px 8px;border:0;border-radius:11px;background:linear-gradient(100deg,#b98d43,#e4c47d);color:#171313;font-weight:800;font-size:12px;";
+    updateButton.textContent = "Yes";
+    updateButton.setAttribute("aria-label", "Yes, update my profile location");
+    updateButton.style.cssText = "flex:1;min-width:0;min-height:60px;padding:14px 10px;border:0;border-radius:14px;background:linear-gradient(100deg,#c99d50,#ffe3a0);color:#171313;font-weight:900;font-size:18px;";
     let settled = false;
     const finish = value => {
       if (settled) return;
       settled = true;
-      toast.style.transform = "translateY(140%)";
       toast.style.opacity = "0";
-      setTimeout(() => toast.remove(), 300);
+      toast.style.visibility = "hidden";
+      setTimeout(() => toast.remove(), 240);
       resolve(value);
     };
     keepButton.addEventListener("click", () => finish(false));
     updateButton.addEventListener("click", () => finish(true));
     actions.append(keepButton, updateButton);
-    toast.append(title, message, actions);
+    panel.append(title, message, actions);
+    toast.appendChild(panel);
     document.body.appendChild(toast);
     requestAnimationFrame(() => {
-      toast.style.transform = "translateY(0)";
       toast.style.opacity = "1";
+      toast.style.visibility = "visible";
+      updateButton.focus({ preventScroll: true });
     });
   });
 }
@@ -14216,8 +14233,9 @@ async function offerProfileLocationUpdateFromGps(profileCity, detectedCity, dete
       (cityNormalized && (oldNormalized === cityNormalized ||
         oldNormalized.includes(cityNormalized) || cityNormalized.includes(oldNormalized)))) return;
 
-  const dismissedKey = "theMatchDismissedProfileLocation:" + currentUser.id;
-  const lastDetectedKey = "theMatchLastDetectedGpsState:" + currentUser.id;
+  // Ignore stale dismissals created by the previous prompt implementation.
+  const dismissedKey = "theMatchDismissedProfileLocation:v2:" + currentUser.id;
+  const lastDetectedKey = "theMatchLastDetectedGpsState:v2:" + currentUser.id;
   const previousDetectedState = localStorage.getItem(lastDetectedKey);
   // A different detected state means the member has genuinely moved; allow a
   // fresh choice even if they previously dismissed a prompt for this state.
@@ -21968,14 +21986,16 @@ list.innerHTML=rows.length?rows.map(x=>'<article class="event-card">'+(x.posterU
 async function load(){
 if(!currentUser?.id)throw Error("Please sign in to view Events.");
 await loadCurrentMemberOrientation();
-// Events remain limited to the member's own dating lane.
-if(!["lgbtq","straight"].includes(currentMemberCommunity)){E("eventsPageStatus").textContent="Select your private dating lane in your profile to view Events.";eventsCache=[];renderEvents();return;}
+const {data:serverEventsLane,error:serverEventsLaneError}=await db.rpc("current_member_dating_community");
+if(serverEventsLaneError)throw serverEventsLaneError;
+const eventsLane=String(serverEventsLane||"").trim().toLowerCase();
+if(!["lgbtq","straight"].includes(eventsLane)){E("eventsPageStatus").textContent="Select your private dating lane in your profile to view Events.";eventsCache=[];renderEvents();return;}
 const {data:p,error:pe}=await db.from("profiles").select("is_verified").eq("id",currentUser.id).maybeSingle();if(pe)throw pe;
 verifiedMember=p?.is_verified===true;
 const info=E("eventsCreatePanel")?.querySelector(".events-info-card"),form=E("eventSubmissionForm");
 if(info){info.querySelector("strong").textContent=verifiedMember?"Verified organisers only":"Verification required";info.querySelector("p").textContent=verifiedMember?"Submit your event and pay the organiser promotion fee starting at ₦10,000. It stays unpublished until approved by an admin.":"Only verified members can organise events. Complete verification before submitting.";}
 if(form)form.hidden=!verifiedMember;
-let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").gte("ends_at",new Date().toISOString());if(!isMatchAdmin)publicEventsQuery=publicEventsQuery.eq("community",currentMemberCommunity);const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
+let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").eq("community",eventsLane).gte("ends_at",new Date().toISOString());const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
 eventsCache=pub||[];
 const {data:posterAssets}=await db.from("match_event_poster_assets").select("event_id,storage_path").in("event_id",eventsCache.map(x=>x.id));
 await Promise.all(eventsCache.map(async x=>{const asset=(posterAssets||[]).find(a=>a.event_id===x.id);if(asset){try{x.posterUrl=asset.storage_path.startsWith("b2://")?await window.resolveB2MediaUrl("event_posters",asset.storage_path):(await db.storage.from("event-posters").createSignedUrl(asset.storage_path,3600)).data?.signedUrl||null;}catch(error){console.warn("Event poster could not be loaded:",error);x.posterUrl=null;}}}));

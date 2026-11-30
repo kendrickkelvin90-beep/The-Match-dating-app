@@ -6402,6 +6402,61 @@ body.light-theme #matchesList .profile-card [style*="color:#cdb8c2"]{color:#655d
 body.light-theme #matchesList .profile-card [style*="color:#b9aa8e"]{color:#76684f!important}
 @media(max-width:380px){#chatMediaPreviewStage{min-height:190px;height:min(56vh,460px)}#matchesList{grid-template-columns:1fr}}
 </style>
+<style id="profile-admin-security-polish">
+/* Discover: keep Rewind secondary and compact beside the primary swipe actions. */
+#discover .discover-floating-actions > button.discover-rewind-button{
+  flex:0 0 44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;
+  padding:0!important;border-radius:50%!important;border:1px solid rgba(226,196,130,.8)!important;
+  background:rgba(16,14,10,.94)!important;color:#e8ca88!important;font-size:23px!important;
+  line-height:1!important;box-shadow:0 5px 14px rgba(0,0,0,.3)!important;
+}
+#discover .discover-floating-actions > button.discover-rewind-button[data-locked="true"]{
+  opacity:.48!important;filter:grayscale(.45)!important;
+}
+body.light-theme #discover .discover-floating-actions > button.discover-rewind-button{
+  background:#fff!important;color:#74551f!important;border-color:#c6a66b!important;
+}
+/* Profile photo nudge appears only when the member has no saved photos. */
+#profile .profile-home-photo-prompt{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  width:100%;min-height:38px;padding:8px 12px;border:1px dashed rgba(218,185,112,.55);
+  border-radius:12px;background:rgba(218,185,112,.08);color:#e4c77f;font-size:12px;font-weight:750;
+}
+#profile .profile-home-photo-prompt[hidden]{display:none!important}
+#profile .profile-home-photo-prompt small{color:#aaa;font-size:11px;font-weight:500}
+#profile .profile-home-boost-row{min-height:58px;padding-top:9px;padding-bottom:9px}
+#profile .profile-home-boost-row .profile-home-action-icon{width:34px;height:34px;flex-basis:34px}
+/* Admin dashboard: compact, consistent two-column metric cards and non-clipping actions. */
+#adminPanel .admin-top-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+#adminPanel .admin-top-actions>*{min-width:0;max-width:100%;white-space:normal}
+#adminPanel .admin-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#adminPanel .admin-metric-card{padding:11px 12px;min-height:0}
+#adminPanel .admin-metric-icon{width:27px;height:27px;font-size:15px}
+#adminPanel .admin-metric-label{margin:7px 0 3px;min-height:0;line-height:1.3}
+#adminPanel .admin-metric-value{font-size:clamp(22px,3.4vw,29px);line-height:1.1}
+#adminPanel .admin-metric-foot{margin-top:4px;line-height:1.3}
+#adminPanel .admin-queue-heading{margin-top:20px}
+#adminPanel .admin-welcome-strip{margin-top:18px;margin-bottom:18px;padding:16px 18px}
+#adminPanel .admin-top-actions .admin-refresh-button{flex:0 1 auto}
+#adminPanel .admin-last-updated{display:inline-flex;align-items:center;gap:5px}
+#adminPanel .admin-tools-details{margin-top:20px;padding:12px 14px;border:1px solid rgba(205,166,82,.28);border-radius:14px;background:#101113}
+#adminPanel .admin-tools-details>summary{cursor:pointer;color:#e7c77f;font-size:13px;font-weight:750;list-style:none}
+#adminPanel .admin-tools-details>summary::-webkit-details-marker{display:none}
+#adminPanel .admin-tools-details>summary:before{content:"＋";display:inline-block;margin-right:8px}
+#adminPanel .admin-tools-details[open]>summary:before{content:"−"}
+#adminPanel .admin-tools-details>.admin-feature-section{margin-top:16px}
+@media(max-width:700px){
+  #adminPanel .admin-top-actions{justify-content:flex-start;flex-wrap:wrap;width:100%}
+  #adminPanel .admin-top-actions>*{flex:0 1 auto}
+  #adminPanel .admin-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:360px){
+  #adminPanel .admin-metric-card{padding:9px}
+  #adminPanel .admin-metric-label{font-size:10px}
+  #adminPanel .admin-metric-foot{font-size:9px}
+}
+</style>
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -6633,6 +6688,7 @@ body.light-theme #matchesList .profile-card [style*="color:#b9aa8e"]{color:#7668
       <div class="profile-home-identity-copy"><h3 id="profileHomeName">Your profile</h3><p id="profileHomeMeta">Your Match account</p></div>
       <span class="profile-home-status" id="profileHomePresence" data-online="false"><span class="profile-home-presence-dot" aria-hidden="true"></span><span class="profile-home-presence-label">Offline</span></span>
     </div>
+    <button type="button" id="addPhotoFromProfileHome" class="profile-home-photo-prompt" onclick="document.getElementById('photoFiles')?.click()" hidden>＋ Add a photo <small>A photo helps members recognise you</small></button>
     <p class="profile-home-intro">Your profile, your way. Manage your details whenever you need to.</p>
     <button type="button" class="profile-home-action profile-home-action-primary" id="viewMyProfileDetails"><span class="profile-home-action-icon">◉</span><span><strong>View my profile</strong><small>See your profile details and how members may see you</small></span><span class="profile-home-chevron">›</span></button>
     <button type="button" class="profile-home-action" id="editMyProfile"><span class="profile-home-action-icon">✎</span><span><strong>Edit profile</strong><small>Update your photos, information and preferences</small></span><span class="profile-home-chevron">›</span></button>
@@ -6643,6 +6699,7 @@ body.light-theme #matchesList .profile-card [style*="color:#b9aa8e"]{color:#7668
     </a>
     <button type="button" class="profile-home-action" id="openHelpSupportFromProfile"><span class="profile-home-action-icon">?</span><span><strong>Help &amp; Support</strong><small>Get help with your account or contact our support team</small></span><span class="profile-home-chevron">›</span></button>
     <div class="profile-home-premium"><div><strong>Get more with Premium</strong><small>Explore your membership benefits</small></div><button type="button" id="openPremiumFromProfileHome">Explore</button></div>
+    <button type="button" class="profile-home-action profile-home-boost-row" id="profileBoostBtn"><span class="profile-home-action-icon">✦</span><span><strong>Boosts &amp; Premium</strong><small>Activate a Profile Boost or explore membership benefits</small></span><span class="profile-home-chevron">›</span></button>
     <p class="status" id="profileHomeStatus" aria-live="polite"></p>
   </div>
   <div id="profileHomePreview" class="profile-home-preview hidden">
@@ -6964,7 +7021,7 @@ body.light-theme #matchesList .profile-card [style*="color:#b9aa8e"]{color:#7668
 <p class="status" id="discoverStatus" aria-live="polite"></p>
 
 <p class="small">Discover people, one swipe at a time.</p>
-<div class="discover-premium-tools" style="display:flex;gap:9px;flex-wrap:wrap;margin:12px 0;align-items:center"><button class="btn secondary" id="rewindSwipeBtn" type="button">↶ Rewind</button><button class="btn secondary" id="profileBoostBtn" type="button">✦ Boost my profile</button><span id="dailyLikesStatus" class="small" aria-live="polite"></span></div><button class="btn secondary" id="refreshNearby" type="button">Refresh profiles</button>
+<div class="discover-premium-tools" style="display:flex;gap:9px;flex-wrap:wrap;margin:8px 0;align-items:center"><span id="dailyLikesStatus" class="small" aria-live="polite"></span></div><button class="btn secondary" id="refreshNearby" type="button">Refresh profiles</button>
 
     
 
@@ -7921,7 +7978,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
 
       <div class="admin-section-heading">
         <div><p class="admin-eyebrow">KEY METRICS</p><h3>Platform snapshot</h3></div>
-        <span class="admin-data-note">Counts update when you refresh</span>
+        <span class="admin-data-note" id="adminLastUpdated">↻ Last updated: —</span>
       </div>
 
       <div class="admin-metrics-grid">
@@ -7951,18 +8008,19 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
         </article>
       </div>
 
-      <div class="admin-section-heading admin-queue-heading" style="margin-top:18px">
-        <div><p class="admin-eyebrow">MEMBER ACTIVATION</p><h3>Dating-lane readiness</h3></div>
-        <span class="admin-data-note">Orientation-derived lanes · aggregate counts only</span>
-      </div>
-      <div class="admin-metrics-grid">
-        <article class="admin-metric-card"><p class="admin-metric-label">LGBTQ+ lane</p><p class="admin-metric-value" id="adminLgbtqCommunityCount">—</p><span class="admin-metric-foot">Members whose orientation places them in this lane</span></article>
-        <article class="admin-metric-card"><p class="admin-metric-label">Straight lane</p><p class="admin-metric-value" id="adminStraightCommunityCount">—</p><span class="admin-metric-foot">Members whose orientation places them in this lane</span></article>
-        <article class="admin-metric-card admin-metric-attention"><p class="admin-metric-label">Need orientation</p><p class="admin-metric-value" id="adminCommunitySetupNeeded">—</p><span class="admin-metric-foot">Profiles without a disclosed orientation or legacy lane</span></article>
-        <article class="admin-metric-card"><p class="admin-metric-label">Fresh Nearby locations</p><p class="admin-metric-value" id="adminFreshNearbyCount">—</p><span class="admin-metric-foot">Consent-based updates in last 7 days</span></article>
-        <article class="admin-metric-card admin-metric-attention"><p class="admin-metric-label">Legacy profiles with fresh GPS</p><p class="admin-metric-value" id="adminLegacyFreshLocationCount">—</p><span class="admin-metric-foot">Need orientation to assign a lane</span></article>
-      </div>
-      <p class="admin-data-note">Members without a disclosed orientation or legacy lane are not included in either dating feed. Never infer a member's orientation.</p>
+      <section class="admin-feature-section hidden" id="adminDatingLaneReadiness" aria-labelledby="adminDatingLaneHeading">
+        <div class="admin-section-heading admin-queue-heading" style="margin-top:18px">
+          <div><p class="admin-eyebrow">SUPER-ADMIN ONLY</p><h3 id="adminDatingLaneHeading">Dating-lane readiness</h3></div>
+          <span class="admin-data-note">Privacy-protected aggregate counts</span>
+        </div>
+        <div class="admin-metrics-grid">
+          <article class="admin-metric-card"><p class="admin-metric-label">LGBTQ+ lane</p><p class="admin-metric-value" id="adminLgbtqCommunityCount">—</p><span class="admin-metric-foot">Aggregate only</span></article>
+          <article class="admin-metric-card"><p class="admin-metric-label">Straight lane</p><p class="admin-metric-value" id="adminStraightCommunityCount">—</p><span class="admin-metric-foot">Aggregate only</span></article>
+          <article class="admin-metric-card admin-metric-attention"><p class="admin-metric-label">Profiles missing orientation</p><p class="admin-metric-value" id="adminCommunitySetupNeeded">—</p><span class="admin-metric-foot">Profiles without a dating-lane selection</span></article>
+          <article class="admin-metric-card"><p class="admin-metric-label">Fresh Nearby locations</p><p class="admin-metric-value" id="adminFreshNearbyCount">—</p><span class="admin-metric-foot">Consent-based updates in last 7 days</span></article>
+          <article class="admin-metric-card admin-metric-attention"><p class="admin-metric-label">Profiles missing orientation (recent location)</p><p class="admin-metric-value" id="adminLegacyFreshLocationCount">—</p><span class="admin-metric-foot">Recent location update; no dating-lane selection</span></article>
+        </div>
+      </section>
 
       <div class="admin-section-heading admin-queue-heading">
         <div><p class="admin-eyebrow">ACTION CENTRE</p><h3>Requests &amp; moderation</h3></div>
@@ -8026,6 +8084,8 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
         <div id="adminPremiumList" class="admin-queue-card admin-queue-list"><p>Loading membership overview with dashboard refresh...</p></div>
       </section>
 
+      <details class="admin-tools-details">
+        <summary>Admin tools</summary>
       <section class="admin-feature-section" aria-labelledby="adminB2Heading">
         <div class="admin-section-heading admin-queue-heading">
           <div><p class="admin-eyebrow">STORAGE · MIGRATION</p><h3 id="adminB2Heading">Backblaze B2 media migration</h3></div>
@@ -8048,6 +8108,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
           <p id="adminB2MigrationStatus" role="status" aria-live="polite" style="margin:0;color:#ddd;line-height:1.6">No migration batch has been run from this dashboard yet.</p>
         </div>
       </section>
+      </details>
 
       <section class="admin-feature-section" aria-labelledby="adminAnalyticsHeading">
         <div class="admin-section-heading admin-queue-heading">
@@ -10153,15 +10214,26 @@ async function loadAdminDashboard() {
         String(result.count ?? 0);
     }
 
-    const { data: readinessRows, error: readinessError } =
-      await db.rpc("get_admin_community_readiness");
-    if (readinessError) throw readinessError;
-    const readiness = Array.isArray(readinessRows) ? readinessRows[0] : readinessRows;
-    $("adminLgbtqCommunityCount").textContent = String(readiness?.lgbtq_members ?? 0);
-    $("adminStraightCommunityCount").textContent = String(readiness?.straight_members ?? 0);
-    $("adminCommunitySetupNeeded").textContent = String(readiness?.community_selection_needed ?? 0);
-    $("adminFreshNearbyCount").textContent = String(readiness?.fresh_nearby_locations ?? 0);
-    $("adminLegacyFreshLocationCount").textContent = String(readiness?.legacy_members_with_fresh_location ?? 0);
+    const readinessSection = $("adminDatingLaneReadiness");
+    const { data: isSuperAdmin, error: superAdminError } = await db.rpc("is_match_super_admin");
+    if (superAdminError) {
+      readinessSection?.classList.add("hidden");
+      console.warn("Super-admin readiness access check unavailable.");
+    } else if (isSuperAdmin === true) {
+      readinessSection?.classList.remove("hidden");
+      const { data: readinessRows, error: readinessError } =
+        await db.rpc("get_admin_community_readiness");
+      if (readinessError) throw readinessError;
+      const readiness = Array.isArray(readinessRows) ? readinessRows[0] : readinessRows;
+      const privacyCount = value => value == null ? "<10" : String(value);
+      $("adminLgbtqCommunityCount").textContent = privacyCount(readiness?.lgbtq_members);
+      $("adminStraightCommunityCount").textContent = privacyCount(readiness?.straight_members);
+      $("adminCommunitySetupNeeded").textContent = privacyCount(readiness?.community_selection_needed);
+      $("adminFreshNearbyCount").textContent = privacyCount(readiness?.fresh_nearby_locations);
+      $("adminLegacyFreshLocationCount").textContent = privacyCount(readiness?.legacy_members_with_fresh_location);
+    } else {
+      readinessSection?.classList.add("hidden");
+    }
 
     
 await Promise.all([
@@ -10172,6 +10244,8 @@ await Promise.all([
   loadAdminPremiumOverview(),
   loadAdminSupplementaryAnalytics()
 ]);
+const lastUpdated = $("adminLastUpdated");
+if (lastUpdated) lastUpdated.textContent = "↻ Last updated: " + new Date().toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
 status("adminStatus", "Dashboard loaded successfully.");
 
   } catch (error) {
@@ -12674,8 +12748,8 @@ async function loadNearby(){
       getCurrentAccountDiscoveryPreferences()
     ]);
     console.debug("[The Match][Discover] entitlement/preferences ready", Math.round(performance.now() - entitlementStartedAt), "ms");
-    $("rewindSwipeBtn").textContent = canRewind ? "↶ Rewind" : "↶ Rewind 🔒";
-    $("profileBoostBtn").textContent = canBoost ? "✦ Boost my profile" : "✦ Boost my profile 🔒";
+    const legacyRewindButton = $("rewindSwipeBtn");
+    if (legacyRewindButton) legacyRewindButton.textContent = canRewind ? "↶ Rewind" : "↶ Rewind 🔒";
     const greeting = $("greeting");
     greeting?.querySelector(".own-premium-badge")?.remove();
     if (viewerPremium && greeting) {
@@ -13773,6 +13847,36 @@ actions.style.cssText =
 
       
 
+const rewind=document.createElement("button");
+rewind.type="button";
+rewind.className="discover-rewind-button";
+rewind.textContent="↶";
+rewind.setAttribute("aria-label","Rewind your last swipe");
+rewind.title="Rewind locked · Match Plus or Premium";
+rewind.onclick=async()=>{
+  if(rewind.disabled)return;
+  rewind.disabled=true;
+  try{
+    if(!await matchCanRewind()){
+      status("discoverStatus","Rewind is included with eligible Match Plus tiers or Premium. Explore your options in Coins.");
+      document.querySelector('#bottomNavigation [data-page="coinWalletPage"]')?.click();
+      return;
+    }
+    const {data,error}=await db.rpc("rewind_my_last_swipe");
+    if(error)throw error;
+    status("discoverStatus",data?.action==="like"?"Your previous like was undone.":"Your previous pass was undone.");
+    await refreshDailyLikeCounter();
+    await loadNearby();
+  }catch(error){
+    status("discoverStatus","Could not rewind: "+friendly(error),true);
+  }finally{
+    rewind.disabled=false;
+  }
+};
+const canRewindThisSession=await matchCanRewind().catch(()=>false);
+rewind.dataset.locked=canRewindThisSession?"false":"true";
+rewind.title=canRewindThisSession?"Rewind last swipe":"Rewind locked · Match Plus or Premium";
+
 const pass=document.createElement("button");
 pass.type="button";
 pass.className="btn secondary";
@@ -14044,7 +14148,7 @@ superLike.onclick=async()=>{
 
 
       if (canInteractWithPerson) {
-        actions.append(pass,superLike,like);
+        actions.append(pass,rewind,superLike,like);
       } else {
         // Unassigned profiles stay read-only. Keep the same three-button card
         // layout, but make X a no-save skip so members can continue browsing.
@@ -14064,7 +14168,7 @@ superLike.onclick=async()=>{
         like.title = "Complete your private dating orientation before liking profiles";
         superLike.disabled = true;
         superLike.title = "Complete your private dating orientation before using Super Likes";
-        actions.append(pass,superLike,like);
+        actions.append(pass,rewind,superLike,like);
       }
       actions.style.cssText="display:flex;justify-content:center;align-items:center;gap:clamp(10px,4vw,26px);width:100%;margin:12px 0 0;padding:0;";
       infoOverlay.appendChild(actions);
@@ -20526,6 +20630,8 @@ button.textContent = "➤";
     if(error)throw error;
     const hadRequiredPhotos = hasRequiredProfilePhotos;
     const savedPhotos = photos || [];
+    const addPhotoPrompt = $("addPhotoFromProfileHome");
+    if (addPhotoPrompt) addPhotoPrompt.hidden = savedPhotos.length > 0;
     const hasMainPhoto = savedPhotos.some(photo => Number(photo.position) === 0);
     hasRequiredProfilePhotos = hasMainPhoto && savedPhotos.length >= MIN_REQUIRED_PROFILE_PHOTOS;
 

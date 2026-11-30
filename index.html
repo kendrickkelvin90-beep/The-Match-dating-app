@@ -6698,8 +6698,7 @@ body.light-theme #discover .discover-floating-actions > button.discover-rewind-b
       <span class="profile-home-action-icon" aria-hidden="true">↗</span><span><strong>Advertise with The Match</strong><small>Promote your brand, business or event</small></span><span class="profile-home-chevron" aria-hidden="true">›</span>
     </a>
     <button type="button" class="profile-home-action" id="openHelpSupportFromProfile"><span class="profile-home-action-icon">?</span><span><strong>Help &amp; Support</strong><small>Get help with your account or contact our support team</small></span><span class="profile-home-chevron">›</span></button>
-    <div class="profile-home-premium"><div><strong>Get more with Premium</strong><small>Explore your membership benefits</small></div><button type="button" id="openPremiumFromProfileHome">Explore</button></div>
-    <button type="button" class="profile-home-action profile-home-boost-row" id="profileBoostBtn"><span class="profile-home-action-icon">✦</span><span><strong>Boosts &amp; Premium</strong><small>Activate a Profile Boost or explore membership benefits</small></span><span class="profile-home-chevron">›</span></button>
+    <div class="profile-home-premium profile-home-boost-row"><div><strong>Boosts &amp; Premium</strong><small>Boost your visibility or explore membership benefits</small></div><button type="button" id="profileBoostBtn">Boost</button><button type="button" id="openPremiumFromProfileHome">Explore</button></div>
     <p class="status" id="profileHomeStatus" aria-live="polite"></p>
   </div>
   <div id="profileHomePreview" class="profile-home-preview hidden">
@@ -12737,19 +12736,15 @@ async function loadNearby(){
     const [
       viewerPremium,
       canRewind,
-      canBoost,
       ,
       allSavedPreferences
     ] = await Promise.all([
       matchHasAdvancedFilters(),
       matchCanRewind(),
-      matchCanBoost(),
       refreshDailyLikeCounter(),
       getCurrentAccountDiscoveryPreferences()
     ]);
     console.debug("[The Match][Discover] entitlement/preferences ready", Math.round(performance.now() - entitlementStartedAt), "ms");
-    const legacyRewindButton = $("rewindSwipeBtn");
-    if (legacyRewindButton) legacyRewindButton.textContent = canRewind ? "↶ Rewind" : "↶ Rewind 🔒";
     const greeting = $("greeting");
     greeting?.querySelector(".own-premium-badge")?.remove();
     if (viewerPremium && greeting) {
@@ -13852,16 +13847,17 @@ rewind.type="button";
 rewind.className="discover-rewind-button";
 rewind.textContent="↶";
 rewind.setAttribute("aria-label","Rewind your last swipe");
-rewind.title="Rewind locked · Match Plus or Premium";
+rewind.dataset.locked=canRewind?"false":"true";
+rewind.title=canRewind?"Rewind last swipe":"Rewind locked · Match Plus or Premium";
 rewind.onclick=async()=>{
   if(rewind.disabled)return;
+  if(!canRewind){
+    status("discoverStatus","Rewind is included with eligible Match Plus tiers or Premium. Explore your options in Coins.");
+    document.querySelector('#bottomNavigation [data-page="coinWalletPage"]')?.click();
+    return;
+  }
   rewind.disabled=true;
   try{
-    if(!await matchCanRewind()){
-      status("discoverStatus","Rewind is included with eligible Match Plus tiers or Premium. Explore your options in Coins.");
-      document.querySelector('#bottomNavigation [data-page="coinWalletPage"]')?.click();
-      return;
-    }
     const {data,error}=await db.rpc("rewind_my_last_swipe");
     if(error)throw error;
     status("discoverStatus",data?.action==="like"?"Your previous like was undone.":"Your previous pass was undone.");
@@ -16836,18 +16832,18 @@ $("profileBoostBtn")?.addEventListener("click", async () => {
     if (!purchasedCode) {
       document.querySelector('#bottomNavigation [data-page="coinWalletPage"]')?.click();
       window.setTimeout(() => document.querySelector('#coinWalletPage [data-cw-tab="store"]')?.click(), 350);
-      status("discoverStatus", "Purchase a Profile Boost in the Coin Store before activating it.");
+      status("profileHomeStatus", "Purchase a Profile Boost in the Coin Store before activating it.");
       return;
     }
 
     const { data, error } = await db.rpc("activate_my_purchased_profile_boost", { p_item_code: purchasedCode });
     if (error) throw error;
     const end = data?.ends_at ? new Date(data.ends_at) : new Date(Date.now()+24*60*60*1000);
-    status("discoverStatus", "Your purchased 24-hour Profile Boost is active until " + end.toLocaleString() + ".");
+    status("profileHomeStatus", "Your purchased 24-hour Profile Boost is active until " + end.toLocaleString() + ".");
     await loadNearby();
     window.dispatchEvent(new Event("match:profile-boost-updated"));
   } catch (error) {
-    status("discoverStatus", "Could not activate boost: " + friendly(error), true);
+    status("profileHomeStatus", "Could not activate boost: " + friendly(error), true);
   } finally {
     button.disabled = false;
   }

@@ -13,12 +13,7 @@ using (
   (
     status = 'published'
     and ends_at >= pg_catalog.now()
-    and exists (
-      select 1
-      from public.profiles member_profile
-      where member_profile.id = (select auth.uid())
-        and member_profile.community = match_events.community
-    )
+    and community = public.current_member_dating_community()
   )
   or organiser_id = (select auth.uid())
   or is_match_admin()
@@ -35,12 +30,10 @@ using (
   or exists (
     select 1
     from public.match_events event
-    join public.profiles member_profile
-      on member_profile.id = (select auth.uid())
-     and member_profile.community = event.community
     where event.id = match_event_poster_assets.event_id
       and event.status = 'published'
       and event.ends_at >= pg_catalog.now()
+      and event.community = public.current_member_dating_community()
   )
 );
 
@@ -55,12 +48,10 @@ using (
     and exists (
       select 1
       from public.match_events event
-      join public.profiles member_profile
-        on member_profile.id = (select auth.uid())
-       and member_profile.community = event.community
       where event.id = match_event_ticket_types.event_id
         and event.status = 'published'
         and event.ends_at >= pg_catalog.now()
+        and event.community = public.current_member_dating_community()
     )
   )
   or exists (
@@ -82,12 +73,10 @@ with check (
   and exists (
     select 1
     from public.match_events event
-    join public.profiles member_profile
-      on member_profile.id = (select auth.uid())
-     and member_profile.community = event.community
     where event.id = match_event_responses.event_id
       and event.status = 'published'
       and event.ends_at >= pg_catalog.now()
+      and event.community = public.current_member_dating_community()
   )
 );
 
@@ -102,12 +91,10 @@ with check (
   and exists (
     select 1
     from public.match_events event
-    join public.profiles member_profile
-      on member_profile.id = (select auth.uid())
-     and member_profile.community = event.community
     where event.id = match_event_responses.event_id
       and event.status = 'published'
       and event.ends_at >= pg_catalog.now()
+      and event.community = public.current_member_dating_community()
   )
 );
 
@@ -122,12 +109,10 @@ with check (
   and exists (
     select 1
     from public.match_events event
-    join public.profiles member_profile
-      on member_profile.id = (select auth.uid())
-     and member_profile.community = event.community
     where event.id = match_event_reports.event_id
       and event.status = 'published'
       and event.ends_at >= pg_catalog.now()
+      and event.community = public.current_member_dating_community()
   )
 );
 

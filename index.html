@@ -25640,7 +25640,7 @@ body.light-theme #chatPage:not(.hidden) .chat-empty-state,[data-empty-message]{b
  const root=document.getElementById('profile');if(!root||root.dataset.profileHomeReady==='true')return;root.dataset.profileHomeReady='true';
  const $=id=>document.getElementById(id);
  const value=id=>($(id)?.value||'').trim();
- function completed(){return !!(value('displayName')&&Number(value('age'))>=18&&value('gender')&&value('interest')&&value('city')&&value('bio'));}
+ function completed(){return !!(/[\p{L}]/u.test(value('displayName'))&&Number(value('age'))>=18&&value('gender')&&value('interest')&&value('city')&&value('bio'));}
  function facts(){return [value('age')?value('age')+' years old':'',value('gender'),value('interest')? 'Interested in '+value('interest'):'',value('city'),value('profilePronouns')].filter(Boolean);}
  function refreshPreview(){
   const name=value('displayName')||'Your profile';const meta=facts().slice(0,3).join(' · ');

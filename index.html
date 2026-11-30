@@ -14160,38 +14160,38 @@ function showProfileLocationUpdateToast(oldLocation, newLocation) {
     toast.setAttribute("aria-label", "Profile location update");
     toast.tabIndex = -1;
     toast.style.cssText =
-      "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;" +
-      "box-sizing:border-box;padding:24px 18px calc(24px + env(safe-area-inset-bottom));" +
-      "background:rgba(0,0,0,.82);opacity:0;visibility:hidden;" +
-      "transition:opacity .22s ease,visibility .22s ease;";
+      "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;" +
+      "box-sizing:border-box;padding:18px 16px calc(18px + env(safe-area-inset-bottom));" +
+      "background:rgba(0,0,0,.88);opacity:1;visibility:visible;" +
+      "transition:opacity .18s ease;";
     const panel = document.createElement("div");
     panel.style.cssText =
-      "box-sizing:border-box;width:100%;max-width:480px;padding:26px 22px;" +
-      "border:1px solid rgba(228,196,125,.85);border-radius:22px;" +
-      "background:#171313;color:#fff;box-shadow:0 18px 60px rgba(0,0,0,.65);";
+      "box-sizing:border-box;width:100%;max-width:500px;max-height:calc(100dvh - 44px);overflow-y:auto;padding:30px 24px;" +
+      "border:2px solid #e4c47d;border-radius:24px;" +
+      "background:#171313;color:#fff;box-shadow:0 22px 70px rgba(0,0,0,.8);";
     const title = document.createElement("strong");
     title.textContent = "Your location has changed 📍";
-    title.style.cssText = "display:block;font-size:21px;line-height:1.3;color:#e4c47d;margin-bottom:14px;";
+    title.style.cssText = "display:block;font-size:clamp(22px,5.5vw,26px);line-height:1.3;color:#f2d99e;margin-bottom:16px;font-weight:900;";
     const message = document.createElement("p");
     message.textContent = "Your profile currently shows " + oldLocation +
       ", but your GPS location is now detected as " + newLocation +
       ". Would you like to update your profile location to " + newLocation + "?";
-    message.style.cssText = "font-size:16px;line-height:1.65;margin:0 0 22px;color:#fff;";
+    message.style.cssText = "font-size:18px;line-height:1.65;margin:0 0 24px;color:#fff;overflow-wrap:anywhere;";
     const actions = document.createElement("div");
-    actions.style.cssText = "display:flex;gap:12px;width:100%;";
+    actions.style.cssText = "display:flex;gap:14px;width:100%;";
     const keepButton = document.createElement("button");
     keepButton.type = "button";
     keepButton.textContent = "No";
     keepButton.setAttribute("aria-label", "No, keep my current profile location");
     keepButton.style.cssText =
-      "flex:1;min-width:0;min-height:54px;padding:14px 12px;border:1px solid #c6a15b;" +
+      "flex:1;min-width:0;min-height:60px;padding:16px 12px;border:2px solid #e4c47d;" +
       "border-radius:13px;background:transparent;color:#fff;font-weight:800;font-size:16px;";
     const updateButton = document.createElement("button");
     updateButton.type = "button";
     updateButton.textContent = "Yes";
     updateButton.setAttribute("aria-label", "Yes, update my profile location");
     updateButton.style.cssText =
-      "flex:1;min-width:0;min-height:54px;padding:14px 12px;border:0;border-radius:13px;" +
+      "flex:1;min-width:0;min-height:60px;padding:16px 12px;border:0;border-radius:13px;" +
       "background:linear-gradient(100deg,#b98d43,#f0d18b);color:#171313;font-weight:900;font-size:16px;";
     let settled = false;
     const finish = value => {
@@ -14208,11 +14208,9 @@ function showProfileLocationUpdateToast(oldLocation, newLocation) {
     panel.append(title, message, actions);
     toast.appendChild(panel);
     document.body.appendChild(toast);
-    requestAnimationFrame(() => {
-      toast.style.opacity = "1";
-      toast.style.visibility = "visible";
-      updateButton.focus({ preventScroll: true });
-    });
+    // The dialog is visible immediately; animation is decorative only so
+    // mobile browsers cannot leave the Yes/No prompt hidden on a paused frame.
+    updateButton.focus({ preventScroll: true });
   });
 }
 
@@ -21989,7 +21987,7 @@ verifiedMember=p?.is_verified===true;
 const info=E("eventsCreatePanel")?.querySelector(".events-info-card"),form=E("eventSubmissionForm");
 if(info){info.querySelector("strong").textContent=verifiedMember?"Verified organisers only":"Verification required";info.querySelector("p").textContent=verifiedMember?"Submit your event and pay the organiser promotion fee starting at ₦10,000. It stays unpublished until approved by an admin.":"Only verified members can organise events. Complete verification before submitting.";}
 if(form)form.hidden=!verifiedMember;
-let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").gte("ends_at",new Date().toISOString());if(!isMatchAdmin)publicEventsQuery=publicEventsQuery.eq("community",currentMemberCommunity);const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
+let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").eq("community",currentMemberCommunity).gte("ends_at",new Date().toISOString());const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
 eventsCache=pub||[];
 const {data:posterAssets}=await db.from("match_event_poster_assets").select("event_id,storage_path").in("event_id",eventsCache.map(x=>x.id));
 await Promise.all(eventsCache.map(async x=>{const asset=(posterAssets||[]).find(a=>a.event_id===x.id);if(asset){try{x.posterUrl=asset.storage_path.startsWith("b2://")?await window.resolveB2MediaUrl("event_posters",asset.storage_path):(await db.storage.from("event-posters").createSignedUrl(asset.storage_path,3600)).data?.signedUrl||null;}catch(error){console.warn("Event poster could not be loaded:",error);x.posterUrl=null;}}}));

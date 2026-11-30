@@ -9057,6 +9057,7 @@ let currentPage = null;
 function profileDetailsAreComplete() {
   const age = Number($("age")?.value);
   const displayName = $("displayName")?.value?.trim();
+  if (!/[\p{L}]/u.test(displayName || "")) return false;
     const gender = $("gender")?.value?.trim();
   const interest = $("interest")?.value?.trim();
   const city = $("city")?.value?.trim();
@@ -9079,6 +9080,27 @@ function profileDetailsAreComplete() {
 
 function show(id, addToHistory = true) {
   const publicPages = ["welcome", "onboarding", "auth", "reset"];
+  const savedDisplayName = $("displayName")?.value?.trim() || "";
+  const hasValidDisplayName = /[\p{L}]/u.test(savedDisplayName);
+
+  // Existing members with numeric-only display names must correct them before
+  // accessing matchmaking features. Keep Profile and Settings available so
+  // they can update their name or sign out without being locked out.
+  if (
+    currentUser &&
+    !hasValidDisplayName &&
+    id !== "profile" &&
+    id !== "settings" &&
+    !publicPages.includes(id)
+  ) {
+    id = "profile";
+    setTimeout(() => {
+      const message = "Numeric-only display names are not allowed. Please change your display name to continue using The Match.";
+      status("profileStatus", message, true);
+      alert(message);
+    }, 0);
+  }
+
   // Legacy members must choose a community before community-dependent discovery,
   // but account management and existing connections remain available.
   const accountSafePages = [
@@ -12268,6 +12290,7 @@ let age=Number($("age").value);
 if(age<18||age>120)throw Error("The Match is for adults aged 18 and above.");
 
 if(!$("displayName").value.trim())throw Error("Please enter your display name.");
+if(!/[\p{L}]/u.test($("displayName").value.trim()))throw Error("Numeric-only display names are not allowed. Please change your display name to continue.");
 if(!$("gender").value.trim())throw Error("Please select your gender identity.");
 if(!$("interest").value.trim())throw Error("Please select who you're interested in.");
 if(!$("city").value.trim())throw Error("Please enter your city.");
@@ -25617,7 +25640,7 @@ body.light-theme #chatPage:not(.hidden) .chat-empty-state,[data-empty-message]{b
  const root=document.getElementById('profile');if(!root||root.dataset.profileHomeReady==='true')return;root.dataset.profileHomeReady='true';
  const $=id=>document.getElementById(id);
  const value=id=>($(id)?.value||'').trim();
- function completed(){return !!(value('displayName')&&Number(value('age'))>=18&&value('gender')&&value('interest')&&value('city')&&value('bio'));}
+ function completed(){return !!(/[\p{L}]/u.test(value('displayName'))&&Number(value('age'))>=18&&value('gender')&&value('interest')&&value('city')&&value('bio'));}
  function facts(){return [value('age')?value('age')+' years old':'',value('gender'),value('interest')? 'Interested in '+value('interest'):'',value('city'),value('profilePronouns')].filter(Boolean);}
  function refreshPreview(){
   const name=value('displayName')||'Your profile';const meta=facts().slice(0,3).join(' · ');

@@ -45,6 +45,12 @@ BEGIN
      OR readiness_definition NOT ILIKE '%< 10%' THEN
     RAISE EXCEPTION 'Dating-lane RPC is missing super-admin enforcement or small-count masking';
   END IF;
+
+  SELECT pg_get_functiondef('public.get_admin_dashboard_metrics()'::regprocedure)
+    INTO readiness_definition;
+  IF readiness_definition NOT ILIKE '%is_match_admin%' THEN
+    RAISE EXCEPTION 'Dashboard metrics RPC is missing its server-side admin check';
+  END IF;
 END
 $tests$;
 

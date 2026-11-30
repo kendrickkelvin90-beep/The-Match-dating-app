@@ -14216,6 +14216,14 @@ async function offerProfileLocationUpdateFromGps(profileCity, detectedCity, dete
         oldNormalized.includes(cityNormalized) || cityNormalized.includes(oldNormalized)))) return;
 
   const dismissedKey = "theMatchDismissedProfileLocation:" + currentUser.id;
+  const lastDetectedKey = "theMatchLastDetectedGpsState:" + currentUser.id;
+  const previousDetectedState = localStorage.getItem(lastDetectedKey);
+  // A different detected state means the member has genuinely moved; allow a
+  // fresh choice even if they previously dismissed a prompt for this state.
+  if (previousDetectedState && previousDetectedState !== newNormalized) {
+    localStorage.removeItem(dismissedKey);
+  }
+  localStorage.setItem(lastDetectedKey, newNormalized);
   if (localStorage.getItem(dismissedKey) === newNormalized) return;
 
   profileLocationPromptInProgress = true;

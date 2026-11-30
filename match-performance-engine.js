@@ -152,14 +152,14 @@
    style.textContent=[
      '#discover .discover-page-heading{margin-bottom:10px!important;}',
      '#discover #storiesSection{margin-bottom:10px!important;}',
-     '#match-discover-events-banner{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:10px 0 14px;padding:12px 13px;border:1px solid rgba(214,180,110,.35);border-radius:17px;background:linear-gradient(120deg,rgba(198,161,91,.13),rgba(20,18,14,.96));color:#f7f1e5;}',
-     '#match-discover-events-banner .match-discover-events-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#f4dfad,#bc8d3d);color:#241807;font-size:23px;}',
-     '#match-discover-events-banner .match-discover-events-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:3px;}',
-     '#match-discover-events-banner .match-discover-events-copy .match-discover-events-kicker{font-size:9px;line-height:1.2;letter-spacing:1.1px;text-transform:uppercase;color:#c9a968;font-weight:800;}',
-     '#match-discover-events-banner .match-discover-events-copy strong{font-size:14px;line-height:1.25;color:#e4c47e;}',
-     '#match-discover-events-banner .match-discover-events-copy span{font-size:11px;line-height:1.35;color:#c9c1b2;}',
-     '#match-discover-events-banner .match-discover-events-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto!important;min-width:0!important;width:auto!important;min-height:40px!important;margin:0!important;padding:8px 11px!important;border:1px solid #d8b66d!important;border-radius:999px!important;background:linear-gradient(135deg,#f4dfad,#c99b4b)!important;color:#241807!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important;text-decoration:none!important;}',
-     '#match-discover-events-banner .events-notification-badge{margin-left:3px;}',
+
+
+
+
+
+
+
+
      '#discover #profileList>.match-discover-editorial-card{height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important;}',
      '#discover .match-discover-editorial-media{height:clamp(360px,52svh,520px)!important;min-height:360px!important;max-height:520px!important;}',
      '#discover .match-discover-editorial-body{background:#fffdf8!important;color:#211f1b!important;}',
@@ -175,7 +175,7 @@
      'body:not(.light-theme) #discover .match-discover-editorial-body .discover-compatibility-badge,body:not(.light-theme) #discover .match-discover-editorial-body .discover-lifestyle-match-badge,body:not(.light-theme) #discover .match-discover-editorial-body .discover-interest-match-badge{background:#2a2418!important;color:#f0d79e!important;border-color:rgba(214,180,110,.3)!important;}',
      'body:not(.light-theme) #discover .match-discover-editorial-body button[aria-expanded],body:not(.light-theme) #discover .match-discover-editorial-body .discover-compatibility-explain{background:#242016!important;color:#e7cc91!important;border-color:rgba(214,180,110,.34)!important;}',
      'body:not(.light-theme) #discover .match-discover-editorial-body .discover-floating-actions button:first-child{background:#292824!important;color:#f2eee5!important;border-color:#4a463d!important;}',
-     '@media(max-width:380px){#match-discover-events-banner{gap:8px;padding:10px;}#match-discover-events-banner .match-discover-events-mark{flex-basis:36px;width:36px;height:36px;}#match-discover-events-banner .match-discover-events-copy span{font-size:10px;}#match-discover-events-banner .match-discover-events-button{padding:7px 9px!important;font-size:11px!important;}}'
+
    ].join('');
    (document.head||document.documentElement).appendChild(style);
  }
@@ -199,11 +199,10 @@
  }
 
 
- function installDiscoverEventsBanner(){
+ function tuneDiscoverHeaderEventsButton(){
    const discover=document.getElementById('discover');
-   const stories=document.getElementById('storiesSection');
    const eventsButton=document.getElementById('openEventsFromDiscover');
-   if(!discover||!stories||!eventsButton)return;
+   if(!discover||!eventsButton)return;
    const headingActions=discover.querySelector('.discover-header-actions');
    if(headingActions){
      if(eventsButton.parentElement!==headingActions)headingActions.prepend(eventsButton);
@@ -213,40 +212,12 @@
      headingActions.style.setProperty('align-items','center','important');
      headingActions.style.setProperty('gap','8px','important');
    }
-   let banner=document.getElementById('match-discover-events-banner');
-   if(!banner){
-     banner=document.createElement('section');
-     banner.id='match-discover-events-banner';
-     banner.className='match-discover-events-banner';
-   }
-   banner.setAttribute('aria-label','Promote your event on The Match');
-   const copy=document.createElement('div');
-   copy.className='match-discover-events-copy';
-   const kicker=document.createElement('span');
-   kicker.className='match-discover-events-kicker';
-   kicker.textContent='Advertise on The Match';
-   const title=document.createElement('strong');
-   title.textContent='Promote Your Event';
-   const subtitle=document.createElement('span');
-   subtitle.textContent='Reach members on The Match and give your event the visibility it deserves.';
-   copy.append(kicker,title,subtitle);
-   const mark=document.createElement('span');
-   mark.className='match-discover-events-mark';
-   mark.setAttribute('aria-hidden','true');
-   mark.textContent='✦';
-   const action=document.createElement('a');
-   action.className='match-discover-events-button';
-   action.href='/advertiser-portal.html';
-   action.textContent='Promote Your Event';
-   action.setAttribute('aria-label','Promote your event on The Match');
-   banner.replaceChildren(mark,copy,action);
-   if(stories.nextElementSibling!==banner)stories.insertAdjacentElement('afterend',banner);
  }
  function tuneDiscover(){
    if(!discoverList)return;
    installPresentation();
    installEditorialPresentation();
-   installDiscoverEventsBanner();
+   tuneDiscoverHeaderEventsButton();
    const cards=discoverList.querySelectorAll('.member-card,.discover-option3-card');
    cards.forEach(addCardPresentation);
    prioritizeFirstCard();

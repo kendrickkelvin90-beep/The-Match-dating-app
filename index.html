@@ -21284,6 +21284,8 @@ media.playsInline = true;
 
 stage.appendChild(media);
 $("chatViewOncePreview").checked = false;
+if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
+if ($("chatMediaPreviewStatus")) $("chatMediaPreviewStatus").textContent = "";
 preview.classList.remove("hidden");
 };
 
@@ -21310,6 +21312,8 @@ $("chatMediaPreviewClose").onclick = () => {
   if (previewToggle) {
     previewToggle.checked = false;
   }
+  if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
+  if ($("chatMediaPreviewStatus")) $("chatMediaPreviewStatus").textContent = "";
 
   if (stage) {
     stage.replaceChildren();
@@ -27234,7 +27238,7 @@ body.light-theme #chatMediaPreviewStatus{color:#6c5428!important}
 body.light-theme #chatMediaPreviewClose{background:#fff;color:#765522;border-color:#d8c49c}
 body.light-theme #chatMediaPreviewSend{background:linear-gradient(135deg,#e6c77f,#c49b54);color:#17120a}
 body.light-theme #matchesList .profile-card{background:#fff!important;color:#30291f!important;border-color:#dfd3bb!important}
-body.light-theme #matchesList .profile-card div{color:inherit}
+body.light-theme #matchesList .profile-card div{color:var(--tm-light-text)!important}
 @media(max-width:480px){#chatMediaPreview{gap:11px;padding-left:12px;padding-right:12px}#chatMediaPreviewStage{height:min(56vh,520px);max-height:60vh}#chatMediaPreviewSend{min-height:50px}}
 </style>
 <style id="recent-ui-light-theme-compatibility">

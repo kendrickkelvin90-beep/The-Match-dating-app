@@ -132,6 +132,76 @@ REVOKE ALL ON FUNCTION public.get_admin_dashboard_metrics() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_admin_dashboard_metrics() FROM anon;
 GRANT EXECUTE ON FUNCTION public.get_admin_dashboard_metrics() TO authenticated;
 
+-- Activity-detail rows are intentionally metadata-only and server-authorized.
+-- Do not return story captions, media storage paths, or media contents to admins.
+CREATE OR REPLACE FUNCTION public.get_admin_activity_detail(
+  p_type text,
+  p_limit integer DEFAULT 100
+)
+RETURNS TABLE(record jsonb)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_limit integer := greatest(1, least(coalesce(p_limit, 100), 200));
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_match_admin() THEN
+    RAISE EXCEPTION 'Admin access required' USING errcode = '42501';
+  END IF;
+
+  IF p_type = 'stories' THEN
+    RETURN QUERY
+    SELECT jsonb_build_object(
+      '_title', 'Story ' || left(s.id::text, 8),
+      'id', s.id,
+      'user_id', s.user_id,
+      'story_group_id', s.story_group_id,
+      'media_type', s.media_type,
+      'created_at', s.created_at,
+      'expires_at', s.expires_at
+    )
+    FROM public.stories s
+    ORDER BY s.created_at DESC
+    LIMIT v_limit;
+  ELSIF p_type = 'chatMedia' THEN
+    RETURN QUERY
+    SELECT jsonb_build_object(
+      '_title', 'Chat media ' || left(m.id::text, 8),
+      'id', m.id,
+      'sender_id', m.sender_id,
+      'receiver_id', m.receiver_id,
+      'media_type', m.media_type,
+      'view_once', m.view_once,
+      'opened_at', m.opened_at,
+      'created_at', m.created_at
+    )
+    FROM public.chat_media m
+    ORDER BY m.created_at DESC
+    LIMIT v_limit;
+  ELSIF p_type = 'likes' THEN
+    RETURN QUERY
+    SELECT jsonb_build_object(
+      '_title', 'Like ' || left(l.id::text, 8),
+      'id', l.id,
+      'liker_id', l.liker_id,
+      'liked_id', l.liked_id,
+      'created_at', l.created_at
+    )
+    FROM public.likes l
+    ORDER BY l.created_at DESC
+    LIMIT v_limit;
+  ELSE
+    RAISE EXCEPTION 'Unsupported activity type' USING errcode = '22023';
+  END IF;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_admin_activity_detail(text, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_admin_activity_detail(text, integer) FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_admin_activity_detail(text, integer) TO authenticated;
+
 -- Keep the existing RPC name for compatibility, but require super-admin
 -- server-side and mask every aggregate below 10 before it leaves Postgres.
 CREATE OR REPLACE FUNCTION public.get_admin_community_readiness()

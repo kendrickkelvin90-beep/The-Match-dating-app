@@ -12915,6 +12915,7 @@ if (!people.length && viewerPremium && savedPreferences.expandRange && (preferre
         .from("match_events")
         .select("id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,community")
         .eq("status", "published")
+        .eq("community", currentMemberCommunity)
         .gte("ends_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
         .limit(30);
@@ -21967,14 +21968,14 @@ list.innerHTML=rows.length?rows.map(x=>'<article class="event-card">'+(x.posterU
 async function load(){
 if(!currentUser?.id)throw Error("Please sign in to view Events.");
 await loadCurrentMemberOrientation();
-// No fallback community assignment.
-
+// Events remain limited to the member's own dating lane.
+if(!["lgbtq","straight"].includes(currentMemberCommunity)){E("eventsPageStatus").textContent="Select your private dating lane in your profile to view Events.";eventsCache=[];renderEvents();return;}
 const {data:p,error:pe}=await db.from("profiles").select("is_verified").eq("id",currentUser.id).maybeSingle();if(pe)throw pe;
 verifiedMember=p?.is_verified===true;
 const info=E("eventsCreatePanel")?.querySelector(".events-info-card"),form=E("eventSubmissionForm");
 if(info){info.querySelector("strong").textContent=verifiedMember?"Verified organisers only":"Verification required";info.querySelector("p").textContent=verifiedMember?"Submit your event and pay the organiser promotion fee starting at ₦10,000. It stays unpublished until approved by an admin.":"Only verified members can organise events. Complete verification before submitting.";}
 if(form)form.hidden=!verifiedMember;
-let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").gte("ends_at",new Date().toISOString());const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
+let publicEventsQuery=db.from("match_events").select("id,organiser_id,title,description,category,city,starts_at,ends_at,ticket_price_ngn,organiser_whatsapp_url").eq("status","published").gte("ends_at",new Date().toISOString());if(!isMatchAdmin)publicEventsQuery=publicEventsQuery.eq("community",currentMemberCommunity);const {data:pub,error}=await publicEventsQuery.order("starts_at");if(error)throw error;
 eventsCache=pub||[];
 const {data:posterAssets}=await db.from("match_event_poster_assets").select("event_id,storage_path").in("event_id",eventsCache.map(x=>x.id));
 await Promise.all(eventsCache.map(async x=>{const asset=(posterAssets||[]).find(a=>a.event_id===x.id);if(asset){try{x.posterUrl=asset.storage_path.startsWith("b2://")?await window.resolveB2MediaUrl("event_posters",asset.storage_path):(await db.storage.from("event-posters").createSignedUrl(asset.storage_path,3600)).data?.signedUrl||null;}catch(error){console.warn("Event poster could not be loaded:",error);x.posterUrl=null;}}}));
@@ -26972,7 +26973,7 @@ finally{clearTimeout(timer);s.inFlight=false}
 }
 window.addEventListener("offline",function(){s.lastGood=false;s.recovering=true;show("offline","No internet connection. Please check your network.")});
 window.addEventListener("online",function(){s.recovering=true;s.failures=0;show("reconnecting","Connection restored.",2600);check()});
-var c=conn();if(c&&c.addEventListener)c.addEventListener("change",function(){if(slow())show("weak","Weak connection — some features may load slowly");else check()});
+var c=conn();if(c&&c.addEventListener)c.addEventListener("change",function(){if(slow())show("weak","Slow connection — some features may take longer to load.",4500);else check()});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")check()});
 check();setInterval(check,25000);
 })();

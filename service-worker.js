@@ -15,7 +15,7 @@ async function addDesignAssets(response) {
     ? html
     : html
         .replace(/<head([^>]*)>/i, '<head$1><link rel="stylesheet" href="/assets/match-native-design.css">')
-        .replace(/<\\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
+        .replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
   // The body has been read and rebuilt; encoded length and validators no longer apply.
   headers.delete("content-length");

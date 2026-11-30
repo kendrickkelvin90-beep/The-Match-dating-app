@@ -11461,7 +11461,10 @@ function showFeaturePromoSequence() {
     },
     {
       key: "events",
+      kicker: "Advertise on The Match",
       title: "Promote Your Event",
+      body: "Reach members on The Match and give your event the visibility it deserves.",
+      action: "Promote Your Event",
       page: "advertiser-portal",
       open: () => { window.location.href = "/advertiser-portal.html"; }
     }
@@ -11513,18 +11516,35 @@ function showFeaturePromoSequence() {
     layer.id = "matchFeaturePromoLayer";
     const card = document.createElement("div");
     card.id = "matchFeaturePromoCard";
-    if (promo.key === "events") card.classList.add("match-events-promo-compact");
     card.setAttribute("role", "button");
     card.setAttribute("tabindex", "0");
     card.setAttribute("aria-label", promo.title);
+    if (promo.kicker) {
+      const kicker = document.createElement("span");
+      kicker.className = "match-promo-kicker";
+      kicker.textContent = promo.kicker;
+      card.appendChild(kicker);
+    }
     const heading = document.createElement("h3");
     heading.textContent = promo.title;
+    card.appendChild(heading);
+    if (promo.body) {
+      const description = document.createElement("p");
+      description.textContent = promo.body;
+      card.appendChild(description);
+    }
+    if (promo.action) {
+      const action = document.createElement("span");
+      action.className = "match-promo-action";
+      action.textContent = promo.action;
+      card.appendChild(action);
+    }
     const close = document.createElement("button");
     close.id = "matchFeaturePromoClose";
     close.type = "button";
     close.setAttribute("aria-label", "Close this message");
     close.textContent = "×";
-    card.append(heading, close);
+    card.appendChild(close);
     layer.appendChild(card);
     document.body.appendChild(layer);
 

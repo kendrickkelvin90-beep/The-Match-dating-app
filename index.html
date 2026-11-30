@@ -21525,20 +21525,23 @@ async function loadVoiceCallHistory() {
       const name = document.createElement("strong");
       name.textContent = names.get(peerId) || "The Match member";
       const details = document.createElement("span");
-      const date = call.created_at ? new Date(call.created_at).toLocaleString() : "Date unavailable";
+      const callDate = call.created_at ? new Date(call.created_at) : null;
+      const now = new Date();
+      const sameDay = callDate && callDate.toDateString() === now.toDateString();
+      const yesterday = new Date(now); yesterday.setDate(now.getDate()-1);
+      const date = !callDate ? "Date unavailable" : sameDay ? "Today, " + callDate.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false}) : callDate.toDateString() === yesterday.toDateString() ? "Yesterday" : callDate.toLocaleDateString([], {day:"numeric",month:"short"});
       details.textContent = (outgoing ? "Outgoing" : "Incoming") + " · " + date;
       person.append(name, details);
       const result = document.createElement("div");
       result.className = "voice-call-history-result";
-      const statusLabel = {
-        accepted: "Connected",
-        ended: "Ended",
-        rejected: "Declined",
-        missed: "Missed",
-        ringing: "No final status"
-      }[call.status] || (call.status || "Call");
+      const durationMs = call.ended_at && call.created_at ? Math.max(0, new Date(call.ended_at).getTime()-new Date(call.created_at).getTime()) : 0;
+      const durationLabel = durationMs ? (Math.floor(durationMs/60000) ? Math.floor(durationMs/60000)+"m " : "") + Math.floor((durationMs%60000)/1000)+"s" : "";
+      const statusLabel = {accepted: durationLabel || "Connected", ended: durationLabel || "Ended", rejected: "Declined", missed: "Missed", ringing: "No final status"}[String(call.status||"").toLowerCase()] || (call.status || "Call");
       result.textContent = statusLabel;
-      card.append(person, result);
+      const callback = document.createElement("button");
+      callback.type = "button"; callback.className = "voice-call-callback"; callback.textContent = "☎"; callback.setAttribute("aria-label","Call "+(names.get(peerId)||"member")+" back");
+      callback.addEventListener("click",()=>{if(!peerId||typeof startVoiceCall!=="function")return;activeChatUserId=peerId;if($("chatPageTitle"))$("chatPageTitle").textContent=names.get(peerId)||"Calling your match";startVoiceCall(peerId)});
+      card.append(person, result, callback);
       list.appendChild(card);
     });
     statusBox.textContent = "";
@@ -26985,7 +26988,7 @@ body.light-theme #eventsPage .events-featured-preview .events-featured-meta stro
 "use strict";
 if(window.__theMatchNetworkStatusInitialized)return;
 window.__theMatchNetworkStatusInitialized=true;
-var s={failures:0,lastGood:false,recovering:false,hideTimer:0,inFlight:false};
+var s={failures:0,lastGood:false,recovering:false,weakShown:false,hideTimer:0,inFlight:false};
 var css=document.createElement("style");
 css.textContent="#tm-network-status{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10050;display:none;align-items:center;gap:9px;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid rgba(212,175,95,.5);border-radius:999px;background:rgba(20,18,15,.97);color:#f8edcf;font:600 12px/1.25 Arial,sans-serif;box-shadow:0 5px 22px rgba(0,0,0,.25);pointer-events:auto;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}#tm-network-status.tm-visible{display:inline-flex}#tm-network-status:before{content:'';width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#d4af5f;box-shadow:0 0 0 3px rgba(212,175,95,.14)}#tm-network-status[data-state=weak]{color:#f6dfaa;border-color:#c99d43}#tm-network-status[data-state=weak]:before{background:#e6b84f}#tm-network-status[data-state=offline],#tm-network-status[data-state=unreachable]{color:#ffe1e1;background:rgba(35,13,15,.98);border-color:#bd5555}#tm-network-status[data-state=offline]:before,#tm-network-status[data-state=unreachable]:before{background:#ef6262}#tm-network-status[data-state=reconnecting]:before{animation:tm-network-pulse 1s ease-in-out infinite alternate}@keyframes tm-network-pulse{to{opacity:.4;transform:scale(.85)}}body.light-theme #tm-network-status{background:#fff;color:#303936;border-color:#d9c69d}body.light-theme #tm-network-status[data-state=offline],body.light-theme #tm-network-status[data-state=unreachable]{background:#fff5f4;color:#762d2d;border-color:#e7b7b7}@media(prefers-reduced-motion:reduce){#tm-network-status:before{animation:none!important}}";
 (document.head||document.documentElement).appendChild(css);
@@ -27004,15 +27007,15 @@ try{
 var r=await fetch(location.origin+"/?tm_network_check="+start,{method:"HEAD",cache:"no-store",credentials:"same-origin",signal:controller?controller.signal:undefined});
 if(!r.ok)throw new Error("Server unavailable");
 var latency=Date.now()-start;s.failures=0;s.lastGood=true;
-if(slow()||latency>=1800){s.recovering=false;if(!s.weakShown){s.weakShown=true;show("weak","Weak connection. Some features may load slowly.",3000)}}
-else if(s.recovering){s.recovering=false;show("reconnecting","Connection restored",2600)}
+if(slow()||latency>=1800){s.recovering=true;s.weakShown=true;show("weak","Weak connection · reconnecting…")}
+else if(s.recovering){s.recovering=false;s.weakShown=false;show("online","Back online",2000)}
 else {s.weakShown=false;hide();}
 }catch(e){s.failures++;s.lastGood=false;if(navigator.onLine===false)show("offline","No internet connection. Please check your network.");else if(s.failures>=2)show("unreachable","Can't reach The Match — checking connection");else show("reconnecting","Connection interrupted — reconnecting",3500)}
 finally{clearTimeout(timer);s.inFlight=false}
 }
-window.addEventListener("offline",function(){s.lastGood=false;s.recovering=true;show("offline","No internet connection. Please check your network.")});
-window.addEventListener("online",function(){s.recovering=true;s.failures=0;show("reconnecting","Connection restored.",2600);check()});
-var c=conn();if(c&&c.addEventListener)c.addEventListener("change",function(){if(slow())show("weak","Slow connection — some features may take longer to load.",4500);else check()});
+window.addEventListener("offline",function(){s.lastGood=false;s.recovering=true;s.weakShown=true;show("offline","No internet connection · reconnecting…")});
+window.addEventListener("online",function(){s.recovering=true;s.failures=0;show("reconnecting","Reconnecting…");check()});
+var c=conn();if(c&&c.addEventListener)c.addEventListener("change",function(){if(slow()){s.recovering=true;s.weakShown=true;show("weak","Weak connection · reconnecting…")}else check()});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")check()});
 check();setInterval(check,25000);
 })();
@@ -27073,7 +27076,10 @@ check();setInterval(check,25000);
   }
   const list=$("#conversationList");if(!list)return;
   const premium=[...panel.querySelectorAll("button")].find(b=>/Want to know if your message has been seen/i.test(b.textContent));
+  const loading=/Loading your conversations/i.test($("#messagesStatus")?.textContent||"");
   const hasConversations=!!list.querySelector(".conversation-row");
+  list.querySelectorAll(".tm-inbox-skeleton").forEach(node=>node.remove());
+  if(loading&&!hasConversations){for(let i=0;i<3;i++){const sk=document.createElement("div");sk.className="tm-inbox-skeleton";sk.setAttribute("aria-hidden","true");list.appendChild(sk);}}
   if(premium){
    premium.classList.add("tm-premium-seen-banner");
    if(localStorage.getItem("tmPremiumSeenBannerDismissed")==="1")premium.hidden=true;
@@ -27084,18 +27090,50 @@ check();setInterval(check,25000);
     premium.appendChild(close);
    }
   }
-  if(!hasConversations&&!list.querySelector(".tm-inbox-empty")){
+  if(!hasConversations&&!loading&&!list.querySelector(".tm-inbox-empty")){
    const empty=document.createElement("div");empty.className="tm-inbox-empty";
-   empty.innerHTML='<div class="tm-empty-icon" aria-hidden="true">▢</div><strong>No conversations yet</strong><span>Match with someone and say hello</span><button type="button">Discover people</button>';
+   empty.innerHTML='<div class="tm-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/></svg></div><strong>No conversations yet</strong><span>Match with someone and say hello</span><button type="button">Discover people</button>';
    empty.querySelector("button").addEventListener("click",()=>{if(typeof window.show==="function")window.show("discover");else document.querySelector('#bottomNavigation [data-page="discover"],#bottomNavigation button[aria-label*="Discover"]')?.click()});
    list.appendChild(empty);
-  }else if(hasConversations)list.querySelector(".tm-inbox-empty")?.remove();
+  }else if(hasConversations||loading)list.querySelector(".tm-inbox-empty")?.remove();
  };
  const run=()=>{bindBubbleActions();setupInbox()};
  run();new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 
+
+<style id="tm-messages-call-polish-20261130">
+#tm-network-status{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 62px)!important;left:0!important;right:0!important;transform:translateY(-8px)!important;width:100%!important;max-width:none!important;height:30px!important;min-height:30px!important;box-sizing:border-box!important;display:flex!important;justify-content:center!important;gap:8px!important;padding:0 12px!important;border:0!important;border-bottom:1px solid rgba(198,161,91,.65)!important;border-radius:0!important;background:#17130d!important;color:#ead8b0!important;font:500 13px/30px Arial,sans-serif!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;pointer-events:none!important;opacity:0!important;visibility:hidden!important;box-shadow:none!important;transition:transform .22s ease,opacity .22s ease,visibility .22s ease!important;z-index:1001!important}
+#tm-network-status.tm-visible{opacity:1!important;visibility:visible!important;transform:translateY(0)!important}
+#tm-network-status:before{content:""!important;display:inline-block!important;width:7px!important;height:7px!important;flex:0 0 7px!important;border-radius:50%!important;background:#d6b56d!important;box-shadow:none!important;align-self:center!important}
+#tm-network-status[data-state="online"]{color:#c9f0d2!important;border-bottom-color:#3e9c5a!important}
+#tm-network-status[data-state="online"]:before{background:#43c46a!important}
+#tm-network-status[data-state="offline"],#tm-network-status[data-state="unreachable"]{color:#f2d2d2!important}
+#tm-network-status[data-state="offline"]:before,#tm-network-status[data-state="unreachable"]:before{background:#e06b6b!important}
+body.light-theme #tm-network-status{background:#fff!important;color:#35413a!important}
+body.light-theme #tm-network-status[data-state="online"]{color:#22623a!important}
+#messages #conversationList .tm-inbox-skeleton{height:72px;margin:0 0 7px;border-radius:13px;background:linear-gradient(90deg,#1b1b1b 20%,#292929 38%,#1b1b1b 62%);background-size:300% 100%;animation:tm-skeleton-shimmer 1.25s ease-in-out infinite}
+#messages .tm-inbox-empty{color:#eee4cc!important}
+#messages .tm-inbox-empty .tm-empty-icon{display:flex;align-items:center;justify-content:center;color:#d6b56d!important}
+#messages .tm-inbox-empty .tm-empty-icon svg{display:block;width:34px;height:34px}
+#messages .tm-inbox-empty button{background:#c6a15b!important;color:#17120a!important;border:1px solid #e2c27e!important;min-height:42px}
+#messages .tm-premium-seen-banner{display:flex!important;align-items:center!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding-right:8px!important}
+#messages .tm-premium-seen-banner .tm-premium-dismiss{flex:0 0 26px!important;margin-left:auto!important}
+#messages #conversationList .conversation-row{min-height:68px!important;padding:7px 9px!important;margin-bottom:5px!important;gap:10px!important}
+#messages #conversationList .conversation-row img{width:56px!important;height:56px!important;min-width:56px!important;max-width:56px!important;aspect-ratio:1/1!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;display:block!important}
+#callHistoryPage .call-history-page-heading .small,#callHistoryPage .voice-call-history-heading .small{display:none!important}
+#callHistoryPage .voice-call-history-heading{align-items:center!important}
+#callHistoryPage #refreshVoiceCallHistory{width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;margin:0!important;border-radius:50%!important;font-size:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+#callHistoryPage #refreshVoiceCallHistory:after{content:"↻";font-size:20px;color:#d6b56d}
+#callHistoryPage .voice-call-history-item{gap:8px!important;padding:9px!important}
+#callHistoryPage .voice-call-history-person{flex:1 1 auto!important;min-width:0!important}
+#callHistoryPage .voice-call-history-result{max-width:86px!important;white-space:nowrap!important}
+#callHistoryPage .voice-call-callback{flex:0 0 34px!important;width:34px!important;height:34px!important;border-radius:50%!important;border:1px solid #806638!important;background:#17130d!important;color:#d6b56d!important;font-size:17px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+#callHistoryPage #backFromCallHistory{display:inline-flex!important;align-items:center!important;gap:6px!important}
+@keyframes tm-skeleton-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){#messages .tm-inbox-skeleton{animation:none!important}}
+</style>
 </body></html>
 
 

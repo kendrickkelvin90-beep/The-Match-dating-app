@@ -9959,15 +9959,9 @@ async function loadAdminPremiumOverview() {
   });
 }
 
-async function loadAdminSupplementaryAnalytics() {
-  const results = await Promise.all([
-    db.from("stories").select("id", { count: "exact", head: true }),
-    db.from("chat_media").select("id", { count: "exact", head: true })
-  ]);
-  if (results[0].error) throw results[0].error;
-  if (results[1].error) throw results[1].error;
-  $("adminStoriesCount").textContent = String(results[0].count ?? 0);
-  $("adminChatMediaCount").textContent = String(results[1].count ?? 0);
+async function loadAdminSupplementaryAnalytics(metrics) {
+  $("adminStoriesCount").textContent = String(metrics?.stories_count ?? 0);
+  $("adminChatMediaCount").textContent = String(metrics?.chat_media_count ?? 0);
 }
 
 
@@ -10193,26 +10187,21 @@ async function loadAdminDashboard() {
   status("adminStatus", "Loading dashboard...");
 
   try {
-    const checks = await Promise.all([
-      db.from("profiles").select("id", { count: "exact", head: true }),
-      db.from("likes").select("id", { count: "exact", head: true }),
-      db.from("messages").select("id", { count: "exact", head: true }),
-      db.from("verification_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
-      db.from("premium_payment_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
-      db.from("member_reports").select("id", { count: "exact", head: true }).eq("status", "pending")
-    ]);
+    const { data: metricRows, error: metricsError } = await db.rpc("get_admin_dashboard_metrics");
+    if (metricsError) throw metricsError;
+    const metrics = Array.isArray(metricRows) ? metricRows[0] : metricRows;
+    if (!metrics) throw new Error("Admin dashboard metrics are unavailable.");
 
-    const keys = Object.keys(resultIds);
-
-    for (let i = 0; i < checks.length; i++) {
-      const result = checks[i];
-
-      if (result.error) {
-        throw result.error;
-      }
-
-      $(resultIds[keys[i]]).textContent =
-        String(result.count ?? 0);
+    const metricValues = {
+      profiles: metrics.total_profiles,
+      likes: metrics.total_likes,
+      messages: metrics.total_messages,
+      verification_requests: metrics.pending_verification_requests,
+      premium_payment_requests: metrics.pending_premium_payments,
+      member_reports: metrics.pending_member_reports
+    };
+    for (const [key, elementId] of Object.entries(resultIds)) {
+      $(elementId).textContent = String(metricValues[key] ?? 0);
     }
 
     const readinessSection = $("adminDatingLaneReadiness");
@@ -10243,7 +10232,7 @@ await Promise.all([
   loadAdminMemberReports(),
   loadAdminBlockedMembers(),
   loadAdminPremiumOverview(),
-  loadAdminSupplementaryAnalytics()
+  loadAdminSupplementaryAnalytics(metrics)
 ]);
 const lastUpdated = $("adminLastUpdated");
 if (lastUpdated) lastUpdated.textContent = "↻ Last updated: " + new Date().toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });

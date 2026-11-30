@@ -51,6 +51,12 @@ BEGIN
   IF readiness_definition NOT ILIKE '%is_match_admin%' THEN
     RAISE EXCEPTION 'Dashboard metrics RPC is missing its server-side admin check';
   END IF;
+
+  SELECT pg_get_functiondef('public.get_admin_activity_detail(text,integer)'::regprocedure)
+    INTO readiness_definition;
+  IF readiness_definition NOT ILIKE '%is_match_admin%' THEN
+    RAISE EXCEPTION 'Admin activity detail RPC is missing its server-side admin check';
+  END IF;
 END
 $tests$;
 

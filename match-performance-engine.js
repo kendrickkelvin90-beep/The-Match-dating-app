@@ -155,9 +155,10 @@
      '#match-discover-events-banner{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:10px 0 14px;padding:12px 13px;border:1px solid rgba(214,180,110,.35);border-radius:17px;background:linear-gradient(120deg,rgba(198,161,91,.13),rgba(20,18,14,.96));color:#f7f1e5;}',
      '#match-discover-events-banner .match-discover-events-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#f4dfad,#bc8d3d);color:#241807;font-size:23px;}',
      '#match-discover-events-banner .match-discover-events-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:3px;}',
+     '#match-discover-events-banner .match-discover-events-copy .match-discover-events-kicker{font-size:9px;line-height:1.2;letter-spacing:1.1px;text-transform:uppercase;color:#c9a968;font-weight:800;}',
      '#match-discover-events-banner .match-discover-events-copy strong{font-size:14px;line-height:1.25;color:#e4c47e;}',
      '#match-discover-events-banner .match-discover-events-copy span{font-size:11px;line-height:1.35;color:#c9c1b2;}',
-     '#match-discover-events-banner .match-discover-events-button{flex:0 0 auto!important;min-width:0!important;width:auto!important;min-height:40px!important;margin:0!important;padding:8px 11px!important;border:1px solid #d8b66d!important;border-radius:999px!important;background:linear-gradient(135deg,#f4dfad,#c99b4b)!important;color:#241807!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important;}',
+     '#match-discover-events-banner .match-discover-events-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto!important;min-width:0!important;width:auto!important;min-height:40px!important;margin:0!important;padding:8px 11px!important;border:1px solid #d8b66d!important;border-radius:999px!important;background:linear-gradient(135deg,#f4dfad,#c99b4b)!important;color:#241807!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important;text-decoration:none!important;}',
      '#match-discover-events-banner .events-notification-badge{margin-left:3px;}',
      '#discover #profileList>.match-discover-editorial-card{height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important;}',
      '#discover .match-discover-editorial-media{height:clamp(360px,52svh,520px)!important;min-height:360px!important;max-height:520px!important;}',
@@ -203,40 +204,44 @@
    const stories=document.getElementById('storiesSection');
    const eventsButton=document.getElementById('openEventsFromDiscover');
    if(!discover||!stories||!eventsButton)return;
+   const headingActions=discover.querySelector('.discover-header-actions');
+   if(headingActions){
+     if(eventsButton.parentElement!==headingActions)headingActions.prepend(eventsButton);
+     eventsButton.classList.remove('match-discover-events-button');
+     eventsButton.setAttribute('aria-label','Open events');
+     headingActions.style.setProperty('display','flex','important');
+     headingActions.style.setProperty('align-items','center','important');
+     headingActions.style.setProperty('gap','8px','important');
+   }
    let banner=document.getElementById('match-discover-events-banner');
    if(!banner){
      banner=document.createElement('section');
      banner.id='match-discover-events-banner';
      banner.className='match-discover-events-banner';
-     banner.setAttribute('aria-label','Discover community events');
-     const copy=document.createElement('div');
-     copy.className='match-discover-events-copy';
-     const title=document.createElement('strong');
-     title.textContent='Discover LGBTQ+ Events';
-     const subtitle=document.createElement('span');
-     subtitle.textContent='Find verified community events and meet people.';
-     copy.append(title,subtitle);
-     const mark=document.createElement('span');
-     mark.className='match-discover-events-mark';
-     mark.setAttribute('aria-hidden','true');
-     mark.textContent='✦';
-     banner.append(mark,copy,eventsButton);
-     stories.insertAdjacentElement('afterend',banner);
-   }else if(eventsButton.parentElement!==banner){
-     banner.appendChild(eventsButton);
    }
-   eventsButton.classList.add('match-discover-events-button');
-   eventsButton.setAttribute('aria-label','Explore LGBTQ+ events');
-   const textNode=Array.from(eventsButton.childNodes).find(node=>node.nodeType===3);
-   if(textNode)textNode.nodeValue='Explore Events ';
-   const headingActions=discover.querySelector('.discover-header-actions');
-   if(headingActions){
-     headingActions.style.setProperty('display','flex','important');
-     headingActions.style.setProperty('align-items','center','important');
-     headingActions.style.setProperty('gap','8px','important');
-   }
+   banner.setAttribute('aria-label','Promote your event on The Match');
+   const copy=document.createElement('div');
+   copy.className='match-discover-events-copy';
+   const kicker=document.createElement('span');
+   kicker.className='match-discover-events-kicker';
+   kicker.textContent='Advertise on The Match';
+   const title=document.createElement('strong');
+   title.textContent='Promote Your Event';
+   const subtitle=document.createElement('span');
+   subtitle.textContent='Reach members on The Match and give your event the visibility it deserves.';
+   copy.append(kicker,title,subtitle);
+   const mark=document.createElement('span');
+   mark.className='match-discover-events-mark';
+   mark.setAttribute('aria-hidden','true');
+   mark.textContent='✦';
+   const action=document.createElement('a');
+   action.className='match-discover-events-button';
+   action.href='/advertiser-portal.html';
+   action.textContent='Promote Your Event';
+   action.setAttribute('aria-label','Promote your event on The Match');
+   banner.replaceChildren(mark,copy,action);
+   if(stories.nextElementSibling!==banner)stories.insertAdjacentElement('afterend',banner);
  }
-
  function tuneDiscover(){
    if(!discoverList)return;
    installPresentation();

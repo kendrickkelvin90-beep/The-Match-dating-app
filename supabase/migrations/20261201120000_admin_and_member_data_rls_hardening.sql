@@ -1,0 +1,160 @@
+-- Harden the shared advertiser boundary: it must constrain access, not grant it.
+-- PostgreSQL permissive policies are ORed together; making this policy
+-- RESTRICTIVE preserves each table's existing member/admin ownership policies.
+DO $migration$
+DECLARE
+  policy_row record;
+  boundary_expression text := $expr$
+    (CURRENT_USER = 'supabase_auth_admin'::name)
+    OR ((SELECT auth.jwt() ->> 'user_role') IS DISTINCT FROM 'advertiser')
+    OR private.is_dual_member_advertiser()
+  $expr$;
+BEGIN
+  FOR policy_row IN
+    SELECT schemaname, tablename
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND policyname = 'match_advertiser_data_boundary'
+  LOOP
+    EXECUTE format(
+      'ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY',
+      policy_row.schemaname,
+      policy_row.tablename
+    );
+    EXECUTE format(
+      'DROP POLICY IF EXISTS %I ON %I.%I',
+      'match_advertiser_data_boundary',
+      policy_row.schemaname,
+      policy_row.tablename
+    );
+    EXECUTE format(
+      'CREATE POLICY %I ON %I.%I AS RESTRICTIVE FOR ALL TO public USING (%s) WITH CHECK (%s)',
+      'match_advertiser_data_boundary',
+      policy_row.schemaname,
+      policy_row.tablename,
+      boundary_expression,
+      boundary_expression
+    );
+  END LOOP;
+END
+$migration$;
+
+-- Separate the sensitive dating-lane aggregate from ordinary admin access.
+ALTER TABLE public.app_admins
+  ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'admin';
+
+DO $roles$
+DECLARE
+  admin_total integer;
+BEGIN
+  SELECT count(*) INTO admin_total FROM public.app_admins;
+  IF admin_total = 1 THEN
+    UPDATE public.app_admins
+       SET role = 'super_admin'
+     WHERE user_id = (SELECT user_id FROM public.app_admins LIMIT 1);
+  ELSIF NOT EXISTS (
+    SELECT 1 FROM public.app_admins WHERE role = 'super_admin'
+  ) THEN
+    RAISE NOTICE 'No super-admin was assigned automatically; assign one trusted owner explicitly.';
+  END IF;
+END
+$roles$;
+
+DO $constraint$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.app_admins'::regclass
+      AND conname = 'app_admins_role_check'
+  ) THEN
+    ALTER TABLE public.app_admins
+      ADD CONSTRAINT app_admins_role_check
+      CHECK (role IN ('admin', 'super_admin'));
+  END IF;
+END
+$constraint$;
+
+CREATE OR REPLACE FUNCTION public.is_match_super_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.app_admins a
+    WHERE a.user_id = (SELECT auth.uid())
+      AND a.role = 'super_admin'
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.is_match_super_admin() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_match_super_admin() FROM anon;
+GRANT EXECUTE ON FUNCTION public.is_match_super_admin() TO authenticated;
+
+-- Keep the existing RPC name for compatibility, but require super-admin
+-- server-side and mask every aggregate below 10 before it leaves Postgres.
+CREATE OR REPLACE FUNCTION public.get_admin_community_readiness()
+RETURNS TABLE(
+  total_profiles bigint,
+  lgbtq_members bigint,
+  straight_members bigint,
+  community_selection_needed bigint,
+  fresh_nearby_locations bigint,
+  legacy_members_with_fresh_location bigint
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_match_super_admin() THEN
+    RAISE EXCEPTION 'Super-admin access required' USING errcode = '42501';
+  END IF;
+
+  RETURN QUERY
+  WITH counts AS (
+    SELECT
+      count(*)::bigint AS total_profiles,
+      count(*) FILTER (
+        WHERE private.member_dating_community(p.id) = 'lgbtq'
+      )::bigint AS lgbtq_members,
+      count(*) FILTER (
+        WHERE private.member_dating_community(p.id) = 'straight'
+      )::bigint AS straight_members,
+      count(*) FILTER (
+        WHERE private.member_dating_community(p.id) IS NULL
+      )::bigint AS community_selection_needed,
+      count(*) FILTER (
+        WHERE p.location_sharing IS TRUE
+          AND locations.nearby_latitude IS NOT NULL
+          AND locations.nearby_longitude IS NOT NULL
+          AND locations.nearby_updated_at >= now() - interval '7 days'
+      )::bigint AS fresh_nearby_locations,
+      count(*) FILTER (
+        WHERE private.member_dating_community(p.id) IS NULL
+          AND p.location_sharing IS TRUE
+          AND locations.nearby_latitude IS NOT NULL
+          AND locations.nearby_longitude IS NOT NULL
+          AND locations.nearby_updated_at >= now() - interval '7 days'
+      )::bigint AS legacy_members_with_fresh_location
+    FROM public.profiles p
+    LEFT JOIN private.profile_locations locations
+      ON locations.user_id = p.id
+  )
+  SELECT
+    CASE WHEN c.total_profiles < 10 THEN NULL ELSE c.total_profiles END,
+    CASE WHEN c.lgbtq_members < 10 THEN NULL ELSE c.lgbtq_members END,
+    CASE WHEN c.straight_members < 10 THEN NULL ELSE c.straight_members END,
+    CASE WHEN c.community_selection_needed < 10 THEN NULL ELSE c.community_selection_needed END,
+    CASE WHEN c.fresh_nearby_locations < 10 THEN NULL ELSE c.fresh_nearby_locations END,
+    CASE WHEN c.legacy_members_with_fresh_location < 10 THEN NULL ELSE c.legacy_members_with_fresh_location END
+  FROM counts c;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_admin_community_readiness() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_admin_community_readiness() FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_admin_community_readiness() TO authenticated;

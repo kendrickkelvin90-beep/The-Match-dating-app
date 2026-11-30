@@ -11490,6 +11490,11 @@ function showFeaturePromoSequence() {
       return;
     }
 
+    // Always render the universal event promotion copy for every member.
+    if (promo.key === "events") {
+      promo = { ...promo, kicker: "Beyond the swipe", title: "Discover Events", body: "Find verified community events and meet people.", action: "Explore Events" };
+    }
+
     if (promo.key === "premium") {
       try {
         const { data: membership, error } = await db

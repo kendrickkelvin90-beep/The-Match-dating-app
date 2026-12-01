@@ -129,7 +129,7 @@ begin
       'pending_review'
     )
     on conflict(member_id) where status='pending_review'
-    do update set note=left(coalesce(public.member_promotional_flags.note,'') ||
+    do update set note=left(coalesce(member_promotional_flags.note,'') ||
       E'\n' || excluded.note,500),created_at=now();
   end if;
   return new;

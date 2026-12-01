@@ -61,10 +61,13 @@ Deno.serve(async (req: Request) => {
     let totalB2Refs = 0, totalSizeMatches = 0, totalSizeMismatches = 0, totalErrors = 0;
 
     async function getStorageObject(bucket: string, path: string) {
-      const { data, error } = await admin.schema("storage").from("objects")
-        .select("name,metadata").eq("bucket_id", bucket).eq("name", path).maybeSingle();
-      if (error) throw new Error("Supabase storage metadata lookup failed: " + error.message);
-      return data as any;
+      const parts = path.split("/");
+      const name = parts.pop() || "";
+      const folder = parts.join("/");
+      const { data, error } = await admin.storage.from(bucket).list(folder, { search: name, limit: 100 });
+      if (error) throw new Error("Supabase Storage lookup failed: " + error.message);
+      const found = (data || []).find((entry: any) => entry.name === name);
+      return found ? { name: path, metadata: found.metadata || null } : null;
     }
 
     for (const cfg of configs) {
@@ -132,15 +135,19 @@ Deno.serve(async (req: Request) => {
     }
 
     const chatInventory: any[] = [];
-    let chatFrom = 0;
-    while (true) {
-      const { data, error } = await admin.schema("storage").from("objects")
-        .select("name,metadata").eq("bucket_id", "chat-media").range(chatFrom, chatFrom + 99);
+    const pendingFolders = [""];
+    const visitedFolders = new Set<string>();
+    while (pendingFolders.length) {
+      const folder = pendingFolders.pop()!;
+      if (visitedFolders.has(folder)) continue;
+      visitedFolders.add(folder);
+      const { data, error } = await admin.storage.from("chat-media").list(folder, { limit: 1000, offset: 0 });
       if (error) throw new Error("Could not inventory protected chat-media: " + error.message);
-      if (!data?.length) break;
-      for (const obj of data as any[]) chatInventory.push({ bucket: "chat-media", path: obj.name, sizeBytes: obj.metadata?.size == null ? null : Number(obj.metadata.size), status: "PROTECTED — not checked, copied, or modified by this audit" });
-      chatFrom += data.length;
-      if (data.length < 100) break;
+      for (const entry of data || []) {
+        const path = folder ? folder + "/" + entry.name : entry.name;
+        if (!entry.id && !entry.metadata) pendingFolders.push(path);
+        else chatInventory.push({ bucket: "chat-media", path, sizeBytes: entry.metadata?.size == null ? null : Number(entry.metadata.size), status: "PROTECTED — not checked, copied, or modified by this audit" });
+      }
     }
 
     return reply({

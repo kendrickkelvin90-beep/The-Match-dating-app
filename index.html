@@ -9359,7 +9359,7 @@ async function leaveChatPage() {
 
 async function goBackInApp() {
   if (adminMemberDetailOpen) {
-    closeAdminMemberPreview(true);
+    closeAdminMemberPreview(false);
     return;
   }
   if (currentPage === "chatPage") {
@@ -9995,8 +9995,9 @@ function closeAdminMemberPreview(fromPopState=false) {
  const backdrop=adminMemberDetailBackdrop;
  adminMemberDetailOpen=false;adminMemberDetailBackdrop=null;
  backdrop?.remove();
- if(!fromPopState&&history.state?.adminMemberDetail){history.back();return;}
- requestAnimationFrame(()=>{window.scrollTo(0,adminMemberDirectoryScrollY);const list=$("adminMembersList");if(list)list.scrollTop=adminMemberDirectoryListScrollTop;});
+ const restoreDirectoryPosition=()=>requestAnimationFrame(()=>{window.scrollTo(0,adminMemberDirectoryScrollY);const list=$("adminMembersList");if(list)list.scrollTop=adminMemberDirectoryListScrollTop;});
+ if(!fromPopState&&history.state?.adminMemberDetail){history.back();restoreDirectoryPosition();return;}
+ restoreDirectoryPosition();
 }
 window.addEventListener("popstate",()=>{
  if(adminMemberDetailOpen)closeAdminMemberPreview(true);

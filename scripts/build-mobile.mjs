@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -17,11 +17,10 @@ const excludedFiles = new Set([
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 
-// The current website is a static site served from the repository root.
-// Copy its existing public files as-is, while excluding development/server-only
-// material. This keeps the PWA manifest, service worker, OneSignal worker,
-// existing routes, styles, images and scripts available in the native shell.
-const entries = await (await import('node:fs/promises')).readdir(root, { withFileTypes: true });
+// The website is a static site served from the repository root. Copy its public
+// files as-is, keeping the PWA manifest, service worker, OneSignal worker,
+// routes, styles, images and scripts available in the native shell.
+const entries = await readdir(root, { withFileTypes: true });
 for (const entry of entries) {
   if (entry.isDirectory() && excluded.has(entry.name)) continue;
   if (entry.isFile() && excludedFiles.has(entry.name)) continue;
@@ -31,10 +30,10 @@ for (const entry of entries) {
 
 const indexPath = path.join(out, 'index.html');
 let html = await readFile(indexPath, 'utf8');
-if (!/<head(?:\\s|>)/i.test(html)) {
+if (!/<head(?:\s|>)/i.test(html)) {
   throw new Error('The Match index.html must contain a <head> element for Capacitor.');
 }
-if (!/<body(?:\\s|>)/i.test(html)) {
+if (!/<body(?:\s|>)/i.test(html)) {
   throw new Error('The Match index.html must contain a <body> element.');
 }
 
@@ -49,8 +48,8 @@ await build({
 });
 
 if (!html.includes('/capacitor-native.js')) {
-  html = html.replace(/<\\/body>/i, '<script defer src="/capacitor-native.js"></script>\\n</body>');
+  html = html.replace(/<\/body>/i, '<script defer src="/capacitor-native.js"></script>\n</body>');
   await writeFile(indexPath, html);
 }
 
-console.log('Built Capacitor web assets in www/; the root PWA files were not modified.');
+console.log('Built Capacitor web assets in www/; root PWA files were not modified.');

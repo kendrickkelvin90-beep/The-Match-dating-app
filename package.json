@@ -5,9 +5,10 @@
   "description": "The Match Android native wrapper and static web application",
   "scripts": {
     "build:mobile": "node scripts/build-mobile.mjs",
-    "cap:sync": "npm run build:mobile && cap sync android",
+    "cap:sync": "npm run build:mobile && npm run prepare:android && cap sync android",
     "cap:open": "cap open android",
-    "cap:doctor": "cap doctor"
+    "cap:doctor": "cap doctor",
+    "prepare:android": "node scripts/prepare-android.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

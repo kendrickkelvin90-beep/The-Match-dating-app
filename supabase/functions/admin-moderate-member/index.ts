@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
     if (adminCheckError || isAdmin !== true) return json({ error: "Admin access denied." }, 403, cors);
 
     const body = await req.json().catch(() => null) as {
-      user_id?: string; action?: string; reason?: string; expires_at?: string | null;
+      user_id?: string; action?: string; reason?: string; expires_at?: string | null; confirmation_text?: string;
     } | null;
     if (!body) return json({ error: "Invalid request body." }, 400, cors);
 
@@ -122,6 +122,7 @@ Deno.serve(async (req: Request) => {
     if (!targetId || targetId === userData.user.id) return json({ error: "You cannot moderate your own account." }, 400, cors);
     if (!["suspended", "banned", "restored"].includes(action)) return json({ error: "Invalid moderation action." }, 400, cors);
     if (reason.length < 3 || reason.length > 500) return json({ error: "Enter a reason between 3 and 500 characters." }, 400, cors);
+    if (action === "banned" && body.confirmation_text !== "BAN") return json({ error: "Permanent ban requires the second confirmation: type BAN." }, 400, cors);
 
     let expiresAt: string | null = null;
     let banDuration = "0s";

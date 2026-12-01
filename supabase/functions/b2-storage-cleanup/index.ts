@@ -77,15 +77,20 @@ Deno.serve(async (req: Request) => {
         const keys: string[] = [];
         const errors: string[] = [];
         let continuationToken: string | undefined;
-        do {
-          const page = await s3.send(new ListObjectsV2Command({
-            Bucket: bucketName,
-            ContinuationToken: continuationToken,
-            MaxKeys: 1000,
-          }));
-          for (const object of page.Contents || []) if (object.Key) keys.push(object.Key);
-          continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
-        } while (continuationToken);
+        try {
+          do {
+            const page = await s3.send(new ListObjectsV2Command({
+              Bucket: bucketName,
+              ContinuationToken: continuationToken,
+              MaxKeys: 1000,
+            }));
+            for (const object of page.Contents || []) if (object.Key) keys.push(object.Key);
+            continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+          } while (continuationToken);
+        } catch (error) {
+          errors.push("B2 bucket listing failed: " + (error instanceof Error ? error.message : String(error)));
+          return { matches: new Map<string, any>(), scanned: keys.length, errors };
+        }
 
         const matches = new Map<string, any>();
         for (let i = 0; i < keys.length; i += 20) {

@@ -164,40 +164,59 @@ create trigger resolve_promotional_flag_after_moderation
   after insert on public.admin_actions
   for each row execute function public.resolve_promotional_flag_after_moderation();
 
--- Apply the pending-review visibility rule inside the server-side Discover/Nearby RPCs.
+-- Apply the pending-review visibility rule to the exact server-side RPCs
+-- currently used by Discover and Nearby. Keep all existing eligibility logic intact.
 do $migration$
 declare
   v_signature text;
   v_oid regprocedure;
   v_definition text;
   v_updated text;
-  v_signatures text[] := array[
-    'public.discover_profiles_secure(double precision,integer,integer,text)',
-    'public.nearby_profiles_secure(double precision)',
-    'public.nearby_map_markers_secure(double precision)',
-    'public.premium_nearby_profiles_secure(double precision)'
+  v_specs text[][] := array[
+    array['public.discover_profiles_secure(double precision,integer,integer,text)','p[.]id[[:space:]]*<>[[:space:]]*auth[.]uid[(][)]','p.id <> auth.uid()'],
+    array['public.nearby_profiles_secure(double precision)','candidate[.]id[[:space:]]*<>[[:space:]]*viewer[.]id','candidate.id <> viewer.id'],
+    array['public.nearby_map_markers_secure(double precision)','p[.]id[[:space:]]*<>[[:space:]]*auth[.]uid[(][)]','p.id <> auth.uid()'],
+    array['public.premium_nearby_profiles_secure(double precision)','p[.]id[[:space:]]*<>[[:space:]]*auth[.]uid[(][)]','p.id <> auth.uid()']
   ];
+  v_spec text[];
 begin
-  foreach v_signature in array v_signatures loop
+  foreach v_spec slice 1 in array v_specs loop
+    v_signature := v_spec[1];
     v_oid := pg_catalog.to_regprocedure(v_signature);
     if v_oid is null then
-      raise exception 'Expected visibility RPC is missing: %', v_signature;
+      raise exception 'Expected visibility RPC is missing: %',v_signature;
     end if;
     v_definition := pg_catalog.pg_get_functiondef(v_oid);
-    if pg_catalog.strpos(pg_catalog.lower(v_definition),'p.id <> auth.uid()')=0 then
-      raise exception 'Could not locate member self-exclusion predicate in %',v_signature;
-    end if;
     v_updated := pg_catalog.regexp_replace(
       v_definition,
-      'p[.]id[[:space:]]*<>[[:space:]]*auth[.]uid[(][)]',
-      'p.id <> auth.uid() AND coalesce(p.moderation_status, ''active'') <> ''pending_review''',
+      v_spec[2],
+      v_spec[3] || ' AND coalesce(' ||
+        case when v_signature like '%nearby_profiles_secure%' and v_signature not like '%nearby_map%' and v_signature not like '%premium_nearby%' then 'candidate' else 'p' end ||
+        '.moderation_status, ''active'') <> ''pending_review''',
       'i'
     );
     if v_updated=v_definition then
-      raise exception 'Could not add pending-review visibility guard to %',v_signature;
+      raise exception 'Could not add pending-review guard to %',v_signature;
     end if;
     execute v_updated;
   end loop;
+
+  -- The Discover candidate-ID gate is a second server-side boundary.
+  v_oid := pg_catalog.to_regprocedure(
+    'public.matchmaking_eligible_candidate_ids(double precision,integer,integer,text,text,text[],boolean,text,integer)'
+  );
+  if v_oid is not null then
+    v_definition := pg_catalog.pg_get_functiondef(v_oid);
+    v_updated := pg_catalog.replace(
+      v_definition,
+      'and public.is_match_profile_complete(candidate.id)',
+      'and coalesce(candidate.moderation_status, ''active'') <> ''pending_review''\n      and public.is_match_profile_complete(candidate.id)'
+    );
+    if v_updated=v_definition then
+      raise exception 'Could not add pending-review guard to matchmaking_eligible_candidate_ids';
+    end if;
+    execute v_updated;
+  end if;
 end;
 $migration$;
 

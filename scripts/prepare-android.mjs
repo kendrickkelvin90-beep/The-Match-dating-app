@@ -37,7 +37,7 @@ const callbackFilter = `
             </intent-filter>`;
 
 if (!manifest.includes('android:host="login-callback"')) {
-  const activityPattern = /(<activity\\b[^>]*android:name="[^"]*MainActivity"[^>]*>[\\s\\S]*?)(\\s*<\\/activity>)/;
+  const activityPattern = /(<activity\b[^>]*android:name="[^"]*MainActivity"[^>]*>[\s\S]*?)(\s*<\/activity>)/;
   if (!activityPattern.test(manifest)) {
     throw new Error('Could not find the generated Capacitor MainActivity in AndroidManifest.xml.');
   }

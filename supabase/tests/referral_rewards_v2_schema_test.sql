@@ -40,6 +40,15 @@ begin
 
   if not exists (
     select 1 from pg_trigger
+    where tgrelid = 'public.referrals'::regclass
+      and tgname = 'referral_burst_abuse_flag'
+      and not tgisinternal
+  ) then
+    raise exception 'Missing referral burst abuse trigger';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger
     where tgrelid = 'public.likes'::regclass
       and tgname = 'referral_like_qualification_v2'
       and not tgisinternal

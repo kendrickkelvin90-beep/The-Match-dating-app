@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { S3Client, HeadObjectCommand } from "npm:@aws-sdk/client-s3";
+import { S3Client, HeadObjectCommand, ListObjectsV2Command } from "npm:@aws-sdk/client-s3";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://match.beyondthebinarymedia.online",
@@ -70,6 +70,48 @@ Deno.serve(async (req: Request) => {
       return found ? { name: path, metadata: found.metadata || null } : null;
     }
 
+    let legacyB2ScanPromise: Promise<{ matches: Map<string, any>; scanned: number; errors: string[] }> | null = null;
+    async function scanB2ForExpiredStoryCopies() {
+      if (legacyB2ScanPromise) return await legacyB2ScanPromise;
+      legacyB2ScanPromise = (async () => {
+        const keys: string[] = [];
+        const errors: string[] = [];
+        let continuationToken: string | undefined;
+        do {
+          const page = await s3.send(new ListObjectsV2Command({
+            Bucket: bucketName,
+            ContinuationToken: continuationToken,
+            MaxKeys: 1000,
+          }));
+          for (const object of page.Contents || []) if (object.Key) keys.push(object.Key);
+          continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+        } while (continuationToken);
+
+        const matches = new Map<string, any>();
+        for (let i = 0; i < keys.length; i += 20) {
+          const batch = await Promise.all(keys.slice(i, i + 20).map(async (key) => {
+            try {
+              const head = await s3.send(new HeadObjectCommand({ Bucket: bucketName, Key: key }));
+              const md = head.Metadata || {};
+              if (md["source-bucket"] !== "story-media" || !md["source-path"] || !md["source-row"]) return;
+              const lookup = String(md["source-path"]) + "\\u0000" + String(md["source-row"]);
+              matches.set(lookup, {
+                key,
+                sizeBytes: head.ContentLength == null ? null : Number(head.ContentLength),
+                sourceBucket: md["source-bucket"],
+                sourcePath: md["source-path"],
+                sourceRow: md["source-row"],
+              });
+            } catch (error) {
+              errors.push(key + ": " + (error instanceof Error ? error.message : String(error)));
+            }
+          }));
+        }
+        return { matches, scanned: keys.length, errors };
+      })();
+      return await legacyB2ScanPromise;
+    }
+
     for (const cfg of configs) {
       const items: any[] = [];
       let from = 0;
@@ -88,7 +130,28 @@ Deno.serve(async (req: Request) => {
             try {
               const old = await getStorageObject(cfg.bucket, rawPath);
               const originalSize = old?.metadata?.size == null ? null : Number(old.metadata.size);
-              items.push({ ...base, supabaseObjectExists: !!old, supabaseSizeBytes: originalSize, b2Status: "no B2 reference recorded; not treated as migrated", sizeMatch: false, error: old ? null : "No exact storage.objects row; object existence cannot be inferred from database metadata." });
+              const inventory = await scanB2ForExpiredStoryCopies();
+              const b2Copy = inventory.matches.get(rawPath + "\\u0000" + String(row[cfg.id])) || null;
+              const sizeMatch = !!b2Copy && originalSize !== null && b2Copy.sizeBytes !== null && originalSize === b2Copy.sizeBytes;
+              if (inventory.errors.length) totalErrors += inventory.errors.length;
+              items.push({
+                ...base,
+                expiresAt: row.expires_at || null,
+                supabaseObjectExists: !!old,
+                supabaseSizeBytes: originalSize,
+                b2ObjectExists: !!b2Copy,
+                b2Key: b2Copy?.key || null,
+                b2SizeBytes: b2Copy?.sizeBytes ?? null,
+                provenanceMatch: !!b2Copy,
+                sizeMatch,
+                b2Status: b2Copy
+                  ? (sizeMatch ? "B2 copy found; source path + row provenance + exact size verified" : originalSize === null ? "B2 copy found with provenance; original Supabase size unavailable" : "B2 copy found with provenance but size does not match")
+                  : (inventory.errors.length ? "No matching copy found; B2 inventory scan incomplete" : "No matching B2 copy found after full bucket inventory scan"),
+                b2InventoryObjectsScanned: inventory.scanned,
+                b2InventoryScanComplete: inventory.errors.length === 0,
+                b2InventoryScanErrors: inventory.errors.slice(0, 10),
+                error: !old ? "No exact Supabase Storage metadata row; original object existence/size cannot be confirmed from database metadata." : null
+              });
             } catch (e) {
               totalErrors++;
               items.push({ ...base, b2Status: "not checked", sizeMatch: false, error: e instanceof Error ? e.message : String(e) });
@@ -154,6 +217,7 @@ Deno.serve(async (req: Request) => {
       mode: "READ_ONLY_DRY_RUN",
       generatedAt: new Date().toISOString(),
       summary: { b2ReferencesChecked: totalB2Refs, exactSizeMatches: totalSizeMatches, sizeMismatches: totalSizeMismatches, errors: totalErrors, expiredLegacyStories: results.find(x => x.category === "expired_stories")?.count || 0, protectedChatMediaObjects: chatInventory.length },
+      legacyStoryB2Inventory: legacyB2ScanPromise ? { fullBucketScan: true, note: "Expired legacy story copies were searched by source-bucket, source-path and source-row metadata; per-story results include scan status." } : null,
       results,
       protectedChatMedia: chatInventory,
       guarantees: ["No Supabase Storage files are deleted", "No B2 files are deleted or changed", "No database or Auth records are changed", "No chat-media or View Once files are touched", "Active stories are excluded"]

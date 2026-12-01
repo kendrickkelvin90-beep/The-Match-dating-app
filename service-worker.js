@@ -2,8 +2,8 @@
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = "the-match-shell-v13";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg"];
+const CACHE_NAME = "the-match-shell-v14";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/get-app.html", "/app-version.json"];
 
 async function addDesignAssets(response) {
   if (!response || !response.ok) return response;
@@ -16,11 +16,13 @@ async function addDesignAssets(response) {
     : html
         .replace(/<head([^>]*)>/i, '<head$1><link rel="stylesheet" href="/assets/match-native-design.css">')
         .replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
-  const enhanced = withDesignAssets.includes("/profile-icebreakers.js")
+  const withIcebreakers = withDesignAssets.includes("/profile-icebreakers.js")
     ? withDesignAssets
     : withDesignAssets.replace(/<\/body>/i, '<script defer src="/profile-icebreakers.js"></' + 'script></body>');
+  const enhanced = withIcebreakers.includes("/get-app-links.js")
+    ? withIcebreakers
+    : withIcebreakers.replace(/<\/body>/i, '<script defer src="/get-app-links.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
-  // The body has been read and rebuilt; encoded length and validators no longer apply.
   headers.delete("content-length");
   headers.delete("content-encoding");
   headers.delete("etag");
@@ -28,38 +30,30 @@ async function addDesignAssets(response) {
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      // Bypass any stale browser HTTP cache when refreshing the offline app shell.
-      await Promise.all(APP_SHELL.map(async (path) => {
-        const response = await fetch(new Request(path, { cache: "reload" }));
-        if (!response.ok) throw new Error("Could not refresh app shell: " + path);
-        await cache.put(path, response);
-      }));
-      await self.skipWaiting();
-    })()
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(APP_SHELL.map(async (path) => {
+      const response = await fetch(new Request(path, { cache: "reload" }));
+      if (!response.ok) throw new Error("Could not refresh app shell: " + path);
+      await cache.put(path, response);
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil(caches.keys().then(keys =>
+    Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
+  ).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request, { cache: "no-store" })
-        .then(addDesignAssets)
-        .catch(async () => addDesignAssets(await caches.match("/index.html")))
-    );
+    event.respondWith(fetch(request, { cache: "no-store" })
+      .then(addDesignAssets)
+      .catch(async () => addDesignAssets(await caches.match("/index.html"))));
   }
 });

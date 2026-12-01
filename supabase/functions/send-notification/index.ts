@@ -132,6 +132,39 @@ async function sendMembershipEmail(
   console.log("Membership email accepted by Resend:", result?.id ?? "accepted", "type:", type);
 }
 
+async function getMemberPushPreferences(userId: string, serviceRoleJwt: string) {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  if (!supabaseUrl) throw new Error("SUPABASE_URL is not configured.");
+  const preferencesUrl = new URL("/rest/v1/member_push_notification_preferences", supabaseUrl);
+  preferencesUrl.searchParams.set("user_id", `eq.${userId}`);
+  preferencesUrl.searchParams.set("select", "match_notifications,like_notifications,message_notifications");
+  const response = await fetch(preferencesUrl, {
+    headers: {
+      "apikey": serviceRoleJwt,
+      "Authorization": `Bearer ${serviceRoleJwt}`,
+    },
+  });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 300);
+    throw new Error(`Could not read member push preferences (${response.status}): ${detail}`);
+  }
+  const rows = await response.json();
+  return rows?.[0] ?? {
+    match_notifications: true,
+    like_notifications: true,
+    message_notifications: true,
+  };
+}
+
+type PushPreferenceColumn = "match_notifications" | "like_notifications" | "message_notifications";
+
+function pushPreferenceColumn(type: string): PushPreferenceColumn | null {
+  if (type === "match") return "match_notifications";
+  if (type === "like") return "like_notifications";
+  if (type === "message") return "message_notifications";
+  return null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405);
 
@@ -162,8 +195,13 @@ Deno.serve(async (req: Request) => {
 
     const failures: string[] = [];
     const oneSignalKey = Deno.env.get("ONESIGNAL_REST_API_KEY");
+    const preferenceColumn = pushPreferenceColumn(type);
+    const pushPreferences = oneSignalKey && preferenceColumn
+      ? await getMemberPushPreferences(userId, serviceRoleJwt)
+      : null;
+    const pushAllowed = !preferenceColumn || !pushPreferences || pushPreferences[preferenceColumn] !== false;
 
-    if (oneSignalKey) {
+    if (oneSignalKey && pushAllowed) {
       const pushResponse = await fetch(ONESIGNAL_API_URL, {
         method: "POST",
         headers: {
@@ -197,9 +235,11 @@ Deno.serve(async (req: Request) => {
         console.error("OneSignal push request failed:", pushResponse.status, responseText.slice(0, 500));
         failures.push("push");
       }
-    } else {
+    } else if (!oneSignalKey) {
       console.error("ONESIGNAL_REST_API_KEY is not configured; push was skipped.");
       failures.push("push");
+    } else {
+      console.log("Push notification skipped by the member's notification preferences.");
     }
 
     if (ACCOUNT_EMAIL_TYPES.has(type)) {
@@ -216,7 +256,7 @@ Deno.serve(async (req: Request) => {
     if (failures.length) {
       return reply({ error: "One or more notification channels failed.", failed_channels: failures }, 502);
     }
-    return reply({ success: true, push: Boolean(oneSignalKey), email: ACCOUNT_EMAIL_TYPES.has(type) });
+    return reply({ success: true, push: Boolean(oneSignalKey && pushAllowed), push_skipped_by_preference: !pushAllowed, email: ACCOUNT_EMAIL_TYPES.has(type) });
   } catch (error) {
     console.error("Notification webhook failed:", error);
     return reply({ error: "Could not process notification event." }, 500);

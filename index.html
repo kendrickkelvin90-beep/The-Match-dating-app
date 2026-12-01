@@ -7887,11 +7887,26 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
    
     <div class="member-card" id="pushNotificationSettingsCard">
   <h3>🔔 Push notifications</h3>
-  <p class="small">Turn on notifications to hear about new activity in The Match.</p>
+  <p class="small">Choose which activity can send a push alert to your devices.</p>
   <button class="btn primary" id="enablePushNotifications" type="button">
     Turn on notifications
   </button>
   <p class="small" id="pushNotificationStatus" role="status" aria-live="polite"></p>
+  <div class="push-preference-list" style="display:grid;gap:12px;margin-top:14px">
+    <label for="pushPrefMatches" style="display:flex;align-items:center;gap:12px;min-height:38px">
+      <input id="pushPrefMatches" type="checkbox" checked disabled>
+      <span>New matches</span>
+    </label>
+    <label for="pushPrefLikes" style="display:flex;align-items:center;gap:12px;min-height:38px">
+      <input id="pushPrefLikes" type="checkbox" checked disabled>
+      <span>New likes</span>
+    </label>
+    <label for="pushPrefMessages" style="display:flex;align-items:center;gap:12px;min-height:38px">
+      <input id="pushPrefMessages" type="checkbox" checked disabled>
+      <span>New messages</span>
+    </label>
+  </div>
+  <p class="small" id="pushPreferenceStatus" role="status" aria-live="polite">Loading your notification preferences…</p>
     </div>
   <div class="member-card">
     <h3>👤 Account</h3>
@@ -9019,20 +9034,40 @@ function renderMemberNotifications() {
       const actions = document.createElement("div");
       actions.className = "notification-actions";
       actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
-      const isDiscoverAction = notification.type === "story_uploaded" || notification.type === "member_welcome_back";
+      const notificationDestination = notification.type === "story_uploaded" || notification.type === "member_welcome_back"
+        ? "discover"
+        : notification.type === "match"
+          ? "matches"
+          : notification.type === "like"
+            ? "likes"
+            : notification.type === "message"
+              ? "messages"
+              : "premium";
+      const isEngagementAction = ["discover", "matches", "likes", "messages"].includes(notificationDestination);
       const primary = document.createElement("button");
       primary.type = "button";
       primary.className = "btn primary";
-      primary.textContent = notification.action_label || (isDiscoverAction ? "Open Discover" : "Yes, Renew");
+      primary.textContent = notification.action_label || (isEngagementAction ? "Open" : "Yes, Renew");
       primary.addEventListener("click", async event => {
         event.stopPropagation();
         if (!(await markRead())) return;
-        show(isDiscoverAction ? "discover" : "premium");
+        if (notificationDestination === "matches") {
+          show("matches");
+          loadMyMatches();
+        } else if (notificationDestination === "likes") {
+          show("likes");
+          loadLikesPage();
+        } else if (notificationDestination === "messages") {
+          show("messages");
+          loadMyConversations();
+        } else {
+          show(notificationDestination);
+        }
       });
       const dismiss = document.createElement("button");
       dismiss.type = "button";
       dismiss.className = "btn secondary";
-      dismiss.textContent = isDiscoverAction ? "Not now" : "No, Thanks";
+      dismiss.textContent = isEngagementAction ? "Not now" : "No, Thanks";
       dismiss.addEventListener("click", async event => {
         event.stopPropagation();
         if (!(await markRead())) return;
@@ -12440,6 +12475,7 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
       console.warn("Push identity could not be linked:", pushIdentityError);
     }
   });
+  loadPushNotificationPreferences(user.id);
   if (!(await enforceVerificationGracePeriod(user))) return;
   subscribeToVoiceCalls(user);
   subscribeToIncomingMessages(user);
@@ -16908,6 +16944,74 @@ $("appThemeSelect").addEventListener("change", event => {
 show("profile");
 };
   
+const PUSH_PREFERENCE_CONTROLS = {
+  match_notifications: "pushPrefMatches",
+  like_notifications: "pushPrefLikes",
+  message_notifications: "pushPrefMessages"
+};
+let pushPreferencesLoading = false;
+
+async function loadPushNotificationPreferences(userId = currentUser?.id) {
+  if (!userId || pushPreferencesLoading) return;
+  const statusEl = $("pushPreferenceStatus");
+  const controls = Object.values(PUSH_PREFERENCE_CONTROLS).map(id => $(id)).filter(Boolean);
+  controls.forEach(control => { control.disabled = true; });
+  pushPreferencesLoading = true;
+  try {
+    const { data, error } = await db.from("member_push_notification_preferences")
+      .select("match_notifications,like_notifications,message_notifications")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw error;
+    const preferences = {
+      match_notifications: data?.match_notifications !== false,
+      like_notifications: data?.like_notifications !== false,
+      message_notifications: data?.message_notifications !== false
+    };
+    for (const [key, id] of Object.entries(PUSH_PREFERENCE_CONTROLS)) {
+      const control = $(id);
+      if (control) {
+        control.checked = preferences[key];
+        control.disabled = false;
+      }
+    }
+    if (statusEl) statusEl.textContent = "Your choices apply to push alerts on all your signed-in devices.";
+  } catch (error) {
+    console.warn("Push notification preferences could not be loaded:", error);
+    if (statusEl) statusEl.textContent = "Could not load preferences. Please reopen Settings and try again.";
+  } finally {
+    pushPreferencesLoading = false;
+  }
+}
+
+async function savePushNotificationPreferences() {
+  if (!currentUser?.id || pushPreferencesLoading) return;
+  const statusEl = $("pushPreferenceStatus");
+  const preferences = {};
+  for (const [key, id] of Object.entries(PUSH_PREFERENCE_CONTROLS)) {
+    const control = $(id);
+    if (control) preferences[key] = control.checked;
+  }
+  if (statusEl) statusEl.textContent = "Saving your choices…";
+  try {
+    const { error } = await db.from("member_push_notification_preferences").upsert({
+      user_id: currentUser.id,
+      ...preferences,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id" });
+    if (error) throw error;
+    if (statusEl) statusEl.textContent = "Notification preferences saved.";
+  } catch (error) {
+    console.error("Push notification preferences could not be saved:", error);
+    if (statusEl) statusEl.textContent = "Could not save your choices. Please try again.";
+    await loadPushNotificationPreferences(currentUser.id);
+  }
+}
+
+Object.values(PUSH_PREFERENCE_CONTROLS).forEach(id => {
+  $(id)?.addEventListener("change", savePushNotificationPreferences);
+});
+
 $("enablePushNotifications").addEventListener("click", () => {
   const statusEl = $("pushNotificationStatus");
 

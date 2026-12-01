@@ -152,20 +152,26 @@
         const historyCount = $("referralHistoryCount");
         if (countNode) countNode.textContent = String(count);
         if (historyCount) historyCount.textContent = count + " earned";
-        if (lastRewardCount !== null && count > lastRewardCount && !initialReferralLoad) {
+        if (lastRewardCount === null && count > 0) lastRewardCount = count;
+        else if (lastRewardCount !== null && count > lastRewardCount && !initialReferralLoad) {
+          lastRewardCount = count;
           celebrate("Referral reward unlocked!");
         }
-        if (count > 0 || lastRewardCount === null) lastRewardCount = count;
-        initialReferralLoad = false;
       });
     });
     rewardObserver.observe(rewards, { childList: true, subtree: true });
   }
   const errorObserver = new MutationObserver(() => {
-    const failed = /could not load referrals|please try again/i.test(status?.textContent || "");
+    const statusText = status?.textContent || "";
+    const failed = /could not load referrals|please try again/i.test(statusText);
     const error = $("referralErrorState");
     if (error) error.hidden = !failed;
-    referralPage.classList.toggle("is-loading", /loading referral details/i.test(status?.textContent || ""));
+    referralPage.classList.toggle("is-loading", /loading referral details/i.test(statusText));
+    if (/referral dashboard updated/i.test(statusText)) {
+      initialReferralLoad = false;
+      const count = countRewards();
+      if (lastRewardCount === null && count > 0) lastRewardCount = count;
+    }
   });
   if (status) errorObserver.observe(status, { childList: true, characterData: true, subtree: true });
 
@@ -231,7 +237,11 @@
   }, { passive: true });
 
   $("settingsEditProfile")?.addEventListener("click", () => {
-    $("editMyProfile")?.click();
+    if ($("editMyProfile")) $("editMyProfile").click();
+    else if (typeof window.show === "function") window.show("profile");
+  });
+  $("settingsPasswordReset")?.addEventListener("click", () => {
+    if (typeof window.show === "function") window.show("reset");
   });
   $("settingsOpenCoinWallet")?.addEventListener("click", () => {
     if (typeof window.show === "function") window.show("coinWalletPage");

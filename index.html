@@ -14402,12 +14402,26 @@ superLike.onclick=async()=>{
         actions.append(pass,superLike,like);
       }
       actions.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:9px;width:100%;margin:12px 0 0;padding:0;";
-      infoOverlay.appendChild(actions);
+      // Keep profile information on the card, but place the three primary
+      // actions in their own dock immediately below the swipe card.
       photoBox.appendChild(infoOverlay);
       card.appendChild(photoBox);
       const cardStack = document.createElement("div");
       cardStack.className = "discover-profile-card-stack";
-      cardStack.style.cssText = "position:relative;isolation:isolate;width:100%;max-width:100%;margin:0 auto 12px;padding:0 0 9px;box-sizing:border-box;";
+      cardStack.style.cssText = "position:relative;isolation:isolate;width:100%;max-width:100%;margin:0 auto 0;padding:0 0 8px;box-sizing:border-box;";
+      const actionDock = document.createElement("div");
+      actionDock.className = "discover-action-dock";
+      actionDock.setAttribute("aria-label", "Profile actions");
+      actionDock.style.cssText = "position:relative;z-index:5;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;margin:0 auto 10px;padding:8px 14px max(10px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(5,5,5,.94),#050505);";
+      actions.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:12px;width:min(100%,420px);margin:0 auto;padding:0;";
+      actions.addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (!button || button.disabled) return;
+        try {
+          if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(10);
+        } catch (_) {}
+      }, true);
+      actionDock.appendChild(actions);
       const rearCard = document.createElement("div");
       rearCard.setAttribute("aria-hidden", "true");
       rearCard.style.cssText = "position:absolute;z-index:0;left:9px;right:9px;top:7px;bottom:1px;border:1px solid rgba(214,180,110,.28);border-radius:25px;background:linear-gradient(145deg,#29251d,#121212);box-shadow:0 8px 20px rgba(0,0,0,.22);";
@@ -14415,7 +14429,7 @@ superLike.onclick=async()=>{
       rearCardSecond.setAttribute("aria-hidden", "true");
       rearCardSecond.style.cssText = "position:absolute;z-index:0;left:17px;right:17px;top:13px;bottom:-5px;border:1px solid rgba(214,180,110,.16);border-radius:24px;background:#171613;";
       cardStack.append(rearCardSecond, rearCard, card);
-      list.replaceChildren(cardStack);
+      list.replaceChildren(cardStack, actionDock);
       // Discover's card is rendered before Android WebView has necessarily
       // completed its scroll restoration. Do not measure until the viewport
       // scroll position has settled; otherwise the stored card height is short
@@ -14448,7 +14462,8 @@ superLike.onclick=async()=>{
         const bottomEdge = navVisible
           ? Math.min(navRect.top, viewportOffsetTop + viewportHeight - navRect.height)
           : viewportOffsetTop + viewportHeight;
-        const availableHeight = Math.max(320, Math.min(720, Math.floor(Math.min(viewportHeight * 0.78, bottomEdge - cardRect.top - 16))));
+        const actionDockHeight = actionDock.getBoundingClientRect().height || 92;
+        const availableHeight = Math.max(280, Math.min(720, Math.floor(Math.min(viewportHeight * 0.78, bottomEdge - cardRect.top - actionDockHeight - 22))));
         card.style.setProperty("box-sizing", "border-box", "important");
         card.style.setProperty("width", "100%", "important");
         card.style.setProperty("min-width", "0", "important");
@@ -14493,15 +14508,24 @@ superLike.onclick=async()=>{
 
       let startX=0;
       let startY=0;
+      let swipeStartTarget=null;
       card.addEventListener("touchstart",event=>{
-        startX=event.changedTouches[0].clientX;
-        startY=event.changedTouches[0].clientY;
+        const touch=event.changedTouches[0];
+        startX=touch.clientX;
+        startY=touch.clientY;
+        swipeStartTarget=event.target;
       },{passive:true});
 
-      card.addEventListener("touchend",async event=>{
+      card.addEventListener("touchend",event=>{
         if (!canInteractWithPerson) return;
-        const dx=event.changedTouches[0].clientX-startX;
-        const dy=event.changedTouches[0].clientY-startY;
+        if (swipeStartTarget?.closest?.("button, a, input, textarea, select, [role='button']")) return;
+        const touch=event.changedTouches[0];
+        const dx=touch.clientX-startX;
+        const dy=touch.clientY-startY;
+        if (Math.abs(dy)>=90 && Math.abs(dy)>Math.abs(dx)) {
+          if (dy < 0 && !superLike.disabled) superLike.click();
+          return;
+        }
         if(Math.abs(dx)<90||Math.abs(dx)<Math.abs(dy))return;
         if(dx<0){
           pass.click();

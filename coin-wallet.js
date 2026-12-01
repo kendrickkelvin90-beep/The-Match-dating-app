@@ -141,6 +141,10 @@
     document.getElementById("cwLedger").innerHTML=ledger.data?.length?ledger.data.map(x=>'<div class="cw-row"><span><strong>'+esc(x.description)+'</strong><br><small class="cw-muted">'+esc(new Date(x.created_at).toLocaleString())+'</small></span><strong style="color:'+(x.amount>0?'#62c78c':'#d58c8c')+'">'+(x.amount>0?'+':'')+x.amount+' coins</strong></div>').join(""):'No wallet transactions yet.';
     document.getElementById("cwRequests").innerHTML=requests.data?.length?requests.data.map(x=>'<div class="cw-row"><span>'+x.coins+' coins · '+money(x.amount_ngn)+'<br><small class="cw-muted">Payment reference: '+esc(x.transfer_reference||"Not available")+'</small><br><small class="cw-muted">Request code: '+esc(String(x.id||"").slice(0,8).toUpperCase())+' · '+esc(x.admin_note||("Submitted "+new Date(x.created_at).toLocaleString()))+'</small></span><strong class="cw-request-status '+esc(String(x.status||"pending").toLowerCase())+'">'+esc(x.status||"Pending")+'</strong></div>').join(""):'No coin purchase requests yet.'
   }
+  window.addEventListener("match:wallet-updated", event => {
+    if (!page.isConnected) return;
+    refresh().catch(error => console.warn("Coin wallet refresh after referral reward failed:", error));
+  });
   function renderStore(rows,badgeIsActive,activeEffect){
     const owned=new Map(rows.map(row=>[row.item_code,Number(row.quantity||0)]));
     document.getElementById("cwStoreItems").innerHTML=STORE_ITEMS.map(item=>{

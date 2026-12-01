@@ -150,7 +150,11 @@
       use.addEventListener("click", () => {
         const draft = "You mentioned " + question.replace(/[.…]+$/, "").toLowerCase() +
           " — I'd love to hear more about that.";
-        window.tmPendingIcebreaker = { userId: memberId, text: draft };
+        const pending = { userId: memberId, text: draft, expiresAt: Date.now() + 15000 };
+        window.tmPendingIcebreaker = pending;
+        setTimeout(() => {
+          if (window.tmPendingIcebreaker === pending) window.tmPendingIcebreaker = null;
+        }, 15000);
         $("messageMemberButton")?.click();
       });
       card.append(q, a, use);
@@ -185,7 +189,7 @@
     const wrapped = async function(userId) {
       const result = await original.apply(this, arguments);
       const pending = window.tmPendingIcebreaker;
-      if (pending && pending.userId === userId) {
+      if (pending && pending.userId === userId && pending.expiresAt > Date.now()) {
         const input = $("chatMessageInput");
         if (input) {
           input.value = pending.text;

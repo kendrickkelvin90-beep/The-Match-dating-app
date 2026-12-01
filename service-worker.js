@@ -3,7 +3,7 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
 const CACHE_NAME = "the-match-shell-v15";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg"];
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/coin-package-math.js"];
 
 async function addDesignAssets(response) {
   if (!response || !response.ok) return response;

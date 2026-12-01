@@ -59,7 +59,7 @@ a{color:inherit}.wrap{display:flex;flex-direction:column;width:min(100% - 32px,7
   const ver=v.latestVersion||"Not released yet";const size=v.apkSizeLabel||"Size pending";
   const comingSoon=document.getElementById("apk-coming-soon");
   let apkUrl=null;
-  try { const candidate=new URL(typeof v.apkUrl==="string"?v.apkUrl:"",window.location.origin); if(candidate.protocol==="https:" && /\\.apk$/i.test(candidate.pathname)) apkUrl=candidate.href; } catch (_) {}
+  try { const candidate=new URL(typeof v.apkUrl==="string"?v.apkUrl:"",window.location.origin); if(candidate.protocol==="https:" && candidate.pathname.toLowerCase().endsWith(".apk")) apkUrl=candidate.href; } catch (_) {}
   if(apkUrl){ link.href=apkUrl;link.textContent="Download APK";link.hidden=false;if(comingSoon)comingSoon.hidden=true;meta.textContent="Latest APK: "+ver+" · "+size; }
   else { link.hidden=true;if(comingSoon)comingSoon.hidden=false;meta.textContent="APK release details will appear here when the first signed release is published."; }
  }).catch(()=>{});

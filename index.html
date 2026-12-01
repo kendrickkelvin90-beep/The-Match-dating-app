@@ -12508,6 +12508,11 @@ let r=await db.from("profiles")
 if(r.error)throw r.error;
 if(r.data){
 let p=r.data;
+const settingsName = String(p.display_name || "").trim();
+const settingsNameNode = $("settingsProfileName");
+if (settingsNameNode) settingsNameNode.textContent = settingsName || "Your profile";
+const settingsAvatarNode = $("settingsProfileAvatar");
+if (settingsAvatarNode) settingsAvatarNode.textContent = settingsName ? settingsName.charAt(0).toLocaleUpperCase() : "♥";
 const savedDisplayName = String(p.display_name || "").trim();
 $("greeting").textContent = savedDisplayName
   ? "Welcome, " + savedDisplayName + "! ❤️"
@@ -16717,6 +16722,11 @@ function cacheInstallPopupElements() {
   confirmInstallButton = document.getElementById("confirmInstallApp");
   laterInstallButton = document.getElementById("laterInstallApp");
   closeInstallButton = document.getElementById("closeInstallAppModal");
+  if (installButton) {
+    const installed = isTheMatchInstalled();
+    installButton.hidden = installed;
+    installButton.style.display = installed ? "none" : "";
+  }
 }
 
 function isTheMatchInstalled() {
@@ -16813,7 +16823,11 @@ if (document.readyState === "loading") {
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
   closeTheMatchInstallModal();
-
+  cacheInstallPopupElements();
+  if (installButton) {
+    installButton.hidden = true;
+    installButton.style.display = "none";
+  }
   if (installHelp) {
     installHelp.textContent = "The Match is installed on this device.";
   }

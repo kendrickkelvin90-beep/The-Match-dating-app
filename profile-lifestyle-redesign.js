@@ -68,6 +68,7 @@
     valueLabel.append(flag,document.createTextNode(" LGBTQ+ lifestyle"));
     const share=document.createElement("input");
     share.type="checkbox"; share.id="shareLgbtqLifestyle";
+    share.checked=window.tmSavedShareLgbtqLifestyle===true;
     share.setAttribute("aria-label","Show LGBTQ+ lifestyle on my profile");
     const shareLabel=document.createElement("label");
     shareLabel.className="tm-toggle-row";
@@ -162,6 +163,7 @@
     buildIdentityField();
     buildInterestChips();
     buildPreferenceModes();
+    applyModes(modes);
     renderLanguages();
     makeAccordion(document.querySelector("#datingLifestyleSection > .member-card"),"Things I enjoy",true);
     makeAccordion(document.querySelector("#datingLifestyleSection > .member-card:nth-of-type(2)"),"My lifestyle (optional)",false);

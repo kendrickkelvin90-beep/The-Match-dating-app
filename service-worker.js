@@ -2,8 +2,8 @@
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = "the-match-shell-v14";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/get-app.html", "/app-version.json"];
+const CACHE_NAME = "the-match-shell-v15";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/get-app.html", "/app-version.json", "/app-updates.js"];
 
 async function addDesignAssets(response) {
   if (!response || !response.ok) return response;
@@ -19,9 +19,12 @@ async function addDesignAssets(response) {
   const withIcebreakers = withDesignAssets.includes("/profile-icebreakers.js")
     ? withDesignAssets
     : withDesignAssets.replace(/<\/body>/i, '<script defer src="/profile-icebreakers.js"></' + 'script></body>');
-  const enhanced = withIcebreakers.includes("/get-app-links.js")
+  const withAppLinks = withIcebreakers.includes("/get-app-links.js")
     ? withIcebreakers
     : withIcebreakers.replace(/<\/body>/i, '<script defer src="/get-app-links.js"></' + 'script></body>');
+  const enhanced = withAppLinks.includes("/app-updates.js")
+    ? withAppLinks
+    : withAppLinks.replace(/<\/body>/i, '<script defer src="/app-updates.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
@@ -54,6 +57,9 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(fetch(request, { cache: "no-store" })
       .then(addDesignAssets)
-      .catch(async () => addDesignAssets(await caches.match("/index.html"))));
+      .catch(async () => {
+        const cachedPage = await caches.match(request);
+        return addDesignAssets(cachedPage || await caches.match("/index.html"));
+      }));
   }
 });

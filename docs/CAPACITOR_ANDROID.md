@@ -31,12 +31,14 @@ Then, from the repository root:
 npm install
 npm run build:mobile
 npx cap add android
+npm run prepare:android
 npx cap sync android
 npx cap open android
 ```
 
 If `android/` already exists, do not run `npx cap add android` again; use
-`npm run cap:sync` and then `npm run cap:open`.
+`npm run cap:sync` and then `npm run cap:open`. The preparation script installs
+The Match's own black-background vector logo splash resource.
 
 In Android Studio:
 1. Wait for Gradle sync to finish.
@@ -53,8 +55,7 @@ release configuration before distribution.
 
 - Android hardware back uses web history first and exits only at the first page.
 - Status bar is configured for a dark background with light icons.
-- Splash screen background is black; the Android splash resource should use
-  the existing Match app icon/logo when the native project is generated.
+- Splash screen background is black; the generated Android project receives The Match's own vector M logo on black.
 - Clearly labelled Like and Pass controls receive light haptic feedback;
   the native bridge also exposes `window.TheMatchNative.haptic('match')`
   for the confirmed-match UI to call. The bridge never blocks or changes an

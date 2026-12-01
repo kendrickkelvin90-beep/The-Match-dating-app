@@ -21,10 +21,10 @@ async function addDesignAssets(response) {
     : withDesignAssets.replace(/<head([^>]*)>/i, '<head$1><script src="/coin-package-math.js"></script>');
   const withDesignScript = withPackageMath.includes("/assets/match-native-design.js")
     ? withPackageMath
-    : withPackageMath.replace(/<\\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
+    : withPackageMath.replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
   const enhanced = withDesignScript.includes("/profile-icebreakers.js")
     ? withDesignScript
-    : withDesignScript.replace(/<\\/body>/i, '<script defer src="/profile-icebreakers.js"></' + 'script></body>');
+    : withDesignScript.replace(/<\/body>/i, '<script defer src="/profile-icebreakers.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
   // The body has been read and rebuilt; encoded length and validators no longer apply.
   headers.delete("content-length");

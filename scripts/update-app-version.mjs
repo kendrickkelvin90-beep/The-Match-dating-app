@@ -25,6 +25,17 @@ if (minimum) {
 } else {
   metadata.minimumSupportedVersion ||= '0.0.0';
 }
+const compare = (left, right) => {
+  const a = String(left).split('.').map(Number);
+  const b = String(right).split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0);
+  }
+  return 0;
+};
+if (compare(metadata.minimumSupportedVersion, metadata.latestVersion) > 0) {
+  throw new Error('Minimum supported version cannot be newer than the latest APK release.');
+}
 
 await writeFile(file, JSON.stringify(metadata, null, 2) + '\n');
 console.log(`Updated app-version.json: latest=${metadata.latestVersion}, minimum=${metadata.minimumSupportedVersion}, size=${metadata.apkSizeLabel}.`);

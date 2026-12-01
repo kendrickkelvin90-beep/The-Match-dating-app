@@ -1,6 +1,7 @@
 /* PWA update notice. The service worker owns the actual cache update. */
 (function () {
   "use strict";
+  if (window.TheMatchNative && window.TheMatchNative.isNative) return;
   if (!("serviceWorker" in navigator)) return;
   var bannerId = "the-match-pwa-update";
   function showReadyNotice() {

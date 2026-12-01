@@ -7,6 +7,7 @@ on:
       - 'package.json'
       - 'capacitor.config.ts'
       - 'scripts/**'
+      - 'native/**'
       - 'docs/CAPACITOR_ANDROID.md'
       - 'index.html'
       - 'manifest.webmanifest'

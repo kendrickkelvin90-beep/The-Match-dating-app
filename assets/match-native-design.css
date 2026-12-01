@@ -1087,10 +1087,10 @@ html body:has(#bottomNavigation:not(.hidden)) {
 #referralsPage .network-status-banner,
 #referralsPage [data-network-banner],
 #referralsPage #networkStatusBanner{position:relative!important;inset:auto!important;z-index:1!important;width:100%;margin:0 0 12px;min-height:38px;padding:8px 11px;border:1px solid rgba(198,166,107,.24);border-radius:10px;background:#211e18;color:#d9c99f;font-size:11px;box-shadow:none!important}
-#referralsPage #tm-network-status{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important;z-index:2!important;box-sizing:border-box;width:100%;max-width:none;margin:0 0 12px;padding:9px 11px;border-radius:11px;justify-content:space-between;gap:9px;white-space:normal}
-#referralsPage #tm-network-status.tm-visible{display:flex!important}
 
-#referralsPage #tm-network-status:before{flex:0 0 8px}
+
+
+
 #settings #settingsProfileSummary{cursor:pointer}
 
 #settings .tm-settings-preferences input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 42px;width:42px;height:25px;margin:0;border:1px solid #555047!important;border-radius:99px;background:#3a3936!important;cursor:pointer;transition:background .18s ease,border-color .18s ease}
@@ -1111,8 +1111,8 @@ html[data-match-native-design="ready"] #referralsPage a{cursor:pointer;text-deco
 html[data-match-native-design="ready"] #referralsPage :is(button,a,input,select,textarea):focus-visible{outline:2px solid #e6c77f;outline-offset:3px}
 html[data-match-native-design="ready"] #referralsPage :is(#copyReferralCode,#copyReferralLink,#shareReferralButton,.tm-referral-share-button){min-height:48px;border-radius:13px;background:var(--tm-gold-gradient);color:#21180d;font-weight:800}
 html[data-match-native-design="ready"] #referralsPage :is(#copyReferralCode,#copyReferralLink,#shareReferralButton,.tm-referral-share-button):active{transform:scale(.985);filter:brightness(.97)}
-html[data-match-native-design="ready"] #referralsPage #tm-network-status{position:relative!important;inset:auto!important;transform:none!important;z-index:2!important;display:flex;align-items:center;gap:9px;width:100%;max-width:none;min-height:38px;margin:0 0 12px;padding:8px 11px;border:1px solid rgba(216,182,111,.25);border-radius:10px;background:#211e18;color:#e4d3ad;box-shadow:none!important;white-space:normal}
-html[data-match-native-design="ready"] #referralsPage #tm-network-status.tm-visible{display:flex!important}
+html[data-match-native-design="ready"] 
+html[data-match-native-design="ready"] 
 html[data-match-native-design="ready"] 
 html[data-match-native-design="ready"] #referralsPage .tm-referral-pull{min-height:28px;padding:7px 0;color:var(--tm-muted);font-size:11px;text-align:center}
 html[data-match-native-design="ready"] #referralsPage a:focus-visible{border-radius:8px}

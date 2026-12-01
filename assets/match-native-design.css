@@ -803,3 +803,100 @@ body.light-theme .tm-control-sheet__panel {
     transition: none !important;
   }
 }
+
+
+/* Stage 4 — calm, warm loading skeletons for real content requests. */
+.tm-skeleton-layer {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  pointer-events: none;
+}
+#messages #conversationList > .tm-skeleton-layer { display: flex; flex-direction: column; }
+#eventsPage #eventsPublicList > .tm-skeleton-layer { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); }
+#callHistoryPage #voiceCallHistoryList > .tm-skeleton-layer { display: grid; }
+#likes #receivedLikesList > .tm-skeleton-layer { display: grid; }
+.tm-skeleton-card {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  padding: 13px;
+  border: 1px solid rgba(198,161,91,.2);
+  border-radius: 16px;
+  background: linear-gradient(145deg,#171510,#0d0d0d);
+}
+.tm-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+}
+.tm-skeleton-avatar {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+}
+.tm-skeleton-lines { display: grid; flex: 1; gap: 9px; min-width: 0; }
+.tm-skeleton-line {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+}
+.tm-skeleton-line--title { width: 56%; height: 12px; }
+.tm-skeleton-line--wide { width: 88%; }
+.tm-skeleton-line--short { width: 42%; }
+.tm-skeleton-event-cover {
+  display: block;
+  width: 100%;
+  height: 112px;
+  margin-bottom: 13px;
+  border-radius: 11px;
+}
+.tm-skeleton-event-meta { display: flex; gap: 8px; margin-top: 13px; }
+.tm-skeleton-pill { display: block; width: 76px; height: 22px; border-radius: 99px; }
+.tm-skeleton-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  margin-bottom: 10px;
+  border-radius: 12px;
+}
+.tm-skeleton-block,
+img.tm-image-loading {
+  background: linear-gradient(105deg,rgba(198,161,91,.07) 18%,rgba(221,201,162,.19) 36%,rgba(198,161,91,.07) 58%);
+  background-size: 220% 100%;
+  animation: tmSkeletonShimmer 1.35s ease-in-out infinite;
+}
+.tm-skeleton-block { color: transparent !important; }
+img.tm-image-loading { color: transparent; }
+.tm-skeleton-status[data-tm-skeleton-active="true"] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0,0,0,0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+body.light-theme .tm-skeleton-card {
+  border-color: #e8dcc4;
+  background: linear-gradient(145deg,#fffdf8,#f5efe3);
+}
+body.light-theme .tm-skeleton-block,
+body.light-theme img.tm-image-loading {
+  background: linear-gradient(105deg,#eee8dc 18%,#faf5e9 36%,#eee8dc 58%);
+  background-size: 220% 100%;
+}
+@keyframes tmSkeletonShimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-skeleton-block,
+  img.tm-image-loading { animation: none !important; }
+}

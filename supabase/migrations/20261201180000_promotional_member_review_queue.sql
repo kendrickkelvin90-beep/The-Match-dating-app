@@ -210,7 +210,8 @@ begin
     v_updated := pg_catalog.replace(
       v_definition,
       'and public.is_match_profile_complete(candidate.id)',
-      'and coalesce(candidate.moderation_status, ''active'') <> ''pending_review''\n      and public.is_match_profile_complete(candidate.id)'
+      'and coalesce(candidate.moderation_status, ''active'') <> ''pending_review''
+      and public.is_match_profile_complete(candidate.id)'
     );
     if v_updated=v_definition then
       raise exception 'Could not add pending-review guard to matchmaking_eligible_candidate_ids';

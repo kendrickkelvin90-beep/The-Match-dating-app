@@ -129,10 +129,23 @@ export function initializeNativeAuth({ db, App }) {
     }
 
     try {
-      const { error } = await auth.exchangeCodeForSession(code);
-      if (error) throw error;
+      // Capture the auth event emitted by the PKCE exchange so recovery links
+      // can keep the existing PASSWORD_RECOVERY screen without a page reload.
+      let callbackAuthEvent = null;
+      const { data: listenerData } = auth.onAuthStateChange((event) => {
+        callbackAuthEvent = event;
+      });
 
-      const recoveryType = callback.searchParams.get('type') === 'recovery';
+      let exchangeResult;
+      try {
+        exchangeResult = await auth.exchangeCodeForSession(code);
+      } finally {
+        listenerData?.subscription?.unsubscribe();
+      }
+      if (exchangeResult.error) throw exchangeResult.error;
+
+      const recoveryType = callback.searchParams.get('type') === 'recovery'
+        || callbackAuthEvent === 'PASSWORD_RECOVERY';
       handlingCallback = false;
 
       // PASSWORD_RECOVERY is already handled by the existing auth-state

@@ -199,7 +199,7 @@ $$;
 create or replace function private.flag_referral_burst()
 returns trigger
 language plpgsql security definer set search_path = ''
-as $
+as $function$
 declare v_recent_count integer;
 begin
   select count(*) into v_recent_count
@@ -218,7 +218,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 drop trigger if exists referral_burst_abuse_flag on public.referrals;
 create trigger referral_burst_abuse_flag

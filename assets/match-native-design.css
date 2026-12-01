@@ -909,3 +909,20 @@ body {
 @media (prefers-color-scheme: light) {
   html { background-color: #ffffff; }
 }
+
+
+/* Global mobile scroll recovery — keep document-level vertical scrolling available
+   across every screen while allowing fixed sheets and chat panes to manage their
+   own internal scrolling. Horizontal clipping remains to prevent page drift. */
+html,
+body {
+  height: auto !important;
+  min-height: 100% !important;
+  overflow-x: clip !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+body {
+  touch-action: pan-y pinch-zoom;
+}

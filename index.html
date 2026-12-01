@@ -6403,6 +6403,29 @@ body.light-theme #matchesList .profile-card [style*="color:#b9aa8e"]{color:#7668
 @media(max-width:380px){#chatMediaPreviewStage{min-height:190px;height:min(56vh,460px)}#matchesList{grid-template-columns:1fr}}
 </style>
 
+<style id="light-discover-accessibility-overrides">
+
+/* Light-theme Discover contrast: scoped visual-only overrides. */
+body.light-theme #discover .discover-page-heading h2,
+body.light-theme #discover .tm-discover-loading-label {
+  color: #6B4B16 !important;
+}
+body.light-theme #discover #createStoryButton {
+  background: transparent !important;
+  border: 0 !important;
+  color: #6B4B16 !important;
+}
+body.light-theme #discover #createStoryButton .story-plus {
+  background: #FFF9EB !important;
+  border: 2px dashed #A87924 !important;
+  color: #805A1B !important;
+  box-shadow: 0 0 0 1px rgba(168,121,36,.12) !important;
+}
+body.light-theme #discover #createStoryButton > span:last-child {
+  color: #6B4B16 !important;
+}
+</style>
+
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>

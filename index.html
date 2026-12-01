@@ -8231,14 +8231,15 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
 
   <div class="member-card">
     <h3>🎉 Your Rewards</h3>   
-<p class="small">
-  Earn 3 Premium days when you reach 10 successful referrals
-  and 7 Premium days when you reach 20 successful referrals.
-</p>
-
-    <div id="referralRewardsList">
-      <p class="small">Your reward history will appear here.</p>
+<p class="small">Every referral qualifies after your friend adds a main photo and sends a Like or message. Your friend also receives 20 coins.</p>
+    <div id="referralProgress" style="margin:14px 0;padding:14px;border:1px solid rgba(198,161,90,.35);border-radius:14px;background:rgba(198,161,90,.07)">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><strong id="referralNextReward">Next reward: 10 coins</strong><span id="referralProgressCount" class="small">0 / 1</span></div>
+      <div style="height:9px;margin-top:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden"><div id="referralProgressBar" style="height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#b98a3f,#f2d49a)"></div></div>
+      <p class="small" id="referralLadder" style="margin:10px 0 0;line-height:1.6">1: 10 coins · 3: 30 coins · 5: 24-hour boost · 10: 3 Premium days + 50 coins · 20: 7 Premium days · 50: 30 Premium days + Top Ambassador badge</p>
     </div>
+    <div id="referralRewardsList"><p class="small">Your reward history will appear here.</p></div>
+    <h3 style="margin-top:18px">Invitations</h3>
+    <div id="referralInvitationsList"><p class="small">Your invitations will appear here.</p></div>
   </div>
 
   <p class="status" id="referralsStatus" role="status"></p>
@@ -10656,92 +10657,88 @@ $("openAdminDashboardBtn").addEventListener("click", async () => {
 async function loadReferralDashboard() {
   const statusEl = $("referralsStatus");
   const rewardsEl = $("referralRewardsList");
-
-  if (!currentUser) {
-    statusEl.textContent = "Please sign in to view referrals.";
-    return;
-  }
-
+  const invitationsEl = $("referralInvitationsList");
+  if (!currentUser) { statusEl.textContent = "Please sign in to view referrals."; return; }
   statusEl.textContent = "Loading referral details...";
   rewardsEl.replaceChildren();
-
+  if (invitationsEl) invitationsEl.replaceChildren();
   try {
-    const { data: codeData, error: codeError } =
-      await db.rpc("get_my_referral_code");
-
+    const { data: codeData, error: codeError } = await db.rpc("get_my_referral_code");
     if (codeError) throw codeError;
-
-    const code = typeof codeData === "string"
-      ? codeData
-      : codeData?.code || codeData?.referral_code;
-
+    const code = typeof codeData === "string" ? codeData : codeData?.code || codeData?.referral_code;
     if (!code) throw new Error("No referral code was returned.");
-
     $("referralCode").textContent = code;
-    $("referralLink").value =
-      SITE_URL + window.location.pathname +
-      "?ref=" + encodeURIComponent(code);
+    $("referralLink").value = SITE_URL + window.location.pathname + "?ref=" + encodeURIComponent(code);
 
-    const { data: referrals, error: referralsError } = await db
-      .from("referrals")
-      .select("id,status,created_at")
-      .eq("referrer_id", currentUser.id);
-
+    const { data: referrals, error: referralsError } = await db.from("referrals")
+      .select("id,status,created_at").eq("referrer_id", currentUser.id).order("created_at", { ascending: false });
     if (referralsError) throw referralsError;
-
     const rows = referrals || [];
+    const successful = rows.filter(r => r.status === "successful").length;
+    const pending = rows.filter(r => r.status === "pending").length;
+    $("successfulReferralCount").textContent = successful;
+    $("pendingReferralCount").textContent = pending;
 
-    $("successfulReferralCount").textContent =
-      rows.filter(r => r.status === "successful").length;
+    const ladder = [
+      { count: 1, label: "10 coins" },
+      { count: 3, label: "30 coins" },
+      { count: 5, label: "24-hour boost" },
+      { count: 10, label: "3 Premium days + 50 coins" },
+      { count: 20, label: "7 Premium days" },
+      { count: 50, label: "30 Premium days + Top Ambassador badge" }
+    ];
+    const next = ladder.find(x => successful < x.count);
+    const prior = next ? (ladder[ladder.indexOf(next)-1]?.count || 0) : 50;
+    const progress = next ? Math.max(0, Math.min(100, ((successful-prior)/(next.count-prior))*100)) : 100;
+    $("referralNextReward").textContent = next ? "Next reward: " + next.label : "All referral milestones reached!";
+    $("referralProgressCount").textContent = next ? successful + " / " + next.count + " successful" : "50 / 50";
+    $("referralProgressBar").style.width = progress + "%";
 
-    $("pendingReferralCount").textContent =
-      rows.filter(r => r.status === "pending").length;
-
-    const { data: rewards, error: rewardsError } = await db
-      .from("referral_rewards")
-      .select("id,reward_type,premium_days,milestone_count,created_at")
-      .eq("recipient_id", currentUser.id)
-      .order("created_at", { ascending: false });
-
+    const { data: rewards, error: rewardsError } = await db.from("referral_rewards")
+      .select("id,reward_type,premium_days,coin_amount,boost_hours,badge_key,milestone_count,created_at")
+      .eq("recipient_id", currentUser.id).order("created_at", { ascending: false });
     if (rewardsError) throw rewardsError;
-
-    rewardsEl.replaceChildren();
-
-    if (!rewards || rewards.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "small";
-      empty.textContent = "No rewards yet. Invite friends to earn Premium days.";
+    if (!rewards?.length) {
+      const empty = document.createElement("p"); empty.className = "small";
+      empty.textContent = "No rewards yet. Your first successful referral earns 10 coins.";
       rewardsEl.appendChild(empty);
     } else {
       rewards.forEach(reward => {
-        const item = document.createElement("p");
-        item.className = "small";
-
-        const label = reward.reward_type === "milestone"
-          ? "Referral milestone"
-          : reward.reward_type === "new_member"
-            ? "New member reward"
-            : "Successful referral reward";
-
-        item.textContent =
-          label + ": " + Number(reward.premium_days || 0) +
-          " Premium day(s)" +
-          (reward.milestone_count
-            ? " — " + reward.milestone_count + " referrals"
-            : "") +
-          (reward.created_at
-            ? " — " + new Date(reward.created_at).toLocaleDateString()
-            : "");
-
+        const item = document.createElement("p"); item.className = "small";
+        item.style.cssText = "margin:8px 0;padding:9px 11px;border-radius:10px;background:rgba(198,161,90,.08)";
+        const parts = [];
+        if (Number(reward.coin_amount) > 0) parts.push(Number(reward.coin_amount) + " coins");
+        if (Number(reward.premium_days) > 0) parts.push(Number(reward.premium_days) + " Premium days");
+        if (Number(reward.boost_hours) > 0) parts.push(Number(reward.boost_hours) + "-hour boost");
+        if (reward.badge_key) parts.push("Top Ambassador badge");
+        item.textContent = (reward.milestone_count ? reward.milestone_count + " referrals · " : "") +
+          (parts.join(" + ") || "Referral reward") +
+          (reward.created_at ? " · " + new Date(reward.created_at).toLocaleDateString() : "");
         rewardsEl.appendChild(item);
       });
     }
 
-    statusEl.textContent = "Referral dashboard loaded successfully.";
+    if (invitationsEl) {
+      if (!rows.length) {
+        const empty = document.createElement("p"); empty.className = "small";
+        empty.textContent = "No invitations yet. Share your link to get started."; invitationsEl.appendChild(empty);
+      } else {
+        rows.slice(0, 12).forEach(row => {
+          const item = document.createElement("div");
+          item.style.cssText = "display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(198,161,90,.15)";
+          const date = document.createElement("span"); date.className = "small";
+          date.textContent = row.created_at ? new Date(row.created_at).toLocaleDateString() : "Invitation";
+          const state = document.createElement("strong"); state.className = "small";
+          state.textContent = row.status === "successful" ? "Successful" : "Pending";
+          state.style.color = row.status === "successful" ? "#77c99a" : "#d7b66f";
+          item.append(date, state); invitationsEl.appendChild(item);
+        });
+      }
+    }
+    statusEl.textContent = "Referral dashboard updated.";
   } catch (error) {
     console.error("Referral dashboard error:", error);
-    statusEl.textContent =
-      "Could not load referrals: " + (error.message || String(error));
+    statusEl.textContent = "Could not load referrals right now. Please try again.";
   }
 }
 

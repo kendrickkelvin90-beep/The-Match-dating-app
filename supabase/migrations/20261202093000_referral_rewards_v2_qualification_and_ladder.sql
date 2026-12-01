@@ -196,6 +196,35 @@ begin
 end;
 $$;
 
+create or replace function private.flag_referral_burst()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $
+declare v_recent_count integer;
+begin
+  select count(*) into v_recent_count
+  from public.referrals
+  where referrer_id = new.referrer_id
+    and created_at >= now() - interval '10 minutes';
+  if v_recent_count >= 5 and not exists (
+    select 1 from public.referral_abuse_flags
+    where referral_id = new.id and flag_type = 'rapid_referral_signups'
+  ) then
+    insert into public.referral_abuse_flags
+      (referral_id, referrer_id, referred_user_id, flag_type, details)
+    values
+      (new.id, new.referrer_id, new.referred_user_id, 'rapid_referral_signups',
+       jsonb_build_object('referrals_in_10_minutes', v_recent_count));
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists referral_burst_abuse_flag on public.referrals;
+create trigger referral_burst_abuse_flag
+after insert on public.referrals
+for each row execute function private.flag_referral_burst();
+
 create or replace function private.evaluate_referral_qualification(p_referred_user_id uuid)
 returns void
 language plpgsql security definer set search_path = ''
@@ -320,7 +349,7 @@ revoke all on function private.grant_referral_coin_reward(uuid,integer,text,text
 revoke all on function private.grant_referral_premium_reward(uuid,integer,text,integer) from public, anon, authenticated;
 revoke all on function private.grant_referral_boost_reward(uuid,integer,text,integer) from public, anon, authenticated;
 revoke all on function private.grant_referral_milestones(uuid) from public, anon, authenticated;
-revoke all on function private.evaluate_referral_qualification(uuid) from public, anon, authenticated;
+revoke all on function private.evaluate_referral_qualification(uuid) from public, anon, authenticated;\nrevoke all on function private.flag_referral_burst() from public, anon, authenticated;
 revoke all on function private.on_referral_activity_qualify() from public, anon, authenticated;
 revoke all on function public.apply_referral_code(text) from public, anon;
 grant execute on function public.apply_referral_code(text) to authenticated;

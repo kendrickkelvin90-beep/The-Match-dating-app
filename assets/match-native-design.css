@@ -596,7 +596,7 @@ body.light-theme .tm-filter-sheet-panel {
 
 /* Stage 3 — native-feeling controls, scoped to existing signed-in app screens.
    Original form controls and their event handlers remain the source of truth. */
-html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage) input[type="checkbox"]:not(.tm-native-control-exempt) {
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:not(.tm-native-control-exempt) {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
@@ -614,7 +614,7 @@ html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,
   cursor: pointer;
   transition: background .18s ease,border-color .18s ease,box-shadow .18s ease;
 }
-html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage) input[type="checkbox"]:not(.tm-native-control-exempt)::after {
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:not(.tm-native-control-exempt)::after {
   content: "";
   position: absolute;
   top: 3px;
@@ -626,20 +626,20 @@ html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,
   box-shadow: 0 1px 3px rgba(0,0,0,.28);
   transition: transform .18s ease,background .18s ease;
 }
-html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage) input[type="checkbox"]:checked:not(.tm-native-control-exempt) {
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:checked:not(.tm-native-control-exempt) {
   border-color: #d7bd83;
   background: linear-gradient(135deg,#e7d4a7,#b68e4d);
   box-shadow: 0 0 0 3px rgba(215,189,131,.12);
 }
-html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage) input[type="checkbox"]:checked:not(.tm-native-control-exempt)::after {
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:checked:not(.tm-native-control-exempt)::after {
   transform: translateX(18px);
   background: #211a12;
 }
-html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage) input[type="checkbox"]:disabled {
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:disabled {
   opacity: .42;
   cursor: not-allowed;
 }
-html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage) label:has(input[type="radio"]) {
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) label:has(input[type="radio"]) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -654,13 +654,13 @@ html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,
   cursor: pointer;
   transition: background .16s ease,border-color .16s ease,color .16s ease;
 }
-html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage) label:has(input[type="radio"]:checked) {
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) label:has(input[type="radio"]:checked) {
   border-color: #d7bd83;
   background: rgba(215,189,131,.15);
   color: var(--tm-text);
   box-shadow: inset 0 0 0 1px rgba(215,189,131,.12);
 }
-html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage) label:has(input[type="radio"]) input[type="radio"] {
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) label:has(input[type="radio"]) input[type="radio"] {
   width: 16px;
   height: 16px;
   margin: 0;

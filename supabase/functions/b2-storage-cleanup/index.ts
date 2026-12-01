@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
               const head = await s3.send(new HeadObjectCommand({ Bucket: bucketName, Key: key }));
               const md = head.Metadata || {};
               if (md["source-bucket"] !== "story-media" || !md["source-path"] || !md["source-row"]) return;
-              const lookup = String(md["source-path"]) + "\\u0000" + String(md["source-row"]);
+              const lookup = String(md["source-path"]) + "\u0000" + String(md["source-row"]);
               matches.set(lookup, {
                 key,
                 sizeBytes: head.ContentLength == null ? null : Number(head.ContentLength),
@@ -121,7 +121,7 @@ Deno.serve(async (req: Request) => {
       const items: any[] = [];
       let from = 0;
       while (true) {
-        let q = admin.from(cfg.table).select(`${cfg.id},${cfg.path}`).range(from, from + 99);
+        let q = admin.from(cfg.table).select(cfg.category === "expired_stories" ? `${cfg.id},${cfg.path},expires_at` : `${cfg.id},${cfg.path}`).range(from, from + 99);
         if (cfg.category === "expired_stories") q = q.lt("expires_at", new Date().toISOString()).not(cfg.path, "is", null);
         else q = q.like(cfg.path, "b2://%");
         const { data: rows, error } = await q;

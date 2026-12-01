@@ -847,6 +847,40 @@ begin
 end;
 $test$;
 
+-- New Preference mode is informational only; Deal-breaker mode filters.
+update public.member_dating_details
+set partner_preferences = '{"smoking":"Never"}'::jsonb,
+    partner_preference_modes = '{"smoking":"preference"}'::jsonb
+where user_id = '00000000-0000-4000-8000-000000000001';
+
+do $test$
+begin
+  if not private.member_meets_partner_preferences(
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'Preference mode must not hide a profile that differs from the selected preference';
+  end if;
+  update public.member_dating_details
+  set partner_preference_modes = '{"smoking":"dealbreaker"}'::jsonb
+  where user_id = '00000000-0000-4000-8000-000000000001';
+  if private.member_meets_partner_preferences(
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'Deal-breaker mode must hide a profile that violates the selected value';
+  end if;
+  begin
+    update public.member_dating_details
+    set partner_preference_modes = '{"smoking":"sometimes"}'::jsonb
+    where user_id = '00000000-0000-4000-8000-000000000001';
+    raise exception 'An unsupported partner preference mode was accepted';
+  exception when sqlstate '22023' then
+    null;
+  end;
+end;
+$test$;
+
 select 'server matchmaking eligibility tests passed' as result;
 
 

@@ -1096,3 +1096,10 @@ html body:has(#bottomNavigation:not(.hidden)) {
 #referralsPage #tm-network-status .tm-network-retry{flex:0 0 auto;min-height:36px;padding:6px 11px;border:1px solid rgba(212,175,95,.5);border-radius:9px;background:rgba(198,166,107,.14);color:#f1d99e;font-size:11px;font-weight:800}
 #referralsPage #tm-network-status:before{flex:0 0 8px}
 #settings #settingsProfileSummary{cursor:pointer}
+
+#settings .tm-settings-preferences input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 42px;width:42px;height:25px;margin:0;border:1px solid #555047!important;border-radius:99px;background:#3a3936!important;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+#settings .tm-settings-preferences input[type="checkbox"]:before{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#d5d0c7;transition:transform .18s ease}
+#settings .tm-settings-preferences input[type="checkbox"]:checked{border-color:#c6a66b!important;background:#a98548!important}
+#settings .tm-settings-preferences input[type="checkbox"]:checked:before{transform:translateX(17px);background:#fff8e8}
+#settings .tm-settings-preferences input[type="checkbox"]:disabled{opacity:.5;cursor:wait}
+#settings .tm-settings-preferences input[type="checkbox"]:focus-visible{outline:2px solid #e3c47d;outline-offset:3px}

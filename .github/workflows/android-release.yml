@@ -106,6 +106,14 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
 
+      - name: Verify APK signature
+        shell: bash
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER" || { echo "Android apksigner was not found."; exit 1; }
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
       - name: Name APK for distribution
         run: cp android/app/build/outputs/apk/release/app-release.apk "${{ steps.version.outputs.apk_name }}"
 

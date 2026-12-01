@@ -12168,6 +12168,8 @@ async function loadCurrentMemberOrientation() {
   if ($("gender")) $("gender").disabled = !!(data?.answers?.gender_identity || registeredProfile?.gender_identity);
   if ($("interest")) $("interest").disabled = !!(data?.answers?.interested_in || registeredProfile?.interested_in);
   if ($("lgbtqLifestyleFlag")) $("lgbtqLifestyleFlag").checked = !!data?.answers?.lgbtq_lifestyle;
+   window.tmSavedShareLgbtqLifestyle = data?.answers?.share_lgbtq_lifestyle === true;
+   if ($("shareLgbtqLifestyle")) $("shareLgbtqLifestyle").checked = window.tmSavedShareLgbtqLifestyle;
   syncDatingCommunityFields();
   return currentMemberOrientation;
 }
@@ -12313,11 +12315,12 @@ function syncDatingCommunityFields() {
 async function loadMyDatingDetails() {
   if (!currentUser?.id) return;
   const { data, error } = await db.from("member_dating_details")
-    .select("interests,smoking,drinking,activity_level,pets,children,share_interests,share_lifestyle,relationship_intention,communication_style,languages,education_level,occupation,favorite_music,favorite_movies,favorite_food,share_profile_extras,partner_preferences")
+    .select("interests,smoking,drinking,activity_level,pets,children,share_interests,share_lifestyle,relationship_intention,communication_style,languages,education_level,occupation,favorite_music,favorite_movies,favorite_food,share_profile_extras,partner_preferences,partner_preference_modes")
     .eq("user_id", currentUser.id).maybeSingle();
   if (error) throw error;
   const saved = data || {};
   const partnerPreferences = saved.partner_preferences || {};
+   window.tmApplyPartnerPreferenceModes?.(saved.partner_preference_modes || {});
   $("partnerSmoking").value = partnerPreferences.smoking || "any";
   $("partnerDrinking").value = partnerPreferences.drinking || "any";
   $("partnerActivity").value = partnerPreferences.activity_level || "any";
@@ -12722,6 +12725,7 @@ const { error: datingDetailsError } = await db.from("member_dating_details").ups
   favorite_movies: $("datingFavoriteMovies").value.trim(),
   favorite_food: $("datingFavoriteFood").value.trim(),
   share_profile_extras: $("shareDatingProfileExtras").checked,
+  partner_preference_modes: window.tmGetPartnerPreferenceModes?.() || {},
   partner_preferences: {
     smoking: $("partnerSmoking").value,
     drinking: $("partnerDrinking").value,
@@ -12736,10 +12740,12 @@ if (datingDetailsError) throw datingDetailsError;
 const { data: onboardingRecord, error: onboardingReadError } = await db.from("member_onboarding").select("answers").eq("user_id", currentUser.id).maybeSingle();
 if (onboardingReadError) throw onboardingReadError;
 const lifestyleFlag = !!$("lgbtqLifestyleFlag")?.checked;
-if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle) {
+const shareLifestyleFlag = !!$("shareLgbtqLifestyle")?.checked;
+if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle || shareLifestyleFlag !== (onboardingRecord?.answers?.share_lgbtq_lifestyle === true)) {
   const updatedAnswers = {
     ...(onboardingRecord?.answers || {}),
-    lgbtq_lifestyle: lifestyleFlag
+    lgbtq_lifestyle: lifestyleFlag,
+    share_lgbtq_lifestyle: shareLifestyleFlag
   };
   const { error: onboardingSaveError } = await db.from("member_onboarding").upsert({
     user_id: currentUser.id,
@@ -12748,7 +12754,7 @@ if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle) {
   }, { onConflict: "user_id" });
   if (onboardingSaveError) throw onboardingSaveError;
 
-  syncDatingCommunityFields();
+  if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle) syncDatingCommunityFields();
 }
 
 // All required profile, dating-detail, and onboarding writes have succeeded.
@@ -27691,6 +27697,9 @@ body.light-theme #discover .discover-floating-actions > button.discover-rewind-b
   #adminPanel .admin-metric-foot{font-size:9px}
 }
 </style>
+
+<link rel="stylesheet" href="/profile-lifestyle-redesign.css">
+<script src="/profile-lifestyle-redesign.js" defer></script>
 </body></html>
 
 

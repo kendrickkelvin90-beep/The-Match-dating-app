@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "profile-lifestyle-redesign.js"
+      - "profile-lifestyle-redesign.css"
       - "match-performance-engine.js"
       - ".github/workflows/community-onboarding-js.yml"
 
@@ -20,6 +22,8 @@ jobs:
           node-version: "22"
       - name: Check Discover performance engine syntax
         run: node --check match-performance-engine.js
+      - name: Check profile lifestyle enhancement syntax
+        run: node --check profile-lifestyle-redesign.js
       - name: Parse every inline JavaScript block
         run: |
           python3 - <<'PY'

@@ -1,0 +1,54 @@
+/* Edit Profile lifestyle redesign */
+#profile .tm-profile-accordion{border-radius:14px;background:rgba(255,255,255,.025);padding:12px;margin:8px 0}
+#profile .tm-profile-accordion>summary{cursor:pointer;list-style:none;font-weight:800;color:var(--tm-gold,#dfc17b);display:flex;align-items:center;justify-content:space-between;gap:12px}
+#profile .tm-profile-accordion>summary::-webkit-details-marker{display:none}
+#profile .tm-profile-accordion>summary:after{content:"＋";font-size:18px}
+#profile .tm-profile-accordion[open]>summary:after{content:"−"}
+#profile .tm-accordion-body{padding-top:12px}
+#profile .dating-interest-grid{display:grid;gap:14px}
+#profile .tm-interest-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
+#profile .tm-interest-group h4{grid-column:1/-1;margin:4px 0;color:var(--tm-gold,#dfc17b);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+#profile .tm-interest-chip{display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px 10px;border:1px solid rgba(210,180,120,.24);border-radius:999px;background:rgba(255,255,255,.035);font-size:12px;text-align:center;cursor:pointer}
+#profile .tm-interest-chip:has(input:checked){background:rgba(210,180,120,.18);border-color:#d8b96e;color:var(--tm-gold,#e7ca8d)}
+#profile .tm-interest-chip input{position:absolute;opacity:0;pointer-events:none}
+#profile .tm-interest-chip:has(input:disabled){opacity:.35}
+#profile .tm-sticky-interest-count{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:4;padding:9px 12px;border-radius:12px;background:#17140f;border:1px solid rgba(218,185,112,.45);font-weight:800}
+#profile .tm-identity-lifestyle{margin:12px 0;padding:14px}
+#profile .tm-identity-lifestyle h3{margin:0 0 6px;font-size:16px;color:var(--tm-gold,#dfc17b)}
+#profile .tm-toggle-row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:13px}
+#profile .tm-toggle-row input{accent-color:#d8b96e;width:18px;height:18px}
+#profile .tm-preference-row{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid rgba(180,160,120,.12)}
+#profile .tm-preference-row>label{font-size:11px!important;color:var(--tm-muted,#aaa);margin:0!important}
+#profile .tm-preference-row select{font-size:14px!important}
+#profile .tm-mode-control{display:flex;gap:7px}
+#profile .tm-mode-control button{flex:1;min-height:34px;border-radius:999px;border:1px solid rgba(210,180,120,.3);background:transparent;color:inherit;font-size:11px;font-weight:700}
+#profile .tm-mode-control button[aria-pressed=true]{background:rgba(210,180,120,.18);border-color:#d8b96e;color:var(--tm-gold,#e7c987)}
+#profile .tm-dealbreaker-note{margin:12px 0 0;color:var(--tm-muted,#aaa)}
+#profile .tm-language-picker{display:grid;gap:9px;margin:8px 0 14px}
+#profile .tm-language-chips{display:flex;flex-wrap:wrap;gap:8px}
+#profile .tm-language-chip,#profile #tmLanguagePicker>button{border:1px solid rgba(210,180,120,.3);border-radius:999px;padding:8px 12px;background:transparent;color:inherit;font-size:12px}
+#profile .tm-language-chip.selected{background:rgba(210,180,120,.18);border-color:#d8b96e}
+#profile #tmOtherLanguage{width:100%;min-height:42px}
+#profile #tmLanguagePicker>button{justify-self:start;color:var(--tm-gold,#dfc17b)}
+#profile .tm-sticky-profile-save{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;width:100%;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#profile .tm-sticky-profile-save.tm-saved{background:#244b36!important;border-color:#4d9b6b!important}
+@media(min-width:361px){
+ #profile #datingLifestyleSection .tm-accordion-body>label:not(.tm-interest-chip),
+ #profile #datingProfileExtras .tm-accordion-body>label,
+ #profile #datingPartnerPreferences .tm-accordion-body>label{display:block}
+ #profile #datingLifestyleSection .tm-accordion-body>select,
+ #profile #datingProfileExtras .tm-accordion-body>select,
+ #profile #datingPartnerPreferences .tm-accordion-body>select{width:100%}
+ #profile .tm-preference-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+ #profile .tm-preference-row>label{grid-column:1}
+ #profile .tm-preference-row>select{grid-column:2;grid-row:1}
+ #profile .tm-preference-row>.tm-mode-control{grid-column:1/-1}
+ #profile #datingProfileExtras .tm-accordion-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+ #profile #datingProfileExtras .tm-accordion-body>p,
+ #profile #datingProfileExtras .tm-accordion-body>.tm-language-picker,
+ #profile #datingProfileExtras .tm-accordion-body>label[for="datingLanguages"]{grid-column:1/-1}
+}
+body.light-theme #profile .tm-profile-accordion{background:#f7f3eb}
+body.light-theme #profile .tm-sticky-interest-count{background:#fff;color:#332b1c}
+body.light-theme #profile .tm-interest-chip{background:#fff;color:#302b22}
+body.light-theme #profile .tm-mode-control button{color:#332b1c}

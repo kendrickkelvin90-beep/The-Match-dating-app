@@ -9950,7 +9950,6 @@ async function loadAdminReportedMemberIds() {
   adminReportedMemberIds = new Set((data || []).map(row => row.reported_user_id).filter(Boolean));
 }
 async function loadAdminDirectoryPhotos(memberIds) {
-  adminProfilePhotoByUser = new Map();
   if (!memberIds.length) return;
   const { data, error } = await db.from("profile_photos").select("user_id,storage_path,position")
     .in("user_id", memberIds).order("position", { ascending: true });
@@ -10000,16 +9999,30 @@ async function moderateAdminMember(member,action) {
  await Promise.all([loadAdminModerationStatuses(),loadAdminReportedMemberIds()]);renderAdminMemberDirectory();
  status("adminStatus",action==="restored"?"Account restored.":action==="banned"?"Permanent ban applied.":"Account suspended.");return true;
 }
-function openAdminMemberPreview(member) {
- const s=adminMemberDialogShell(member.display_name||"Member profile","Full profile preview · admin-only");
- const photo=adminProfilePhotoByUser.get(member.id);
- if(photo?.storage_path){
-  const img=document.createElement("img");img.className="admin-member-profile-photo";img.alt="Profile photo";s.dialog.appendChild(img);
-  resolveProfilePhotoUrl(photo.storage_path).then(url=>{if(s.backdrop.isConnected)img.src=url;}).catch(()=>{img.remove();});
- }else{const fallback=document.createElement("div");fallback.className="admin-member-profile-fallback";fallback.textContent=(member.display_name||"M").trim().slice(0,1).toUpperCase();s.dialog.appendChild(fallback);}
- const details=document.createElement("div");details.style.cssText="display:grid;gap:7px;margin-top:13px";
- [["Age",member.age||"Not provided"],["City",member.city||"Not provided"],["Joined",member.created_at?new Date(member.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Unknown"],["Verification",member.is_verified?"Verified":"Not verified"],["Bio",member.bio||"No bio added"]].forEach(([k,v])=>{const p=document.createElement("p");p.style.margin="0";const b=document.createElement("strong");b.textContent=k+": ";p.append(b,document.createTextNode(String(v)));details.appendChild(p);});
- const actions=document.createElement("div");actions.className="admin-member-dialog-actions";const close=document.createElement("button");close.type="button";close.className="cancel";close.textContent="Close";close.onclick=()=>s.backdrop.remove();actions.appendChild(close);s.dialog.append(details,actions);s.backdrop.addEventListener("click",ev=>{if(ev.target===s.backdrop)s.backdrop.remove();});
+async function openAdminMemberPreview(member) {
+ const s=adminMemberDialogShell(member.display_name||"Member profile","Full public profile preview · admin-only");
+ const loading=document.createElement("p");loading.textContent="Loading profile details...";s.dialog.appendChild(loading);
+ try{
+  const [profileResult,photoResult]=await Promise.all([
+   db.from("profiles").select("id,display_name,age,gender_identity,interested_in,pronouns,city,bio,sexual_roles,is_verified,verification_level,created_at").eq("id",member.id).maybeSingle(),
+   db.from("profile_photos").select("storage_path,position").eq("user_id",member.id).order("position",{ascending:true})
+  ]);
+  if(profileResult.error)throw profileResult.error;if(photoResult.error)throw photoResult.error;
+  const p=profileResult.data;if(!p)throw new Error("Profile unavailable.");
+  loading.remove();
+  const gallery=document.createElement("div");gallery.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0";
+  (photoResult.data||[]).forEach(photo=>{
+   if(!photo.storage_path)return;const img=document.createElement("img");img.className="admin-member-profile-photo";img.alt="Member profile photo";img.style.maxHeight="220px";img.style.aspectRatio="3/4";
+   gallery.appendChild(img);resolveProfilePhotoUrl(photo.storage_path).then(url=>{if(img.isConnected)img.src=url;}).catch(()=>{img.alt="Photo unavailable";});
+  });
+  if(gallery.childElementCount)s.dialog.appendChild(gallery);
+  const details=document.createElement("div");details.style.cssText="display:grid;gap:7px;margin-top:10px";
+  const rows=[["Age",p.age||"Not provided"],["City",p.city||"Not provided"],["Gender identity",p.gender_identity||"Not provided"],["Interested in",p.interested_in||"Not provided"],["Pronouns",p.pronouns||"Not provided"],["Roles",Array.isArray(p.sexual_roles)?p.sexual_roles.join(", "):"Not provided"],["Verification",p.is_verified?"Verified":p.verification_level||"Not verified"],["Joined",p.created_at?new Date(p.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Unknown"],["Bio",p.bio||"No bio added"]];
+  rows.forEach(([k,v])=>{const line=document.createElement("p");line.style.margin="0";const strong=document.createElement("strong");strong.textContent=k+": ";line.append(strong,document.createTextNode(String(v)));details.appendChild(line);});
+  s.dialog.appendChild(details);
+ }catch(error){loading.textContent="Could not load the full profile: "+friendly(error);}
+ const actions=document.createElement("div");actions.className="admin-member-dialog-actions";const close=document.createElement("button");close.type="button";close.className="cancel";close.textContent="Close";close.onclick=()=>s.backdrop.remove();actions.appendChild(close);s.dialog.appendChild(actions);
+ s.backdrop.addEventListener("click",ev=>{if(ev.target===s.backdrop)s.backdrop.remove();});
 }
 function renderAdminMemberDirectory() {
  const list=$("adminMembersList"),more=$("adminMembersLoadMoreBtn");if(!list)return;
@@ -10044,7 +10057,7 @@ function renderAdminMemberDirectory() {
 async function loadAdminMemberDirectory(reset=true) {
  if(!(await checkMatchAdmin()))throw new Error("Admin access denied.");
  const list=$("adminMembersList"),more=$("adminMembersLoadMoreBtn");
- if(reset){adminMemberDirectory=[];adminMemberDirectoryOffset=0;adminMemberDirectoryHasMore=true;if(list)list.textContent="Loading member profiles...";}
+ if(reset){adminMemberDirectory=[];adminProfilePhotoByUser=new Map();adminMemberDirectoryOffset=0;adminMemberDirectoryHasMore=true;if(list)list.textContent="Loading member profiles...";}
  if(!adminMemberDirectoryHasMore)return;if(more){more.disabled=true;more.textContent="Loading...";}
  const from=adminMemberDirectoryOffset,to=from+ADMIN_MEMBER_PAGE_SIZE-1;
  const [profiles]=await Promise.all([

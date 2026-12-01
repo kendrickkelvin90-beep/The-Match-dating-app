@@ -221,6 +221,30 @@ begin
 end;
 $migration$;
 
+-- Prevent ordinary members from changing the moderation visibility field through profile updates.
+-- Trusted SECURITY DEFINER review/report RPCs and the service role can change it.
+create or replace function public.guard_profile_moderation_status()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if new.moderation_status is distinct from old.moderation_status
+     and current_user not in ('postgres','service_role')
+     and not public.is_match_admin() then
+    raise exception 'Only administrators can change moderation visibility status.'
+      using errcode='42501';
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function public.guard_profile_moderation_status()
+  from public,anon,authenticated;
+drop trigger if exists guard_profile_moderation_status on public.profiles;
+create trigger guard_profile_moderation_status
+  before update of moderation_status on public.profiles
+  for each row execute function public.guard_profile_moderation_status();
+
 comment on column public.profiles.moderation_status is
   'Visibility review state only: pending_review hides a profile from new Discover and Nearby results without banning or deleting the account.';
 

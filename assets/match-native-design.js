@@ -278,9 +278,12 @@
   const start = () => {
     enhanceControls(document);
     const observer = new MutationObserver(records => {
-      records.forEach(record => record.addedNodes.forEach(node => {
-        if (node.nodeType === 1) enhanceControls(node);
-      }));
+      records.forEach(record => {
+        if (record.type === 'attributes' && record.target.matches('select.tm-native-select-source')) updateTrigger(record.target);
+        record.addedNodes.forEach(node => {
+          if (node.nodeType === 1) enhanceControls(node);
+        });
+      });
     });
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
     document.addEventListener('keydown', event => {

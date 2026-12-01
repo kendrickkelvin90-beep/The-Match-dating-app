@@ -9051,7 +9051,18 @@ function renderMemberNotifications() {
       primary.addEventListener("click", async event => {
         event.stopPropagation();
         if (!(await markRead())) return;
-        show(notificationDestination);
+        if (notificationDestination === "matches") {
+          show("matches");
+          loadMyMatches();
+        } else if (notificationDestination === "likes") {
+          show("likes");
+          loadLikesPage();
+        } else if (notificationDestination === "messages") {
+          show("messages");
+          loadMyConversations();
+        } else {
+          show(notificationDestination);
+        }
       });
       const dismiss = document.createElement("button");
       dismiss.type = "button";

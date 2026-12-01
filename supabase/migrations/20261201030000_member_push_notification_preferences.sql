@@ -12,6 +12,7 @@ create table if not exists public.member_push_notification_preferences (
 alter table public.member_push_notification_preferences enable row level security;
 revoke all privileges on table public.member_push_notification_preferences from public, anon, authenticated;
 grant select, insert, update on table public.member_push_notification_preferences to authenticated;
+grant select on table public.member_push_notification_preferences to service_role;
 
 drop policy if exists member_push_preferences_read_own on public.member_push_notification_preferences;
 create policy member_push_preferences_read_own

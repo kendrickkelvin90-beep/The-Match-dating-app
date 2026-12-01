@@ -8,7 +8,7 @@ alter table public.referral_rewards
   add column if not exists badge_key text,
   add column if not exists reward_key text;
 
-do $$
+do $$$
 declare c record;
 begin
   for c in
@@ -294,17 +294,17 @@ end;
 $$;
 
 -- Re-evaluate pending referrals that already satisfy both requirements.
-do $
+do $$
 declare r record;
 begin
   for r in select referred_user_id from public.referrals where status = 'pending' loop
     perform private.evaluate_referral_qualification(r.referred_user_id);
   end loop;
-end $;
+end $$;
 
 -- Safe backfill: only grant newly introduced milestone rewards to already-qualified users.
 -- The helper is idempotent. Existing 10-referral Premium awards are detected and never repeated.
-do $$
+do $$$
 declare r record;
 begin
   for r in

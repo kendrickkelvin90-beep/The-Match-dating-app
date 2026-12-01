@@ -9995,13 +9995,8 @@ function closeAdminMemberPreview(fromPopState=false) {
  const backdrop=adminMemberDetailBackdrop;
  adminMemberDetailOpen=false;adminMemberDetailBackdrop=null;
  backdrop?.remove();
- const restoreDirectoryPosition=()=>requestAnimationFrame(()=>{window.scrollTo(0,adminMemberDirectoryScrollY);const list=$("adminMembersList");if(list)list.scrollTop=adminMemberDirectoryListScrollTop;});
- if(!fromPopState&&history.state?.adminMemberDetail){history.back();restoreDirectoryPosition();return;}
- restoreDirectoryPosition();
+ requestAnimationFrame(()=>{window.scrollTo(0,adminMemberDirectoryScrollY);const list=$("adminMembersList");if(list)list.scrollTop=adminMemberDirectoryListScrollTop;});
 }
-window.addEventListener("popstate",()=>{
- if(adminMemberDetailOpen)closeAdminMemberPreview(true);
-});
 async function requestAdminPromotionalFlag(member) {
  return new Promise(resolve=>{
   const s=adminMemberDialogShell("Flag as promotional","This hides the profile from Discover and Nearby until an admin reviews it. It does not ban or delete the account.");
@@ -10020,7 +10015,7 @@ async function requestAdminPromotionalFlag(member) {
 }
 async function openAdminMemberPreview(member) {
  adminMemberDirectoryScrollY=window.scrollY;adminMemberDirectoryListScrollTop=$("adminMembersList")?.scrollTop||0;
- adminMemberDetailOpen=true;history.pushState({...history.state,adminMemberDetail:true},"",window.location.pathname+window.location.search);
+ adminMemberDetailOpen=true;
  const s=adminMemberDialogShell(member.display_name||"Member profile","Full public profile preview · admin-only");
  adminMemberDetailBackdrop=s.backdrop;
  const sticky=document.createElement("header");sticky.className="admin-member-detail-header";

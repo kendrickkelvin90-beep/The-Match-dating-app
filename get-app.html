@@ -25,7 +25,7 @@ a{color:inherit}.wrap{display:flex;flex-direction:column;width:min(100% - 32px,7
 <div class="head"><div class="num">01</div><h2>Install on Android</h2></div>
 <p class="sub">The recommended option is the quick, lightweight install from your browser.</p>
 <button id="pwa-install" class="btn" type="button">Install The Match</button>
-<div class="btnrow" style="margin-top:10px"><a id="apk-download" class="btn secondary" href="https://github.com/kendrickkelvin90-beep/The-Match-dating-app/releases/latest" target="_blank" rel="noopener">View APK release</a><a class="btn secondary" href="https://match.beyondthebinarymedia.online/" rel="noopener">Open web app</a></div>
+<div class="btnrow" style="margin-top:10px"><a id="apk-download" class="btn secondary" href="#" target="_blank" rel="noopener" hidden>Download APK</a><span id="apk-coming-soon" class="note" role="status">Android app coming soon, install from your browser for now</span><a class="btn secondary" href="https://match.beyondthebinarymedia.online/" rel="noopener">Open web app</a></div>
 <div class="version" id="apk-meta">APK release details will appear here when the first signed release is published.</div>
 <p class="note"><strong>APK safety:</strong> only download The Match APK from this official page or the linked official GitHub Release. Android may ask you to allow your browser to install apps from this source. Review the prompt and allow it only if you intentionally downloaded the file from this page.</p>
 </section>
@@ -57,8 +57,11 @@ a{color:inherit}.wrap{display:flex;flex-direction:column;width:min(100% - 32px,7
  fetch("/app-version.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{
   if(!v)return;const meta=document.getElementById("apk-meta"),link=document.getElementById("apk-download");
   const ver=v.latestVersion||"Not released yet";const size=v.apkSizeLabel||"Size pending";
-  meta.textContent="Latest APK: "+ver+" · "+size;
-  if(v.apkUrl){link.href=v.apkUrl;link.textContent="Download APK"}else{link.href=v.releasePageUrl||"https://github.com/kendrickkelvin90-beep/The-Match-dating-app/releases/latest";link.textContent="View APK release"}
+  const comingSoon=document.getElementById("apk-coming-soon");
+  let apkUrl=null;
+  try { const candidate=new URL(typeof v.apkUrl==="string"?v.apkUrl:"",window.location.origin); if(candidate.protocol==="https:" && /\\.apk$/i.test(candidate.pathname)) apkUrl=candidate.href; } catch (_) {}
+  if(apkUrl){ link.href=apkUrl;link.textContent="Download APK";link.hidden=false;if(comingSoon)comingSoon.hidden=true;meta.textContent="Latest APK: "+ver+" · "+size; }
+  else { link.hidden=true;if(comingSoon)comingSoon.hidden=false;meta.textContent="APK release details will appear here when the first signed release is published."; }
  }).catch(()=>{});
 })();
 </script>

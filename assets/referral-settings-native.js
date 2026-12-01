@@ -258,6 +258,16 @@
     }
   });
 
+
+  $("openReferralsFromProfile")?.addEventListener("click", async () => {
+    if (typeof window.show === "function") window.show("referralsPage");
+    if (typeof window.loadReferralDashboard === "function") await window.loadReferralDashboard();
+  });
+  $("backFromReferrals")?.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (typeof window.show === "function") window.show("profile");
+  }, true);
   function placeConnectionBanner() {
     const banner = $("tm-network-status");
     if (!banner) return;

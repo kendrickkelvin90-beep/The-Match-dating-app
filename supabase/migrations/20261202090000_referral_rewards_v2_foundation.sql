@@ -14,7 +14,6 @@ alter table public.referral_rewards
   add constraint referral_rewards_reward_type_check
   check (reward_type = any (array['referrer','new_member','milestone','coins','boost','badge']));
 
-alter table public.referral_rewards
 create unique index if not exists referral_rewards_recipient_reward_key_uidx
   on public.referral_rewards(recipient_id, reward_key)
   where reward_key is not null;

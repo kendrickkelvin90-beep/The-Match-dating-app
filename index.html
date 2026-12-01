@@ -6426,6 +6426,48 @@ body.light-theme #discover #createStoryButton > span:last-child {
 }
 </style>
 
+<style>
+#adminPanel .admin-member-filters{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+#adminPanel .admin-member-filter{flex:0 0 auto;border:1px solid #39362e;border-radius:999px;padding:8px 12px;background:#111214;color:#c9c3b6;font-size:11px;font-weight:700}
+#adminPanel .admin-member-filter.active{border-color:#c6a45c;background:#2a2418;color:#f1d58f}
+#adminPanel .admin-directory-list{display:grid;grid-template-columns:1fr;gap:8px}
+#adminPanel .admin-directory-card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:7px 10px;padding:10px;border:1px solid #302d25;border-radius:13px;background:#111214}
+#adminPanel .admin-member-avatar{width:46px;height:46px;display:grid;place-items:center;overflow:hidden;border:1px solid #8b713d;border-radius:50%;padding:0;background:#211c13;color:#e7ca8b;font-size:17px;font-weight:800}
+#adminPanel .admin-member-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+#adminPanel .admin-member-main{min-width:0}
+#adminPanel .admin-member-main h4{margin:0;color:#f3eee3;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+#adminPanel .admin-member-meta{margin:3px 0 0!important;color:#aaa69d!important;font-size:11px!important;line-height:1.4}
+#adminPanel .admin-member-chips{grid-column:1/3;display:flex;gap:6px;flex-wrap:wrap}
+#adminPanel .admin-member-chip{display:inline-flex;border:1px solid #51452d;border-radius:999px;padding:3px 7px;background:#211c13;color:#e7ca8b;font-size:10px;font-weight:700}
+#adminPanel .admin-member-chip.status-active{border-color:#355c43;background:#142219;color:#b9dfc4}
+#adminPanel .admin-member-chip.status-suspended{border-color:#8b713d;background:#2a2418;color:#f1d58f}
+#adminPanel .admin-member-chip.status-banned{border-color:#8d4141;background:#281313;color:#ffb4b4}
+#adminPanel .admin-member-chip.status-unverified{border-color:#56514a;background:#201f1d;color:#c9c3b6}
+#adminPanel .admin-member-manage{grid-column:3;grid-row:1;position:relative;align-self:center}
+#adminPanel .admin-member-manage>summary{list-style:none;cursor:pointer;border:1px solid #8b713d;border-radius:10px;padding:9px 12px;background:#211c13;color:#e7ca8b;font-size:11px;font-weight:800}
+#adminPanel .admin-member-manage>summary::-webkit-details-marker{display:none}
+#adminPanel .admin-member-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;gap:5px;min-width:170px;padding:7px;border:1px solid #51452d;border-radius:12px;background:#171613;box-shadow:0 12px 30px #0009}
+#adminPanel .admin-member-menu button{width:100%;border:0;border-radius:8px;padding:10px;background:#262116;color:#f1d58f;text-align:left;font-size:11px;font-weight:700}
+#adminPanel .admin-member-menu button.danger{background:#281313;color:#ffb4b4}
+#adminPanel .admin-member-menu button.restore{background:#142219;color:#b9dfc4}
+#adminPanel .admin-load-more{width:100%;margin-top:12px}
+#adminPanel .admin-load-more[hidden]{display:none!important}
+.admin-member-dialog-backdrop{position:fixed;inset:0;z-index:30050;display:flex;align-items:center;justify-content:center;padding:18px;background:#000c}
+.admin-member-dialog{width:min(100%,440px);max-height:88vh;overflow:auto;border:1px solid #9b7a32;border-radius:18px;padding:20px;background:#141414;color:#f5f0e4;box-shadow:0 18px 55px #000b}
+.admin-member-dialog h3{margin:0 0 8px;color:#edcc86;font-size:18px}
+.admin-member-dialog p{color:#c5bdae;font-size:12px;line-height:1.5}
+.admin-member-dialog label{display:block;margin:12px 0 6px;color:#e7ca8b;font-size:12px;font-weight:700}
+.admin-member-dialog textarea,.admin-member-dialog input{width:100%;box-sizing:border-box;border:1px solid #51452d;border-radius:10px;padding:11px;background:#090909;color:#fff;font:inherit}
+.admin-member-dialog textarea{min-height:96px;resize:vertical}
+.admin-member-dialog-actions{display:flex;gap:9px;margin-top:16px}
+.admin-member-dialog-actions button{flex:1;min-height:42px;border:1px solid #8b713d;border-radius:10px;background:#2a2418;color:#f1d58f;font-weight:800}
+.admin-member-dialog-actions button.cancel{border-color:#555;background:#252525;color:#ddd}
+.admin-member-dialog-actions button.danger{border-color:#8d4141;background:#401919;color:#ffd0d0}
+.admin-member-profile-photo{width:100%;max-height:45vh;object-fit:contain;border-radius:12px;background:#080808}
+.admin-member-profile-fallback{display:grid;place-items:center;min-height:130px;border-radius:12px;background:#211c13;color:#e7ca8b;font-size:38px;font-weight:800}
+@media(max-width:600px){#adminPanel .admin-directory-card{grid-template-columns:44px minmax(0,1fr) auto;padding:9px}#adminPanel .admin-member-avatar{width:42px;height:42px}}
+</style>
+
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -8037,11 +8079,17 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
           <div><p class="admin-eyebrow">COMMUNITY</p><h3 id="adminMembersHeading">Member directory</h3></div>
           <span class="admin-data-note">Latest 50 profiles · private GPS data excluded</span>
         </div>
-        <div class="admin-tool-row">
-          <input id="adminMemberSearch" type="search" placeholder="Search by display name or city" aria-label="Search members" />
-          <button type="button" id="adminMembersRefreshBtn" class="admin-refresh-button">Load members</button>
+        <div class="admin-tool-row"><input id="adminMemberSearch" type="search" placeholder="Search name or city..." aria-label="Search members" autocomplete="off" /></div>
+        <div id="adminMemberFilters" class="admin-member-filters" role="group" aria-label="Filter members">
+          <button type="button" class="admin-member-filter active" data-member-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="admin-member-filter" data-member-filter="not_verified" aria-pressed="false">Not verified</button>
+          <button type="button" class="admin-member-filter" data-member-filter="suspended" aria-pressed="false">Suspended</button>
+          <button type="button" class="admin-member-filter" data-member-filter="banned" aria-pressed="false">Banned</button>
+          <button type="button" class="admin-member-filter" data-member-filter="reported" aria-pressed="false">Reported</button>
+          <button type="button" class="admin-member-filter" data-member-filter="incomplete" aria-pressed="false">Incomplete profile</button>
         </div>
-        <div id="adminMembersList" class="admin-queue-list admin-directory-list"><p>Choose Load members to view the latest profiles.</p></div>
+        <div id="adminMembersList" class="admin-queue-list admin-directory-list"><p>Loading member directory...</p></div>
+        <button type="button" id="adminMembersLoadMoreBtn" class="admin-refresh-button admin-load-more" hidden>Load more</button>
       </section>
 
       <section class="admin-feature-section" aria-labelledby="adminPremiumHeading">
@@ -9881,92 +9929,116 @@ async function moderateAdminMember(member, action) {
   return true;
 }
 
-function renderAdminMemberDirectory(query = "") {
-  const list = $("adminMembersList");
-  if (!list) return;
-  const term = query.trim().toLowerCase();
-  const filtered = adminMemberDirectory.filter(member =>
-    (member.display_name || "").toLowerCase().includes(term) ||
-    (member.city || "").toLowerCase().includes(term)
-  );
-  list.replaceChildren();
-  if (!filtered.length) {
-    list.textContent = term ? "No members match that search." : "No member profiles found.";
-    return;
-  }
-  filtered.forEach(member => {
-    const card = document.createElement("article");
-    card.className = "admin-directory-card";
-    const name = document.createElement("h4");
-    name.textContent = member.display_name || "Unnamed member";
-    const location = document.createElement("p");
-    location.textContent = member.city || "Location not provided";
-    const joined = document.createElement("p");
-    joined.textContent = "Joined " + (member.created_at ? new Date(member.created_at).toLocaleDateString() : "date unavailable");
-    const age = document.createElement("p");
-    age.textContent = member.age ? "Age: " + member.age : "Age not provided";
-    const badge = document.createElement("span");
-    badge.className = "admin-member-badge";
-    badge.textContent = member.is_verified ? "Verified" : "Not verified";
-    const moderation = adminModerationByUser.get(member.id);
-    const state = document.createElement("p");
-    state.className = "small";
-    state.textContent = moderation
-      ? (moderation.status === "banned" ? "PERMANENTLY BANNED" :
-          "SUSPENDED until " + new Date(moderation.expires_at).toLocaleString()) +
-        " · Reason: " + (moderation.reason || "Not provided")
-      : "Account status: Active";
-    const actions = document.createElement("div");
-    actions.className = "admin-directory-actions";
-    const suspend = document.createElement("button");
-    suspend.type = "button";
-    suspend.className = "admin-member-action";
-    suspend.textContent = "Suspend";
-    suspend.disabled = !!moderation;
-    suspend.addEventListener("click", async () => {
-      try { await moderateAdminMember(member, "suspended"); }
-      catch (error) { status("adminStatus", "Suspension failed: " + friendly(error), true); }
-    });
-    const ban = document.createElement("button");
-    ban.type = "button";
-    ban.className = "admin-member-action admin-member-action-danger";
-    ban.textContent = "Permanently ban";
-    ban.disabled = moderation?.status === "banned";
-    ban.addEventListener("click", async () => {
-      try { await moderateAdminMember(member, "banned"); }
-      catch (error) { status("adminStatus", "Permanent ban failed: " + friendly(error), true); }
-    });
-    const restore = document.createElement("button");
-    restore.type = "button";
-    restore.className = "admin-member-action admin-member-action-restore";
-    restore.textContent = "Restore account";
-    restore.disabled = !moderation;
-    restore.addEventListener("click", async () => {
-      try { await moderateAdminMember(member, "restored"); }
-      catch (error) { status("adminStatus", "Restore failed: " + friendly(error), true); }
-    });
-    actions.append(suspend, ban, restore);
-    card.append(name, location, joined, age, badge, state, actions);
-    list.appendChild(card);
-  });
-}
+let adminMemberDirectory = [];
+let adminModerationByUser = new Map();
+let adminReportedMemberIds = new Set();
+let adminMemberDirectoryOffset = 0;
+let adminMemberDirectoryHasMore = true;
+let adminMemberDirectoryFilter = "all";
+const ADMIN_MEMBER_PAGE_SIZE = 50;
 
-async function loadAdminMemberDirectory() {
-  if (!(await checkMatchAdmin())) throw new Error("Admin access denied.");
-  const list = $("adminMembersList");
-  list.textContent = "Loading member profiles...";
-  const [profilesResult] = await Promise.all([
-    db.from("profiles")
-      .select("id,display_name,city,age,is_verified,created_at")
-      .order("created_at", { ascending: false })
-      .limit(50),
-    loadAdminModerationStatuses()
-  ]);
-  if (profilesResult.error) throw profilesResult.error;
-  adminMemberDirectory = profilesResult.data || [];
-  renderAdminMemberDirectory($("adminMemberSearch")?.value || "");
+async function loadAdminModerationStatuses() {
+  const { data, error } = await db.from("member_moderation").select("user_id,status,reason,expires_at").order("updated_at", { ascending: false });
+  if (error) throw error;
+  adminModerationByUser = new Map((data || []).filter(row => row.status === "banned" ||
+    (row.status === "suspended" && row.expires_at && new Date(row.expires_at).getTime() > Date.now())).map(row => [row.user_id, row]));
 }
-
+async function loadAdminReportedMemberIds() {
+  const { data, error } = await db.from("member_reports").select("reported_user_id").limit(2000);
+  if (error) throw error;
+  adminReportedMemberIds = new Set((data || []).map(row => row.reported_user_id).filter(Boolean));
+}
+function adminMemberDialogShell(title, description) {
+  const backdrop=document.createElement("div");backdrop.className="admin-member-dialog-backdrop";
+  const dialog=document.createElement("section");dialog.className="admin-member-dialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");
+  const heading=document.createElement("h3");heading.textContent=title;
+  const copy=document.createElement("p");copy.textContent=description;dialog.append(heading,copy);backdrop.appendChild(dialog);document.body.appendChild(backdrop);
+  return {backdrop,dialog,heading,copy};
+}
+function requestAdminModerationConfirmation(member,action) {
+ return new Promise(resolve=>{
+  const label=action==="banned"?"permanently ban":action==="suspended"?"suspend":"restore";
+  const s=adminMemberDialogShell(action==="banned"?"Permanently ban member":action==="suspended"?"Suspend member":"Restore member",
+   "You are about to "+label+" "+(member.display_name||"this member")+". Enter a reason for the admin audit log.");
+  const reasonLabel=document.createElement("label");reasonLabel.textContent="Required reason";
+  const reason=document.createElement("textarea");reason.required=true;reason.minLength=3;reason.maxLength=500;reason.placeholder="Reason (3–500 characters)";
+  s.dialog.append(reasonLabel,reason);
+  let days=null;
+  if(action==="suspended"){const l=document.createElement("label");l.textContent="Suspension duration (days)";days=document.createElement("input");days.type="number";days.min="1";days.max="30";days.step="1";days.value="7";days.required=true;s.dialog.append(l,days);}
+  const row=document.createElement("div");row.className="admin-member-dialog-actions";
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="cancel";cancel.textContent="Cancel";
+  const go=document.createElement("button");go.type="button";go.className=action==="banned"?"danger":"";go.textContent=action==="banned"?"Continue":action==="suspended"?"Confirm suspension":"Confirm restore";row.append(cancel,go);s.dialog.appendChild(row);
+  const close=v=>{s.backdrop.remove();resolve(v);};cancel.onclick=()=>close(null);s.backdrop.addEventListener("click",ev=>{if(ev.target===s.backdrop)close(null);});
+  go.onclick=()=>{
+   const why=reason.value.trim();if(why.length<3||why.length>500){reason.setCustomValidity("Enter a reason between 3 and 500 characters.");reason.reportValidity();return;}reason.setCustomValidity("");
+   let expiry=null;if(action==="suspended"){const n=Number(days.value);if(!Number.isInteger(n)||n<1||n>30){days.setCustomValidity("Choose 1 to 30 days.");days.reportValidity();return;}expiry=new Date(Date.now()+n*86400000).toISOString();}
+   if(action!=="banned"){close({reason:why,expiresAt:expiry,confirmationText:""});return;}
+   s.heading.textContent="Second confirmation required";s.copy.textContent="Permanent bans cannot be undone automatically. Type BAN exactly to continue.";reason.disabled=true;reasonLabel.textContent="Reason (locked)";
+   const l=document.createElement("label");l.textContent="Type BAN to confirm";const typed=document.createElement("input");typed.type="text";typed.autocomplete="off";typed.placeholder="BAN";typed.required=true;s.dialog.insertBefore(l,row);s.dialog.insertBefore(typed,row);go.textContent="Permanently ban";
+   go.onclick=()=>{if(typed.value.trim()!=="BAN"){typed.setCustomValidity("Type BAN exactly.");typed.reportValidity();return;}close({reason:why,expiresAt:null,confirmationText:"BAN"});};
+  };
+  reason.focus();
+ });
+}
+async function moderateAdminMember(member,action) {
+ if(!(await checkMatchAdmin()))throw new Error("Admin access denied.");
+ if(!member?.id||member.id===currentUser?.id)throw new Error("You cannot moderate your own account.");
+ const existing=adminModerationByUser.get(member.id);if(action==="restored"&&!existing)return false;
+ const confirm=await requestAdminModerationConfirmation(member,action);if(!confirm)return false;
+ status("adminStatus","Applying account moderation...");
+ const {data,error}=await db.functions.invoke("admin-moderate-member",{body:{user_id:member.id,action,reason:confirm.reason,expires_at:confirm.expiresAt,confirmation_text:confirm.confirmationText}});
+ if(error)throw error;if(data?.error)throw new Error(data.error);
+ await Promise.all([loadAdminModerationStatuses(),loadAdminReportedMemberIds()]);renderAdminMemberDirectory();
+ status("adminStatus",action==="restored"?"Account restored.":action==="banned"?"Permanent ban applied.":"Account suspended.");return true;
+}
+function openAdminMemberPreview(member) {
+ const s=adminMemberDialogShell(member.display_name||"Member profile","Full profile preview · admin-only");
+ if(member.avatar_url){const img=document.createElement("img");img.className="admin-member-profile-photo";img.src=member.avatar_url;img.alt="Profile photo";img.onerror=()=>img.remove();s.dialog.appendChild(img);}
+ else{const fallback=document.createElement("div");fallback.className="admin-member-profile-fallback";fallback.textContent=(member.display_name||"M").trim().slice(0,1).toUpperCase();s.dialog.appendChild(fallback);}
+ const details=document.createElement("div");details.style.cssText="display:grid;gap:7px;margin-top:13px";
+ [["Age",member.age||"Not provided"],["City",member.city||"Not provided"],["Joined",member.created_at?new Date(member.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Unknown"],["Verification",member.is_verified?"Verified":"Not verified"],["Bio",member.bio||"No bio added"]].forEach(([k,v])=>{const p=document.createElement("p");p.style.margin="0";const b=document.createElement("strong");b.textContent=k+": ";p.append(b,document.createTextNode(String(v)));details.appendChild(p);});
+ const actions=document.createElement("div");actions.className="admin-member-dialog-actions";const close=document.createElement("button");close.type="button";close.className="cancel";close.textContent="Close";close.onclick=()=>s.backdrop.remove();actions.appendChild(close);s.dialog.append(details,actions);s.backdrop.addEventListener("click",ev=>{if(ev.target===s.backdrop)s.backdrop.remove();});
+}
+function renderAdminMemberDirectory() {
+ const list=$("adminMembersList"),more=$("adminMembersLoadMoreBtn");if(!list)return;
+ const term=($("adminMemberSearch")?.value||"").trim().toLowerCase();
+ const rows=adminMemberDirectory.filter(m=>{
+  const mod=adminModerationByUser.get(m.id), match=(m.display_name||"").toLowerCase().includes(term)||(m.city||"").toLowerCase().includes(term);if(!match)return false;
+  switch(adminMemberDirectoryFilter){case"not_verified":return !m.is_verified;case"suspended":return mod?.status==="suspended";case"banned":return mod?.status==="banned";case"reported":return adminReportedMemberIds.has(m.id);case"incomplete":return !m.display_name?.trim()||!m.city?.trim()||!m.age||!m.avatar_url;default:return true;}
+ });
+ list.replaceChildren();if(!rows.length){const p=document.createElement("p");p.textContent=term?"No members match that search.":"No members match this filter.";list.appendChild(p);}
+ rows.forEach(m=>{
+  const mod=adminModerationByUser.get(m.id),card=document.createElement("article");card.className="admin-directory-card";
+  const avatar=document.createElement("button");avatar.type="button";avatar.className="admin-member-avatar";avatar.setAttribute("aria-label","Open profile");
+  if(m.avatar_url){const img=document.createElement("img");img.src=m.avatar_url;img.alt="";img.loading="lazy";img.onerror=()=>{img.remove();avatar.textContent=(m.display_name||"M").trim().slice(0,1).toUpperCase();};avatar.appendChild(img);}else avatar.textContent=(m.display_name||"M").trim().slice(0,1).toUpperCase();
+  avatar.onclick=()=>openAdminMemberPreview(m);
+  const main=document.createElement("div");main.className="admin-member-main";const name=document.createElement("h4");name.textContent=m.display_name||"Unnamed member";
+  const meta=document.createElement("p");meta.className="admin-member-meta";const joined=m.created_at?new Date(m.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Date unavailable";
+  meta.textContent=[m.city||"City not provided",m.age?String(m.age):"Age not provided","Joined "+joined].join(" · ");main.append(name,meta);
+  const chips=document.createElement("div");chips.className="admin-member-chips";
+  const verify=document.createElement("span");verify.className="admin-member-chip "+(m.is_verified?"":"status-unverified");verify.textContent=m.is_verified?"✓ Verified":"Not verified";
+  const state=document.createElement("span");state.className="admin-member-chip "+(mod?.status==="banned"?"status-banned":mod?.status==="suspended"?"status-suspended":"status-active");state.textContent=mod?.status==="banned"?"Banned":mod?.status==="suspended"?"Suspended":"Active";chips.append(verify,state);
+  if(adminReportedMemberIds.has(m.id)){const r=document.createElement("span");r.className="admin-member-chip";r.textContent="Reported";chips.appendChild(r);}
+  const manage=document.createElement("details");manage.className="admin-member-manage";const summary=document.createElement("summary");summary.textContent="Manage";const menu=document.createElement("div");menu.className="admin-member-menu";
+  const add=(label,action,cls,disabled)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls||"";b.disabled=!!disabled;b.onclick=async()=>{manage.open=false;b.disabled=true;try{await moderateAdminMember(m,action);}catch(err){status("adminStatus","Member action failed: "+friendly(err),true);}finally{b.disabled=false;}};menu.appendChild(b);};
+  add("Suspend","suspended","",!!mod);add("Permanently ban","banned","danger",mod?.status==="banned");
+  if(mod&&(mod.status==="suspended"||mod.status==="banned"))add("Restore","restored","restore",false);
+  manage.append(summary,menu);card.append(avatar,main,manage,chips);list.appendChild(card);
+ });
+ if(more){more.hidden=!adminMemberDirectoryHasMore;more.disabled=false;more.textContent="Load more";}
+}
+async function loadAdminMemberDirectory(reset=true) {
+ if(!(await checkMatchAdmin()))throw new Error("Admin access denied.");
+ const list=$("adminMembersList"),more=$("adminMembersLoadMoreBtn");
+ if(reset){adminMemberDirectory=[];adminMemberDirectoryOffset=0;adminMemberDirectoryHasMore=true;if(list)list.textContent="Loading member profiles...";}
+ if(!adminMemberDirectoryHasMore)return;if(more){more.disabled=true;more.textContent="Loading...";}
+ const from=adminMemberDirectoryOffset,to=from+ADMIN_MEMBER_PAGE_SIZE-1;
+ const [profiles]=await Promise.all([
+  db.from("profiles").select("id,display_name,city,age,is_verified,created_at,avatar_url,bio").order("created_at",{ascending:false}).range(from,to),
+  loadAdminModerationStatuses(),loadAdminReportedMemberIds()
+ ]);
+ if(profiles.error)throw profiles.error;const page=profiles.data||[];adminMemberDirectory=reset?page:adminMemberDirectory.concat(page);adminMemberDirectoryOffset+=page.length;adminMemberDirectoryHasMore=page.length===ADMIN_MEMBER_PAGE_SIZE;renderAdminMemberDirectory();
+}
 async function loadAdminPremiumOverview() {
   const list = $("adminPremiumList");
   if (!list) return;
@@ -10310,14 +10382,20 @@ async function loadAdminDashboard() {
     );
   } else {
     status("adminStatus", "Dashboard loaded successfully.");
+    loadAdminMemberDirectory(true).catch(error => { const list=$("adminMembersList"); if(list) list.textContent="Could not load members: "+friendly(error); });
   }
 }
 
-$("adminMembersRefreshBtn")?.addEventListener("click", async () => {
-  try { await loadAdminMemberDirectory(); }
-  catch (error) { $("adminMembersList").textContent = "Could not load members: " + friendly(error); }
+$("adminMemberSearch")?.addEventListener("input", () => renderAdminMemberDirectory());
+$("adminMemberFilters")?.addEventListener("click", event => {
+  const chip=event.target.closest("[data-member-filter]");if(!chip)return;
+  adminMemberDirectoryFilter=chip.dataset.memberFilter||"all";
+  $("adminMemberFilters").querySelectorAll("[data-member-filter]").forEach(item=>{const active=item===chip;item.classList.toggle("active",active);item.setAttribute("aria-pressed",active?"true":"false");});
+  renderAdminMemberDirectory();
 });
-$("adminMemberSearch")?.addEventListener("input", event => renderAdminMemberDirectory(event.target.value));
+$("adminMembersLoadMoreBtn")?.addEventListener("click",async()=>{
+  try{await loadAdminMemberDirectory(false);}catch(error){status("adminStatus","Could not load more members: "+friendly(error),true);const b=$("adminMembersLoadMoreBtn");if(b){b.disabled=false;b.textContent="Load more";}}
+});
 
 let adminB2StopRequested = false;
 $("adminB2StopBtn")?.addEventListener("click", () => {

@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - "coin-wallet.js"
+      - "coin-package-math.js"
+      - "assets/referral-settings-native.js"
+      - "assets/match-native-design.css"
       - "gifts.js"
       - "index.html"
       - "supabase/migrations/**"
@@ -43,6 +46,9 @@ jobs:
         run: |
           node --check gifts.js
           node --check coin-wallet.js
+          node --check coin-package-math.js
+          node --check assets/referral-settings-native.js
+          node --test tests/coin-wallet/package-math.test.js
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path

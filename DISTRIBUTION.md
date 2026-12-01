@@ -65,3 +65,22 @@ installation.
 The signed-release workflow uses the Capacitor Android foundation in the
 separate **Add Android Capacitor shell without replacing PWA** pull request.
 Review and approve that foundation before merging this release workflow.
+
+## Automatic update notices
+
+- Every successful tagged release updates `app-version.json` on `main` with
+  the latest version, direct APK URL, release notes and APK file size. The
+  public Get The Match page reads this file automatically.
+- The Android wrapper compares its embedded version with
+  `latestVersion`. A newer release shows a dismissible **Update available**
+  banner; a version below `minimumSupportedVersion` shows a blocking
+  **Please update** screen with a download link.
+- To raise the minimum supported version, add or update the optional GitHub
+  Actions repository variable `MINIMUM_SUPPORTED_VERSION` (for example
+  `1.2.0`). Leave it unset to keep the current minimum. Only raise this after
+  confirming the replacement APK is available.
+- The PWA service worker uses a versioned cache. When a new worker takes
+  control, the website shows **New version ready, tap to refresh** rather than
+  silently reloading a member's current page.
+- The release workflow pushes only the generated `app-version.json` metadata
+  change to `main`; it does not change Supabase or application account data.

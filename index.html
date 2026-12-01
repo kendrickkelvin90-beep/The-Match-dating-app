@@ -7850,23 +7850,88 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   </div>
 </section>
 
-      <section class="panel hidden tm-settings-screen" id="settings">
-  <div class="tm-settings-heading"><div><p class="tm-settings-eyebrow">THE MATCH</p><h2>Settings</h2><p class="small">Your account, preferences and safety.</p></div></div>
+      <section class="panel hidden" id="settings">
+  <h2>⚙️ Settings</h2>
+  <p class="small">Manage your account, Premium membership, privacy and safety.</p>
 
-  <div class="tm-settings-profile" id="settingsProfileSummary">
-    <div class="tm-settings-avatar" id="settingsProfileAvatar" aria-hidden="true">♥</div>
-    <div class="tm-settings-profile-copy"><strong id="settingsProfileName">Your profile</strong><span>Manage your personal details</span></div>
-    <button type="button" id="settingsEditProfile" class="tm-settings-inline-action">Edit profile <span aria-hidden="true">›</span></button>
+  <div class="member-card" id="settingsAccountCard">
+    <h3>👤 Account</h3>
+    <button class="btn secondary" id="settingsEditProfile" type="button">Edit my profile</button>
+    <button class="btn secondary" id="settingsPasswordReset" type="button">Reset my password</button>
+    <label for="appThemeSelect">App appearance</label>
+    <select id="appThemeSelect" style="width:100%;margin:8px 0 12px">
+      <option value="dark">Dark theme</option>
+      <option value="light">Light theme</option>
+    </select>
+    <button class="btn secondary" id="openReferrals" type="button">🎁 Invite Friends &amp; Earn Rewards</button>
   </div>
 
-  <section class="tm-settings-group" aria-labelledby="settingsAccountHeading">
-    <h3 class="tm-settings-section-title" id="settingsAccountHeading">Account</h3>
-    <div class="tm-settings-card">
-      <div class="tm-settings-row tm-settings-theme-row"><span class="tm-settings-icon">◐</span><span class="tm-settings-row-copy"><strong>App appearance</strong><small>Choose your preferred theme</small></span><select id="appThemeSelect" aria-label="App appearance"><option value="dark">Dark</option><option value="light">Light</option></select></div>
-      <button class="tm-settings-row" id="settingsPasswordReset" type="button"><span class="tm-settings-icon">⌑</span><span class="tm-settings-row-copy"><strong>Reset password</strong><small>Change your sign-in password</small></span><span class="tm-settings-chevron">›</span></button>
-      <div id="referralSettingsCard"><button class="tm-settings-row" id="openReferrals" type="button"><span class="tm-settings-icon">♧</span><span class="tm-settings-row-copy"><strong>Invite Friends</strong><small>Share your invite code and earn rewards</small></span><span class="tm-settings-chevron">›</span></button></div>
+  <div class="member-card" id="settingsDiscoveryCard">
+    <h3>🔎 Discovery and profile visibility</h3>
+    <label for="discoverVisibilitySelect">Who can discover my profile?</label>
+    <select id="discoverVisibilitySelect" style="width:100%;margin:8px 0 12px">
+      <option value="everyone">Eligible members</option>
+      <option value="matches_only">Matches only</option>
+    </select>
+    <p class="small" id="discoverVisibilityStatus" role="status" aria-live="polite">This controls new Discover recommendations only. Existing matches and chats remain available.</p>
+    <label for="profilePauseToggle" style="display:flex;align-items:center;gap:10px;margin:12px 0">
+      <input id="profilePauseToggle" type="checkbox"> Pause my profile
+    </label>
+    <p class="small" id="profilePauseStatus" role="status" aria-live="polite">Your existing matches and chats remain available while paused.</p>
+    <button class="btn secondary" id="settingsPrivacyProfile" type="button">Edit discovery profile</button>
+  </div>
+
+  <div class="member-card" id="pushNotificationSettingsCard">
+    <h3>🔔 Notifications</h3>
+    <p class="small">Choose which activity can send a push alert to your devices.</p>
+    <button class="btn primary" id="enablePushNotifications" type="button">Turn on notifications</button>
+    <p class="small" id="pushNotificationStatus" role="status" aria-live="polite"></p>
+    <div class="push-preference-list" style="display:grid;gap:12px;margin-top:14px">
+      <label for="pushPrefMatches" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMatches" type="checkbox" checked disabled><span>New matches</span></label>
+      <label for="pushPrefLikes" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefLikes" type="checkbox" checked disabled><span>New likes</span></label>
+      <label for="pushPrefMessages" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMessages" type="checkbox" checked disabled><span>New messages</span></label>
     </div>
-  </section>
+    <p class="small" id="pushPreferenceStatus" role="status" aria-live="polite">Notification preferences are managed by your device settings.</p>
+  </div>
+
+  <div class="member-card" id="settingsPrivacyCard">
+    <h3>🛡️ Privacy and Safety</h3>
+    <button class="btn secondary" type="button" onclick="window.open('/legal.html','_blank','noopener')">Open Legal Centre</button>
+    <p class="small"><a href="/privacy.html">Privacy policy</a></p>
+  </div>
+
+  <div class="member-card" id="settingsPaymentsCard">
+    <h3>⭐ Payments and Coins</h3>
+    <button class="btn primary" id="settingsPremium" type="button">View Premium</button>
+    <button class="btn secondary" id="settingsPaymentStatus" type="button">Check payment status</button>
+    <button class="btn secondary" id="settingsOpenCoinWallet" type="button">Coin Wallet</button>
+  </div>
+
+  <div class="member-card" id="settingsSupportCard">
+    <h3>💬 Support</h3>
+    <p class="small"><a href="mailto:thematchsuppprt@gmail.com">Email support: thematchsuppprt@gmail.com</a></p>
+    <p class="small"><a href="https://wa.me/message/5LB77KW7QGYSJ1" target="_blank" rel="noopener noreferrer">Contact us on WhatsApp</a></p>
+    <button class="btn secondary" id="installAppButton" type="button">Install The Match</button>
+    <p class="small" id="installAppHelp">If installation doesn't start, use your browser's Add to Home Screen option.</p>
+  </div>
+
+  <div class="member-card" id="settingsAboutCard">
+    <h3>ℹ️ About The Match</h3>
+    <p>The Match is a dating and connection app for adults aged 18 and over. Discover people, express interest, find mutual likes and start conversations when both people are interested.</p>
+    <p><strong>Discover and matches:</strong> Explore eligible profiles and connect when interest is mutual.</p>
+    <p><strong>Messages:</strong> Chat with your connections when messaging is available for your match.</p>
+    <p><strong>Privacy and respect:</strong> Respect consent and personal boundaries. Never share another person's private information without permission.</p>
+    <p><strong>Safety:</strong> The Match is for adults 18+ only. Use good judgement when sharing personal details or arranging to meet.</p>
+  </div>
+
+  <div class="member-card" id="settingsAccountActions">
+    <button class="btn secondary" id="settingsLogout" type="button">Log out</button>
+    <button class="btn secondary" id="settingsDeleteAccount" type="button" style="border:1px solid #d9534f;color:#ff7777">Delete my account permanently</button>
+  </div>
+  <p class="small">The Match · Version 1.0.0</p>
+  <p class="status" id="settingsStatus" role="status" aria-live="polite"></p>
+  <div id="adminAccessCard" class="member-card hidden"><h3>Admin Dashboard</h3><p>Manage members, verification, Premium payments, and reports.</p><button type="button" id="openAdminDashboardBtn">Open Admin Dashboard</button></div>
+</section>
 
   <section class="tm-settings-group" aria-labelledby="settingsDiscoveryHeading">
     <h3 class="tm-settings-section-title" id="settingsDiscoveryHeading">Discovery</h3>

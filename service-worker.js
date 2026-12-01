@@ -2,7 +2,7 @@
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = "the-match-shell-v14";
+const CACHE_NAME = "the-match-shell-v15";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg"];
 
 async function addDesignAssets(response) {
@@ -25,12 +25,15 @@ async function addDesignAssets(response) {
   const enhanced = withDesignScript.includes("/profile-icebreakers.js")
     ? withDesignScript
     : withDesignScript.replace(/<\/body>/i, '<script defer src="/profile-icebreakers.js"></' + 'script></body>');
+  const withReferralSettings = enhanced.includes("/assets/referral-settings-native.js")
+    ? enhanced
+    : enhanced.replace(/<\/body>/i, '<script defer src="/assets/referral-settings-native.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
   // The body has been read and rebuilt; encoded length and validators no longer apply.
   headers.delete("content-length");
   headers.delete("content-encoding");
   headers.delete("etag");
-  return new Response(enhanced, { status: response.status, statusText: response.statusText, headers });
+  return new Response(withReferralSettings, { status: response.status, statusText: response.statusText, headers });
 }
 
 self.addEventListener("install", (event) => {

@@ -10722,7 +10722,14 @@ $("refreshReferrals").addEventListener(
 );
 
 $("backFromReferrals").addEventListener("click", () => {
-  show("settings");
+  show("profile");
+});
+$("openReferralsFromProfile")?.addEventListener("click", async () => {
+  show("referralsPage");
+  await loadReferralDashboard();
+});
+$("settingsOpenCoinWallet")?.addEventListener("click", () => {
+  show("coinWalletPage");
 });
 
 $("copyReferralLink").addEventListener("click", async () => {

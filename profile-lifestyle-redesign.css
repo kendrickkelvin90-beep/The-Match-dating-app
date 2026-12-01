@@ -52,3 +52,24 @@ body.light-theme #profile .tm-profile-accordion{background:#f7f3eb}
 body.light-theme #profile .tm-sticky-interest-count{background:#fff;color:#332b1c}
 body.light-theme #profile .tm-interest-chip{background:#fff;color:#302b22}
 body.light-theme #profile .tm-mode-control button{color:#332b1c}
+
+#profile .tm-field-row{display:flex;flex-direction:column;gap:5px;min-width:0}
+#profile .tm-field-row>label{margin:0!important;font-size:11px!important;color:var(--tm-muted,#aaa)}
+#profile .tm-field-row>select,#profile .tm-field-row>input{width:100%;min-width:0;font-size:14px!important}
+#profile #datingLifestyleSection .tm-accordion-body,
+#profile #datingProfileExtras .tm-accordion-body,
+#profile #datingPartnerPreferences .tm-accordion-body{display:grid;grid-template-columns:1fr;gap:10px}
+#profile #datingPartnerPreferences .tm-preference-row{display:flex;flex-direction:column;gap:5px;min-width:0}
+#profile #datingPartnerPreferences .tm-preference-row>label{font-size:11px!important;margin:0!important}
+#profile #datingPartnerPreferences .tm-preference-row>select{width:100%;font-size:14px!important}
+#profile #datingPartnerPreferences .tm-dealbreaker-note{grid-column:1/-1}
+@media(min-width:361px){
+ #profile #datingLifestyleSection .tm-accordion-body,
+ #profile #datingProfileExtras .tm-accordion-body,
+ #profile #datingPartnerPreferences .tm-accordion-body{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #profile #datingLifestyleSection .tm-accordion-body>.tm-sticky-interest-count,
+ #profile #datingProfileExtras .tm-accordion-body>p,
+ #profile #datingProfileExtras .tm-accordion-body>.tm-language-picker,
+ #profile #datingPartnerPreferences .tm-accordion-body>.tm-dealbreaker-note{grid-column:1/-1}
+ #profile #datingPartnerPreferences .tm-preference-row{grid-column:auto}
+}

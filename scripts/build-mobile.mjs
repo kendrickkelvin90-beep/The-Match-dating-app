@@ -48,14 +48,17 @@ await build({
   minify: true
 });
 
+let htmlChanged = false;
 const versionBootstrap = `<script>window.__THE_MATCH_APP_VERSION__ = ${JSON.stringify(appVersion)};</script>`;
 if (!html.includes('__THE_MATCH_APP_VERSION__')) {
   html = html.replace(/<head([^>]*)>/i, `<head$1>${versionBootstrap}`);
+  htmlChanged = true;
 }
 
 if (!html.includes('/capacitor-native.js')) {
   html = html.replace(/<\/body>/i, '<script defer src="/capacitor-native.js"></script>\n</body>');
-  await writeFile(indexPath, html);
+  htmlChanged = true;
 }
+if (htmlChanged) await writeFile(indexPath, html);
 
 console.log('Built Capacitor web assets in www/; root PWA files were not modified.');

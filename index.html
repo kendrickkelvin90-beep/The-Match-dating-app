@@ -9034,20 +9034,29 @@ function renderMemberNotifications() {
       const actions = document.createElement("div");
       actions.className = "notification-actions";
       actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
-      const isDiscoverAction = notification.type === "story_uploaded" || notification.type === "member_welcome_back";
+      const notificationDestination = notification.type === "story_uploaded" || notification.type === "member_welcome_back"
+        ? "discover"
+        : notification.type === "match"
+          ? "matches"
+          : notification.type === "like"
+            ? "likes"
+            : notification.type === "message"
+              ? "messages"
+              : "premium";
+      const isEngagementAction = ["discover", "matches", "likes", "messages"].includes(notificationDestination);
       const primary = document.createElement("button");
       primary.type = "button";
       primary.className = "btn primary";
-      primary.textContent = notification.action_label || (isDiscoverAction ? "Open Discover" : "Yes, Renew");
+      primary.textContent = notification.action_label || (isEngagementAction ? "Open" : "Yes, Renew");
       primary.addEventListener("click", async event => {
         event.stopPropagation();
         if (!(await markRead())) return;
-        show(isDiscoverAction ? "discover" : "premium");
+        show(notificationDestination);
       });
       const dismiss = document.createElement("button");
       dismiss.type = "button";
       dismiss.className = "btn secondary";
-      dismiss.textContent = isDiscoverAction ? "Not now" : "No, Thanks";
+      dismiss.textContent = isEngagementAction ? "Not now" : "No, Thanks";
       dismiss.addEventListener("click", async event => {
         event.stopPropagation();
         if (!(await markRead())) return;
@@ -17031,7 +17040,7 @@ $("enablePushNotifications").addEventListener("click", () => {
 });
 
   
-async function matchIsPremiumasync function matchIsPremium(userId = currentUser?.id) {
+async function matchIsPremium(userId = currentUser?.id) {
   if (!userId) return false;
   const { data, error } = await db.from("premium_memberships")
     .select("premium_until").eq("user_id", userId).maybeSingle();

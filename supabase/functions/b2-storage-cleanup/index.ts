@@ -133,7 +133,6 @@ Deno.serve(async (req: Request) => {
               const inventory = await scanB2ForExpiredStoryCopies();
               const b2Copy = inventory.matches.get(rawPath + "\\u0000" + String(row[cfg.id])) || null;
               const sizeMatch = !!b2Copy && originalSize !== null && b2Copy.sizeBytes !== null && originalSize === b2Copy.sizeBytes;
-              if (inventory.errors.length) totalErrors += inventory.errors.length;
               items.push({
                 ...base,
                 expiresAt: row.expires_at || null,
@@ -197,6 +196,9 @@ Deno.serve(async (req: Request) => {
       results.push({ category: cfg.category, count: items.length, items });
     }
 
+    const legacyB2Inventory = legacyB2ScanPromise ? await legacyB2ScanPromise : null;
+    if (legacyB2Inventory?.errors.length) totalErrors += legacyB2Inventory.errors.length;
+
     const chatInventory: any[] = [];
     const pendingFolders = [""];
     const visitedFolders = new Set<string>();
@@ -217,7 +219,7 @@ Deno.serve(async (req: Request) => {
       mode: "READ_ONLY_DRY_RUN",
       generatedAt: new Date().toISOString(),
       summary: { b2ReferencesChecked: totalB2Refs, exactSizeMatches: totalSizeMatches, sizeMismatches: totalSizeMismatches, errors: totalErrors, expiredLegacyStories: results.find(x => x.category === "expired_stories")?.count || 0, protectedChatMediaObjects: chatInventory.length },
-      legacyStoryB2Inventory: legacyB2ScanPromise ? { fullBucketScan: true, note: "Expired legacy story copies were searched by source-bucket, source-path and source-row metadata; per-story results include scan status." } : null,
+      legacyStoryB2Inventory: legacyB2Inventory ? { fullBucketScan: true, objectsScanned: legacyB2Inventory.scanned, scanComplete: legacyB2Inventory.errors.length === 0, errors: legacyB2Inventory.errors.slice(0, 20) } : null,
       results,
       protectedChatMedia: chatInventory,
       guarantees: ["No Supabase Storage files are deleted", "No B2 files are deleted or changed", "No database or Auth records are changed", "No chat-media or View Once files are touched", "Active stories are excluded"]

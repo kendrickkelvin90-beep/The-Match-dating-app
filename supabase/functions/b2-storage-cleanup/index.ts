@@ -218,7 +218,7 @@ Deno.serve(async (req: Request) => {
     return reply({
       mode: "READ_ONLY_DRY_RUN",
       generatedAt: new Date().toISOString(),
-      summary: { b2ReferencesChecked: totalB2Refs, exactSizeMatches: totalSizeMatches, sizeMismatches: totalSizeMismatches, errors: totalErrors, expiredLegacyStories: results.find(x => x.category === "expired_stories")?.count || 0, protectedChatMediaObjects: chatInventory.length },
+      summary: { b2ReferencesChecked: totalB2Refs, exactSizeMatches: totalSizeMatches, sizeMismatches: totalSizeMismatches, errors: totalErrors, expiredLegacyStories: (results.find(x => x.category === "expired_stories")?.items || []).filter((item: any) => !String(item.databasePath || "").startsWith("b2://")).length, protectedChatMediaObjects: chatInventory.length },
       legacyStoryB2Inventory: legacyB2Inventory ? { fullBucketScan: true, objectsScanned: legacyB2Inventory.scanned, scanComplete: legacyB2Inventory.errors.length === 0, errors: legacyB2Inventory.errors.slice(0, 20) } : null,
       results,
       protectedChatMedia: chatInventory,

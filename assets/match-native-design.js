@@ -24,3 +24,120 @@
     }
   });
 })();
+
+
+/* Stage 2 — navigation transitions, detail back controls and event filter/action sheets.
+   No network, storage, authentication, or database operations are introduced. */
+(() => {
+  'use strict';
+  const start = () => {
+    const root = document.documentElement;
+    const setDirection = direction => {
+      root.dataset.tmNavDirection = direction;
+      window.clearTimeout(setDirection.timer);
+      setDirection.timer = window.setTimeout(() => delete root.dataset.tmNavDirection, 420);
+    };
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.closest('#bottomNavigation') || button.hasAttribute('data-page')) {
+        setDirection('forward');
+      } else if (
+        /^backFrom/i.test(button.id || '') ||
+        /^(closeMemberProfile|closeEventDetails|backFromChatHeader|backFromChatPage)$/.test(button.id || '') ||
+        /^(←|‹|\u2039|Back)/.test((button.textContent || '').trim())
+      ) {
+        setDirection('back');
+      }
+    }, true);
+    window.addEventListener('popstate', () => setDirection('back'), true);
+
+    const panels = document.querySelectorAll('main .panel, #memberProfilePage, #discoveryPreferencesPage');
+    const animatePanel = panel => {
+      if (panel.classList.contains('hidden') || panel.style.display === 'none') return;
+      panel.classList.remove('tm-page-motion-forward', 'tm-page-motion-back');
+      const direction = root.dataset.tmNavDirection === 'back' ? 'back' : 'forward';
+      panel.classList.add(direction === 'back' ? 'tm-page-motion-back' : 'tm-page-motion-forward');
+      panel.addEventListener('animationend', () => {
+        panel.classList.remove('tm-page-motion-forward', 'tm-page-motion-back');
+      }, { once: true });
+    };
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type !== 'attributes' || record.attributeName !== 'class') continue;
+        const wasHidden = String(record.oldValue || '').split(/\s+/).includes('hidden');
+        if (wasHidden && !record.target.classList.contains('hidden')) animatePanel(record.target);
+      }
+    });
+    panels.forEach(panel => observer.observe(panel, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }));
+
+    const profileBack = document.getElementById('closeMemberProfile');
+    if (profileBack) {
+      profileBack.textContent = '‹';
+      profileBack.setAttribute('aria-label', 'Back');
+      profileBack.title = 'Back';
+    }
+
+    const filterGrid = document.querySelector('#eventsBrowsePanel .events-date-grid');
+    const quickFilters = document.querySelector('#eventsBrowsePanel .events-quick-filters');
+    if (!filterGrid || !quickFilters || document.getElementById('tmEventFilterSheet')) return;
+
+    const originalParent = filterGrid.parentNode;
+    const originalNext = filterGrid.nextSibling;
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'tm-filter-sheet-trigger';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.innerHTML = '<span aria-hidden="true">☷</span> More filters';
+    quickFilters.insertAdjacentElement('afterend', trigger);
+
+    const overlay = document.createElement('div');
+    overlay.id = 'tmEventFilterSheet';
+    overlay.className = 'tm-filter-sheet-overlay';
+    overlay.hidden = true;
+    overlay.setAttribute('role', 'presentation');
+    const sheet = document.createElement('section');
+    sheet.className = 'tm-filter-sheet-panel';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-labelledby', 'tmEventFilterTitle');
+    sheet.innerHTML = '<div class="tm-filter-sheet-grabber" aria-hidden="true"></div><div class="tm-filter-sheet-heading"><h3 id="tmEventFilterTitle">Filter events</h3><button type="button" class="tm-filter-sheet-close" aria-label="Close filters">×</button></div>';
+    const apply = document.createElement('button');
+    apply.type = 'button';
+    apply.className = 'tm-filter-sheet-apply';
+    apply.textContent = 'Show events';
+    sheet.append(filterGrid, apply);
+    overlay.appendChild(sheet);
+    document.body.appendChild(overlay);
+
+    const close = () => {
+      overlay.classList.remove('is-open');
+      overlay.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      if (originalParent && originalParent.isConnected) {
+        originalParent.insertBefore(filterGrid, originalNext && originalNext.parentNode === originalParent ? originalNext : null);
+      }
+      trigger.focus({ preventScroll: true });
+      document.body.style.overflow = '';
+    };
+    const open = () => {
+      overlay.hidden = false;
+      requestAnimationFrame(() => overlay.classList.add('is-open'));
+      trigger.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+      sheet.querySelector('input,select,button')?.focus({ preventScroll: true });
+    };
+    trigger.addEventListener('click', open);
+    sheet.querySelector('.tm-filter-sheet-close').addEventListener('click', close);
+    apply.addEventListener('click', close);
+    overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !overlay.hidden) close();
+    });
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();

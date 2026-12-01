@@ -20893,23 +20893,9 @@ if (body) {
 
 // Upload an attachment to the private chat-media bucket.
 if (file) {
-  const safeName =
-    file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) ||
-    "media";
-
-  let storagePath;
-  if (viewOnce) {
-    // View Once remains in the private Supabase bucket until its atomic
-    // one-time access endpoint is migrated and verified for B2.
-    storagePath = senderId + "/" + crypto.randomUUID() + "-" + safeName;
-    const { error: uploadError } = await db.storage.from("chat-media").upload(storagePath, file, {
-      contentType: file.type,
-      upsert: false
-    });
-    if (uploadError) throw uploadError;
-  } else {
-    storagePath = await uploadMediaToB2("chat_media", file);
-  }
+  // The deployed View Once access function supports B2 and preserves
+  // its atomic one-time claim. Keep all new chat attachments off Supabase Storage.
+  let storagePath = await uploadMediaToB2("chat_media", file);
 
   const mediaType = file.type.startsWith("image/")
     ? "image"
@@ -21900,20 +21886,9 @@ if (uploadProgress) uploadProgress.classList.remove("active");
       throw new Error("This conversation is unavailable.");
     }
 
-    const safeName =
-      file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) ||
-      "media";
-
-    if (viewOnce) {
-      storagePath = senderId + "/" + crypto.randomUUID() + "-" + safeName;
-      const { error: uploadError } = await db.storage.from("chat-media").upload(storagePath, file, {
-        contentType: file.type,
-        upsert: false
-      });
-      if (uploadError) throw uploadError;
-    } else {
-      storagePath = await uploadMediaToB2("chat_media", file);
-    }
+    // The deployed View Once access function supports B2 and preserves
+    // its atomic one-time claim. Keep all new chat attachments off Supabase Storage.
+    storagePath = await uploadMediaToB2("chat_media", file);
 
     const mediaType = file.type.startsWith("image/")
       ? "image"

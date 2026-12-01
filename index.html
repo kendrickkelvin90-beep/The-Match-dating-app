@@ -6468,6 +6468,15 @@ body.light-theme #discover #createStoryButton > span:last-child {
 @media(max-width:600px){#adminPanel .admin-directory-card{grid-template-columns:44px minmax(0,1fr) auto;padding:9px}#adminPanel .admin-member-avatar{width:42px;height:42px}}
 </style>
 
+<style>
+.admin-member-dialog .admin-member-detail-header{position:sticky;top:-20px;z-index:8;display:flex;align-items:center;min-height:60px;margin:-20px -20px 14px;padding:8px 16px;background:#141414;border-bottom:1px solid #51452d}
+.admin-member-dialog .admin-member-detail-back{min-height:44px;min-width:112px;padding:10px 15px;border:1px solid #c6a45c;border-radius:11px;background:#2a2418;color:#f1d58f;font-weight:800;font-size:14px}
+.admin-member-dialog .admin-member-manage-section{display:grid;gap:9px;margin-top:22px;padding-top:16px;border-top:1px solid #51452d}
+.admin-member-dialog .admin-member-manage-section h4{margin:0;color:#edcc86;font-size:15px}
+.admin-member-dialog .admin-member-manage-section button{min-height:44px;padding:10px 13px;border:1px solid #8b713d;border-radius:10px;background:#211c13;color:#f1d58f;font-weight:800;text-align:left}
+.admin-member-dialog .admin-member-manage-section button.danger{border-color:#8d4141;background:#281313;color:#ffb4b4}
+.admin-member-dialog .admin-member-manage-section button.restore{border-color:#355c43;background:#142219;color:#b9dfc4}
+</style>
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -8087,6 +8096,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
           <button type="button" class="admin-member-filter" data-member-filter="banned" aria-pressed="false">Banned</button>
           <button type="button" class="admin-member-filter" data-member-filter="reported" aria-pressed="false">Reported</button>
           <button type="button" class="admin-member-filter" data-member-filter="incomplete" aria-pressed="false">Incomplete profile</button>
+          <button type="button" class="admin-member-filter" data-member-filter="flagged" aria-pressed="false">Flagged accounts</button>
         </div>
         <div id="adminMembersList" class="admin-queue-list admin-directory-list"><p>Loading member directory...</p></div>
         <button type="button" id="adminMembersLoadMoreBtn" class="admin-refresh-button admin-load-more" hidden>Load more</button>
@@ -9348,6 +9358,10 @@ async function leaveChatPage() {
 }
 
 async function goBackInApp() {
+  if (adminMemberDetailOpen) {
+    closeAdminMemberPreview(true);
+    return;
+  }
   if (currentPage === "chatPage") {
     // First system-back closes an open emoji tray; a second back leaves chat.
     const emojiPicker = document.getElementById("chatEmojiPicker");
@@ -9872,6 +9886,13 @@ let adminProfilePhotoByUser = new Map();
 let adminMemberDirectoryOffset = 0;
 let adminMemberDirectoryHasMore = true;
 let adminMemberDirectoryFilter = "all";
+let adminPromotionalFlags = [];
+let adminPromotionalFlagByMember = new Map();
+let adminFlaggedByNames = new Map();
+let adminMemberDetailOpen = false;
+let adminMemberDetailBackdrop = null;
+let adminMemberDirectoryScrollY = 0;
+let adminMemberDirectoryListScrollTop = 0;
 const ADMIN_MEMBER_PAGE_SIZE = 50;
 
 async function loadAdminModerationStatuses() {
@@ -9884,6 +9905,28 @@ async function loadAdminReportedMemberIds() {
   const { data, error } = await db.from("member_reports").select("reported_user_id").limit(2000);
   if (error) throw error;
   adminReportedMemberIds = new Set((data || []).map(row => row.reported_user_id).filter(Boolean));
+}
+async function loadAdminPromotionalFlags() {
+  const { data, error } = await db.from("member_promotional_flags")
+    .select("id,member_id,flagged_by,source,reason,note,status,created_at")
+    .eq("status","pending_review").order("created_at",{ascending:false}).limit(500);
+  if (error) throw error;
+  adminPromotionalFlags = data || [];
+  adminPromotionalFlagByMember = new Map(adminPromotionalFlags.map(row=>[row.member_id,row]));
+  const ids=[...new Set(adminPromotionalFlags.flatMap(row=>[row.member_id,row.flagged_by]).filter(Boolean))];
+  adminFlaggedByNames = new Map();
+  if(ids.length){
+    const {data:profiles,error:profileError}=await db.from("profiles").select("id,display_name").in("id",ids);
+    if(profileError)throw profileError;
+    (profiles||[]).forEach(profile=>adminFlaggedByNames.set(profile.id,profile.display_name||"Member"));
+  }
+  const memberIds=[...new Set(adminPromotionalFlags.map(row=>row.member_id))];
+  if(!memberIds.length)return [];
+  const {data:members,error:membersError}=await db.from("profiles")
+    .select("id,display_name,city,age,bio,gender_identity,is_verified,created_at")
+    .in("id",memberIds);
+  if(membersError)throw membersError;
+  return members||[];
 }
 async function loadAdminMemberOrientations(memberIds) {
  const ids=[...new Set((memberIds||[]).filter(id=>typeof id==="string"&&id))];
@@ -9944,11 +9987,41 @@ async function moderateAdminMember(member,action) {
  status("adminStatus","Applying account moderation...");
  const {data,error}=await db.functions.invoke("admin-moderate-member",{body:{user_id:member.id,action,reason:confirm.reason,expires_at:confirm.expiresAt,confirmation_text:confirm.confirmationText}});
  if(error)throw error;if(data?.error)throw new Error(data.error);
- await Promise.all([loadAdminModerationStatuses(),loadAdminReportedMemberIds()]);renderAdminMemberDirectory();
+ await Promise.all([loadAdminModerationStatuses(),loadAdminReportedMemberIds(),loadAdminPromotionalFlags()]);renderAdminMemberDirectory();
  status("adminStatus",action==="restored"?"Account restored.":action==="banned"?"Permanent ban applied.":"Account suspended.");return true;
 }
+function closeAdminMemberPreview(fromPopState=false) {
+ if(!adminMemberDetailOpen)return;
+ const backdrop=adminMemberDetailBackdrop;
+ adminMemberDetailOpen=false;adminMemberDetailBackdrop=null;
+ backdrop?.remove();
+ if(!fromPopState&&history.state?.adminMemberDetail){history.back();return;}
+ requestAnimationFrame(()=>{window.scrollTo(0,adminMemberDirectoryScrollY);const list=$("adminMembersList");if(list)list.scrollTop=adminMemberDirectoryListScrollTop;});
+}
+async function requestAdminPromotionalFlag(member) {
+ return new Promise(resolve=>{
+  const s=adminMemberDialogShell("Flag as promotional","This hides the profile from Discover and Nearby until an admin reviews it. It does not ban or delete the account.");
+  const label=document.createElement("label");label.textContent="Required reason";
+  const select=document.createElement("select");select.required=true;select.style.cssText="width:100%;padding:11px;border:1px solid #51452d;border-radius:10px;background:#090909;color:#fff";
+  [["","Choose a reason"],["Advertising","Advertising"],["Fake account","Fake account"],["Selling products","Selling products"],["Other","Other"]].forEach(([value,text])=>{const option=document.createElement("option");option.value=value;option.textContent=text;select.appendChild(option);});
+  const noteLabel=document.createElement("label");noteLabel.textContent="Optional note";
+  const note=document.createElement("textarea");note.maxLength=500;note.placeholder="Add context (optional)";
+  const row=document.createElement("div");row.className="admin-member-dialog-actions";
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="cancel";cancel.textContent="Cancel";
+  const submit=document.createElement("button");submit.type="button";submit.textContent="Flag account";
+  const finish=value=>{s.backdrop.remove();resolve(value);};
+  cancel.onclick=()=>finish(null);submit.onclick=()=>{if(!select.value){select.setCustomValidity("Choose a reason.");select.reportValidity();return;}finish({reason:select.value,note:note.value.trim()});};
+  row.append(cancel,submit);s.dialog.append(label,select,noteLabel,note,row);select.focus();
+ });
+}
 async function openAdminMemberPreview(member) {
+ adminMemberDirectoryScrollY=window.scrollY;adminMemberDirectoryListScrollTop=$("adminMembersList")?.scrollTop||0;
+ adminMemberDetailOpen=true;history.pushState({...history.state,adminMemberDetail:true},"",window.location.pathname+window.location.search);
  const s=adminMemberDialogShell(member.display_name||"Member profile","Full public profile preview · admin-only");
+ adminMemberDetailBackdrop=s.backdrop;
+ const sticky=document.createElement("header");sticky.className="admin-member-detail-header";
+ const back=document.createElement("button");back.type="button";back.className="admin-member-detail-back";back.textContent="← Members";back.setAttribute("aria-label","Back to Members directory");back.onclick=()=>closeAdminMemberPreview(false);
+ sticky.appendChild(back);s.dialog.insertBefore(sticky,s.dialog.firstChild);
  const loading=document.createElement("p");loading.textContent="Loading profile details...";s.dialog.appendChild(loading);
  try{
   const [profileResult,photoResult]=await Promise.all([
@@ -9971,15 +10044,25 @@ async function openAdminMemberPreview(member) {
   rows.forEach(([k,v])=>{const line=document.createElement("p");line.style.margin="0";const strong=document.createElement("strong");strong.textContent=k+": ";line.append(strong,document.createTextNode(String(v)));details.appendChild(line);});
   s.dialog.appendChild(details);
  }catch(error){loading.textContent="Could not load the full profile: "+friendly(error);}
- const actions=document.createElement("div");actions.className="admin-member-dialog-actions";const close=document.createElement("button");close.type="button";close.className="cancel";close.textContent="Close";close.onclick=()=>s.backdrop.remove();actions.appendChild(close);s.dialog.appendChild(actions);
- s.backdrop.addEventListener("click",ev=>{if(ev.target===s.backdrop)s.backdrop.remove();});
+ const manage=document.createElement("section");manage.className="admin-member-manage-section";
+ const manageTitle=document.createElement("h4");manageTitle.textContent="Manage";manage.appendChild(manageTitle);
+ const mod=adminModerationByUser.get(member.id);
+ const addManage=(label,action,cls,disabled)=>{const button=document.createElement("button");button.type="button";button.textContent=label;if(cls)button.className=cls;button.disabled=!!disabled;button.onclick=async()=>{button.disabled=true;try{if(action==="flag"){const answer=await requestAdminPromotionalFlag(member);if(!answer)return;const {data,error}=await db.functions.invoke("admin-review-promotional-member",{body:{user_id:member.id,action:"flag",reason:answer.reason,note:answer.note}});if(error)throw error;if(data?.error)throw new Error(data.error);await loadAdminPromotionalFlags();renderAdminMemberDirectory();status("adminStatus","Profile flagged for promotional review.");}else{await moderateAdminMember(member,action);}}catch(err){status("adminStatus","Member action failed: "+friendly(err),true);}finally{button.disabled=false;}};
+  manage.appendChild(button);};
+ addManage("Flag as promotional","flag","",!!adminPromotionalFlagByMember.get(member.id));
+ addManage("Suspend","suspended","",!!mod);
+ addManage("Permanently ban","banned","danger",mod?.status==="banned");
+ if(mod&&(mod.status==="suspended"||mod.status==="banned"))addManage("Restore","restored","restore",false);
+ s.dialog.appendChild(manage);
+ const actions=document.createElement("div");actions.className="admin-member-dialog-actions";const close=document.createElement("button");close.type="button";close.className="cancel";close.textContent="Close";close.onclick=()=>closeAdminMemberPreview(false);actions.appendChild(close);s.dialog.appendChild(actions);
+ s.backdrop.addEventListener("click",ev=>{if(ev.target===s.backdrop)closeAdminMemberPreview(false);});
 }
 function renderAdminMemberDirectory() {
  const list=$("adminMembersList"),more=$("adminMembersLoadMoreBtn");if(!list)return;
  const term=($("adminMemberSearch")?.value||"").trim().toLowerCase();
  const rows=adminMemberDirectory.filter(m=>{
   const mod=adminModerationByUser.get(m.id), match=(m.display_name||"").toLowerCase().includes(term)||(m.city||"").toLowerCase().includes(term);if(!match)return false;
-  switch(adminMemberDirectoryFilter){case"not_verified":return !m.is_verified;case"suspended":return mod?.status==="suspended";case"banned":return mod?.status==="banned";case"reported":return adminReportedMemberIds.has(m.id);case"incomplete":return !m.display_name?.trim()||!m.city?.trim()||!m.age||!adminProfilePhotoByUser.has(m.id);default:return true;}
+  switch(adminMemberDirectoryFilter){case"not_verified":return !m.is_verified;case"suspended":return mod?.status==="suspended";case"banned":return mod?.status==="banned";case"reported":return adminReportedMemberIds.has(m.id);case"incomplete":return !m.age||!m.city?.trim()||!m.bio?.trim()||!m.gender_identity?.trim();case"flagged":return adminPromotionalFlagByMember.has(m.id);default:return true;}
  });
  list.replaceChildren();if(!rows.length){const p=document.createElement("p");p.textContent=term?"No members match that search.":"No members match this filter.";list.appendChild(p);}
  rows.forEach(m=>{
@@ -9997,11 +10080,21 @@ function renderAdminMemberDirectory() {
   const state=document.createElement("span");state.className="admin-member-chip "+(mod?.status==="banned"?"status-banned":mod?.status==="suspended"?"status-suspended":"status-active");state.textContent=mod?.status==="banned"?"Banned":mod?.status==="suspended"?"Suspended":"Active";chips.append(verify,state);
   if(adminReportedMemberIds.has(m.id)){const r=document.createElement("span");r.className="admin-member-chip";r.textContent="Reported";chips.appendChild(r);}
   const orientationChip=document.createElement("span");orientationChip.className="admin-member-chip status-orientation";orientationChip.textContent="Orientation · "+(adminMemberOrientationByUser.get(m.id)||"Unavailable");chips.appendChild(orientationChip);
-  const manage=document.createElement("details");manage.className="admin-member-manage";const summary=document.createElement("summary");summary.textContent="Manage";const menu=document.createElement("div");menu.className="admin-member-menu";
-  const add=(label,action,cls,disabled)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls||"";b.disabled=!!disabled;b.onclick=async()=>{manage.open=false;b.disabled=true;try{await moderateAdminMember(m,action);}catch(err){status("adminStatus","Member action failed: "+friendly(err),true);}finally{b.disabled=false;}};menu.appendChild(b);};
-  add("Suspend","suspended","",!!mod);add("Permanently ban","banned","danger",mod?.status==="banned");
-  if(mod&&(mod.status==="suspended"||mod.status==="banned"))add("Restore","restored","restore",false);
-  manage.append(summary,menu);card.append(avatar,main,manage,chips);list.appendChild(card);
+  const incomplete=!m.age||!m.city?.trim()||!m.bio?.trim()||!m.gender_identity?.trim();
+  if(incomplete){const chip=document.createElement("span");chip.className="admin-member-chip status-unverified";chip.textContent="Incomplete profile";chips.appendChild(chip);}
+  const flag=adminPromotionalFlagByMember.get(m.id);
+  if(flag){const chip=document.createElement("span");chip.className="admin-member-chip status-suspended";chip.textContent="Pending review";chips.appendChild(chip);}
+  card.append(avatar,main,chips);
+  if(adminMemberDirectoryFilter==="flagged"&&flag){
+    const flagInfo=document.createElement("p");flagInfo.className="admin-member-meta";flagInfo.style.gridColumn="1/-1";
+    flagInfo.textContent="Reason: "+flag.reason+(flag.note?" · "+flag.note:"")+" · Flagged by: "+(adminFlaggedByNames.get(flag.flagged_by)||"Member");
+    const actions=document.createElement("div");actions.className="admin-report-actions";actions.style.gridColumn="1/-1";
+    const notSpam=document.createElement("button");notSpam.type="button";notSpam.textContent="Not spam";notSpam.onclick=async()=>{notSpam.disabled=true;try{const {data,error}=await db.functions.invoke("admin-review-promotional-member",{body:{user_id:m.id,action:"not_spam"}});if(error)throw error;if(data?.error)throw new Error(data.error);await loadAdminPromotionalFlags();renderAdminMemberDirectory();status("adminStatus","Profile restored after review.");}catch(err){status("adminStatus","Could not restore profile: "+friendly(err),true);notSpam.disabled=false;}};
+    const suspend=document.createElement("button");suspend.type="button";suspend.textContent="Suspend";suspend.onclick=async()=>{try{await moderateAdminMember(m,"suspended");}catch(err){status("adminStatus","Suspension failed: "+friendly(err),true);}};
+    const ban=document.createElement("button");ban.type="button";ban.className="danger";ban.textContent="Permanently ban";ban.onclick=async()=>{try{await moderateAdminMember(m,"banned");}catch(err){status("adminStatus","Permanent ban failed: "+friendly(err),true);}};
+    actions.append(notSpam,suspend,ban);card.append(flagInfo,actions);
+  }
+  list.appendChild(card);
  });
  if(more){more.hidden=!adminMemberDirectoryHasMore;more.disabled=false;more.textContent="Load more";}
 }
@@ -10012,14 +10105,18 @@ async function loadAdminMemberDirectory(reset=true) {
  if(!adminMemberDirectoryHasMore)return;if(more){more.disabled=true;more.textContent="Loading...";}
  const from=adminMemberDirectoryOffset,to=from+ADMIN_MEMBER_PAGE_SIZE-1;
  const [profiles]=await Promise.all([
-  db.from("profiles").select("id,display_name,city,age,is_verified,created_at,bio").order("created_at",{ascending:false}).range(from,to),
+  db.from("profiles").select("id,display_name,city,age,bio,gender_identity,is_verified,created_at").order("created_at",{ascending:false}).range(from,to),
   loadAdminModerationStatuses(),loadAdminReportedMemberIds()
  ]);
  if(profiles.error)throw profiles.error;const page=profiles.data||[];
- await loadAdminDirectoryPhotos(page.map(m=>m.id));
- try { await loadAdminMemberOrientations(page.map(m=>m.id)); }
- catch (orientationError) { console.warn("Could not load admin member orientations:",orientationError); page.forEach(m=>adminMemberOrientationByUser.set(m.id,"Unavailable")); }
- adminMemberDirectory=reset?page:adminMemberDirectory.concat(page);adminMemberDirectoryOffset+=page.length;adminMemberDirectoryHasMore=page.length===ADMIN_MEMBER_PAGE_SIZE;renderAdminMemberDirectory();
+ const flaggedMembers=await loadAdminPromotionalFlags();
+ const mergedMembers=[...page,...flaggedMembers.filter(member=>!page.some(row=>row.id===member.id))];
+ await loadAdminDirectoryPhotos(mergedMembers.map(m=>m.id));
+ try { await loadAdminMemberOrientations(mergedMembers.map(m=>m.id)); }
+ catch (orientationError) { console.warn("Could not load admin member orientations:",orientationError); mergedMembers.forEach(m=>adminMemberOrientationByUser.set(m.id,"Unavailable")); }
+ const incoming=reset?mergedMembers:adminMemberDirectory.concat(mergedMembers);
+ adminMemberDirectory=incoming.filter((member,index)=>incoming.findIndex(row=>row.id===member.id)===index);
+ adminMemberDirectoryOffset+=page.length;adminMemberDirectoryHasMore=page.length===ADMIN_MEMBER_PAGE_SIZE;renderAdminMemberDirectory();
 }
 async function loadAdminPremiumOverview() {
   const list = $("adminPremiumList");
@@ -18193,6 +18290,7 @@ function showSafetyDialog(mode) {
       "Uncomfortable",
       "Harassment",
       "Fake profile",
+      "Advertising or spam",
       "Something else"
     ];
 

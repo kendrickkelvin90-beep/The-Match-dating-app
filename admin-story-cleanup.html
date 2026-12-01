@@ -47,24 +47,54 @@ button:disabled{opacity:.45}input{width:100%;padding:13px;border:1px solid var(-
   const executeButton = document.getElementById("execute");
   let previewPassed = false;
 
-  function findSessionToken() {
-    const stores = [window.localStorage, window.sessionStorage];
-    for (const store of stores) {
-      for (let i = 0; i < store.length; i++) {
-        const key = store.key(i) || "";
-        if (!key.includes("auth-token")) continue;
-        try {
-          const value = JSON.parse(store.getItem(key) || "null");
-          if (value && typeof value.access_token === "string") return value.access_token;
-        } catch (_) {}
-      }
+  const AUTH_STORAGE_KEY = "sb-" + PROJECT + "-auth-token";
+
+  function readProjectSession() {
+    for (const store of [window.localStorage, window.sessionStorage]) {
+      try {
+        const raw = store.getItem(AUTH_STORAGE_KEY);
+        if (!raw) continue;
+        const session = JSON.parse(raw);
+        if (session && typeof session.access_token === "string") {
+          return { store, session };
+        }
+      } catch (_) {}
     }
     return null;
   }
 
+  async function getFreshProjectAccessToken() {
+    const stored = readProjectSession();
+    if (!stored) {
+      throw new Error("No The Match session for this Supabase project was found in this browser. Open The Match in this same browser, sign in as the administrator, then return here.");
+    }
+
+    let session = stored.session;
+    const expiresAt = Number(session.expires_at || 0);
+    const needsRefresh = !session.access_token || !expiresAt || expiresAt <= Math.floor(Date.now() / 1000) + 60;
+
+    if (needsRefresh) {
+      if (typeof session.refresh_token !== "string" || !session.refresh_token) {
+        throw new Error("The saved The Match session has expired and has no refresh token. Open The Match and sign in again in this same browser; do not clear browser data.");
+      }
+      const refreshResponse = await fetch("https://" + PROJECT + ".supabase.co/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": API_KEY },
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+      const refreshed = await refreshResponse.json().catch(() => ({}));
+      if (!refreshResponse.ok || typeof refreshed.access_token !== "string") {
+        throw new Error("The Match could not refresh this browser session (" + (refreshed.msg || refreshed.message || refreshed.error_description || refreshResponse.status) + "). Open The Match and sign in again in this same browser.");
+      }
+      session = { ...session, ...refreshed };
+      try { stored.store.setItem(AUTH_STORAGE_KEY, JSON.stringify(session)); } catch (_) {}
+    }
+
+    return session.access_token;
+  }
+
   async function call(action) {
-    const token = findSessionToken();
-    if (!token) throw new Error("No active The Match sign-in was found in this browser. Open The Match, sign in as the administrator, then open this page in the same browser.");
+    const token = await getFreshProjectAccessToken();
     const response = await fetch(FUNCTION_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": API_KEY, "Authorization": "Bearer " + token },
@@ -126,10 +156,10 @@ button:disabled{opacity:.45}input{width:100%;padding:13px;border:1px solid var(-
     }
   });
 
-  if (!findSessionToken()) {
-    status.textContent = "No active The Match sign-in was found in this browser. Sign in to The Match as the administrator in this same browser, then reopen this page.";
+  if (!readProjectSession()) {
+    status.textContent = "No The Match session for this Supabase project was found. Open The Match in this same browser and sign in as the administrator.";
   } else {
-    status.textContent = "Administrator session found locally. Tap “Check cleanup targets” to verify your admin permission and preview the exact scope.";
+    status.textContent = "The Match project session was found. Tap “Check cleanup targets” to validate or refresh it, then verify administrator permission and preview the exact scope.";
   }
 })();
 </script>

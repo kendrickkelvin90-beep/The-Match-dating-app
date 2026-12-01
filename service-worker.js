@@ -2,7 +2,7 @@
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = "the-match-shell-v12";
+const CACHE_NAME = "the-match-shell-v13";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg"];
 
 async function addDesignAssets(response) {
@@ -11,11 +11,14 @@ async function addDesignAssets(response) {
   if (!type.includes("text/html")) return response;
 
   const html = await response.text();
-  const enhanced = html.includes("/assets/match-native-design.css")
+  const withDesignAssets = html.includes("/assets/match-native-design.css")
     ? html
     : html
         .replace(/<head([^>]*)>/i, '<head$1><link rel="stylesheet" href="/assets/match-native-design.css">')
         .replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
+  const enhanced = withDesignAssets.includes("/profile-icebreakers.js")
+    ? withDesignAssets
+    : withDesignAssets.replace(/<\/body>/i, '<script defer src="/profile-icebreakers.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
   // The body has been read and rebuilt; encoded length and validators no longer apply.
   headers.delete("content-length");

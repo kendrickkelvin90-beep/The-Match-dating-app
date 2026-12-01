@@ -187,7 +187,6 @@
       ? Math.max(0, Math.round((1 - (price / usage.coins) / (starterPrice / starterCoins)) * 100))
       : null;
     const tags = [
-      '<span class="cw-package-tag cw-package-name">'+esc(p?.[1] || "Coin package")+'</span>',
       savings !== null && savings > 0 ? '<span class="cw-package-tag cw-package-save">Save '+savings+'%</span>' : '',
       i === PACKS.length - 1 ? '<span class="cw-package-tag cw-package-best">Best value</span>' : ''
     ].filter(Boolean).join("");

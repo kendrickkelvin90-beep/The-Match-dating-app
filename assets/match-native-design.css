@@ -592,3 +592,214 @@ body.light-theme .tm-filter-sheet-panel {
     transform: none !important;
   }
 }
+
+
+/* Stage 3 — native-feeling controls, scoped to existing signed-in app screens.
+   Original form controls and their event handlers remain the source of truth. */
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:not(.tm-native-control-exempt) {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-block;
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  height: 26px;
+  min-height: 26px;
+  margin: 0 8px 0 0;
+  border: 1px solid rgba(205,185,145,.42);
+  border-radius: 999px;
+  background: #39313a;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:not(.tm-native-control-exempt)::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f5f1ed;
+  box-shadow: 0 1px 3px rgba(0,0,0,.28);
+  transition: transform .18s ease,background .18s ease;
+}
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:checked:not(.tm-native-control-exempt) {
+  border-color: #d7bd83;
+  background: linear-gradient(135deg,#e7d4a7,#b68e4d);
+  box-shadow: 0 0 0 3px rgba(215,189,131,.12);
+}
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:checked:not(.tm-native-control-exempt)::after {
+  transform: translateX(18px);
+  background: #211a12;
+}
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) input[type="checkbox"]:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) label:has(input[type="radio"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin: 3px 5px 3px 0;
+  padding: 8px 13px;
+  border: 1px solid var(--tm-line);
+  border-radius: 999px;
+  background: var(--tm-surface-raised);
+  color: var(--tm-muted);
+  font: 600 13px/1.25 var(--tm-font);
+  cursor: pointer;
+  transition: background .16s ease,border-color .16s ease,color .16s ease;
+}
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) label:has(input[type="radio"]:checked) {
+  border-color: #d7bd83;
+  background: rgba(215,189,131,.15);
+  color: var(--tm-text);
+  box-shadow: inset 0 0 0 1px rgba(215,189,131,.12);
+}
+html[data-match-native-design="ready"] :is(#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal) label:has(input[type="radio"]) input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #c7a66b;
+}
+.tm-native-select-source {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0,0,0,0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.tm-native-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 14px;
+  border: 1px solid var(--tm-line);
+  border-radius: 13px;
+  background: var(--tm-surface-raised);
+  color: var(--tm-text);
+  text-align: left;
+  font: 600 14px/1.35 var(--tm-font);
+  -webkit-tap-highlight-color: transparent;
+}
+.tm-native-select-trigger::after {
+  content: "⌄";
+  flex: 0 0 auto;
+  color: #d7bd83;
+  font-size: 20px;
+  line-height: 1;
+}
+.tm-native-select-trigger:disabled { opacity: .48; }
+.tm-control-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: rgba(0,0,0,.62);
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.tm-control-sheet[hidden] { display: none !important; }
+.tm-control-sheet.is-open { opacity: 1; }
+.tm-control-sheet__panel {
+  width: 100%;
+  max-width: 620px;
+  max-height: min(78dvh,720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 16px max(20px,env(safe-area-inset-bottom));
+  border: 1px solid rgba(215,189,131,.3);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: #151117;
+  color: #f8f4f6;
+  box-shadow: 0 -18px 55px rgba(0,0,0,.36);
+  transform: translateY(18px);
+  transition: transform .2s cubic-bezier(.2,.72,.25,1);
+}
+.tm-control-sheet.is-open .tm-control-sheet__panel { transform: translateY(0); }
+body.light-theme .tm-control-sheet__panel {
+  background: #fff;
+  color: #211820;
+  border-color: rgba(145,116,68,.25);
+}
+.tm-control-sheet__grabber {
+  width: 42px;
+  height: 4px;
+  margin: 2px auto 14px;
+  border-radius: 99px;
+  background: rgba(190,174,153,.55);
+}
+.tm-control-sheet__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.tm-control-sheet__heading h3 { margin: 0; font: 750 18px/1.2 var(--tm-font); }
+.tm-control-sheet__close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--tm-line);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+}
+.tm-control-sheet__options { display: grid; gap: 7px; }
+.tm-control-sheet__group {
+  margin: 12px 2px 5px;
+  color: #c9ad78;
+  font: 700 11px/1.2 var(--tm-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.tm-control-sheet__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--tm-line);
+  border-radius: 13px;
+  background: rgba(255,255,255,.035);
+  color: inherit;
+  text-align: left;
+  font: 600 14px/1.3 var(--tm-font);
+}
+.tm-control-sheet__option[aria-selected="true"] {
+  border-color: #c9ad78;
+  background: rgba(201,173,120,.14);
+}
+.tm-control-sheet__option[aria-selected="true"]::after {
+  content: "✓";
+  color: #d8bd83;
+  font-size: 18px;
+  font-weight: 800;
+}
+.tm-control-sheet__option:disabled { opacity: .4; }
+@media (prefers-reduced-motion: reduce) {
+  .tm-control-sheet,.tm-control-sheet__panel,
+  .tm-native-select-trigger,.tm-control-sheet__option {
+    transition: none !important;
+  }
+}

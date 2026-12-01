@@ -141,3 +141,163 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();
+
+
+/* Stage 3 — accessible native-control presentation.
+   The original select/checkbox/radio elements retain their values and listeners. */
+(() => {
+  'use strict';
+  const PAGE_SELECTOR = '#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal';
+  const SELECT_MARK = 'tmNativeSelectReady';
+  let activeSelect = null;
+  let previousOverflow = '';
+
+  const getLabel = select => {
+    const explicit = select.getAttribute('aria-label');
+    if (explicit) return explicit.trim();
+    const label = select.labels && select.labels[0];
+    if (label) return label.textContent.replace(/\s+/g, ' ').trim();
+    return 'Choose an option';
+  };
+
+  const updateTrigger = select => {
+    const trigger = select.nextElementSibling;
+    if (!trigger || !trigger.classList.contains('tm-native-select-trigger')) return;
+    const option = select.selectedOptions && select.selectedOptions[0];
+    trigger.textContent = option ? option.textContent.trim() : 'Choose an option';
+    trigger.disabled = select.disabled;
+    trigger.setAttribute('aria-label', getLabel(select) + ': ' + trigger.textContent);
+  };
+
+  const closeSheet = () => {
+    const overlay = document.getElementById('tmNativeControlSheet');
+    if (!overlay || overlay.hidden) return;
+    overlay.classList.remove('is-open');
+    overlay.hidden = true;
+    document.body.style.overflow = previousOverflow;
+    const trigger = activeSelect && activeSelect.nextElementSibling;
+    if (trigger && trigger.classList.contains('tm-native-select-trigger')) {
+      trigger.focus({ preventScroll: true });
+    }
+    activeSelect = null;
+  };
+
+  const ensureSheet = () => {
+    let overlay = document.getElementById('tmNativeControlSheet');
+    if (overlay) return overlay;
+    overlay = document.createElement('div');
+    overlay.id = 'tmNativeControlSheet';
+    overlay.className = 'tm-control-sheet';
+    overlay.hidden = true;
+    overlay.innerHTML = '<section class="tm-control-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="tmControlSheetTitle"><div class="tm-control-sheet__grabber" aria-hidden="true"></div><div class="tm-control-sheet__heading"><h3 id="tmControlSheetTitle">Choose an option</h3><button type="button" class="tm-control-sheet__close" aria-label="Close options">×</button></div><div class="tm-control-sheet__options" role="listbox"></div></section>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay || event.target.closest('.tm-control-sheet__close')) closeSheet();
+    });
+    return overlay;
+  };
+
+  const openSheet = select => {
+    const overlay = ensureSheet();
+    const panel = overlay.querySelector('.tm-control-sheet__panel');
+    const heading = overlay.querySelector('#tmControlSheetTitle');
+    const list = overlay.querySelector('.tm-control-sheet__options');
+    activeSelect = select;
+    heading.textContent = getLabel(select);
+    list.replaceChildren();
+
+    Array.from(select.children).forEach(child => {
+      if (child.tagName === 'OPTGROUP') {
+        const group = document.createElement('div');
+        group.className = 'tm-control-sheet__group';
+        group.textContent = child.label;
+        list.appendChild(group);
+        Array.from(child.children).forEach(option => addOption(option));
+      } else if (child.tagName === 'OPTION') {
+        addOption(child);
+      }
+    });
+    function addOption(option) {
+      if (option.hidden) return;
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'tm-control-sheet__option';
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(option.value === select.value));
+      item.disabled = option.disabled;
+      item.textContent = option.textContent.trim() || '—';
+      item.addEventListener('click', () => {
+        if (option.disabled) return;
+        select.value = option.value;
+        select.dispatchEvent(new Event('input', { bubbles: true }));
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        updateTrigger(select);
+        closeSheet();
+      });
+      list.appendChild(item);
+    }
+
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    overlay.hidden = false;
+    requestAnimationFrame(() => {
+      overlay.classList.add('is-open');
+      const selected = list.querySelector('[aria-selected="true"]:not(:disabled)');
+      (selected || list.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
+    });
+  };
+
+  const enhanceSelect = select => {
+    if (!select || select.dataset[SELECT_MARK] === 'true') return;
+    if (!select.closest(PAGE_SELECTOR) || select.multiple || select.size > 1 ||
+        select.closest('[aria-hidden="true"]')) return;
+    select.dataset[SELECT_MARK] = 'true';
+    select.classList.add('tm-native-select-source');
+    select.setAttribute('aria-hidden', 'true');
+    select.tabIndex = -1;
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'tm-native-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.addEventListener('click', event => {
+      event.preventDefault();
+      if (!select.disabled) openSheet(select);
+    });
+    select.insertAdjacentElement('afterend', trigger);
+    select.addEventListener('change', () => updateTrigger(select));
+    select.addEventListener('input', () => updateTrigger(select));
+    updateTrigger(select);
+  };
+
+  const enhanceControls = scope => {
+    const root = scope && scope.querySelectorAll ? scope : document;
+    if (root.matches && root.matches('select')) enhanceSelect(root);
+    root.querySelectorAll('select').forEach(enhanceSelect);
+  };
+
+  const start = () => {
+    enhanceControls(document);
+    const observer = new MutationObserver(records => {
+      records.forEach(record => {
+        if (record.type === 'attributes' && record.target.matches('select.tm-native-select-source')) updateTrigger(record.target);
+        record.addedNodes.forEach(node => {
+          if (node.nodeType === 1) enhanceControls(node);
+        });
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeSheet();
+    });
+    document.addEventListener('change', event => {
+      if (event.target && event.target.matches('input[type="radio"]')) {
+        // Native radio state remains authoritative; CSS reflects the checked state.
+        event.target.closest('label')?.classList.toggle('tm-radio-selected', event.target.checked);
+      }
+    });
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();

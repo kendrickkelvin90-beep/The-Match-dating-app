@@ -2,7 +2,7 @@
 insert into auth.users(id) values
  ('00000000-0000-0000-0000-000000000001'),
  ('00000000-0000-0000-0000-000000000002'),
- ('00000000-0000-0000-0000-000000000003');
+ ('00000000-0000-0000-0000-000000000003'),\n ('00000000-0000-0000-0000-000000000004'),\n ('00000000-0000-0000-0000-000000000005'),\n ('00000000-0000-0000-0000-000000000006'),\n ('00000000-0000-0000-0000-000000000007');
 insert into public.referral_codes(user_id,code)
 values ('00000000-0000-0000-0000-000000000001','KELVINTEST');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
@@ -38,4 +38,19 @@ do $$ begin
  if (select balance from public.coin_wallets where user_id='00000000-0000-0000-0000-000000000001') <> 10 then
   raise exception 'Milestone replay duplicated coins';
  end if;
+end $$;
+
+-- A rapid burst is flagged for admin review without recording device/IP data.
+insert into public.referrals(referrer_id,referred_user_id)
+values
+ ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004'),
+ ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000005'),
+ ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000006'),
+ ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000007');
+do $$ begin
+ if not exists (
+   select 1 from public.referral_abuse_flags
+   where referrer_id='00000000-0000-0000-0000-000000000001'
+     and flag_type='rapid_referral_signups'
+ ) then raise exception 'Rapid referral signup burst was not flagged'; end if;
 end $$;

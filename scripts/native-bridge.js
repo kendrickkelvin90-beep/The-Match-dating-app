@@ -6,14 +6,18 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
 const isNative = Capacitor.isNativePlatform();
+const vibrate = {
+  like: () => Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {}),
+  pass: () => Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}),
+  match: () => Haptics.notification({ type: NotificationType.Success }).catch(() => {})
+};
 
 if (isNative) {
   // Keep the Android status bar dark with light foreground icons.
   StatusBar.setBackgroundColor({ color: '#080808' }).catch(() => {});
   StatusBar.setStyle({ style: Style.Light }).catch(() => {});
 
-  // Android hardware/system back navigates browser history first; exit only
-  // when the user is already at the app's first page.
+  // Hardware back navigates browser history first; exit only at the first page.
   App.addListener('backButton', ({ canGoBack }) => {
     if (canGoBack && window.history.length > 1) {
       window.history.back();
@@ -26,14 +30,8 @@ if (isNative) {
     SplashScreen.hide({ fadeOutDuration: 180 }).catch(() => {});
   }, { once: true });
 
-  const vibrate = {
-    like: () => Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {}),
-    pass: () => Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}),
-    match: () => Haptics.notification({ type: NotificationType.Success }).catch(() => {})
-  };
-
-  // Best-effort, presentation-only haptics for clearly labelled action buttons.
-  // It never prevents clicks, changes state, or sends/records an action.
+  // Presentation-only haptics for clearly labelled buttons. This listener
+  // never prevents clicks, changes state, or sends/records an action.
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element
       ? event.target.closest('button,[role="button"],[data-action]')
@@ -49,12 +47,12 @@ if (isNative) {
       target.innerText
     ].filter(Boolean).join(' ').toLowerCase();
 
-    if (/super[\\s_-]*like/.test(label)) return;
-    if (/(^|[\\s_-])pass([\\s_-]|$)|\\bskip\\b/.test(label)) {
+    if (/super[\s_-]*like/.test(label)) return;
+    if (/(^|[\s_-])pass([\s_-]|$)|\bskip\b/.test(label)) {
       vibrate.pass();
-    } else if (/(^|[\\s_-])like([\\s_-]|$)/.test(label)) {
+    } else if (/(^|[\s_-])like([\s_-]|$)/.test(label)) {
       vibrate.like();
-    } else if (/\\b(it'?s a match|matched|match success)\\b/.test(label)) {
+    } else if (/\b(it'?s a match|matched|match success)\b/.test(label)) {
       vibrate.match();
     }
   }, true);

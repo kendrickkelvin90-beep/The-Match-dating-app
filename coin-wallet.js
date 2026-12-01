@@ -160,7 +160,7 @@
       return '<article class="cw-card"><h3>'+item.name+'</h3><div class="cw-price">'+item.cost+' coins</div><p class="cw-muted">In your inventory: <strong>'+count+'</strong></p>'+purchaseControl+badgeControl+boostControl+effectControl+'</article>';
     }).join("");
   }
-  document.getElementById("cwPackages").innerHTML=PACKS.map((p,i)=>{const coins=Number(p[2].split(" ")[0]);const boosts=Math.floor(coins/40);const likes=Math.floor(coins/10);const use=likes+" Super Likes or "+boosts+" 24-hour boosts";return '<article class="cw-card '+(i===1?'cw-package-featured':'')+'>'+(i===1?'<span class="cw-package-tag">MOST POPULAR</span>':i===0?'<span class="cw-package-tag">LOWEST PRICE</span>':'')+'<h3>'+p[1]+'</h3><div class="cw-price">'+p[2]+'</div><strong>'+p[3]+'</strong><p class="cw-package-use">Use for: '+use+'</p><button class="cw-button primary" data-cw-package="'+p[0]+'">Choose</button></article>';}).join("")
+  document.getElementById("cwPackages").innerHTML=PACKS.map((p,i)=>{const coins=Number(p[2].split(" ")[0].replace(/,/g,""));const boosts=Math.floor(coins/40);const likes=Math.floor(coins/10);const use=likes+" Super Likes or "+boosts+" 24-hour boosts";return '<article class="cw-card '+(i===1?'cw-package-featured':'')+'>'+(i===1?'<span class="cw-package-tag">MOST POPULAR</span>':i===0?'<span class="cw-package-tag">LOWEST PRICE</span>':'')+'<h3>'+p[1]+'</h3><div class="cw-price">'+p[2]+'</div><strong>'+p[3]+'</strong><p class="cw-package-use">Use for: '+use+'</p><button class="cw-button primary" data-cw-package="'+p[0]+'">Choose</button></article>';}).join("")
   page.addEventListener("click",async event=>{
     const badgeToggle=event.target.closest("[data-cw-badge-toggle]");
     if(badgeToggle){

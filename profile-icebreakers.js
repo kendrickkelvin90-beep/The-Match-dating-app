@@ -82,7 +82,7 @@
     heading.textContent = "Conversation starters";
     const help = document.createElement("p");
     help.className = "small";
-    help.textContent = "Answer up to three prompts to give people an easy way to start a conversation.";
+    help.textContent = "Answer up to three prompts. They appear on your profile only when “Show these dating details on my profile” is enabled.";
     const host = document.createElement("div");
     host.id = "tmProfilePromptEditor";
     const status = document.createElement("p");
@@ -148,8 +148,8 @@
       use.textContent = "Use as conversation starter";
       use.style.cssText = "margin-top:7px;min-height:38px";
       use.addEventListener("click", () => {
-        const draft = "You mentioned " + question.replace(/[.…]+$/, "").toLowerCase() +
-          " — I'd love to hear more about that.";
+        const draft = "Your answer to “" + question.replace(/[.…]+$/, "") +
+          "” caught my attention — I'd love to hear more.";
         const pending = { userId: memberId, text: draft, expiresAt: Date.now() + 15000 };
         window.tmPendingIcebreaker = pending;
         setTimeout(() => {

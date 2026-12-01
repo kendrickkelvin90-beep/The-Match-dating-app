@@ -225,8 +225,10 @@
       indicator.textContent = "↻ Refreshing your rewards…";
       indicator.classList.add("is-visible");
     }
-    if (typeof window.loadReferralDashboard === "function") {
-      Promise.resolve(window.loadReferralDashboard()).finally(() => {
+    const refreshButton = $("refreshReferrals");
+    if (refreshButton) {
+      refreshButton.click();
+      setTimeout(() => {
         if (indicator) {
           indicator.textContent = "✓ Updated";
           setTimeout(() => {
@@ -234,17 +236,13 @@
             indicator.textContent = "↓ Pull to refresh";
           }, 900);
         }
-      });
-    } else $("refreshReferrals")?.click();
+      }, 700);
+    }
   }, { passive: true });
 
   if ($("settingsEditProfile")) {
     $("settingsEditProfile").onclick = () => $("editMyProfile")?.click();
   }
-  $("settingsOpenCoinWallet")?.addEventListener("click", () => {
-    if (typeof window.show === "function") window.show("coinWalletPage");
-    else document.querySelector('#bottomNavigation [data-page="coinWalletPage"]')?.click();
-  });
   $("settingsProfileSummary")?.addEventListener("click", event => {
     if (event.target.closest("button")) return;
     $("settingsEditProfile")?.click();
@@ -259,15 +257,6 @@
   });
 
 
-  $("openReferralsFromProfile")?.addEventListener("click", async () => {
-    if (typeof window.show === "function") window.show("referralsPage");
-    if (typeof window.loadReferralDashboard === "function") await window.loadReferralDashboard();
-  });
-  $("backFromReferrals")?.addEventListener("click", event => {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (typeof window.show === "function") window.show("profile");
-  }, true);
   function placeConnectionBanner() {
     const banner = $("tm-network-status");
     if (!banner) return;

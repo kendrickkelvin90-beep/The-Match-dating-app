@@ -7463,7 +7463,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     </div>
     <div class="premium-benefit">
       <div class="premium-icon">♥</div>
-      <div><strong>Unlimited swipes</strong><span>Free and Match Plus keep the daily swipe limit. Match Quarterly and Annual include unlimited swipes.</span></div>
+      <div><strong>Unlimited swipes</strong><span>Free and Match Plus get 20 Likes per Lagos day, with unlimited Passes. Match Lite, Quarterly and Annual include unlimited Likes and Passes.</span></div>
     </div>
     <div class="premium-benefit">
       <div class="premium-icon">✧</div>
@@ -7503,7 +7503,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <div class="premium-account-row"><span class="premium-account-label">Network</span><span class="premium-account-value">MTN MoMo</span></div>
     <div class="premium-account-row"><span class="premium-account-label">Account name</span><span class="premium-account-value">JUSTICE TRUST UGOALA</span></div>
     <div class="premium-account-row"><span class="premium-account-label">Account number</span><span class="premium-account-value">0896939533</span></div>
-    <p class="premium-note" id="premiumPaymentNote">This bank-transfer form is only for the separate Match Lite offer. New Match Plus, Quarterly and Annual memberships are paid with coins.</p>
+    <p class="premium-note" id="premiumPaymentNote">The Match Lite costs ₦1,000 for 30 days. It includes unlimited Likes and Passes plus your full Likes list. Lite does not include Premium-only messaging to non-matches, Nearby, Rewind or Boost. Access starts after admin approval. New Match Plus, Quarterly and Annual memberships are paid with coins.</p>
   </div>
 
   <form id="premiumPaymentForm">
@@ -11973,10 +11973,10 @@ function startMatchLitePromotionSchedule() {
     layer.style.cssText="position:fixed;inset:0;z-index:6100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.48)";
     const card=document.createElement("div");card.style.cssText="position:relative;width:min(100%,410px);padding:26px 24px;border:1px solid #c6a15a;border-radius:22px;background:linear-gradient(145deg,#1b1915,#090909);color:#f7f2e8;box-shadow:0 20px 65px rgba(0,0,0,.5);text-align:center";
     const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","Close offer");close.style.cssText="position:absolute;right:12px;top:10px;border:0;background:transparent;color:#f2dfbd;font-size:28px";
-    const title=document.createElement("h3");title.textContent=stage===4?"You’ve used your 20 free swipes today":stage===1?"Meet The Match Lite":stage===2?"Your Lite membership is waiting":"Ready for more freedom on The Match?";title.style.cssText="color:#f2d49a;margin:8px 24px 12px;font-size:23px";
-    const body=document.createElement("p");body.textContent=stage===4?"You’ve reached today’s free swipe limit. Get unlimited swipes and see who likes you for 30 days for just ₦1,000. Tap below to view the bank details, transfer ₦1,000 and submit your transfer information. Your Lite access starts only after admin approval. Lite does not include Premium-only messaging to non-matches, Nearby, Rewind or Boost.":"Get unlimited swipes and see who likes you for 30 days for just ₦1,000. Tap below to view the payment account details, transfer ₦1,000 and submit your transfer information. Your Lite access starts only after an admin approves your payment. Lite does not include Premium-only messaging to non-matches, Nearby, Rewind or Boost.";body.style.cssText="color:#e3dccf;line-height:1.6;font-size:14px";
-    const action=document.createElement("button");action.type="button";action.textContent="View bank details and pay ₦1,000";action.style.cssText="margin-top:10px;padding:12px 18px;border-radius:999px;border:1px solid #c6a15a;background:#c6a15a;color:#17120a;font-weight:800";
-    const dismiss=()=>{if(stage===1){state.firstDismissedAt=Date.now();state.secondDueAt=Date.now()+86400000;}if(stage===2){state.secondDismissedAt=Date.now();state.thirdDueAt=Date.now()+259200000;}if(stage===3)state.thirdDismissedAt=Date.now();if(stage===4)state.limitPopupDismissedAt=Date.now();write(state);layer.remove();};
+    const title=document.createElement("h3");title.textContent=stage===4?"You’ve used your 20 free Likes today":stage===1?"Meet The Match Lite":stage===2?"Your Lite membership is waiting":"Ready for more freedom on The Match?";title.style.cssText="color:#f2d49a;margin:8px 24px 12px;font-size:23px";
+    const body=document.createElement("p");body.textContent="The Match Lite is ₦1,000 for 30 days: unlimited Likes and Passes, plus see who likes you.";body.style.cssText="color:#e3dccf;line-height:1.6;font-size:14px";let resetCountdownTimer=null;if(stage===4){const resetAt=nextLagosMidnight();const updateResetCountdown=()=>{const remaining=Math.max(0,resetAt.getTime()-Date.now());const hours=Math.floor(remaining/3600000);const minutes=Math.floor((remaining%3600000)/60000);body.textContent=remaining>0?"You’ve used today’s 20 free Likes. "+ "The Match Lite is ₦1,000 for 30 days: unlimited Likes and Passes, plus see who likes you. Free Likes reset in "+hours+"h "+minutes+"m.":"Your free Likes have reset. You can like profiles again.";if(remaining<=0&&resetCountdownTimer){clearInterval(resetCountdownTimer);resetCountdownTimer=null;}};updateResetCountdown();resetCountdownTimer=window.setInterval(updateResetCountdown,60000);}
+    const action=document.createElement("button");action.type="button";action.textContent="View payment details";action.style.cssText="margin-top:10px;padding:12px 18px;border-radius:999px;border:1px solid #c6a15a;background:#c6a15a;color:#17120a;font-weight:800";
+    const dismiss=()=>{if(resetCountdownTimer){clearInterval(resetCountdownTimer);resetCountdownTimer=null;}if(stage===1){state.firstDismissedAt=Date.now();state.secondDueAt=Date.now()+86400000;}if(stage===2){state.secondDismissedAt=Date.now();state.thirdDueAt=Date.now()+259200000;}if(stage===3)state.thirdDismissedAt=Date.now();if(stage===4)state.limitPopupDismissedAt=Date.now();write(state);layer.remove();};
     close.onclick=dismiss;action.onclick=()=>{dismiss();show("premium");const select=$("premiumPlan");if(select){select.value="lite_monthly";select.dispatchEvent(new Event("change",{bubbles:true}));}setTimeout(()=>{$("premiumAccountDetails")?.scrollIntoView({behavior:"smooth",block:"start"});},150);};
     card.append(close,title,body,action);layer.appendChild(card);document.body.appendChild(layer);
   };
@@ -17108,6 +17108,13 @@ async function matchHasUnlimitedSwipes(userId = currentUser?.id) {
   return (await matchIsPremium(userId)) || (await matchIsLite(userId)) || tier === "quarterly" || tier === "annual";
 }
 
+function nextLagosMidnight() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date()).reduce((out, part) => (out[part.type] = part.value, out), {});
+  return new Date(Date.UTC(Number(parts.year), Number(parts.month)-1, Number(parts.day)+1, -1));
+}
+
 function lagosDayStartIso() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit"
@@ -17116,7 +17123,7 @@ function lagosDayStartIso() {
 }
 
 let currentDiscoverIsPremium = false;
-let currentDailySwipesUsed = 0;
+let currentDailyLikesUsed = 0;
 
 async function refreshDailyLikeCounter() {
   if (!currentUser) return;
@@ -17125,7 +17132,7 @@ async function refreshDailyLikeCounter() {
   try {
     if (await matchHasUnlimitedSwipes()) {
       currentDiscoverIsPremium = true;
-      currentDailySwipesUsed = 0;
+      currentDailyLikesUsed = 0;
       target.style.display = "";
       const [isPremium, isLite, tier] = await Promise.all([matchIsPremium(), matchIsLite(), matchPlusTier()]);
       target.textContent = isPremium ? "Unlimited swipes · Premium"

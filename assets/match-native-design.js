@@ -316,7 +316,8 @@
   const textOf = node => (node && node.textContent || '').replace(/\s+/g, ' ').trim();
   const hasRealContent = (container, layer) => Array.from(container.children).some(child =>
     child !== layer && !child.classList.contains('hidden') &&
-    !child.matches('[hidden]') && !child.classList.contains('tm-skeleton-loading-copy')
+    !child.matches('[hidden]') && !child.classList.contains('tm-skeleton-loading-copy') &&
+    !definition.pattern.test(textOf(child))
   );
 
   const block = (className, width) => {

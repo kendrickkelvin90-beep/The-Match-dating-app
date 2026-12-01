@@ -8,7 +8,7 @@ alter table public.referral_rewards
   add column if not exists badge_key text,
   add column if not exists reward_key text;
 
-do $$$
+do $
 declare c record;
 begin
   for c in
@@ -304,7 +304,7 @@ end $$;
 
 -- Safe backfill: only grant newly introduced milestone rewards to already-qualified users.
 -- The helper is idempotent. Existing 10-referral Premium awards are detected and never repeated.
-do $$$
+do $
 declare r record;
 begin
   for r in

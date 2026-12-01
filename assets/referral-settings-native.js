@@ -257,4 +257,48 @@
       requestAnimationFrame(syncSettingsProfile);
     }
   });
+
+  function placeConnectionBanner() {
+    const banner = $("tm-network-status");
+    if (!banner) return;
+    const referralsVisible = !referralPage.classList.contains("hidden");
+    const target = referralsVisible ? referralPage : document.body;
+    if (banner.parentElement !== target) {
+      if (referralsVisible) target.insertBefore(banner, target.firstChild);
+      else target.appendChild(banner);
+    }
+    let retry = banner.querySelector(".tm-network-retry");
+    if (!retry) {
+      retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "tm-network-retry";
+      retry.textContent = "Retry";
+      retry.setAttribute("aria-label", "Retry connection");
+      banner.appendChild(retry);
+    }
+  }
+  const networkBannerObserver = new MutationObserver(() => {
+    const banner = $("tm-network-status");
+    if (!banner) return;
+    placeConnectionBanner();
+    if (!banner.querySelector(".tm-network-retry")) {
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "tm-network-retry";
+      retry.textContent = "Retry";
+      retry.setAttribute("aria-label", "Retry connection");
+      banner.appendChild(retry);
+    }
+  });
+  networkBannerObserver.observe(document.body, { childList: true, subtree: true });
+  networkBannerObserver.observe(referralPage, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("click", event => {
+    const retry = event.target.closest("#tm-network-status .tm-network-retry");
+    if (!retry) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    retry.textContent = "Retrying…";
+    window.dispatchEvent(new Event("online"));
+  }, true);
+  placeConnectionBanner();
 })();

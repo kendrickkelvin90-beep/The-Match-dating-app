@@ -32,16 +32,44 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check inline JavaScript syntax
+      - name: Check frontend JavaScript syntax
         run: |
-          node - <<'NODE'
-          const fs=require('fs');
-          const html=fs.readFileSync('index.html','utf8');
-          const blocks=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(x=>x.trim());
-          for (const [i,code] of blocks.entries()) {
-            try { new Function(code); } catch(e) { console.error('Inline script '+i+': '+e.message); process.exitCode=1; }
-          }
-          NODE
+          node --check coin-wallet.js
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.current = []
+                  self.inline = []
+                  self.json_ld = False
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.active = True
+                      self.current = []
+                      attr_map = dict(attrs)
+                      self.external = "src" in attr_map
+                      self.json_ld = attr_map.get("type", "").lower() == "application/ld+json"
+              def handle_data(self, data):
+                  if self.active:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.active:
+                      source = "".join(self.current)
+                      if not self.external and not self.json_ld and source.strip():
+                          self.inline.append(source)
+                      self.active = False
+          parser = Scripts()
+          parser.feed(Path("index.html").read_text())
+          for number, source in enumerate(parser.inline):
+              path = Path("/tmp") / f"match-inline-{number}.js"
+              path.write_text(source)
+              subprocess.run(["node", "--check", str(path)], check=True)
+          print(f"Checked coin-wallet.js and {len(parser.inline)} inline script(s).")
+          PY
       - name: Prepare isolated Supabase-like schema
         env:
           PGPASSWORD: postgres

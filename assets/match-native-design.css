@@ -803,3 +803,70 @@ body.light-theme .tm-control-sheet__panel {
     transition: none !important;
   }
 }
+
+
+/* Stage 4 — lightweight loading skeletons. They are opt-in through aria-busy
+   or data-loading so ordinary content is never hidden or replaced. */
+.tm-loading-skeletons {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  pointer-events: none;
+}
+.tm-skeleton-card {
+  display: grid;
+  grid-template-columns: 68px minmax(0,1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 88px;
+  padding: 12px;
+  border: 1px solid var(--tm-line);
+  border-radius: 16px;
+  background: var(--tm-surface-raised);
+}
+.tm-skeleton-avatar,
+.tm-skeleton-line,
+.tm-skeleton-media,
+.tm-skeleton-pill {
+  display: block;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(100deg,rgba(190,174,153,.09) 20%,rgba(215,189,131,.20) 38%,rgba(190,174,153,.09) 56%);
+  background-size: 220% 100%;
+  animation: tm-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.tm-skeleton-avatar { width: 68px; height: 68px; border-radius: 18px; }
+.tm-skeleton-copy { display: grid; gap: 9px; min-width: 0; }
+.tm-skeleton-line { height: 10px; border-radius: 99px; }
+.tm-skeleton-line--long { width: 76%; }
+.tm-skeleton-line--short { width: 44%; }
+.tm-skeleton-line--medium { width: 60%; }
+.tm-skeleton-media { width: 100%; min-height: 150px; border-radius: 16px; }
+.tm-skeleton-pill { width: 86px; height: 28px; border-radius: 99px; }
+.tm-loading-skeletons[data-kind="media"] .tm-skeleton-card {
+  grid-template-columns: 1fr;
+  align-items: stretch;
+}
+.tm-loading-skeletons[data-kind="media"] .tm-skeleton-avatar { display: none; }
+.tm-loading-skeletons[data-kind="media"] .tm-skeleton-media { display: block; }
+.tm-loading-skeletons:not([data-kind="media"]) .tm-skeleton-media { display: none; }
+body.light-theme .tm-skeleton-card {
+  background: #fff;
+  border-color: rgba(65,48,58,.10);
+}
+body.light-theme .tm-skeleton-avatar,
+body.light-theme .tm-skeleton-line,
+body.light-theme .tm-skeleton-media,
+body.light-theme .tm-skeleton-pill {
+  background: linear-gradient(100deg,rgba(40,30,38,.06) 20%,rgba(183,146,83,.17) 38%,rgba(40,30,38,.06) 56%);
+  background-size: 220% 100%;
+}
+@keyframes tm-skeleton-shimmer {
+  to { background-position-x: -220%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-skeleton-avatar,.tm-skeleton-line,.tm-skeleton-media,.tm-skeleton-pill {
+    animation: none;
+  }
+}

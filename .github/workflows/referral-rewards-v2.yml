@@ -1,0 +1,62 @@
+name: Referral rewards v2 PostgreSQL tests
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261202090000_referral_rewards_v2_foundation.sql'
+      - 'supabase/migrations/20261202093000_referral_rewards_v2_qualification_and_ladder.sql'
+      - 'supabase/tests/referral_rewards_v2_*.sql'
+      - '.github/workflows/referral-rewards-v2.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261202090000_referral_rewards_v2_foundation.sql'
+      - 'supabase/migrations/20261202093000_referral_rewards_v2_qualification_and_ladder.sql'
+      - 'supabase/tests/referral_rewards_v2_*.sql'
+      - '.github/workflows/referral-rewards-v2.yml'
+jobs:
+  referral-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: match_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d match_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check inline JavaScript syntax
+        run: |
+          node - <<'NODE'
+          const fs=require('fs');
+          const html=fs.readFileSync('index.html','utf8');
+          const blocks=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(x=>x.trim());
+          for (const [i,code] of blocks.entries()) {
+            try { new Function(code); } catch(e) { console.error('Inline script '+i+': '+e.message); process.exitCode=1; }
+          }
+          NODE
+      - name: Prepare isolated Supabase-like schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -f supabase/tests/referral_rewards_v2_fixture.sql
+      - name: Apply migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d match_test -f supabase/migrations/20261202090000_referral_rewards_v2_foundation.sql
+          psql -h localhost -U postgres -d match_test -f supabase/migrations/20261202093000_referral_rewards_v2_qualification_and_ladder.sql
+      - name: Verify schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -f supabase/tests/referral_rewards_v2_schema_test.sql
+      - name: Verify qualification and idempotency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -f supabase/tests/referral_rewards_v2_behavior_test.sql

@@ -12168,6 +12168,7 @@ async function loadCurrentMemberOrientation() {
   if ($("gender")) $("gender").disabled = !!(data?.answers?.gender_identity || registeredProfile?.gender_identity);
   if ($("interest")) $("interest").disabled = !!(data?.answers?.interested_in || registeredProfile?.interested_in);
   if ($("lgbtqLifestyleFlag")) $("lgbtqLifestyleFlag").checked = !!data?.answers?.lgbtq_lifestyle;
+   if ($("shareLgbtqLifestyle")) $("shareLgbtqLifestyle").checked = data?.answers?.share_lgbtq_lifestyle === true;
   syncDatingCommunityFields();
   return currentMemberOrientation;
 }
@@ -12318,6 +12319,7 @@ async function loadMyDatingDetails() {
   if (error) throw error;
   const saved = data || {};
   const partnerPreferences = saved.partner_preferences || {};
+   window.tmApplyPartnerPreferenceModes?.(saved.partner_preference_modes || {});
   $("partnerSmoking").value = partnerPreferences.smoking || "any";
   $("partnerDrinking").value = partnerPreferences.drinking || "any";
   $("partnerActivity").value = partnerPreferences.activity_level || "any";
@@ -12736,10 +12738,12 @@ if (datingDetailsError) throw datingDetailsError;
 const { data: onboardingRecord, error: onboardingReadError } = await db.from("member_onboarding").select("answers").eq("user_id", currentUser.id).maybeSingle();
 if (onboardingReadError) throw onboardingReadError;
 const lifestyleFlag = !!$("lgbtqLifestyleFlag")?.checked;
-if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle) {
+const shareLifestyleFlag = !!$("shareLgbtqLifestyle")?.checked;
+if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle || shareLifestyleFlag !== (onboardingRecord?.answers?.share_lgbtq_lifestyle === true)) {
   const updatedAnswers = {
     ...(onboardingRecord?.answers || {}),
-    lgbtq_lifestyle: lifestyleFlag
+    lgbtq_lifestyle: lifestyleFlag,
+    share_lgbtq_lifestyle: shareLifestyleFlag
   };
   const { error: onboardingSaveError } = await db.from("member_onboarding").upsert({
     user_id: currentUser.id,
@@ -12748,7 +12752,7 @@ if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle) {
   }, { onConflict: "user_id" });
   if (onboardingSaveError) throw onboardingSaveError;
 
-  syncDatingCommunityFields();
+  if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle) syncDatingCommunityFields();
 }
 
 // All required profile, dating-detail, and onboarding writes have succeeded.
@@ -27691,6 +27695,9 @@ body.light-theme #discover .discover-floating-actions > button.discover-rewind-b
   #adminPanel .admin-metric-foot{font-size:9px}
 }
 </style>
+
+<link rel="stylesheet" href="/profile-lifestyle-redesign.css">
+<script src="/profile-lifestyle-redesign.js" defer></script>
 </body></html>
 
 

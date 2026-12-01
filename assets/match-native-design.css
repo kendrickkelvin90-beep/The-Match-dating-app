@@ -870,3 +870,42 @@ body.light-theme .tm-skeleton-pill {
     animation: none;
   }
 }
+
+
+/* Stage 5 — system bars, install splash colours and safe-area layout. */
+:root {
+  color-scheme: light dark;
+  --tm-system-dark: #080808;
+  --tm-system-light: #ffffff;
+}
+html {
+  min-height: 100%;
+  background: var(--tm-system-dark);
+  overscroll-behavior-y: none;
+}
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  overscroll-behavior-y: none;
+}
+@supports (padding: max(0px)) {
+  body { padding-left: max(0px, env(safe-area-inset-left)); padding-right: max(0px, env(safe-area-inset-right)); }
+}
+#chatPage {
+  padding-top: max(82px, calc(62px + env(safe-area-inset-top, 0px)));
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+.tm-control-sheet__panel,
+.tm-filter-sheet-panel,
+.event-details-modal {
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+}
+@media (display-mode: standalone) {
+  html, body { background-color: #080808; }
+  body { min-height: 100dvh; }
+}
+@media (prefers-color-scheme: light) {
+  html { background-color: #ffffff; }
+}

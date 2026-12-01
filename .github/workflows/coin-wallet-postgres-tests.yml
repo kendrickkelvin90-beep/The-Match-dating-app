@@ -42,13 +42,18 @@ jobs:
     steps:
       - name: Check out test branch
         uses: actions/checkout@v4
-      - name: Check frontend JavaScript syntax
+      - name: Check gift script syntax
+        run: node --check gifts.js
+      - name: Check coin wallet script syntax
+        run: node --check coin-wallet.js
+      - name: Check shared coin math syntax
+        run: node --check coin-package-math.js
+      - name: Run coin package math unit tests
+        run: node --test tests/coin-wallet/package-math.test.js
+      - name: Check referral and settings script syntax
+        run: node --check assets/referral-settings-native.js
+      - name: Check inline application JavaScript syntax
         run: |
-          node --check gifts.js
-          node --check coin-wallet.js
-          node --check coin-package-math.js
-          node --check assets/referral-settings-native.js
-          node --test tests/coin-wallet/package-math.test.js
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
@@ -82,7 +87,7 @@ jobs:
               path = Path("/tmp") / f"match-inline-{number}.js"
               path.write_text(source)
               subprocess.run(["node", "--check", str(path)], check=True)
-          print(f"Checked gifts.js and {len(parser.inline)} inline script(s).")
+          print(f"Checked {len(parser.inline)} inline script(s).")
           PY
       - name: Install PostgreSQL client
         run: |

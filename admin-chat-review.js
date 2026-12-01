@@ -60,6 +60,33 @@
   }catch(error){results.textContent="Chat review unavailable: "+(error?.message||"Please try again.");button.hidden=true;}
   finally{loading=false;button.disabled=false;}
  }
+
+ let storageDialog=null,storageButton=null,storageBusy=false;
+ function makeStorageDialog(){
+  if(storageDialog)return;
+  const css=document.createElement("style");
+  css.textContent="#tmB2AuditDialog{position:fixed;inset:0;z-index:200001;display:none;align-items:center;justify-content:center;padding:12px;background:#000c}#tmB2AuditDialog.open{display:flex}#tmB2AuditDialog section{width:min(100%,980px);max-height:92dvh;display:flex;flex-direction:column;background:#111;color:#fff;border:1px solid #987b45;border-radius:16px;overflow:hidden}#tmB2AuditDialog header{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid #444}#tmB2AuditDialog pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;font-size:12px}#tmB2AuditDialog button{padding:9px 12px;border-radius:9px;border:1px solid #987b45;background:#29252d;color:white}";
+  document.head.appendChild(css);
+  storageDialog=document.createElement("div");storageDialog.id="tmB2AuditDialog";
+  storageDialog.innerHTML='<section role="dialog" aria-modal="true" aria-label="Read-only Backblaze storage audit"><header><strong>Backblaze storage audit — read only</strong><button type="button" data-close>Close</button></header><div style="padding:12px 14px">This report checks B2 existence, source provenance and exact file-size matches. It does not delete or modify anything.</div><pre aria-live="polite">Tap Run audit to begin.</pre><footer style="padding:12px 14px"><button type="button" data-run>Run read-only audit</button> <button type="button" data-copy>Copy report</button></footer></section>';
+  document.body.appendChild(storageDialog);
+  storageDialog.querySelector("[data-close]").onclick=()=>storageDialog.classList.remove("open");
+  storageDialog.querySelector("[data-run]").onclick=runStorageAudit;
+  storageDialog.querySelector("[data-copy]").onclick=()=>{const report=storageDialog.querySelector("pre").textContent||"";if(navigator.clipboard?.writeText)navigator.clipboard.writeText(report).catch(()=>{});};
+  storageDialog.addEventListener("click",e=>{if(e.target===storageDialog)storageDialog.classList.remove("open");});
+ }
+ async function runStorageAudit(){
+  if(storageBusy)return;
+  storageBusy=true;
+  const pre=storageDialog.querySelector("pre"),run=storageDialog.querySelector("[data-run]");
+  run.disabled=true;pre.textContent="Running read-only audit. Please keep this screen open…";
+  try{
+   const {data,error}=await db.functions.invoke("b2-storage-cleanup",{body:{action:"dry-run"}});
+   if(error)throw error;
+   pre.textContent=JSON.stringify(data,null,2);
+  }catch(error){pre.textContent="Audit failed: "+(error?.message||String(error))+"\nNo files were deleted or changed.";}
+  finally{storageBusy=false;run.disabled=false;}
+ }
  async function attachAdminControl(){
   const panel=document.getElementById("adminPanel");
   if(!panel||panel.querySelector("[data-open-admin-chat-review]")||adminCheckInProgress||adminCheckAttempted)return;
@@ -75,6 +102,10 @@
    button.textContent="Chat review";button.className="admin-refresh-button";
    button.addEventListener("click",()=>{dialog.classList.add("open");before=null;load(true);});
    actions.appendChild(button);
+   makeStorageDialog();
+   storageButton=document.createElement("button");storageButton.type="button";storageButton.textContent="Storage audit (read-only)";storageButton.className="admin-refresh-button";
+   storageButton.addEventListener("click",()=>storageDialog.classList.add("open"));
+   actions.appendChild(storageButton);
   }catch(error){
    adminCheckAttempted=true;
    console.warn("Admin chat review access check unavailable",error);

@@ -136,7 +136,7 @@ Deno.serve(async (req: Request) => {
               const old = await getStorageObject(cfg.bucket, rawPath);
               const originalSize = old?.metadata?.size == null ? null : Number(old.metadata.size);
               const inventory = await scanB2ForExpiredStoryCopies();
-              const b2Copy = inventory.matches.get(rawPath + "\\u0000" + String(row[cfg.id])) || null;
+              const b2Copy = inventory.matches.get(rawPath + "\u0000" + String(row[cfg.id])) || null;
               const sizeMatch = !!b2Copy && originalSize !== null && b2Copy.sizeBytes !== null && originalSize === b2Copy.sizeBytes;
               items.push({
                 ...base,

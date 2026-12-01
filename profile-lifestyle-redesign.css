@@ -76,3 +76,5 @@ body.light-theme #profile .tm-mode-control button{color:#332b1c}
 
 #profile .dating-interest-grid{grid-column:1/-1}
 #profile .tm-accordion-body>.tm-sticky-interest-count{grid-column:1/-1}
+
+#profile .tm-profile-saved-toast{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50000;padding:11px 20px;border:1px solid #4d9b6b;border-radius:999px;background:#173b28;color:#e9fff0;font-size:13px;font-weight:800;box-shadow:0 8px 26px #0008}

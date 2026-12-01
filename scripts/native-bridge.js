@@ -13,11 +13,9 @@ const vibrate = {
 };
 
 if (isNative) {
-  // Keep the Android status bar dark with light foreground icons.
   StatusBar.setBackgroundColor({ color: '#080808' }).catch(() => {});
   StatusBar.setStyle({ style: Style.Light }).catch(() => {});
 
-  // Hardware back navigates browser history first; exit only at the first page.
   App.addListener('backButton', ({ canGoBack }) => {
     if (canGoBack && window.history.length > 1) {
       window.history.back();
@@ -30,8 +28,8 @@ if (isNative) {
     SplashScreen.hide({ fadeOutDuration: 180 }).catch(() => {});
   }, { once: true });
 
-  // Presentation-only haptics for clearly labelled buttons. This listener
-  // never prevents clicks, changes state, or sends/records an action.
+  // Presentation-only haptics for clearly labelled Like/Pass controls.
+  // This listener never prevents clicks, changes state, or sends/records actions.
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element
       ? event.target.closest('button,[role="button"],[data-action]')
@@ -52,10 +50,33 @@ if (isNative) {
       vibrate.pass();
     } else if (/(^|[\s_-])like([\s_-]|$)/.test(label)) {
       vibrate.like();
-    } else if (/\b(it'?s a match|matched|match success)\b/.test(label)) {
-      vibrate.match();
     }
   }, true);
+
+  // Detect a newly displayed mutual-match confirmation without touching the
+  // matching workflow or relying on a particular modal implementation.
+  const matchObserver = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        const message = (node.textContent || '').toLowerCase();
+        if (!/\b(it'?s a match|you matched|match success)\b/.test(message)) continue;
+        const surface = node.closest('[role="dialog"],.modal,.match-modal') || node;
+        if (surface.dataset.nativeMatchHaptic === '1') continue;
+        surface.dataset.nativeMatchHaptic = '1';
+        vibrate.match();
+        return;
+      }
+    }
+  });
+  const observeMatchUi = () => {
+    if (document.body) matchObserver.observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', observeMatchUi, { once: true });
+  } else {
+    observeMatchUi();
+  }
 }
 
 window.TheMatchNative = Object.freeze({

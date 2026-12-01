@@ -22482,14 +22482,15 @@ function subscribeToVoiceCalls(user) {
       if (status === "SUBSCRIBED") console.info("Voice call realtime channel connected for member.");
       if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("Voice call realtime channel status:", status);
     });
-  // Poll as a fallback in case Realtime delivery is delayed or disabled for this table.
+  // Keep Realtime as the primary incoming-call delivery path.
+  // A slower fallback still catches missed events without querying every 5 seconds.
   if (window.voiceIncomingPoll) clearInterval(window.voiceIncomingPoll);
   window.voiceIncomingPoll = setInterval(async () => {
     if (!currentUser || activeVoiceCallId || incomingVoiceCall) return;
     const { data, error } = await db.from("call_sessions").select("id,caller_id,callee_id,call_type,status,created_at")
       .eq("callee_id", user.id).eq("status", "ringing").order("created_at", { ascending:false }).limit(1).maybeSingle();
     if (!error && data) displayIncomingCall(data);
-  }, 5000);
+  }, 20000);
 }
 ensureVoiceCallUI();
 

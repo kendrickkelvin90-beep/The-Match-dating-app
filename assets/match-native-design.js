@@ -301,3 +301,152 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();
+
+
+/* Stage 4 — attach skeletons only while the existing UI reports a real load.
+   Existing data loaders remain authoritative and render into their original containers. */
+(() => {
+  'use strict';
+  const definitions = [
+    { id: 'conversationList', status: 'messagesStatus', pattern: /^loading your conversations/i, kind: 'conversation', count: 4 },
+    { id: 'receivedLikesList', status: 'likesStatus', pattern: /^loading your likes/i, kind: 'like', count: 3 },
+    { id: 'voiceCallHistoryList', status: 'voiceCallHistoryStatus', pattern: /^loading recent calls/i, kind: 'call', count: 3 },
+    { id: 'eventsPublicList', status: null, pattern: /^loading events(?:…|\.\.\.)?$/i, kind: 'event', count: 2 }
+  ];
+  const textOf = node => (node && node.textContent || '').replace(/\s+/g, ' ').trim();
+  const hasRealContent = (container, layer) => Array.from(container.children).some(child =>
+    child !== layer && !child.classList.contains('hidden') &&
+    !child.matches('[hidden]') && !child.classList.contains('tm-skeleton-loading-copy') &&
+    !definition.pattern.test(textOf(child))
+  );
+
+  const block = (className, width) => {
+    const node = document.createElement('span');
+    node.className = 'tm-skeleton-block ' + className;
+    if (width) node.style.width = width;
+    node.setAttribute('aria-hidden', 'true');
+    return node;
+  };
+  const createCard = kind => {
+    const card = document.createElement('div');
+    card.className = 'tm-skeleton-card';
+    card.setAttribute('aria-hidden', 'true');
+    if (kind === 'conversation' || kind === 'like' || kind === 'call') {
+      card.classList.add('tm-skeleton-row');
+      card.appendChild(block('tm-skeleton-avatar'));
+      const lines = document.createElement('div');
+      lines.className = 'tm-skeleton-lines';
+      lines.append(block('tm-skeleton-line tm-skeleton-line--title'),
+        block('tm-skeleton-line tm-skeleton-line--wide'),
+        block('tm-skeleton-line tm-skeleton-line--short'));
+      card.appendChild(lines);
+      return card;
+    }
+    card.append(block('tm-skeleton-event-cover'));
+    card.append(block('tm-skeleton-line tm-skeleton-line--title'),
+      block('tm-skeleton-line tm-skeleton-line--wide'),
+      block('tm-skeleton-line tm-skeleton-line--short'));
+    const meta = document.createElement('div');
+    meta.className = 'tm-skeleton-event-meta';
+    meta.append(block('tm-skeleton-pill'), block('tm-skeleton-pill'));
+    card.appendChild(meta);
+    return card;
+  };
+
+  const setup = definition => {
+    const container = document.getElementById(definition.id);
+    if (!container || container.dataset.tmSkeletonReady === 'true') return;
+    container.dataset.tmSkeletonReady = 'true';
+    let layer = null;
+
+    const isLoading = () => {
+      if (definition.status) {
+        const status = document.getElementById(definition.status);
+        return definition.pattern.test(textOf(status));
+      }
+      return definition.pattern.test(textOf(container));
+    };
+    const showSkeleton = () => {
+      if (layer || hasRealContent(container, null)) return;
+      layer = document.createElement('div');
+      layer.className = 'tm-skeleton-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < definition.count; i++) layer.appendChild(createCard(definition.kind));
+      container.appendChild(layer);
+      if (!definition.status) {
+        const copy = Array.from(container.children).find(child =>
+          child !== layer && definition.pattern.test(textOf(child))
+        );
+        if (copy) {
+          copy.classList.add('tm-skeleton-loading-copy');
+          copy.hidden = true;
+        }
+      } else {
+        const status = document.getElementById(definition.status);
+        status?.classList.add('tm-skeleton-status');
+        status?.setAttribute('data-tm-skeleton-active', 'true');
+      }
+    };
+    const hideSkeleton = () => {
+      if (layer && hasRealContent(container, layer)) {
+        layer.remove();
+        layer = null;
+      }
+      if (!isLoading()) {
+        if (layer) { layer.remove(); layer = null; }
+        const status = definition.status && document.getElementById(definition.status);
+        status?.removeAttribute('data-tm-skeleton-active');
+      }
+    };
+    const refresh = () => {
+      if (isLoading() && !hasRealContent(container, layer)) showSkeleton();
+      else hideSkeleton();
+    };
+    const observer = new MutationObserver(refresh);
+    observer.observe(container, { childList: true, subtree: true, characterData: true });
+    if (definition.status) {
+      const status = document.getElementById(definition.status);
+      if (status) observer.observe(status, { childList: true, subtree: true, characterData: true });
+    }
+    refresh();
+  };
+
+  const imageContainers = '#discover #profileList,#messages #conversationList,#likes #receivedLikesList,#nearbyPage #nearbyMembersList,#eventsPage #eventsPublicList,#callHistoryPage #voiceCallHistoryList';
+  const markImage = img => {
+    if (!(img instanceof HTMLImageElement) || img.dataset.tmImageSkeletonReady === 'true') return;
+    img.dataset.tmImageSkeletonReady = 'true';
+    if (img.complete && (img.currentSrc || img.getAttribute('src') || img.getAttribute('srcset'))) return;
+    img.classList.add('tm-image-loading');
+    const clear = () => img.classList.remove('tm-image-loading');
+    img.addEventListener('load', clear, { once: true });
+    img.addEventListener('error', clear, { once: true });
+  };
+
+  const start = () => {
+    definitions.forEach(setup);
+    document.querySelectorAll(imageContainers + ' img').forEach(markImage);
+    const imageObserver = new MutationObserver(records => {
+      records.forEach(record => {
+        if (record.type === 'attributes') {
+          const img = record.target;
+          if (img instanceof HTMLImageElement && img.closest(imageContainers)) {
+            delete img.dataset.tmImageSkeletonReady;
+            markImage(img);
+          }
+          return;
+        }
+        record.addedNodes.forEach(node => {
+          if (node.nodeType !== 1) return;
+          if (node.matches && node.matches('img') && node.closest(imageContainers)) markImage(node);
+          node.querySelectorAll && node.querySelectorAll('img').forEach(img => {
+            if (img.closest(imageContainers)) markImage(img);
+          });
+        });
+      });
+    });
+    imageObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset'] });
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();

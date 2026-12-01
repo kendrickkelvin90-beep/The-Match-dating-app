@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>The Match · Expired Story Cleanup</title>
+<style>
+:root{color-scheme:dark;--bg:#090909;--panel:#171717;--line:#343434;--gold:#d7b46a;--muted:#b9b9b9;--danger:#ffb2a8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f2eb;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:24px}
+main{max-width:640px;margin:7vh auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
+h1{font-size:1.35rem;margin:0 0 8px;color:var(--gold)}p{color:var(--muted)}.summary{border:1px solid var(--line);border-radius:12px;padding:14px;margin:18px 0}.summary strong{color:#fff}
+button{width:100%;padding:14px 16px;border:0;border-radius:10px;background:var(--gold);color:#17120a;font-weight:700;font-size:1rem;margin-top:12px}
+button:disabled{opacity:.45}input{width:100%;padding:13px;border:1px solid var(--line);border-radius:9px;background:#0e0e0e;color:#fff;margin-top:8px}
+#status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:18px;padding:14px;border-radius:10px;background:#0d0d0d;border:1px solid var(--line);min-height:52px}
+.warning{color:var(--danger);font-size:.92rem}.small{font-size:.86rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Expired Story Storage Cleanup</h1>
+<p>This private maintenance page is not part of member navigation. The server checks your signed-in administrator account before allowing any action.</p>
+<div class="summary">
+<div><strong>Approved scope</strong></div>
+<div>35 expired legacy Story records</div>
+<div>Up to 7 linked files (about 19.9 MiB)</div>
+<div class="small">B2 media, active Stories, the 3 unreferenced files, profiles, chat, View Once, verification images and event posters are excluded.</div>
+</div>
+<p class="warning">First preview the exact live targets. No deletion occurs during preview.</p>
+<button id="preview">Check cleanup targets</button>
+<div id="confirmArea" hidden>
+<label for="confirmText">To enable the approved cleanup, type CLEANUP STORIES</label>
+<input id="confirmText" autocomplete="off" spellcheck="false">
+<button id="execute" disabled>Execute approved cleanup</button>
+</div>
+<div id="status" role="status" aria-live="polite">Checking your administrator session…</div>
+</main>
+<script>
+(() => {
+  const PROJECT = "rxbdmgzmwhjnkcclyrcq";
+  const FUNCTION_URL = "https://" + PROJECT + ".supabase.co/functions/v1/cleanup-expired-story-media";
+  const API_KEY = "sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_";
+  const status = document.getElementById("status");
+  const previewButton = document.getElementById("preview");
+  const confirmArea = document.getElementById("confirmArea");
+  const confirmText = document.getElementById("confirmText");
+  const executeButton = document.getElementById("execute");
+  let previewPassed = false;
+
+  function findSessionToken() {
+    const stores = [window.localStorage, window.sessionStorage];
+    for (const store of stores) {
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i) || "";
+        if (!key.includes("auth-token")) continue;
+        try {
+          const value = JSON.parse(store.getItem(key) || "null");
+          if (value && typeof value.access_token === "string") return value.access_token;
+        } catch (_) {}
+      }
+    }
+    return null;
+  }
+
+  async function call(action) {
+    const token = findSessionToken();
+    if (!token) throw new Error("No active The Match sign-in was found in this browser. Open The Match, sign in as the administrator, then open this page in the same browser.");
+    const response = await fetch(FUNCTION_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": API_KEY, "Authorization": "Bearer " + token },
+      body: JSON.stringify({ action })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || ("Request failed (" + response.status + ")"));
+    return result;
+  }
+
+  previewButton.addEventListener("click", async () => {
+    previewButton.disabled = true;
+    confirmArea.hidden = true;
+    previewPassed = false;
+    status.textContent = "Verifying the approved Story records and exact Storage paths…";
+    try {
+      const result = await call("dry-run");
+      if (result.mode !== "SAFE_PREVIEW_ONLY" || result.approvedStoryRecords !== 35 ||
+          result.physicalFilesRemaining > 7 || result.expectedOriginalPhysicalBytes !== 20880941) {
+        throw new Error("The live inventory differs from the approved cleanup scope. Nothing was deleted.");
+      }
+      previewPassed = true;
+      status.textContent =
+        "Preview passed.\nExpired Story records: " + result.expiredLegacyRecords +
+        "\nPhysical files still present: " + result.physicalFilesRemaining +
+        "\nPhysical bytes still present: " + result.physicalBytesRemaining +
+        "\n\nNo files or records have been deleted.";
+      confirmArea.hidden = false;
+    } catch (error) {
+      status.textContent = error.message || String(error);
+    } finally {
+      previewButton.disabled = false;
+    }
+  });
+
+  confirmText.addEventListener("input", () => {
+    executeButton.disabled = !(previewPassed && confirmText.value.trim() === "CLEANUP STORIES");
+  });
+
+  executeButton.addEventListener("click", async () => {
+    if (!previewPassed || confirmText.value.trim() !== "CLEANUP STORIES") return;
+    executeButton.disabled = true;
+    previewButton.disabled = true;
+    status.textContent = "Executing the exact approved cleanup. Please keep this page open…";
+    try {
+      const result = await call("execute");
+      if (result.mode !== "CLEANUP_COMPLETED_AND_VERIFIED") throw new Error(result.error || "Cleanup was not verified.");
+      previewPassed = false;
+      confirmArea.hidden = true;
+      status.textContent =
+        "CLEANUP COMPLETED AND VERIFIED\nStory records deleted: " + result.deletedStoryRecords +
+        "\nPhysical files deleted: " + result.deletedPhysicalFiles +
+        "\nBytes deleted: " + result.deletedPhysicalBytes +
+        "\n\nExcluded media and records were not touched.";
+    } catch (error) {
+      status.textContent = (error.message || String(error)) + "\n\nIf Storage files were already removed but Story rows remain, retry the execute step only after a fresh preview.";
+    } finally {
+      previewButton.disabled = false;
+    }
+  });
+
+  if (!findSessionToken()) {
+    status.textContent = "No active The Match sign-in was found in this browser. Sign in to The Match as the administrator in this same browser, then reopen this page.";
+  } else {
+    status.textContent = "Administrator session found locally. Tap “Check cleanup targets” to verify your admin permission and preview the exact scope.";
+  }
+})();
+</script>
+</body>
+</html>

@@ -90,13 +90,15 @@
  async function attachAdminControl(){
   const panel=document.getElementById("adminPanel");
   if(!panel||panel.querySelector("[data-open-admin-chat-review]")||adminCheckInProgress||adminCheckAttempted)return;
+  const actions=panel.querySelector(".admin-top-actions")||panel.querySelector(".admin-topbar");
+  // The admin panel can render its toolbar after the panel itself. Wait for the
+  // toolbar before checking/locking the one-time admin-control attachment.
+  if(!actions)return;
   adminCheckInProgress=true;
   try{
    const {data,error}=await db.rpc("is_match_admin");
-   adminCheckAttempted=true;
-   if(error||data!==true)return;
-   const actions=panel.querySelector(".admin-top-actions")||panel.querySelector(".admin-topbar");
-   if(!actions)return;
+   if(error){console.warn("Admin access check unavailable",error);return;}
+   if(data!==true){adminCheckAttempted=true;return;}
    makeDialog();
    const button=document.createElement("button");button.type="button";button.dataset.openAdminChatReview="true";
    button.textContent="Chat review";button.className="admin-refresh-button";

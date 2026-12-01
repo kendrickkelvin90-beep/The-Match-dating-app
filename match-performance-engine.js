@@ -119,16 +119,19 @@
    [['max-height','38svh'],['background','#f7f3eb'],['color','#302b22'],['backdrop-filter','none']].forEach(([p,v])=>set(details,p,v));
    const actions=overlay.querySelector('.discover-floating-actions');
    if(actions){
-     [['display','grid'],['grid-template-columns','1fr 1fr 1fr'],['gap','9px'],['width','100%'],['margin','7px 0 0'],['padding','0']].forEach(([p,v])=>set(actions,p,v));
-     actions.querySelectorAll('button').forEach((button,index)=>{
-       button.textContent=index===0?'✕ Pass':index===1?'✦ Super Like':'♥ Like';
+     [['display','grid'],['grid-template-columns','repeat(3,minmax(0,1fr))'],['gap','9px'],['width','100%'],['margin','7px 0 0'],['padding','0']].forEach(([p,v])=>set(actions,p,v));
+     const passButton=actions.querySelector('.btn.secondary');
+     const superLikeButton=actions.querySelector('.discover-super-like');
+     const likeButton=actions.querySelector('.btn.primary');
+     const styleButton=(button,label,background,border,color)=>{
+       if(!button)return;
+       button.textContent=label;
        [['width','100%'],['min-width','0'],['max-width','none'],['height','54px'],['min-height','54px'],['max-height','54px'],['flex','1 1 0'],['border-radius','14px'],['font-size','13px'],['box-shadow','none'],['padding','0 5px']].forEach(([p,v])=>set(button,p,v));
-       if(index===0){
-         [['background','#efede8'],['border','1px solid #e2ded5'],['color','#4c4942']].forEach(([p,v])=>set(button,p,v));
-       }else{
-         [['background','linear-gradient(135deg,#f4dfad,#c99b4b)'],['border','1px solid #d2aa62'],['color','#33230b']].forEach(([p,v])=>set(button,p,v));
-       }
-     });
+       [['background',background],['border',border],['color',color]].forEach(([p,v])=>set(button,p,v));
+     };
+     styleButton(passButton,'✕ Pass','#292824','1px solid #4a463d','#f2eee5');
+     styleButton(superLikeButton,'✦ Super Like','linear-gradient(135deg,#f4dfad,#c99b4b)','1px solid #d2aa62','#33230b');
+     styleButton(likeButton,'♥ Like','linear-gradient(135deg,#f4dfad,#c99b4b)','1px solid #d2aa62','#33230b');
    }
    applyEditorialTheme();
  }

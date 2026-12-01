@@ -84,3 +84,10 @@ Review and approve that foundation before merging this release workflow.
   silently reloading a member's current page.
 - The release workflow pushes only the generated `app-version.json` metadata
   change to `main`; it does not change Supabase or application account data.
+
+- The Android update action opens the official GitHub Release in a Capacitor
+  browser tab so the user can download the APK outside the app's web view.
+- The release metadata step needs the GitHub Actions token to push the
+  `app-version.json`-only commit to `main`. If branch protection blocks that
+  bot push, the APK release will still exist, but metadata must be updated
+  after the repository's permitted bot-push policy is configured.

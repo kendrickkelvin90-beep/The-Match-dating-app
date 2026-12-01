@@ -114,7 +114,7 @@ export function initializeNativeAuth({ db, App }) {
     const oauthError = callback.searchParams.get('error_description')
       || callback.searchParams.get('error');
     if (oauthError) {
-      showAuthMessage(decodeURIComponent(oauthError.replace(/\+/g, ' ')), true);
+      showAuthMessage(oauthError, true);
       enableGoogleButton();
       handlingCallback = false;
       return;

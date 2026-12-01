@@ -415,7 +415,7 @@
   const markImage = img => {
     if (!(img instanceof HTMLImageElement) || img.dataset.tmImageSkeletonReady === 'true') return;
     img.dataset.tmImageSkeletonReady = 'true';
-    if (img.complete) return;
+    if (img.complete && (img.currentSrc || img.getAttribute('src') || img.getAttribute('srcset'))) return;
     img.classList.add('tm-image-loading');
     const clear = () => img.classList.remove('tm-image-loading');
     img.addEventListener('load', clear, { once: true });
@@ -426,15 +426,25 @@
     definitions.forEach(setup);
     document.querySelectorAll(imageContainers + ' img').forEach(markImage);
     const imageObserver = new MutationObserver(records => {
-      records.forEach(record => record.addedNodes.forEach(node => {
-        if (node.nodeType !== 1) return;
-        if (node.matches && node.matches('img') && node.closest(imageContainers)) markImage(node);
-        node.querySelectorAll && node.querySelectorAll('img').forEach(img => {
-          if (img.closest(imageContainers)) markImage(img);
+      records.forEach(record => {
+        if (record.type === 'attributes') {
+          const img = record.target;
+          if (img instanceof HTMLImageElement && img.closest(imageContainers)) {
+            delete img.dataset.tmImageSkeletonReady;
+            markImage(img);
+          }
+          return;
+        }
+        record.addedNodes.forEach(node => {
+          if (node.nodeType !== 1) return;
+          if (node.matches && node.matches('img') && node.closest(imageContainers)) markImage(node);
+          node.querySelectorAll && node.querySelectorAll('img').forEach(img => {
+            if (img.closest(imageContainers)) markImage(img);
+          });
         });
-      }));
+      });
     });
-    imageObserver.observe(document.body, { childList: true, subtree: true });
+    imageObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset'] });
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });

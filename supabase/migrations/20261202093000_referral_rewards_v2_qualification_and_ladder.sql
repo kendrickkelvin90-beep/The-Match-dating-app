@@ -349,7 +349,8 @@ revoke all on function private.grant_referral_coin_reward(uuid,integer,text,text
 revoke all on function private.grant_referral_premium_reward(uuid,integer,text,integer) from public, anon, authenticated;
 revoke all on function private.grant_referral_boost_reward(uuid,integer,text,integer) from public, anon, authenticated;
 revoke all on function private.grant_referral_milestones(uuid) from public, anon, authenticated;
-revoke all on function private.evaluate_referral_qualification(uuid) from public, anon, authenticated;\nrevoke all on function private.flag_referral_burst() from public, anon, authenticated;
+revoke all on function private.evaluate_referral_qualification(uuid) from public, anon, authenticated;
+revoke all on function private.flag_referral_burst() from public, anon, authenticated;
 revoke all on function private.on_referral_activity_qualify() from public, anon, authenticated;
 revoke all on function public.apply_referral_code(text) from public, anon;
 grant execute on function public.apply_referral_code(text) to authenticated;

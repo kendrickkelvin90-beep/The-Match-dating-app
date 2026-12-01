@@ -12724,6 +12724,7 @@ const { error: datingDetailsError } = await db.from("member_dating_details").ups
   favorite_movies: $("datingFavoriteMovies").value.trim(),
   favorite_food: $("datingFavoriteFood").value.trim(),
   share_profile_extras: $("shareDatingProfileExtras").checked,
+  partner_preference_modes: window.tmGetPartnerPreferenceModes?.() || {},
   partner_preferences: {
     smoking: $("partnerSmoking").value,
     drinking: $("partnerDrinking").value,

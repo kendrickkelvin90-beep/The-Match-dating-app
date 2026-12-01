@@ -10222,7 +10222,13 @@ async function loadAdminDashboard() {
     }
   } catch (error) {
     snapshotError = error;
-    console.error("Admin platform snapshot failed:", error);
+    console.error("[Admin dashboard] get_admin_dashboard_metrics failed", {
+      message: error?.message || String(error),
+      code: error?.code || null,
+      details: error?.details || null,
+      hint: error?.hint || null,
+      status: error?.status || error?.statusCode || null
+    }, error);
     for (const elementId of Object.values(resultIds)) {
       const element = $(elementId);
       if (element) element.textContent = "Error";
@@ -13864,7 +13870,6 @@ if (canInteractWithPerson) {
   detailsPanel.appendChild(readOnlyNotice);
 }
 infoOverlay.append(detailsToggle, detailsPanel);
-infoOverlay.appendChild(rewindControl);
 
 const actions = document.createElement("div");
 actions.className = "discover-floating-actions";
@@ -13874,6 +13879,7 @@ actions.style.cssText =
 
       
 
+try {
 const rewind=document.createElement("button");
 rewind.type="button";
 rewind.className="discover-rewind-button";
@@ -13912,6 +13918,11 @@ rewindControl.className="discover-rewind-control";
 rewindControl.style.cssText="display:flex;justify-content:flex-end;align-items:center;width:100%;margin:0 0 2px;";
 rewind.style.cssText="width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;border:1px solid rgba(214,180,110,.48);background:rgba(18,17,14,.92);color:#e8cd91;font-size:22px;line-height:1;box-shadow:none;";
 rewindControl.appendChild(rewind);
+infoOverlay.appendChild(rewindControl);
+} catch (rewindSetupError) {
+  console.warn("Discover Rewind setup failed; continuing to load profiles.", rewindSetupError);
+}
+
 const pass=document.createElement("button");
 pass.type="button";
 pass.className="btn secondary";

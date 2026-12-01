@@ -12,10 +12,10 @@ const reply = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const configs = [
-  { category: "profile_photos", table: "profile_photos", bucket: "profile-photos", path: "storage_path", id: "id", activeOnly: false },
-  { category: "stories", table: "stories", bucket: "story-media", path: "media_url", id: "id", activeOnly: false },
-  { category: "verification_selfies", table: "verification_requests", bucket: "verification-selfies", path: "selfie_path", id: "id", activeOnly: false },
-  { category: "event_posters", table: "match_event_poster_assets", bucket: "event-posters", path: "storage_path", id: "event_id", activeOnly: false },
+  { category: "profile_photos", table: "profile_photos", bucket: "profile-photos", path: "storage_path", id: "id" },
+  { category: "expired_stories", table: "stories", bucket: "story-media", path: "media_url", id: "id" },
+  { category: "verification_selfies", table: "verification_requests", bucket: "verification-selfies", path: "selfie_path", id: "id" },
+  { category: "event_posters", table: "match_event_poster_assets", bucket: "event-posters", path: "storage_path", id: "event_id" },
 ] as const;
 
 function isAdvertiserSession(token: string): boolean {
@@ -40,72 +40,118 @@ Deno.serve(async (req: Request) => {
     const caller = createClient(url, anon, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
     const { data: user, error: userError } = await caller.auth.getUser();
     if (userError || !user.user) return reply({ error: "Invalid session" }, 401);
-    const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-    if (isAdvertiserSession(sessionToken)) return reply({ error: "Advertiser accounts cannot use member storage cleanup." }, 403);
+    if (isAdvertiserSession(auth.slice(7))) return reply({ error: "Advertiser accounts cannot access this audit." }, 403);
     const { data: isAdmin, error: adminError } = await caller.rpc("is_match_admin");
     if (adminError || isAdmin !== true) return reply({ error: "Administrator access required" }, 403);
 
     const body = await req.json().catch(() => ({}));
-    const execute = body.action === "execute" && body.confirm === "DELETE_ONLY_VERIFIED_SUPABASE_COPIES";
-    if (body.action !== "dry-run" && !execute) return reply({ error: "Use action dry-run, or the exact confirmation phrase for execution." }, 400);
+    if (body.action !== "dry-run") return reply({ error: "Read-only audit accepts action dry-run only." }, 400);
 
     const missing = ["B2_KEY_ID","B2_APPLICATION_KEY","B2_BUCKET_NAME","B2_S3_ENDPOINT"].filter(k => !Deno.env.get(k));
     if (missing.length) return reply({ error: "B2 configuration missing", missing }, 500);
     const endpoint = Deno.env.get("B2_S3_ENDPOINT")!;
     const region = Deno.env.get("B2_REGION") || new URL(endpoint).hostname.match(/^s3\.([a-z0-9-]+)\.backblazeb2\.com$/)?.[1];
     if (!region) return reply({ error: "Could not determine B2 region" }, 500);
+    const bucketName = Deno.env.get("B2_BUCKET_NAME")!;
     const s3 = new S3Client({ region, endpoint, forcePathStyle: true, credentials: {
       accessKeyId: Deno.env.get("B2_KEY_ID")!, secretAccessKey: Deno.env.get("B2_APPLICATION_KEY")!
     }});
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     const results: any[] = [];
-    let totalCandidates = 0, totalDeleted = 0, totalBytes = 0;
+    let totalB2Refs = 0, totalSizeMatches = 0, totalSizeMismatches = 0, totalErrors = 0;
+
+    async function getStorageObject(bucket: string, path: string) {
+      const { data, error } = await admin.schema("storage").from("objects")
+        .select("name,metadata").eq("bucket_id", bucket).eq("name", path).maybeSingle();
+      if (error) throw new Error("Supabase storage metadata lookup failed: " + error.message);
+      return data as any;
+    }
 
     for (const cfg of configs) {
-      let from = 0, checked = 0, eligible = 0, deleted = 0, bytes = 0, missingB2 = 0, missingLegacy = 0, provenanceMismatch = 0, errors = 0;
-      const examples: string[] = [];
+      const items: any[] = [];
+      let from = 0;
       while (true) {
-        let q = admin.from(cfg.table).select(`${cfg.id},${cfg.path}`).like(cfg.path, "b2://%").range(from, from + 99);
-        if (cfg.category === "stories") q = q.lt("expires_at", new Date().toISOString());
+        let q = admin.from(cfg.table).select(`${cfg.id},${cfg.path}`).range(from, from + 99);
+        if (cfg.category === "expired_stories") q = q.lt("expires_at", new Date().toISOString()).not(cfg.path, "is", null);
+        else q = q.like(cfg.path, "b2://%");
         const { data: rows, error } = await q;
         if (error) throw new Error(`Could not read ${cfg.table}: ${error.message}`);
         if (!rows?.length) break;
+
         for (const row of rows as any[]) {
-          checked++;
-          const key = String(row[cfg.path] || "").replace(/^b2:\/\//, "");
-          if (!key || key.includes("..") || key.startsWith("/") || key.length > 900) { provenanceMismatch++; continue; }
-          try {
-            const head = await s3.send(new HeadObjectCommand({ Bucket: Deno.env.get("B2_BUCKET_NAME")!, Key: key }));
-            const md = head.Metadata || {};
-            const sourcePath = md["source-path"] || "";
-            const sourceBucket = md["source-bucket"] || "";
-            const sourceRow = md["source-row"] || "";
-            if (sourceBucket !== cfg.bucket || !sourcePath || sourceRow !== String(row[cfg.id])) { provenanceMismatch++; continue; }
-            const { data: old, error: oldErr } = await admin.storage.from(cfg.bucket).list(sourcePath.split("/").slice(0,-1).join("/"), { search: sourcePath.split("/").pop(), limit: 100 });
-            if (oldErr) { errors++; continue; }
-            const exactExists = (old || []).some((o: any) => o.name === sourcePath.split("/").pop());
-            if (!exactExists) { missingLegacy++; continue; }
-            const size = Number(head.ContentLength || 0);
-            eligible++; bytes += size; totalCandidates++; totalBytes += size;
-            if (examples.length < 5) examples.push(sourcePath);
-            if (execute) {
-              const { error: removeError } = await admin.storage.from(cfg.bucket).remove([sourcePath]);
-              if (removeError) { errors++; continue; }
-              deleted++; totalDeleted++;
+          const rawPath = String(row[cfg.path] || "");
+          const base: any = { category: cfg.category, rowId: String(row[cfg.id]), supabaseBucket: cfg.bucket, databasePath: rawPath };
+          if (cfg.category === "expired_stories" && !rawPath.startsWith("b2://")) {
+            try {
+              const old = await getStorageObject(cfg.bucket, rawPath);
+              const originalSize = old?.metadata?.size == null ? null : Number(old.metadata.size);
+              items.push({ ...base, supabaseObjectExists: !!old, supabaseSizeBytes: originalSize, b2Status: "no B2 reference recorded; not treated as migrated", sizeMatch: false, error: old ? null : "No exact storage.objects row; object existence cannot be inferred from database metadata." });
+            } catch (e) {
+              totalErrors++;
+              items.push({ ...base, b2Status: "not checked", sizeMatch: false, error: e instanceof Error ? e.message : String(e) });
             }
+            continue;
+          }
+          if (!rawPath.startsWith("b2://")) continue;
+
+          totalB2Refs++;
+          const key = rawPath.slice(5);
+          const item: any = { ...base, b2Key: key, b2ObjectExists: false, supabaseObjectExists: false, supabaseSizeBytes: null, b2SizeBytes: null, sizeMatch: false, provenanceMatch: false, status: "unverified", error: null };
+          try {
+            if (!key || key.includes("..") || key.startsWith("/") || key.length > 900) throw new Error("Invalid B2 key format");
+            const head = await s3.send(new HeadObjectCommand({ Bucket: bucketName, Key: key }));
+            item.b2ObjectExists = true;
+            item.b2SizeBytes = head.ContentLength == null ? null : Number(head.ContentLength);
+            const md = head.Metadata || {};
+            item.b2SourceBucket = md["source-bucket"] || null;
+            item.b2SourcePath = md["source-path"] || null;
+            item.b2SourceRow = md["source-row"] || null;
+            item.provenanceMatch = item.b2SourceBucket === cfg.bucket && !!item.b2SourcePath && item.b2SourceRow === String(row[cfg.id]);
+            if (item.provenanceMatch) {
+              const old = await getStorageObject(cfg.bucket, item.b2SourcePath);
+              item.supabaseObjectExists = !!old;
+              item.supabaseOriginalPath = item.b2SourcePath;
+              item.supabaseSizeBytes = old?.metadata?.size == null ? null : Number(old.metadata.size);
+              item.sizeMatch = item.supabaseSizeBytes !== null && item.b2SizeBytes !== null && item.supabaseSizeBytes === item.b2SizeBytes;
+              if (!old) item.status = "B2 exists; original Supabase object row not found";
+              else if (item.sizeMatch) { item.status = "verified: exists + exact size + provenance"; totalSizeMatches++; }
+              else { item.status = item.supabaseSizeBytes === null ? "size unavailable for comparison" : "SIZE MISMATCH"; if (item.supabaseSizeBytes !== null) totalSizeMismatches++; }
+            } else item.status = "B2 exists but provenance metadata does not match";
           } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            if (/NotFound|NoSuchKey|404/i.test(msg)) missingB2++;
-            else errors++;
+            item.error = msg;
+            if (/NotFound|NoSuchKey|404/i.test(msg)) item.status = "B2 object missing";
+            else { item.status = "error"; totalErrors++; }
           }
+          items.push(item);
         }
         from += rows.length;
         if (rows.length < 100) break;
       }
-      results.push({ category: cfg.category, checkedB2References: checked, safeCandidates: eligible, deleted, bytesEligible: bytes, missingB2, missingLegacy, provenanceMismatch, errors, samplePaths: examples });
+      results.push({ category: cfg.category, count: items.length, items });
     }
-    return reply({ mode: execute ? "execute" : "dry-run", results, totalCandidates, totalDeleted, totalBytes, protected: ["all chat-media originals including View Once", "active stories", "unmatched or unverified storage objects", "all database and Auth records"] });
+
+    const chatInventory: any[] = [];
+    let chatFrom = 0;
+    while (true) {
+      const { data, error } = await admin.schema("storage").from("objects")
+        .select("name,metadata").eq("bucket_id", "chat-media").range(chatFrom, chatFrom + 99);
+      if (error) throw new Error("Could not inventory protected chat-media: " + error.message);
+      if (!data?.length) break;
+      for (const obj of data as any[]) chatInventory.push({ bucket: "chat-media", path: obj.name, sizeBytes: obj.metadata?.size == null ? null : Number(obj.metadata.size), status: "PROTECTED — not checked, copied, or modified by this audit" });
+      chatFrom += data.length;
+      if (data.length < 100) break;
+    }
+
+    return reply({
+      mode: "READ_ONLY_DRY_RUN",
+      generatedAt: new Date().toISOString(),
+      summary: { b2ReferencesChecked: totalB2Refs, exactSizeMatches: totalSizeMatches, sizeMismatches: totalSizeMismatches, errors: totalErrors, expiredLegacyStories: results.find(x => x.category === "expired_stories")?.count || 0, protectedChatMediaObjects: chatInventory.length },
+      results,
+      protectedChatMedia: chatInventory,
+      guarantees: ["No Supabase Storage files are deleted", "No B2 files are deleted or changed", "No database or Auth records are changed", "No chat-media or View Once files are touched", "Active stories are excluded"]
+    });
   } catch (e) {
-    return reply({ error: e instanceof Error ? e.message : "Cleanup failed" }, 500);
+    return reply({ error: e instanceof Error ? e.message : "Audit failed" }, 500);
   }
 });

@@ -9998,6 +9998,9 @@ function closeAdminMemberPreview(fromPopState=false) {
  if(!fromPopState&&history.state?.adminMemberDetail){history.back();return;}
  requestAnimationFrame(()=>{window.scrollTo(0,adminMemberDirectoryScrollY);const list=$("adminMembersList");if(list)list.scrollTop=adminMemberDirectoryListScrollTop;});
 }
+window.addEventListener("popstate",()=>{
+ if(adminMemberDetailOpen)closeAdminMemberPreview(true);
+});
 async function requestAdminPromotionalFlag(member) {
  return new Promise(resolve=>{
   const s=adminMemberDialogShell("Flag as promotional","This hides the profile from Discover and Nearby until an admin reviews it. It does not ban or delete the account.");

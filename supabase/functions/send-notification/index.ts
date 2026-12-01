@@ -156,7 +156,9 @@ async function getMemberPushPreferences(userId: string, serviceRoleJwt: string) 
   };
 }
 
-function pushPreferenceColumn(type: string): string | null {
+type PushPreferenceColumn = "match_notifications" | "like_notifications" | "message_notifications";
+
+function pushPreferenceColumn(type: string): PushPreferenceColumn | null {
   if (type === "match") return "match_notifications";
   if (type === "like") return "like_notifications";
   if (type === "message") return "message_notifications";

@@ -43,7 +43,7 @@ begin
     end if;
     prompt_key := item ->> 'id';
     answer_text := btrim(coalesce(item ->> 'answer', ''));
-    if not (prompt_key = any(allowed_keys)) then
+    if prompt_key is null or not (prompt_key = any(allowed_keys)) then
       raise exception 'Choose a supported profile prompt' using errcode = '22023';
     end if;
     if prompt_key = any(seen_keys) then

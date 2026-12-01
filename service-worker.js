@@ -2,8 +2,8 @@
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = "the-match-shell-v13";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg"];
+const CACHE_NAME = "the-match-shell-v15";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/coin-package-math.js"];
 
 async function addDesignAssets(response) {
   if (!response || !response.ok) return response;
@@ -16,15 +16,24 @@ async function addDesignAssets(response) {
     : html
         .replace(/<head([^>]*)>/i, '<head$1><link rel="stylesheet" href="/assets/match-native-design.css">')
         .replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
-  const enhanced = withDesignAssets.includes("/profile-icebreakers.js")
+  const withPackageMath = withDesignAssets.includes("/coin-package-math.js")
     ? withDesignAssets
-    : withDesignAssets.replace(/<\/body>/i, '<script defer src="/profile-icebreakers.js"></' + 'script></body>');
+    : withDesignAssets.replace(/<head([^>]*)>/i, '<head$1><script src="/coin-package-math.js"></script>');
+  const withDesignScript = withPackageMath.includes("/assets/match-native-design.js")
+    ? withPackageMath
+    : withPackageMath.replace(/<\/body>/i, '<script defer src="/assets/match-native-design.js"></' + 'script></body>');
+  const enhanced = withDesignScript.includes("/profile-icebreakers.js")
+    ? withDesignScript
+    : withDesignScript.replace(/<\/body>/i, '<script defer src="/profile-icebreakers.js"></' + 'script></body>');
+  const withReferralSettings = enhanced.includes("/assets/referral-settings-native.js")
+    ? enhanced
+    : enhanced.replace(/<\/body>/i, '<script defer src="/assets/referral-settings-native.js"></' + 'script></body>');
   const headers = new Headers(response.headers);
   // The body has been read and rebuilt; encoded length and validators no longer apply.
   headers.delete("content-length");
   headers.delete("content-encoding");
   headers.delete("etag");
-  return new Response(enhanced, { status: response.status, statusText: response.statusText, headers });
+  return new Response(withReferralSettings, { status: response.status, statusText: response.statusText, headers });
 }
 
 self.addEventListener("install", (event) => {

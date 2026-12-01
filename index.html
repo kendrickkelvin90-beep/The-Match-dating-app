@@ -10758,6 +10758,20 @@ async function loadReferralDashboard() {
       });
     }
 
+    try {
+      const { data: wallet, error: walletError } = await db.from("coin_wallets")
+        .select("balance").eq("user_id", currentUser.id).maybeSingle();
+      if (walletError) throw walletError;
+      if (wallet && Number.isFinite(Number(wallet.balance))) {
+        const balance = Number(wallet.balance);
+        const walletLabel = $("cwBalance");
+        if (walletLabel) walletLabel.textContent = balance.toLocaleString("en-NG") + " coins";
+        window.dispatchEvent(new CustomEvent("match:wallet-updated", { detail: { userId: currentUser.id, balance } }));
+      }
+    } catch (walletRefreshError) {
+      console.warn("Referral page could not refresh the wallet balance:", walletRefreshError);
+    }
+
     if (invitationsEl) {
       if (!rows.length) {
         const empty = document.createElement("p"); empty.className = "small";

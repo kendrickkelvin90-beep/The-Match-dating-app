@@ -8166,6 +8166,11 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
         </div>
       </section>
       <p class="status hidden" id="adminStatus" role="status" aria-live="polite">Dashboard is ready.</p>
+      <section class="admin-feature-section" id="adminReferralAbuseSection" style="margin-top:18px">
+        <div class="admin-section-heading"><div><p class="admin-eyebrow">MEMBER SAFETY</p><h3>Referral abuse review</h3></div><button type="button" id="adminReferralAbuseRefresh" class="admin-refresh-button">↻ Refresh flags</button></div>
+        <p class="admin-data-note">Automated alerts for unusually rapid referral signups. No device or IP identifiers are collected.</p>
+        <div id="adminReferralAbuseList" class="admin-queue-list"><p class="small">Loading review flags…</p></div>
+      </section>
       <section class="admin-feature-section admin-activity-detail hidden" id="adminActivityDetail" aria-live="polite">
         <div class="admin-section-heading admin-queue-heading">
           <div><p class="admin-eyebrow">ACTIVITY DETAILS</p><h3 id="adminActivityDetailTitle">Activity</h3></div>
@@ -10652,7 +10657,42 @@ $("openAdminDashboardBtn").addEventListener("click", async () => {
 
   show("adminPanel");
   await loadAdminDashboard();
+  await loadReferralAbuseFlags();
 });
+
+async function loadReferralAbuseFlags() {
+  const list = $("adminReferralAbuseList");
+  if (!list) return;
+  list.replaceChildren();
+  try {
+    const { data, error } = await db.from("referral_abuse_flags")
+      .select("id,referrer_id,referred_user_id,flag_type,details,status,created_at")
+      .eq("status", "open").order("created_at", { ascending: false }).limit(30);
+    if (error) throw error;
+    if (!data?.length) {
+      const empty = document.createElement("p"); empty.className = "small";
+      empty.textContent = "No open referral abuse flags."; list.appendChild(empty); return;
+    }
+    data.forEach(flag => {
+      const card = document.createElement("article"); card.className = "member-card";
+      const title = document.createElement("strong");
+      title.textContent = flag.flag_type === "rapid_referral_signups" ? "Rapid referral signups" : "Referral review";
+      const detail = document.createElement("p"); detail.className = "small";
+      const count = Number(flag.details?.referrals_in_10_minutes || 0);
+      detail.textContent = count ? count + " referral signups from one referrer within 10 minutes." : "Review this referral activity.";
+      const meta = document.createElement("p"); meta.className = "small";
+      meta.textContent = (flag.created_at ? new Date(flag.created_at).toLocaleString() : "Recently") +
+        " · Referrer ID: " + String(flag.referrer_id).slice(0, 8);
+      card.append(title, detail, meta); list.appendChild(card);
+    });
+  } catch (error) {
+    console.warn("Referral abuse flags could not be loaded:", error);
+    const message = document.createElement("p"); message.className = "small";
+    message.textContent = "Referral review is unavailable until the rewards migration is deployed.";
+    list.appendChild(message);
+  }
+}
+$("adminReferralAbuseRefresh")?.addEventListener("click", loadReferralAbuseFlags);
 
 async function loadReferralDashboard() {
   const statusEl = $("referralsStatus");

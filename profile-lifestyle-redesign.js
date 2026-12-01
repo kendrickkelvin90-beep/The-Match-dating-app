@@ -159,12 +159,20 @@
   window.tmApplyPartnerPreferenceModes=applyModes;
 
   function enhance() {
-    buildInterestChips();
     buildIdentityField();
+    buildInterestChips();
     buildPreferenceModes();
     renderLanguages();
     makeAccordion(document.querySelector("#datingLifestyleSection > .member-card"),"Things I enjoy",true);
     makeAccordion(document.querySelector("#datingLifestyleSection > .member-card:nth-of-type(2)"),"My lifestyle (optional)",false);
+    document.querySelectorAll("#datingLifestyleSection .tm-accordion-body, #datingProfileExtras .tm-accordion-body").forEach(body=>{
+      Array.from(body.querySelectorAll("label[for]")).forEach(label=>{
+        const control=$(label.htmlFor);
+        if(!control || control.closest(".tm-field-row") || control.type==="hidden") return;
+        const row=document.createElement("div");row.className="tm-field-row";
+        label.parentNode.insertBefore(row,label);row.append(label,control);
+      });
+    });
     makeAccordion($("datingPartnerPreferences"),"Who would be a good match?",false);
     makeAccordion($("datingProfileExtras"),"More about my dating style",false);
     const count=$("datingInterestCount");
@@ -196,9 +204,9 @@
           values.add(other.value.trim()); if(languageInput)languageInput.value=Array.from(values).slice(0,8).join(", ");
         }
         if(typeof original==="function") await original.call(this,event);
-        const status=$("profileStatus");
+        const status=$("discoverStatus");
         const button=$("saveProfile");
-        if(status && /saved successfully/i.test(status.textContent||"")){
+        if(status && /profile saved successfully/i.test(status.textContent||"")){
           const old=button?.textContent;
           if(button){button.textContent="Saved ✓";button.classList.add("tm-saved");}
           setTimeout(()=>{if(button){button.textContent=old||"Save profile and discover →";button.classList.remove("tm-saved");}},2200);

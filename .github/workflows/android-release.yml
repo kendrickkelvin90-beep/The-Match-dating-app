@@ -130,7 +130,6 @@ jobs:
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
           RELEASE_APK_URL: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ steps.version.outputs.apk_name }}
-          RELEASE_APK_SIZE_BYTES: ${{ steps.version.outputs.apk_size_bytes }}
           MINIMUM_SUPPORTED_VERSION: ${{ vars.MINIMUM_SUPPORTED_VERSION }}
           APK_NAME: ${{ steps.version.outputs.apk_name }}
           GH_TOKEN: ${{ github.token }}

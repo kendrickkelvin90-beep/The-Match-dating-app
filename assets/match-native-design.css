@@ -951,3 +951,129 @@ html body:has(#bottomNavigation:not(.hidden)) {
   -webkit-overflow-scrolling: auto;
   touch-action: auto;
 }
+
+
+/* Native mobile Settings — grouped, compact rows using the existing obsidian/champagne palette. */
+#settings.tm-settings-screen{max-width:760px;margin-inline:auto;padding:20px 16px calc(120px + env(safe-area-inset-bottom));background:transparent!important;color:var(--match-text,#f2f0eb)}
+#settings .tm-settings-heading{margin:0 0 18px}
+#settings .tm-settings-heading h2{margin:3px 0 5px;font-size:27px;letter-spacing:-.04em}
+#settings .tm-settings-eyebrow{margin:0;color:var(--match-gold,#c6a66b);font-size:10px;font-weight:850;letter-spacing:2px}
+#settings .tm-settings-heading>.small{margin:0;color:var(--match-muted,#a0a4ac)}
+#settings .tm-settings-profile{display:flex;align-items:center;gap:12px;min-height:76px;margin:0 0 24px;padding:12px;border:1px solid rgba(198,166,107,.28);border-radius:16px;background:linear-gradient(135deg,#242321,#171717);box-shadow:0 8px 22px rgba(0,0,0,.18)}
+#settings .tm-settings-avatar{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;overflow:hidden;border:1px solid rgba(198,166,107,.6);border-radius:50%;background:#302a20;color:#e8d3a3;font-size:20px}
+#settings .tm-settings-avatar img{width:100%;height:100%;object-fit:cover}
+#settings .tm-settings-profile-copy{display:grid;gap:4px;min-width:0;flex:1}
+#settings .tm-settings-profile-copy strong{font-size:15px;color:#f6f1e8}
+#settings .tm-settings-profile-copy span{font-size:12px;color:#aaa39a}
+#settings .tm-settings-inline-action{min-height:44px;padding:8px 10px;border:1px solid rgba(198,166,107,.35);border-radius:11px;background:rgba(198,166,107,.1);color:#e6c987;font:700 12px inherit;white-space:nowrap}
+#settings .tm-settings-group{margin:0 0 21px}
+#settings .tm-settings-section-title{margin:0 0 9px;padding:0 2px;color:#c9b98e;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+#settings .tm-settings-card{overflow:hidden;border:1px solid rgba(255,255,255,.075);border-radius:15px;background:linear-gradient(145deg,#202020,#171717);box-shadow:0 7px 20px rgba(0,0,0,.14)}
+#settings .tm-settings-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 13px;border:0;border-bottom:1px solid rgba(255,255,255,.065);border-radius:0;background:transparent;color:#f1eee7;text-align:left;text-decoration:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .16s ease,transform .16s ease}
+#settings .tm-settings-row:last-child{border-bottom:0}
+#settings .tm-settings-row:active{background:rgba(198,166,107,.09);transform:scale(.995)}
+#settings .tm-settings-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid rgba(198,166,107,.18);border-radius:11px;background:rgba(198,166,107,.08);color:#d6b875;font-size:17px}
+#settings .tm-settings-row-copy{display:grid;gap:4px;min-width:0;flex:1}
+#settings .tm-settings-row-copy strong{font-size:14px;font-weight:700;color:#f4f0e8}
+#settings .tm-settings-row-copy small{font-size:11px;line-height:1.35;color:#a7a198}
+#settings .tm-settings-chevron{color:#8f887d;font-size:24px;line-height:1}
+#settings .tm-settings-row select{width:auto;max-width:132px;min-height:40px;margin:0;padding:7px 24px 7px 9px;border:1px solid rgba(198,166,107,.3)!important;border-radius:10px;background:#151515!important;color:#e8d3a3!important;font-size:12px}
+#settings .tm-settings-helper{margin:0;padding:8px 14px 10px;color:#938e85;font-size:11px;line-height:1.45}
+#settings .tm-settings-select-row{flex-wrap:wrap}
+#settings .tm-settings-select-row .tm-settings-helper{flex-basis:100%}
+#settings .tm-settings-toggle-row{position:relative;min-height:68px}
+#settings .tm-settings-toggle-row input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#settings .tm-settings-switch{position:relative;flex:0 0 42px;width:42px;height:25px;border:1px solid #555047;border-radius:99px;background:#3a3936;transition:background .18s ease,border-color .18s ease}
+#settings .tm-settings-switch:after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#d5d0c7;transition:transform .18s ease}
+#settings .tm-settings-toggle-row input:checked+.tm-settings-switch{border-color:#c6a66b;background:#a98548}
+#settings .tm-settings-toggle-row input:checked+.tm-settings-switch:after{transform:translateX(17px);background:#fff8e8}
+#settings .tm-settings-toggle-row input:focus-visible+.tm-settings-switch{outline:2px solid #e3c47d;outline-offset:3px}
+#settings .tm-settings-preferences{display:grid!important;gap:0!important;margin:0!important}
+#settings .tm-settings-preferences label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;margin:0;padding:9px 14px;border-top:1px solid rgba(255,255,255,.06)}
+#settings .tm-settings-preferences label>span{display:grid;gap:3px}
+#settings .tm-settings-preferences strong{font-size:13px;color:#eee9df}
+#settings .tm-settings-preferences small{font-size:11px;color:#a7a198}
+#settings .tm-settings-preferences input{width:18px;height:18px;accent-color:#c6a66b}
+#settings .tm-settings-notify-action{border-bottom:0}
+#settings .tm-settings-small-button{min-height:40px;padding:8px 12px;border:1px solid rgba(198,166,107,.45);border-radius:10px;background:rgba(198,166,107,.12);color:#e7ca8b;font-size:12px;font-weight:750}
+#settings .tm-settings-about{padding:15px}
+#settings .tm-settings-about>strong{color:#e7ca8b;font-size:15px}
+#settings .tm-settings-about p{margin:9px 0;color:#b8b2a8;font-size:12px;line-height:1.55}
+#settings .tm-settings-about p strong{color:#e7dfcf}
+#settings .tm-settings-account-actions{display:grid;gap:9px;margin-top:28px}
+#settings .tm-settings-account-actions .tm-settings-row{border:1px solid rgba(255,255,255,.09);border-radius:14px;background:#1c1c1c}
+#settings .tm-settings-account-actions .tm-settings-delete{border-color:rgba(224,91,91,.35);background:rgba(104,28,28,.12)}
+#settings .tm-settings-account-actions .tm-settings-delete .tm-settings-icon,
+#settings .tm-settings-account-actions .tm-settings-delete strong{color:#ef8d8d}
+#settings .tm-settings-account-actions .tm-settings-delete small{color:#bd8585}
+#settings #settingsStatus{margin:10px 0}
+@media(max-width:380px){#settings.tm-settings-screen{padding-inline:14px}#settings .tm-settings-profile{gap:9px;padding:10px}#settings .tm-settings-inline-action{padding:7px 8px;font-size:11px}#settings .tm-settings-row{gap:9px;padding-inline:10px}#settings .tm-settings-row-copy strong{font-size:13px}#settings .tm-settings-row select{max-width:116px}}
+
+/* Invite Friends — compact referral dashboard with a persistent content flow. */
+#referralsPage.tm-referral-screen{max-width:760px;margin-inline:auto;padding:12px 16px calc(125px + env(safe-area-inset-bottom));background:transparent!important;color:#f3efe6}
+#referralsPage .tm-referral-header{display:flex;align-items:center;gap:12px;min-height:48px;margin:0 0 15px}
+#referralsPage .tm-referral-header h2{flex:1;margin:0;font-size:21px;letter-spacing:-.035em}
+#referralsPage .tm-referral-back{flex:0 0 42px;width:42px;height:42px;min-height:42px;border:1px solid rgba(198,166,107,.2);border-radius:50%;background:#1c1c1c;color:#e8d3a3;font-size:29px;line-height:1}
+#referralsPage .tm-referral-balance{padding:8px 11px;border:1px solid rgba(198,166,107,.3);border-radius:999px;background:rgba(198,166,107,.1);color:#e8cf94;font-size:12px;font-weight:800;white-space:nowrap}
+#referralsPage .tm-referral-hero{position:relative;overflow:hidden;margin:0 0 14px;padding:19px 17px 16px;border:1px solid rgba(255,226,167,.6);border-radius:16px;background:radial-gradient(circle at 90% 8%,rgba(255,255,255,.25),transparent 36%),linear-gradient(135deg,#f0d99f 0%,#c7a15e 52%,#8d6935 100%);color:#241b0d;box-shadow:0 12px 25px rgba(0,0,0,.2)}
+#referralsPage .tm-referral-eyebrow{margin:0 0 5px;color:#5a421d;font-size:9px;font-weight:900;letter-spacing:1.8px}
+#referralsPage .tm-referral-hero h3{margin:0 0 7px;color:#241b0d;font-size:22px;letter-spacing:-.04em}
+#referralsPage .tm-referral-next{margin:0 0 13px;color:#49371b;font-size:13px;font-weight:650}
+#referralsPage .tm-referral-progress-track{height:8px;overflow:hidden;border-radius:99px;background:rgba(46,32,12,.2)}
+#referralsPage .tm-referral-progress-fill{height:100%;border-radius:99px;background:#31220d;transition:width .35s ease}
+#referralsPage .tm-referral-progress-meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:#38280f;font-size:11px;font-weight:800}
+#referralsPage .tm-referral-share-panel{margin:0 0 14px;padding:14px;border:1px solid rgba(198,166,107,.22);border-radius:15px;background:linear-gradient(145deg,#202020,#171717)}
+#referralsPage .tm-referral-code-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#referralsPage .tm-referral-code-line>div{display:grid;gap:4px;min-width:0}
+#referralsPage .tm-referral-label{color:#a99b7a;font-size:9px;font-weight:850;letter-spacing:1.5px}
+#referralsPage #referralCode{color:#f0d79b;font-size:22px;font-weight:900;letter-spacing:2px;overflow-wrap:anywhere}
+#referralsPage .tm-referral-icon-button{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;border:1px solid rgba(198,166,107,.35);border-radius:12px;background:rgba(198,166,107,.1);color:#e9d29a;font-size:20px}
+#referralsPage .tm-referral-share-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin:0 0 12px;border:0;border-radius:13px;background:linear-gradient(120deg,#f0d89d,#c69a52);color:#21180d;font-size:14px;font-weight:850}
+#referralsPage .tm-referral-link-line{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 4px 4px 11px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:#111}
+#referralsPage #referralLinkText{flex:1;min-width:0;overflow:hidden;color:#aaa398;font-size:11px;white-space:nowrap;text-overflow:ellipsis}
+#referralsPage .tm-referral-link-source{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+#referralsPage .tm-referral-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 20px;padding:13px 4px;border:1px solid rgba(255,255,255,.07);border-radius:14px;background:#1b1b1b}
+#referralsPage .tm-referral-stats>div{display:grid;justify-items:center;gap:4px;padding:2px 4px;border-right:1px solid rgba(255,255,255,.08)}
+#referralsPage .tm-referral-stats>div:last-child{border-right:0}
+#referralsPage .tm-referral-stats strong{color:#e6c781;font-size:21px;line-height:1.1}
+#referralsPage .tm-referral-stats span{color:#aaa398;font-size:10px;text-align:center}
+#referralsPage .tm-referral-section{margin:0 0 21px}
+#referralsPage .tm-referral-section h3{margin:0;color:#f0e8d7;font-size:15px;letter-spacing:-.015em}
+#referralsPage .tm-referral-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 11px}
+#referralsPage .tm-referral-section-heading>span{color:#a99b7a;font-size:10px}
+#referralsPage .tm-referral-timeline{position:relative;display:grid;gap:0}
+#referralsPage .tm-referral-milestone{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:65px;padding:8px 0}
+#referralsPage .tm-referral-milestone:not(:last-child):after{content:"";position:absolute;left:16px;top:43px;bottom:-7px;width:1px;background:rgba(198,166,107,.22)}
+#referralsPage .tm-referral-milestone-icon{z-index:1;display:grid;place-items:center;width:33px;height:33px;border:1px solid rgba(255,255,255,.1);border-radius:50%;background:#252525;color:#79746a;font-size:14px}
+#referralsPage .tm-referral-milestone-copy{display:grid;gap:3px;min-width:0}
+#referralsPage .tm-referral-milestone-copy strong{color:#ddd7ca;font-size:12px}
+#referralsPage .tm-referral-milestone-copy small{color:#938d82;font-size:10px;line-height:1.35}
+#referralsPage .tm-referral-milestone-count{color:#8c867b;font-size:10px;white-space:nowrap}
+#referralsPage .tm-referral-milestone.is-earned .tm-referral-milestone-icon{border-color:#d6b66e;background:rgba(198,166,107,.17);color:#f0d38b}
+#referralsPage .tm-referral-milestone.is-earned .tm-referral-milestone-copy strong{color:#f0d38b}
+#referralsPage .tm-referral-milestone.is-next{margin:2px -9px;padding:9px;border:1px solid rgba(215,182,111,.34);border-radius:13px;background:rgba(198,166,107,.08)}
+#referralsPage .tm-referral-milestone.is-next .tm-referral-milestone-icon{border-color:#d6b66e;background:#d7b66f;color:#21180d}
+#referralsPage .tm-referral-steps{display:grid;gap:11px;margin:12px 0}
+#referralsPage .tm-referral-steps>div{display:flex;align-items:flex-start;gap:10px}
+#referralsPage .tm-referral-steps>div>span{display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:rgba(198,166,107,.15);color:#e4c57f;font-size:11px;font-weight:850}
+#referralsPage .tm-referral-steps p{display:grid;gap:3px;margin:0}
+#referralsPage .tm-referral-steps strong{color:#e8e0d2;font-size:12px}
+#referralsPage .tm-referral-steps small{color:#a29b90;font-size:11px;line-height:1.4}
+#referralsPage .tm-referral-success-note{margin:13px 0 0;padding:11px 12px;border-left:2px solid #c6a66b;border-radius:0 9px 9px 0;background:rgba(198,166,107,.07);color:#bdb5a8;font-size:11px;line-height:1.5}
+#referralsPage #referralRewardsList>p,#referralsPage #referralInvitationsList>div{margin:0!important;padding:11px 3px!important;border-bottom:1px solid rgba(255,255,255,.07);border-radius:0!important;background:transparent!important}
+#referralsPage .tm-referral-empty{margin:0 0 18px;padding:18px 14px;border:1px dashed rgba(198,166,107,.3);border-radius:14px;text-align:center;background:rgba(198,166,107,.045)}
+#referralsPage .tm-referral-empty[hidden],#referralsPage .tm-referral-error[hidden]{display:none!important}
+#referralsPage .tm-referral-empty>span{display:block;margin-bottom:7px;color:#e4c57f;font-size:23px}
+#referralsPage .tm-referral-empty strong{color:#f0e8d7;font-size:13px}
+#referralsPage .tm-referral-empty p{margin:5px 0 0;color:#a29b90;font-size:11px}
+#referralsPage .tm-referral-error{margin:0 0 12px;padding:11px;border:1px solid rgba(214,111,92,.3);border-radius:11px;background:rgba(130,44,34,.12);color:#e7a49a;font-size:12px}
+#referralsPage .tm-referral-pull{height:0;overflow:hidden;text-align:center;color:#cdb77e;font-size:11px;transition:height .16s ease}
+#referralsPage .tm-referral-pull.is-visible{height:28px;padding-top:8px}
+#referralsPage #referralsStatus{min-height:0;margin:8px 0;color:#a9a194;font-size:11px}
+#tmReferralToast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));z-index:4000;max-width:calc(100vw - 32px);padding:11px 16px;border:1px solid rgba(239,211,153,.42);border-radius:999px;background:#252117;color:#f3dfad;font-size:12px;font-weight:750;box-shadow:0 12px 30px rgba(0,0,0,.35);opacity:0;transform:translate(-50%,12px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+#tmReferralToast.is-visible{opacity:1;transform:translate(-50%,0)}
+#tmReferralCelebration{position:fixed;inset:0;z-index:3999;display:grid;place-items:center;pointer-events:none}
+#tmReferralCelebration span{padding:16px 20px;border:1px solid rgba(239,211,153,.45);border-radius:18px;background:rgba(28,24,15,.94);color:#f0d38b;font-size:16px;font-weight:850;box-shadow:0 16px 50px rgba(0,0,0,.4);animation:tmReferralCelebrate .9s ease both}
+@keyframes tmReferralCelebrate{0%{opacity:0;transform:translateY(12px) scale(.92)}20%{opacity:1;transform:translateY(0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-8px) scale(1.02)}}
+@media(max-width:380px){#referralsPage.tm-referral-screen{padding-inline:14px}#referralsPage .tm-referral-hero{padding:16px 14px}#referralsPage .tm-referral-hero h3{font-size:20px}#referralsPage .tm-referral-stats strong{font-size:19px}#referralsPage .tm-referral-milestone{grid-template-columns:32px minmax(0,1fr) auto;gap:8px}}
+@media(prefers-reduced-motion:reduce){#referralsPage *,#settings *{transition:none!important;animation:none!important}}

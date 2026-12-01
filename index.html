@@ -21672,8 +21672,10 @@ $("settingsDeleteAccount").onclick = async () => {
   }
 
   const button = $("settingsDeleteAccount");
+  const buttonLabel = button.querySelector(".tm-settings-row-copy strong");
   button.disabled = true;
-  button.textContent = "Deleting account...";
+  button.setAttribute("aria-busy", "true");
+  if (buttonLabel) buttonLabel.textContent = "Deleting account…";
 
   try {
     const { data, error } = await db.functions.invoke("delete-account", {
@@ -21693,7 +21695,8 @@ $("settingsDeleteAccount").onclick = async () => {
   } catch (error) {
     alert("Could not delete your account: " + (error.message || error));
     button.disabled = false;
-    button.textContent = "Delete my account permanently";
+    button.removeAttribute("aria-busy");
+    if (buttonLabel) buttonLabel.textContent = "Delete account";
   }
 };
 

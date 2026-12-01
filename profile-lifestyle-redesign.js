@@ -211,6 +211,12 @@
         if(status && /profile saved successfully/i.test(status.textContent||"")){
           const old=button?.textContent;
           if(button){button.textContent="Saved ✓";button.classList.add("tm-saved");}
+          const toast=document.createElement("div");
+          toast.className="tm-profile-saved-toast";
+          toast.textContent="Saved ✓";
+          toast.setAttribute("role","status");
+          document.body.appendChild(toast);
+          setTimeout(()=>toast.remove(),2200);
           setTimeout(()=>{if(button){button.textContent=old||"Save profile and discover →";button.classList.remove("tm-saved");}},2200);
         }
       };

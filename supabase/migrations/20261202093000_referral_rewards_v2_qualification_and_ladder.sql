@@ -80,7 +80,7 @@ begin
   insert into public.referral_rewards
     (recipient_id, referral_id, reward_type, premium_days, milestone_count, coin_amount, reward_key)
   values
-    (p_user_id, p_referral_id, case when p_milestone is null then 'new_member' else 'milestone' end,
+    (p_user_id, p_referral_id, case when p_milestone is null then 'new_member' else 'coins' end,
      0, p_milestone, p_amount, p_reward_key)
   on conflict (recipient_id, reward_key) where reward_key is not null do nothing
   returning id into v_reward_id;
@@ -133,7 +133,7 @@ declare v_reward_id uuid;
 begin
   insert into public.referral_rewards
     (recipient_id, referral_id, reward_type, premium_days, milestone_count, boost_hours, reward_key)
-  values (p_user_id, null, 'milestone', 0, p_milestone, p_hours, p_reward_key)
+  values (p_user_id, null, 'boost', 0, p_milestone, p_hours, p_reward_key)
   on conflict (recipient_id, reward_key) where reward_key is not null do nothing
   returning id into v_reward_id;
   if v_reward_id is null then return false; end if;

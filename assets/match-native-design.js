@@ -301,3 +301,91 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();
+
+
+/* Stage 4 — reusable, non-destructive loading placeholders.
+   Existing app content and loading logic remain authoritative. */
+(() => {
+  'use strict';
+  const MARK = 'tmSkeletonMounted';
+  const makeSkeleton = (kind) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'tm-loading-skeletons';
+    wrap.dataset.kind = kind === 'media' ? 'media' : 'list';
+    wrap.setAttribute('aria-hidden', 'true');
+    const card = document.createElement('div');
+    card.className = 'tm-skeleton-card';
+    const avatar = document.createElement('span');
+    avatar.className = 'tm-skeleton-avatar';
+    const copy = document.createElement('span');
+    copy.className = 'tm-skeleton-copy';
+    ['tm-skeleton-line tm-skeleton-line--long','tm-skeleton-line tm-skeleton-line--medium','tm-skeleton-line tm-skeleton-line--short'].forEach(className => {
+      const line = document.createElement('i');
+      line.className = className;
+      copy.appendChild(line);
+    });
+    const media = document.createElement('span');
+    media.className = 'tm-skeleton-media';
+    card.append(avatar, copy, media);
+    wrap.appendChild(card);
+    return wrap;
+  };
+  const show = (target, options = {}) => {
+    if (typeof target === 'string') target = document.querySelector(target);
+    if (!target || target.nodeType !== 1) return false;
+    if (target.querySelector(':scope > .tm-loading-skeletons')) return true;
+    const kind = options.kind === 'media' ? 'media' : 'list';
+    const count = Math.max(1, Math.min(4, Number(options.count) || 2));
+    const group = document.createElement('div');
+    group.className = 'tm-loading-skeletons';
+    group.dataset.kind = kind;
+    group.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < count; i++) {
+      const item = makeSkeleton(kind).firstElementChild;
+      group.appendChild(item);
+    }
+    target.appendChild(group);
+    target.dataset[MARK] = 'true';
+    return true;
+  };
+  const hide = target => {
+    if (typeof target === 'string') target = document.querySelector(target);
+    if (!target || target.nodeType !== 1) return false;
+    target.querySelectorAll(':scope > .tm-loading-skeletons').forEach(node => node.remove());
+    delete target.dataset[MARK];
+    return true;
+  };
+  window.MatchLoading = Object.freeze({ show, hide });
+  const sync = element => {
+    if (!(element instanceof Element)) return;
+    const busy = element.getAttribute('aria-busy') === 'true' || element.getAttribute('data-loading') === 'true';
+    if (busy) {
+      if (!element.querySelector(':scope > .tm-loading-skeletons')) {
+        show(element, { kind: element.matches('[data-loading-kind="media"]') ? 'media' : 'list' });
+      }
+    } else if (element.dataset[MARK] === 'true') {
+      hide(element);
+    }
+  };
+  const start = () => {
+    document.querySelectorAll('[aria-busy="true"],[data-loading="true"]').forEach(sync);
+    const observer = new MutationObserver(records => {
+      records.forEach(record => {
+        if (record.type === 'attributes') sync(record.target);
+        record.addedNodes.forEach(node => {
+          if (node.nodeType !== 1) return;
+          if (node.matches('[aria-busy],[data-loading]')) sync(node);
+          node.querySelectorAll('[aria-busy],[data-loading]').forEach(sync);
+        });
+      });
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-busy','data-loading','data-loading-kind']
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();

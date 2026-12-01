@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'www');
 const excluded = new Set([
   '.git', '.github', 'node_modules', 'www', 'android', 'ios',
-  'docs', 'tests', 'supabase', 'advertiser-backend', 'scripts'
+  'docs', 'tests', 'supabase', 'advertiser-backend', 'scripts', 'native'
 ]);
 const excludedFiles = new Set([
   'package.json', 'package-lock.json', 'capacitor.config.ts',

@@ -34,7 +34,7 @@ let html = await readFile(indexPath, 'utf8');
 // Fail the native build early if the source page no longer exposes its existing
 // Supabase client to the deferred Capacitor bridge. This validates only the
 // copied mobile build; the website source is never rewritten.
-if (!/Object\\.defineProperty\\(window\\s*,\\s*["']db["']/.test(html)) {
+if (!/Object\.defineProperty\(window\s*,\s*["']db["']/.test(html)) {
   throw new Error('The native bridge requires index.html to expose the Supabase client as window.db.');
 }
 
@@ -42,8 +42,8 @@ if (!/Object\\.defineProperty\\(window\\s*,\\s*["']db["']/.test(html)) {
 const authSource = await readFile(path.join(root, 'scripts/native-auth.js'), 'utf8');
 const capacitorConfig = await readFile(path.join(root, 'capacitor.config.ts'), 'utf8');
 const androidPreparation = await readFile(path.join(root, 'scripts/prepare-android.mjs'), 'utf8');
-const callbackMatch = authSource.match(/CALLBACK_URL\\s*=\\s*['"]([^'"]+)['"]/);
-const appIdMatch = capacitorConfig.match(/appId:\\s*['"]([^'"]+)['"]/);
+const callbackMatch = authSource.match(/CALLBACK_URL\s*=\s*['"]([^'"]+)['"]/);
+const appIdMatch = capacitorConfig.match(/appId:\s*['"]([^'"]+)['"]/);
 if (!callbackMatch || !appIdMatch) {
   throw new Error('Could not validate the native OAuth callback configuration.');
 }

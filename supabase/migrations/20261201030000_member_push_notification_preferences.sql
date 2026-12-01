@@ -112,44 +112,22 @@ begin
   ) into v_is_mutual;
 
   if v_is_mutual then
-    -- Upgrade the original incoming-like alert to a match alert when possible.
-    with prior_like as (
-      select n.id
-      from public.notifications n
-      where n.user_id = new.liker_id
-        and n.related_user_id = new.liked_id
-        and n.type = 'like'
-      order by n.created_at desc, n.id desc
-      limit 1
-    )
-    update public.notifications n
-       set type = 'match',
-           title = 'It''s a match!',
-           body = 'You both liked each other. Open The Match to connect.',
-           action_url = '/#matches',
-           action_label = 'View match'
-      from prior_like
-     where n.id = prior_like.id;
-
-    if not found then
-      insert into public.notifications(
-        user_id, type, title, body, related_user_id, action_url, action_label
-      )
-      values (
-        new.liker_id, 'match', 'It''s a match!',
-        'You both liked each other. Open The Match to connect.',
-        new.liked_id, '/#matches', 'View match'
-      );
-    end if;
-
+    -- Keep the earlier like notification as history and insert a fresh match
+    -- alert for BOTH members so the insert-only webhook sends both push alerts.
     insert into public.notifications(
       user_id, type, title, body, related_user_id, action_url, action_label
     )
-    values (
-      new.liked_id, 'match', 'It''s a match!',
-      'You both liked each other. Open The Match to connect.',
-      new.liker_id, '/#matches', 'View match'
-    );
+    values
+      (
+        new.liker_id, 'match', 'It''s a match!',
+        'You both liked each other. Open The Match to connect.',
+        new.liked_id, '/#matches', 'View match'
+      ),
+      (
+        new.liked_id, 'match', 'It''s a match!',
+        'You both liked each other. Open The Match to connect.',
+        new.liker_id, '/#matches', 'View match'
+      );
   else
     insert into public.notifications(
       user_id, type, title, body, related_user_id, action_url, action_label

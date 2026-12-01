@@ -261,10 +261,10 @@
     const banner = $("tm-network-status");
     if (!banner) return;
     const referralsVisible = !referralPage.classList.contains("hidden");
-    const settingsVisible = settingsPage && !settingsPage.classList.contains("hidden");
-    const target = referralsVisible ? referralPage : settingsVisible ? settingsPage : document.body;
+    const target = referralsVisible ? referralPage : document.body;
     if (banner.parentElement !== target) {
-      target.insertBefore(banner, target.firstChild);
+      if (referralsVisible) target.insertBefore(banner, target.firstChild);
+      else target.appendChild(banner);
     }
     let retry = banner.querySelector(".tm-network-retry");
     if (!retry) {

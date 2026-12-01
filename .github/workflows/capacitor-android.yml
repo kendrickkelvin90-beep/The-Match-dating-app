@@ -50,6 +50,9 @@ jobs:
       - name: Generate Android platform
         run: npx cap add android
 
+      - name: Install The Match splash resource
+        run: npm run prepare:android
+
       - name: Sync Capacitor plugins and web assets
         run: npx cap sync android
 

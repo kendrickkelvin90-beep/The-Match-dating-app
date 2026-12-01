@@ -94,8 +94,8 @@ begin
   returning balance into v_balance;
 
   insert into public.coin_ledger(user_id, amount, balance_after, entry_type, reference_id, idempotency_key, description)
-  values (p_user_id, p_amount, v_balance, 'referral_reward', v_reward_id, p_reward_key, p_description)
-  on conflict (idempotency_key) do nothing;
+  values (p_user_id, p_amount, v_balance, 'consistency_reward', v_reward_id, p_reward_key, p_description)
+  on conflict (user_id, idempotency_key) do nothing;
   return true;
 end;
 $$;
@@ -177,7 +177,10 @@ begin
     end if;
     perform private.grant_referral_coin_reward(p_referrer_id, 50, 'referral_milestone_10_coins', 'Referral milestone: 10 successful invites', null, 10);
   end if;
-  if v_count >= 20 then
+  if v_count >= 20 and not exists (
+    select 1 from public.referral_rewards
+    where recipient_id = p_referrer_id and milestone_count = 20 and premium_days >= 7
+  ) then
     perform private.grant_referral_premium_reward(p_referrer_id, 7, 'referral_milestone_20', 20);
   end if;
   if v_count >= 50 then
@@ -241,6 +244,7 @@ begin
 end;
 $$;
 
+drop trigger if exists referral_main_photo_qualifies on public.profile_photos;
 drop trigger if exists referral_main_photo_qualification_v2 on public.profile_photos;
 create trigger referral_main_photo_qualification_v2
 after insert or update of position on public.profile_photos
@@ -288,6 +292,15 @@ exception
     raise exception 'This account has already used a referral code.';
 end;
 $$;
+
+-- Re-evaluate pending referrals that already satisfy both requirements.
+do $
+declare r record;
+begin
+  for r in select referred_user_id from public.referrals where status = 'pending' loop
+    perform private.evaluate_referral_qualification(r.referred_user_id);
+  end loop;
+end $;
 
 -- Safe backfill: only grant newly introduced milestone rewards to already-qualified users.
 -- The helper is idempotent. Existing 10-referral Premium awards are detected and never repeated.

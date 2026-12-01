@@ -7849,142 +7849,95 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   </div>
 </section>
 
-      <section class="panel hidden" id="settings">
-  <h2>⚙️ Settings</h2>
-  
-<p class="small">Manage your account, Premium membership, privacy and safety.</p>
+      <section class="panel hidden tm-settings-screen" id="settings">
+  <div class="tm-settings-heading"><div><p class="tm-settings-eyebrow">THE MATCH</p><h2>Settings</h2><p class="small">Your account, preferences and safety.</p></div></div>
 
-<div class="member-card">
-  <h3>🎨 Theme</h3>
-  <p class="small">Choose how The Match looks on your device.</p>
-  <label for="appThemeSelect">App appearance</label>
-  <select id="appThemeSelect" style="width:100%;margin:8px 0 12px">
-    <option value="dark">Dark theme</option>
-    <option value="light">Light theme</option>
-  </select>
-  <p class="small">Your choice is saved on this device. You can change it any time.</p>
-</div>
-
-<div class="member-card">
-  <h3>📄 Legal documents</h3>
-  <p class="small">Read The Match policies, member rules, safety guidance and payment terms.</p>
-  <a class="btn secondary" href="/legal.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Open Legal Centre</a>
-  <p class="small">Privacy and support: <a href="mailto:thematchsuppprt@gmail.com">thematchsuppprt@gmail.com</a></p>
-</div>
-
-<div class="member-card">
-  <h3>ℹ️ About The Match</h3>
-  <p>The Match is a dating and connection app for adults aged 18 and over. It helps members discover people, express interest, find mutual likes, and start conversations when both people are interested.</p>
-  <p><strong>Discover:</strong> Explore member profiles and choose whether you are interested in someone.</p>
-  <p><strong>Likes and matches:</strong> Send likes and connect with people who like you back. Seeing who likes you may require Premium.</p>
-  <p><strong>Messages:</strong> Chat with your connections when messaging is available for your match.</p>
-  <p><strong>Your profile:</strong> Keep your profile details up to date so other members can learn about you. Location sharing is optional and can be managed in your profile settings.</p>
-  <p><strong>Premium:</strong> Access additional features offered in the app. Visit the Premium section to review available plans and payment status.</p>
-  <p><strong>Privacy and respect:</strong> Respect other members, communicate honestly, and respect consent and personal boundaries. Never share another person's private information without permission.</p>
-  <p><strong>Safety:</strong> The Match is for adults 18+ only. Be careful when sharing personal details. If you arrange to meet someone, consider a public place and tell someone you trust about your plans.</p>
-  <p class="small">The Match helps people connect, but members are responsible for their own interactions and decisions. Features may change as the app improves.</p>
-</div>
-   
-    <div class="member-card" id="pushNotificationSettingsCard">
-  <h3>🔔 Push notifications</h3>
-  <p class="small">Choose which activity can send a push alert to your devices.</p>
-  <button class="btn primary" id="enablePushNotifications" type="button">
-    Turn on notifications
-  </button>
-  <p class="small" id="pushNotificationStatus" role="status" aria-live="polite"></p>
-  <div class="push-preference-list" style="display:grid;gap:12px;margin-top:14px">
-    <label for="pushPrefMatches" style="display:flex;align-items:center;gap:12px;min-height:38px">
-      <input id="pushPrefMatches" type="checkbox" checked disabled>
-      <span>New matches</span>
-    </label>
-    <label for="pushPrefLikes" style="display:flex;align-items:center;gap:12px;min-height:38px">
-      <input id="pushPrefLikes" type="checkbox" checked disabled>
-      <span>New likes</span>
-    </label>
-    <label for="pushPrefMessages" style="display:flex;align-items:center;gap:12px;min-height:38px">
-      <input id="pushPrefMessages" type="checkbox" checked disabled>
-      <span>New messages</span>
-    </label>
+  <div class="tm-settings-profile" id="settingsProfileSummary">
+    <div class="tm-settings-avatar" id="settingsProfileAvatar" aria-hidden="true">♥</div>
+    <div class="tm-settings-profile-copy"><strong id="settingsProfileName">Your profile</strong><span>Manage your personal details</span></div>
+    <button type="button" id="settingsEditProfile" class="tm-settings-inline-action">Edit profile <span aria-hidden="true">›</span></button>
   </div>
-  <p class="small" id="pushPreferenceStatus" role="status" aria-live="polite">Loading your notification preferences…</p>
+
+  <section class="tm-settings-group" aria-labelledby="settingsAccountHeading">
+    <h3 class="tm-settings-section-title" id="settingsAccountHeading">Account</h3>
+    <div class="tm-settings-card">
+      <div class="tm-settings-row tm-settings-theme-row"><span class="tm-settings-icon">◐</span><span class="tm-settings-row-copy"><strong>App appearance</strong><small>Choose your preferred theme</small></span><select id="appThemeSelect" aria-label="App appearance"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+      <button class="tm-settings-row" id="settingsPasswordReset" type="button"><span class="tm-settings-icon">⌑</span><span class="tm-settings-row-copy"><strong>Reset password</strong><small>Change your sign-in password</small></span><span class="tm-settings-chevron">›</span></button>
     </div>
-  <div class="member-card">
-    <h3>👤 Account</h3>
-    <button class="btn secondary" id="settingsEditProfile" type="button">Edit my profile</button>
-    <button class="btn secondary" id="settingsPasswordReset" type="button">Reset my password</button>
-    <button class="btn secondary" id="settingsLogout" type="button">Log out</button>
-    <button class="btn secondary" id="settingsDeleteAccount" type="button" style="border:1px solid #d9534f;color:#ff7777">Delete my account permanently</button>
-  </div>
+  </section>
 
-<div class="member-card" id="referralSettingsCard">
-  <h3>🎁 Invite Friends & Earn Premium</h3>
-  <p class="small">
-    Invite friends and earn Premium when they complete
-    their profile with a main photo.
-  </p>
-  <button class="btn primary" id="openReferrals" type="button">
-    Open Referral Dashboard
-  </button>
-</div>
-  <div class="member-card">
-    <h3>⭐ The Match Premium</h3>
-    <p class="small">Review membership plans and check payment status.</p>
-    <button class="btn primary" id="settingsPremium" type="button">View Premium</button>
-    <button class="btn secondary" id="settingsPaymentStatus" type="button">Check payment status</button>
-  </div>
+  <section class="tm-settings-group" aria-labelledby="settingsDiscoveryHeading">
+    <h3 class="tm-settings-section-title" id="settingsDiscoveryHeading">Discovery</h3>
+    <div class="tm-settings-card">
+      <div class="tm-settings-row tm-settings-select-row"><span class="tm-settings-icon">⌖</span><span class="tm-settings-row-copy"><strong>Who can discover my profile?</strong><small>Control new profile recommendations</small></span><select id="discoverVisibilitySelect" aria-label="Who can discover my profile?"><option value="everyone">Eligible members</option><option value="matches_only">Matches only</option></select></div>
+      <p class="tm-settings-helper" id="discoverVisibilityStatus" role="status" aria-live="polite">This controls new Discover recommendations only. Existing matches and chats remain available.</p>
+      <label class="tm-settings-row tm-settings-toggle-row" for="profilePauseToggle"><span class="tm-settings-icon">Ⅱ</span><span class="tm-settings-row-copy"><strong>Pause my profile</strong><small>Hide me from new Discover recommendations</small></span><input id="profilePauseToggle" type="checkbox"><span class="tm-settings-switch" aria-hidden="true"></span></label>
+      <p class="tm-settings-helper" id="profilePauseStatus" role="status" aria-live="polite">Your existing matches and chats remain available while paused.</p>
+      <button class="tm-settings-row" id="settingsPrivacyProfile" type="button"><span class="tm-settings-icon">✎</span><span class="tm-settings-row-copy"><strong>Edit discovery profile</strong><small>Update profile and location settings</small></span><span class="tm-settings-chevron">›</span></button>
+    </div>
+  </section>
 
+  <section class="tm-settings-group" aria-labelledby="settingsNotificationsHeading">
+    <h3 class="tm-settings-section-title" id="settingsNotificationsHeading">Notifications</h3>
+    <div class="tm-settings-card" id="pushNotificationSettingsCard">
+      <div class="tm-settings-row tm-settings-notify-action"><span class="tm-settings-icon">♧</span><span class="tm-settings-row-copy"><strong>Push notifications</strong><small>Get alerts for activity on The Match</small></span><button class="tm-settings-small-button" id="enablePushNotifications" type="button">Turn on</button></div>
+      <p class="tm-settings-helper" id="pushNotificationStatus" role="status" aria-live="polite"></p>
+      <div class="push-preference-list tm-settings-preferences">
+        <label for="pushPrefMatches"><span><strong>New matches</strong><small>When you make a new connection</small></span><input id="pushPrefMatches" type="checkbox" checked disabled></label>
+        <label for="pushPrefLikes"><span><strong>New likes</strong><small>When someone likes your profile</small></span><input id="pushPrefLikes" type="checkbox" checked disabled></label>
+        <label for="pushPrefMessages"><span><strong>New messages</strong><small>When you receive a message</small></span><input id="pushPrefMessages" type="checkbox" checked disabled></label>
+      </div>
+      <p class="tm-settings-helper" id="pushPreferenceStatus" role="status" aria-live="polite">Notification preferences are managed by your device settings.</p>
+    </div>
+  </section>
 
-<div class="member-card">
-  <h3>📲 Install The Match</h3>
-  <p class="small">Add The Match to your phone's home screen for easy access.</p>
-  <button class="btn primary" id="installAppButton" type="button">Install app</button>
-  <p class="small" id="installAppHelp">If installation doesn't start, follow your browser's Add to Home Screen option.</p>
-</div>
+  <section class="tm-settings-group" aria-labelledby="settingsPrivacyHeading">
+    <h3 class="tm-settings-section-title" id="settingsPrivacyHeading">Privacy and Safety</h3>
+    <div class="tm-settings-card" id="settingsLegalCard">
+      <button class="tm-settings-row" type="button" onclick="window.open('/legal.html','_blank','noopener')"><span class="tm-settings-icon">▤</span><span class="tm-settings-row-copy"><strong>Legal Centre</strong><small>Privacy, community rules and safety guidance</small></span><span class="tm-settings-chevron">›</span></button>
+      <a class="tm-settings-row tm-settings-link-row" href="/privacy.html"><span class="tm-settings-icon">◈</span><span class="tm-settings-row-copy"><strong>Privacy policy</strong><small>How your information is handled</small></span><span class="tm-settings-chevron">›</span></a>
+    </div>
+  </section>
 
-        <div class="member-card" id="profilePrivacyControls">
-    <h3>🛡️ Profile privacy</h3>
-    <label for="discoverVisibilitySelect">Who can discover my profile?</label>
-    <select id="discoverVisibilitySelect">
-      <option value="everyone">Everyone in my eligible dating lane</option>
-      <option value="matches_only">Existing matches only</option>
-    </select>
-    <p class="small" id="discoverVisibilityStatus" role="status" aria-live="polite">This controls new Discover recommendations only. Existing matches and chats remain available.</p>
-    <p class="small">Pause your profile when you want a temporary break. A paused profile is removed from new Discover recommendations; your existing matches and chats remain available.</p>
-    <label for="profilePauseToggle" style="display:flex;align-items:center;gap:12px;min-height:48px">
-      <input id="profilePauseToggle" type="checkbox" style="width:20px;height:20px;accent-color:#c6a15a">
-      <span><strong>Pause my profile</strong><br><span class="small">Hide me from new Discover recommendations</span></span>
-    </label>
-    <p class="small" id="profilePauseStatus" role="status" aria-live="polite">Open Settings to load your privacy setting.</p>
-    <button class="btn secondary" id="settingsPrivacyProfile" type="button">Edit profile and location settings</button>
-  </div>
+  <section class="tm-settings-group" aria-labelledby="settingsPaymentsHeading">
+    <h3 class="tm-settings-section-title" id="settingsPaymentsHeading">Payments and Coins</h3>
+    <div class="tm-settings-card">
+      <button class="tm-settings-row" id="settingsPremium" type="button"><span class="tm-settings-icon">✦</span><span class="tm-settings-row-copy"><strong>The Match Premium</strong><small>Membership plans and benefits</small></span><span class="tm-settings-chevron">›</span></button>
+      <button class="tm-settings-row" id="settingsPaymentStatus" type="button"><span class="tm-settings-icon">◉</span><span class="tm-settings-row-copy"><strong>Payment status</strong><small>Review your payment requests</small></span><span class="tm-settings-chevron">›</span></button>
+      <button class="tm-settings-row" id="settingsOpenCoinWallet" type="button"><span class="tm-settings-icon">◈</span><span class="tm-settings-row-copy"><strong>Coin Wallet</strong><small>Balance, packages and wallet activity</small></span><span class="tm-settings-chevron">›</span></button>
+    </div>
+  </section>
 
-  
-  <div class="member-card" id="settingsHelpSupport">
-    <h3>💬 Help &amp; Support</h3>
-    <p class="small">Need help with your account, Premium subscription, payments, privacy or using The Match? Contact us by email or WhatsApp.</p>
-    <a class="btn secondary" href="mailto:thematchsuppprt@gmail.com" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">Email The Match Support</a>
-    <a class="btn primary"
-       href="https://wa.me/message/5LB77KW7QGYSJ1"
-       target="_blank"
-       rel="noopener noreferrer"
-       style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">
-      💚 Contact Us on WhatsApp
-    </a>
-    <p class="small">We're here to help you have a better experience on The Match.</p>
-  </div>
+  <section class="tm-settings-group" aria-labelledby="settingsSupportHeading">
+    <h3 class="tm-settings-section-title" id="settingsSupportHeading">Support</h3>
+    <div class="tm-settings-card" id="settingsHelpSupport">
+      <a class="tm-settings-row tm-settings-link-row" href="mailto:thematchsuppprt@gmail.com"><span class="tm-settings-icon">✉</span><span class="tm-settings-row-copy"><strong>Email support</strong><small>thematchsuppprt@gmail.com</small></span><span class="tm-settings-chevron">›</span></a>
+      <a class="tm-settings-row tm-settings-link-row" href="https://wa.me/message/5LB77KW7QGYSJ1" target="_blank" rel="noopener noreferrer"><span class="tm-settings-icon">☏</span><span class="tm-settings-row-copy"><strong>Contact us on WhatsApp</strong><small>Talk to The Match support team</small></span><span class="tm-settings-chevron">›</span></a>
+      <button class="tm-settings-row" id="installAppButton" type="button"><span class="tm-settings-icon">⌂</span><span class="tm-settings-row-copy"><strong>Install The Match</strong><small>Add the app to your home screen</small></span><span class="tm-settings-chevron">›</span></button>
+      <p class="tm-settings-helper" id="installAppHelp">If installation doesn't start, use your browser's Add to Home Screen option.</p>
+    </div>
+  </section>
 
+  <section class="tm-settings-group" aria-labelledby="settingsAboutHeading">
+    <h3 class="tm-settings-section-title" id="settingsAboutHeading">About</h3>
+    <div class="tm-settings-card tm-settings-about">
+      <strong>About The Match</strong>
+      <p>The Match is a dating and connection app for adults aged 18 and over. Discover people, express interest, find mutual likes and start conversations when both people are interested.</p>
+      <p><strong>Discover and matches:</strong> Explore eligible profiles and connect when interest is mutual.</p>
+      <p><strong>Messages:</strong> Chat with your connections when messaging is available for your match.</p>
+      <p><strong>Privacy and respect:</strong> Respect consent and personal boundaries. Never share another person's private information without permission.</p>
+      <p><strong>Safety:</strong> The Match is for adults 18+ only. Use good judgement when sharing personal details or arranging to meet.</p>
+      <p class="tm-settings-helper">The Match · Version 1.0.0</p>
+    </div>
+  </section>
 
-  <p class="status" id="settingsStatus" role="status"></p>
-      
-<div id="adminAccessCard" class="member-card hidden">
-  <h3>Admin Dashboard</h3>
-  <p>Manage members, verification, Premium payments, and reports.</p>
-  <button type="button" id="openAdminDashboardBtn">
-    Open Admin Dashboard
-  </button>
-</div>
-
-      </section>
+  <section class="tm-settings-group tm-settings-account-actions" aria-label="Account actions">
+    <button class="tm-settings-row" id="settingsLogout" type="button"><span class="tm-settings-icon">↪</span><span class="tm-settings-row-copy"><strong>Log out</strong><small>Sign out of this device</small></span><span class="tm-settings-chevron">›</span></button>
+    <button class="tm-settings-row tm-settings-delete" id="settingsDeleteAccount" type="button"><span class="tm-settings-icon">⌫</span><span class="tm-settings-row-copy"><strong>Delete account</strong><small>Permanently remove your account and data</small></span><span class="tm-settings-chevron">›</span></button>
+  </section>
+  <p class="status" id="settingsStatus" role="status" aria-live="polite"></p>
+  <div id="adminAccessCard" class="member-card hidden"><h3>Admin Dashboard</h3><p>Manage members, verification, Premium payments, and reports.</p><button type="button" id="openAdminDashboardBtn">Open Admin Dashboard</button></div>
+</section>
   
   <section class="panel hidden" id="adminPanel">
     <div class="admin-shell">
@@ -8187,75 +8140,35 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
 
     </div>
   </section>
-<section class="panel hidden" id="referralsPage">
-  <h2>🎁 Referral Dashboard</h2>
-  <p class="small">
-    Invite friends to The Match and earn Premium when they
-    create an account and upload their main profile photo.
-  </p>
-
-  <div class="member-card">
-    <h3>Your Referral Code</h3>
-    <p class="small">Share your code with friends who are new to The Match.</p>
-    <p id="referralCode" style="font-size:24px;font-weight:800;letter-spacing:2px">
-      Loading...
-    </p>
-    <button class="btn primary" id="copyReferralCode" type="button">
-      Copy Referral Code
-    </button>
+<section class="panel hidden tm-referral-screen" id="referralsPage" aria-labelledby="referralScreenTitle">
+  <div class="tm-referral-header"><button class="tm-referral-back" type="button" id="backFromReferrals" aria-label="Back to profile settings">‹</button><h2 id="referralScreenTitle">Invite Friends</h2><span class="tm-referral-balance" id="referralCoinBalance">◈ —</span></div>
+  <div class="tm-referral-hero">
+    <p class="tm-referral-eyebrow">THE MATCH REWARDS</p><h3>Invite friends, earn rewards</h3>
+    <p class="tm-referral-next" id="referralHeroProgressText">Your next reward is waiting.</p>
+    <div class="tm-referral-progress-track"><div id="referralProgressBar" class="tm-referral-progress-fill" style="width:0%"></div></div>
+    <div class="tm-referral-progress-meta"><span id="referralNextReward">Next reward: 10 coins</span><span id="referralProgressCount">0 / 1</span></div>
   </div>
-
-  <div class="member-card">
-    <h3>Your Referral Link</h3>
-    <p class="small">Send this link to friends so your referrals can be tracked.</p>
-    <input
-      id="referralLink"
-      type="text"
-      readonly
-      style="width:100%;box-sizing:border-box"
-      value=""
-    >
-    <button class="btn primary" id="copyReferralLink" type="button">
-      Copy Referral Link
-    </button>
-    <button class="btn secondary" id="shareReferralLink" type="button">
-      Share with Friends
-    </button>
+  <div class="tm-referral-share-panel">
+    <div class="tm-referral-code-line"><div><span class="tm-referral-label">YOUR INVITE CODE</span><strong id="referralCode">Loading…</strong></div><button class="tm-referral-icon-button" id="copyReferralCode" type="button" aria-label="Copy referral code">⧉</button></div>
+    <button class="tm-referral-share-button" id="shareReferralLink" type="button">Share with friends <span aria-hidden="true">↗</span></button>
+    <div class="tm-referral-link-line"><span id="referralLinkText">Your invite link is loading…</span><button class="tm-referral-icon-button" id="copyReferralLink" type="button" aria-label="Copy referral link">⧉</button></div>
+    <input id="referralLink" type="text" readonly value="" aria-label="Referral link" class="tm-referral-link-source">
   </div>
-
-  <div class="grid">
-    <div class="member-card">
-      <h3>Successful Referrals</h3>
-      <p id="successfulReferralCount" style="font-size:28px;font-weight:800">0</p>
-    </div>
-    <div class="member-card">
-      <h3>Pending Referrals</h3>
-      <p id="pendingReferralCount" style="font-size:28px;font-weight:800">0</p>
-    </div>
+  <div class="tm-referral-stats">
+    <div><strong id="successfulReferralCount">0</strong><span>Successful</span></div>
+    <div><strong id="pendingReferralCount">0</strong><span>Pending</span></div>
+    <div><strong id="referralRewardsEarnedCount">0</strong><span>Rewards earned</span></div>
   </div>
-
-  <div class="member-card">
-    <h3>🎉 Your Rewards</h3>   
-<p class="small">Every referral qualifies after your friend adds a main photo and sends a Like or message. Your friend also receives 20 coins.</p>
-    <div id="referralProgress" style="margin:14px 0;padding:14px;border:1px solid rgba(198,161,90,.35);border-radius:14px;background:rgba(198,161,90,.07)">
-      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><strong id="referralNextReward">Next reward: 10 coins</strong><span id="referralProgressCount" class="small">0 / 1</span></div>
-      <div style="height:9px;margin-top:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden"><div id="referralProgressBar" style="height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#b98a3f,#f2d49a)"></div></div>
-      <p class="small" id="referralLadder" style="margin:10px 0 0;line-height:1.6">1: 10 coins · 3: 30 coins · 5: 24-hour boost · 10: 3 Premium days + 50 coins · 20: 7 Premium days · 50: 30 Premium days + Top Ambassador badge</p>
-    </div>
-    <div id="referralRewardsList"><p class="small">Your reward history will appear here.</p></div>
-    <h3 style="margin-top:18px">Invitations</h3>
-    <div id="referralInvitationsList"><p class="small">Your invitations will appear here.</p></div>
-  </div>
-
-  <p class="status" id="referralsStatus" role="status"></p>
-
-  <button class="btn secondary" id="refreshReferrals" type="button">
-    Refresh Dashboard
-  </button>
-  <button class="btn secondary" id="backFromReferrals" type="button">
-    ← Back to Settings
-  </button>
-  </section>
+  <div id="referralEmptyState" class="tm-referral-empty" hidden><span>✦</span><strong>Your first invite starts here</strong><p>Share your code with a friend. You’ll see their progress here once they join.</p></div>
+  <div id="referralErrorState" class="tm-referral-error" hidden>We couldn’t load your referral details. Check your connection and try again.</div>
+  <section class="tm-referral-section"><div class="tm-referral-section-heading"><h3>Your reward journey</h3><span>Milestones</span></div><div id="referralMilestoneTimeline" class="tm-referral-timeline"></div></section>
+  <section class="tm-referral-section"><h3>How it works</h3><div class="tm-referral-steps"><div><span>1</span><p><strong>Share your invite</strong><small>Send your code or link to a friend.</small></p></div><div><span>2</span><p><strong>They join The Match</strong><small>Your friend creates an account and completes their profile with a main photo.</small></p></div><div><span>3</span><p><strong>You earn rewards</strong><small>Milestones unlock as referrals become successful.</small></p></div></div><p class="tm-referral-success-note">A referral counts as successful when your friend completes their profile with a main photo and takes a meaningful action by sending a Like or message. Your invited friend also receives 20 coins.</p></section>
+  <section class="tm-referral-section"><div class="tm-referral-section-heading"><h3>Reward history</h3><span id="referralHistoryCount">0 earned</span></div><div id="referralRewardsList"><p class="small">Your reward history will appear here.</p></div></section>
+  <section class="tm-referral-section"><div class="tm-referral-section-heading"><h3>Invitations</h3><span>Recent activity</span></div><div id="referralInvitationsList"><p class="small">Your invitations will appear here.</p></div></section>
+  <div id="referralPullIndicator" class="tm-referral-pull" aria-live="polite">↓ Pull to refresh</div>
+  <p class="status" id="referralsStatus" role="status" aria-live="polite"></p>
+  <button class="btn secondary" id="refreshReferrals" type="button" hidden>Refresh Dashboard</button>
+</section>
 <section class="panel hidden" id="notificationsPage">
   <div class="notifications-hero">
     <div class="notifications-hero-icon" aria-hidden="true">♟</div>
@@ -21735,7 +21648,7 @@ let r=await db.auth.signOut();
 if(r.error){alert(friendly(r.error));return;}
 currentUser=null;approxLocation=null;show("welcome");
 }
-$("settingsLogout").onclick = logout;
+$("settingsLogout").onclick = openMatchLogoutModal;
 if ($("logoutDiscover")) {
   $("logoutDiscover").onclick = logout;
 }

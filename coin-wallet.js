@@ -141,6 +141,10 @@
     document.getElementById("cwLedger").innerHTML=ledger.data?.length?ledger.data.map(x=>'<div class="cw-row"><span><strong>'+esc(x.description)+'</strong><br><small class="cw-muted">'+esc(new Date(x.created_at).toLocaleString())+'</small></span><strong style="color:'+(x.amount>0?'#62c78c':'#d58c8c')+'">'+(x.amount>0?'+':'')+x.amount+' coins</strong></div>').join(""):'No wallet transactions yet.';
     document.getElementById("cwRequests").innerHTML=requests.data?.length?requests.data.map(x=>'<div class="cw-row"><span>'+x.coins+' coins · '+money(x.amount_ngn)+'<br><small class="cw-muted">Payment reference: '+esc(x.transfer_reference||"Not available")+'</small><br><small class="cw-muted">Request code: '+esc(String(x.id||"").slice(0,8).toUpperCase())+' · '+esc(x.admin_note||("Submitted "+new Date(x.created_at).toLocaleString()))+'</small></span><strong class="cw-request-status '+esc(String(x.status||"pending").toLowerCase())+'">'+esc(x.status||"Pending")+'</strong></div>').join(""):'No coin purchase requests yet.'
   }
+  window.addEventListener("match:wallet-updated", event => {
+    if (!page.isConnected) return;
+    refresh().catch(error => console.warn("Coin wallet refresh after referral reward failed:", error));
+  });
   function renderStore(rows,badgeIsActive,activeEffect){
     const owned=new Map(rows.map(row=>[row.item_code,Number(row.quantity||0)]));
     document.getElementById("cwStoreItems").innerHTML=STORE_ITEMS.map(item=>{
@@ -160,7 +164,7 @@
       return '<article class="cw-card"><h3>'+item.name+'</h3><div class="cw-price">'+item.cost+' coins</div><p class="cw-muted">In your inventory: <strong>'+count+'</strong></p>'+purchaseControl+badgeControl+boostControl+effectControl+'</article>';
     }).join("");
   }
-  document.getElementById("cwPackages").innerHTML=PACKS.map((p,i)=>{const coins=Number(p[2].split(" ")[0]);const boosts=Math.floor(coins/40);const likes=Math.floor(coins/10);const use=likes+" Super Likes or "+boosts+" 24-hour boosts";return '<article class="cw-card '+(i===1?'cw-package-featured':'')+'>'+(i===1?'<span class="cw-package-tag">MOST POPULAR</span>':i===0?'<span class="cw-package-tag">LOWEST PRICE</span>':'')+'<h3>'+p[1]+'</h3><div class="cw-price">'+p[2]+'</div><strong>'+p[3]+'</strong><p class="cw-package-use">Use for: '+use+'</p><button class="cw-button primary" data-cw-package="'+p[0]+'">Choose</button></article>';}).join("")
+  document.getElementById("cwPackages").innerHTML=PACKS.map((p,i)=>{const coins=Number(p[2].split(" ")[0].replace(/,/g,""));const boosts=Math.floor(coins/40);const likes=Math.floor(coins/10);const use=likes+" Super Likes or "+boosts+" 24-hour boosts";return '<article class="cw-card '+(i===1?'cw-package-featured':'')+'>'+(i===1?'<span class="cw-package-tag">MOST POPULAR</span>':i===0?'<span class="cw-package-tag">LOWEST PRICE</span>':'')+'<h3>'+p[1]+'</h3><div class="cw-price">'+p[2]+'</div><strong>'+p[3]+'</strong><p class="cw-package-use">Use for: '+use+'</p><button class="cw-button primary" data-cw-package="'+p[0]+'">Choose</button></article>';}).join("")
   page.addEventListener("click",async event=>{
     const badgeToggle=event.target.closest("[data-cw-badge-toggle]");
     if(badgeToggle){

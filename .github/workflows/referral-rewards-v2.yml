@@ -1,0 +1,90 @@
+name: Referral rewards v2 PostgreSQL tests
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261202090000_referral_rewards_v2_foundation.sql'
+      - 'supabase/migrations/20261202093000_referral_rewards_v2_qualification_and_ladder.sql'
+      - 'supabase/tests/referral_rewards_v2_*.sql'
+      - '.github/workflows/referral-rewards-v2.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261202090000_referral_rewards_v2_foundation.sql'
+      - 'supabase/migrations/20261202093000_referral_rewards_v2_qualification_and_ladder.sql'
+      - 'supabase/tests/referral_rewards_v2_*.sql'
+      - '.github/workflows/referral-rewards-v2.yml'
+jobs:
+  referral-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: match_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d match_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check frontend JavaScript syntax
+        run: |
+          node --check coin-wallet.js
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.current = []
+                  self.inline = []
+                  self.json_ld = False
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.active = True
+                      self.current = []
+                      attr_map = dict(attrs)
+                      self.external = "src" in attr_map
+                      self.json_ld = attr_map.get("type", "").lower() == "application/ld+json"
+              def handle_data(self, data):
+                  if self.active:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.active:
+                      source = "".join(self.current)
+                      if not self.external and not self.json_ld and source.strip():
+                          self.inline.append(source)
+                      self.active = False
+          parser = Scripts()
+          parser.feed(Path("index.html").read_text())
+          for number, source in enumerate(parser.inline):
+              path = Path("/tmp") / f"match-inline-{number}.js"
+              path.write_text(source)
+              subprocess.run(["node", "--check", str(path)], check=True)
+          print(f"Checked coin-wallet.js and {len(parser.inline)} inline script(s).")
+          PY
+      - name: Prepare isolated Supabase-like schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -f supabase/tests/referral_rewards_v2_fixture.sql
+      - name: Apply migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d match_test -f supabase/migrations/20261202090000_referral_rewards_v2_foundation.sql
+          psql -h localhost -U postgres -d match_test -f supabase/migrations/20261202093000_referral_rewards_v2_qualification_and_ladder.sql
+      - name: Verify schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -f supabase/tests/referral_rewards_v2_schema_test.sql
+      - name: Verify qualification and idempotency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d match_test -f supabase/tests/referral_rewards_v2_behavior_test.sql

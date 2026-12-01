@@ -1103,3 +1103,120 @@ html body:has(#bottomNavigation:not(.hidden)) {
 #settings .tm-settings-preferences input[type="checkbox"]:checked:before{transform:translateX(17px);background:#fff8e8}
 #settings .tm-settings-preferences input[type="checkbox"]:disabled{opacity:.5;cursor:wait}
 #settings .tm-settings-preferences input[type="checkbox"]:focus-visible{outline:2px solid #e3c47d;outline-offset:3px}
+
+
+/* Settings + Referrals shared foundation: scoped reset so legacy screens remain untouched. */
+:root{
+  --tm-bg:#100e0b;
+  --tm-surface:#1b1915;
+  --tm-surface-raised:#242119;
+  --tm-border:rgba(220,190,125,.18);
+  --tm-gold:#d8b66f;
+  --tm-gold-gradient:linear-gradient(125deg,#f0d99f 0%,#d2ad68 55%,#b98b45 100%);
+  --tm-text:#f5f1e8;
+  --tm-muted:#aaa397;
+  --tm-danger:#ef7777;
+  --tm-space-1:8px;
+  --tm-space-2:16px;
+  --tm-radius-card:16px;
+  --tm-font-body:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html[data-match-native-design="ready"] :is(#settings,#referralsPage){
+  box-sizing:border-box;
+  color:var(--tm-text);
+  font-family:var(--tm-font-body);
+  -webkit-font-smoothing:antialiased;
+}
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) *,
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) *::before,
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) *::after{box-sizing:border-box}
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) :is(button,a,input,select,textarea){
+  font:inherit;
+  color:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) button{
+  cursor:pointer;
+  background:transparent;
+  border-color:transparent;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .15s ease,box-shadow .15s ease;
+}
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) a{cursor:pointer;text-decoration:none}
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) :is(button,a,input,select,textarea):focus-visible{
+  outline:2px solid #e6c77f;
+  outline-offset:3px;
+}
+html[data-match-native-design="ready"] #settings :is(.tm-settings-row,.tm-settings-item,.tm-settings-link){
+  min-height:56px;
+}
+html[data-match-native-design="ready"] #settings :is(.tm-settings-row,.tm-settings-item,.tm-settings-link):active{
+  background:rgba(216,182,111,.09);
+}
+html[data-match-native-design="ready"] #settings .tm-settings-group{
+  overflow:hidden;
+  border:1px solid var(--tm-border);
+  border-radius:var(--tm-radius-card);
+  background:var(--tm-surface);
+}
+html[data-match-native-design="ready"] #settings .tm-settings-group > :is(button,a,.tm-settings-row,.tm-settings-item,.tm-settings-link){
+  border-radius:0;
+  box-shadow:none;
+}
+html[data-match-native-design="ready"] #settings .tm-settings-group > :is(button,a,.tm-settings-row,.tm-settings-item,.tm-settings-link)+:is(button,a,.tm-settings-row,.tm-settings-item,.tm-settings-link){
+  border-top:1px solid rgba(255,255,255,.075);
+}
+html[data-match-native-design="ready"] #settings .tm-settings-preferences input[type="checkbox"]{
+  min-width:44px;
+  min-height:28px;
+}
+html[data-match-native-design="ready"] #settings .tm-settings-preferences label{
+  min-height:48px;
+}
+html[data-match-native-design="ready"] #referralsPage :is(#copyReferralCode,#copyReferralLink,#shareReferralButton,.tm-referral-share-button){
+  min-height:48px;
+  border-radius:13px;
+  background:var(--tm-gold-gradient);
+  color:#21180d;
+  font-weight:800;
+}
+html[data-match-native-design="ready"] #referralsPage :is(#copyReferralCode,#copyReferralLink,#shareReferralButton,.tm-referral-share-button):active{
+  transform:scale(.985);
+  filter:brightness(.97);
+}
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) #tm-network-status{
+  position:relative!important;
+  inset:auto!important;
+  transform:none!important;
+  z-index:2!important;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  max-width:none;
+  min-height:38px;
+  margin:0 0 12px;
+  padding:8px 11px;
+  border:1px solid rgba(216,182,111,.25);
+  border-radius:10px;
+  background:#211e18;
+  color:#e4d3ad;
+  box-shadow:none!important;
+  white-space:normal;
+}
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) #tm-network-status.tm-visible{display:flex!important}
+html[data-match-native-design="ready"] :is(#settings,#referralsPage) #tm-network-status .tm-network-retry{
+  flex:0 0 auto;
+  min-height:36px;
+  padding:6px 11px;
+  border:1px solid rgba(216,182,111,.45);
+  border-radius:9px;
+  background:rgba(216,182,111,.12);
+  color:#f1d99e;
+  font-size:11px;
+  font-weight:800;
+}
+@media(max-width:380px){
+  #settings.tm-settings-screen{padding-inline:16px}
+  #settings .tm-settings-profile{gap:9px}
+  #referralsPage.tm-referral-screen{padding-inline:16px}
+}

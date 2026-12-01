@@ -152,7 +152,7 @@
         const historyCount = $("referralHistoryCount");
         if (countNode) countNode.textContent = String(count);
         if (historyCount) historyCount.textContent = count + " earned";
-        if (lastRewardCount === null && count > 0) lastRewardCount = count;
+        if (lastRewardCount === null) lastRewardCount = count;
         else if (lastRewardCount !== null && count > lastRewardCount && !initialReferralLoad) {
           lastRewardCount = count;
           celebrate("Referral reward unlocked!");
@@ -197,14 +197,16 @@
       await navigator.clipboard.writeText(value);
       toast(copyCode ? "Invite code copied" : "Invite link copied");
     } catch (_) {
-      const field = $("referralLink");
-      if (field) {
-        field.value = value;
-        field.select();
-        const copied = document.execCommand("copy");
-        field.setSelectionRange(0, 0);
-        toast(copied ? (copyCode ? "Invite code copied" : "Invite link copied") : "Could not copy. Please try again.");
-      } else toast("Could not copy. Please try again.");
+      const field = document.createElement("textarea");
+      field.value = value;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      field.remove();
+      toast(copied ? (copyCode ? "Invite code copied" : "Invite link copied") : "Could not copy. Please try again.");
     }
   }, true);
 
@@ -236,13 +238,9 @@
     } else $("refreshReferrals")?.click();
   }, { passive: true });
 
-  $("settingsEditProfile")?.addEventListener("click", () => {
-    if ($("editMyProfile")) $("editMyProfile").click();
-    else if (typeof window.show === "function") window.show("profile");
-  });
-  $("settingsPasswordReset")?.addEventListener("click", () => {
-    if (typeof window.show === "function") window.show("reset");
-  });
+  if ($("settingsEditProfile")) {
+    $("settingsEditProfile").onclick = () => $("editMyProfile")?.click();
+  }
   $("settingsOpenCoinWallet")?.addEventListener("click", () => {
     if (typeof window.show === "function") window.show("coinWalletPage");
     else document.querySelector('#bottomNavigation [data-page="coinWalletPage"]')?.click();

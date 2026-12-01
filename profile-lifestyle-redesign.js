@@ -123,7 +123,7 @@
     function current(){return new Set(source.value.split(",").map(v=>v.trim()).filter(Boolean));}
     function save(set){source.value=Array.from(set).join(", "); chips.replaceChildren();
       Array.from(set).forEach(name=>{
-        const chip=document.createElement("button"); chip.type="button"; chip.className="tm-language-chip selected"; chip.textContent=name+" ×";
+        const chip=document.createElement("button"); chip.type="button"; chip.className="tm-language-chip selected"; chip.textContent="✓ "+name;
         chip.setAttribute("aria-label","Remove "+name);
         chip.addEventListener("click",()=>{const next=current();next.delete(name);save(next);});
         chips.appendChild(chip);

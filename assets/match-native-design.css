@@ -926,3 +926,28 @@ body {
 body {
   touch-action: pan-y pinch-zoom;
 }
+
+
+/* Android/WebView scroll correction:
+   Use the document viewport as the ONE primary page scroller.
+   Keeping overflow-y:auto on both html and body creates competing scrollports
+   on some mobile WebViews, making vertical touch scrolling unreliable. */
+html {
+  height: auto !important;
+  min-height: 100% !important;
+  overflow-x: clip !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y pinch-zoom;
+}
+body,
+html body:has(#bottomNavigation:not(.hidden)) {
+  height: auto !important;
+  min-height: 100% !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  overscroll-behavior-y: auto !important;
+  -webkit-overflow-scrolling: auto;
+  touch-action: auto;
+}

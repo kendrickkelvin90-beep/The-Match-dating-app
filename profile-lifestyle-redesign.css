@@ -78,3 +78,11 @@ body.light-theme #profile .tm-mode-control button{color:#332b1c}
 #profile .tm-accordion-body>.tm-sticky-interest-count{grid-column:1/-1}
 
 .tm-profile-saved-toast{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50000;padding:11px 20px;border:1px solid #4d9b6b;border-radius:999px;background:#173b28;color:#e9fff0;font-size:13px;font-weight:800;box-shadow:0 8px 26px #0008}
+
+
+/* Clear selected-state checkmarks for Edit Profile choice chips */
+#profile .tm-interest-chip{justify-content:space-between;gap:8px}
+#profile .tm-interest-chip:has(input:checked){font-weight:800;box-shadow:inset 0 0 0 1px rgba(216,185,110,.22)}
+#profile .tm-interest-chip:has(input:checked)::after{content:"✓";display:inline-flex;align-items:center;justify-content:center;flex:0 0 19px;width:19px;height:19px;border-radius:50%;background:#d8b96e;color:#211b10;font-size:12px;font-weight:900;line-height:1}
+#profile .tm-language-chip.selected{display:inline-flex;align-items:center;gap:6px;font-weight:800}
+body.light-theme #profile .tm-interest-chip:has(input:checked)::after{background:#9b762c;color:#fff}

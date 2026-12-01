@@ -17145,7 +17145,7 @@ async function refreshDailyLikeCounter() {
     if (error) throw error;
     const used = Math.min(Number(count || 0), 20);
     currentDiscoverIsPremium = false;
-    currentDailySwipesUsed = used;
+    currentDailyLikesUsed = used;
     if (used >= 20) window.showMatchLiteLimitPopup?.();
     // Keep the daily limit entirely behind the scenes for Free members.
     target.textContent = "";

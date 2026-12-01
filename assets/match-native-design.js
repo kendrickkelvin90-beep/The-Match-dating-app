@@ -260,7 +260,8 @@
     trigger.type = 'button';
     trigger.className = 'tm-native-select-trigger';
     trigger.setAttribute('aria-haspopup', 'dialog');
-    trigger.addEventListener('click', () => {
+    trigger.addEventListener('click', event => {
+      event.preventDefault();
       if (!select.disabled) openSheet(select);
     });
     select.insertAdjacentElement('afterend', trigger);

@@ -4,6 +4,7 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { initializeNativeAuth } from './native-auth.js';
 
 const isNative = Capacitor.isNativePlatform();
 const vibrate = {
@@ -13,6 +14,13 @@ const vibrate = {
 };
 
 if (isNative) {
+  // window.db is exposed by the existing page after Supabase initialization.
+  // This native-only bridge leaves the website auth handlers untouched.
+  const nativeAuthReady = initializeNativeAuth({ db: window.db, App });
+  if (!nativeAuthReady) {
+    console.error('[The Match] Native Google sign-in is unavailable until authentication initializes successfully.');
+  }
+
   StatusBar.setBackgroundColor({ color: '#080808' }).catch(() => {});
   StatusBar.setStyle({ style: Style.Light }).catch(() => {});
 

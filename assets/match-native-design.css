@@ -965,7 +965,7 @@ html body:has(#bottomNavigation:not(.hidden)) {
 #settings .tm-settings-profile-copy{display:grid;gap:4px;min-width:0;flex:1}
 #settings .tm-settings-profile-copy strong{font-size:15px;color:#f6f1e8}
 #settings .tm-settings-profile-copy span{font-size:12px;color:#aaa39a}
-#settings .tm-settings-inline-action{min-height:44px;padding:8px 10px;border:1px solid rgba(198,166,107,.35);border-radius:11px;background:rgba(198,166,107,.1);color:#e6c987;font:700 12px inherit;white-space:nowrap}
+#settings .tm-settings-inline-action{min-height:44px;padding:8px 10px;border:1px solid rgba(198,166,107,.35);border-radius:11px;background:rgba(198,166,107,.1);color:#e6c987;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}
 #settings .tm-settings-group{margin:0 0 21px}
 #settings .tm-settings-section-title{margin:0 0 9px;padding:0 2px;color:#c9b98e;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
 #settings .tm-settings-card{overflow:hidden;border:1px solid rgba(255,255,255,.075);border-radius:15px;background:linear-gradient(145deg,#202020,#171717);box-shadow:0 7px 20px rgba(0,0,0,.14)}
@@ -1077,3 +1077,16 @@ html body:has(#bottomNavigation:not(.hidden)) {
 @keyframes tmReferralCelebrate{0%{opacity:0;transform:translateY(12px) scale(.92)}20%{opacity:1;transform:translateY(0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-8px) scale(1.02)}}
 @media(max-width:380px){#referralsPage.tm-referral-screen{padding-inline:14px}#referralsPage .tm-referral-hero{padding:16px 14px}#referralsPage .tm-referral-hero h3{font-size:20px}#referralsPage .tm-referral-stats strong{font-size:19px}#referralsPage .tm-referral-milestone{grid-template-columns:32px minmax(0,1fr) auto;gap:8px}}
 @media(prefers-reduced-motion:reduce){#referralsPage *,#settings *{transition:none!important;animation:none!important}}
+
+#referralsPage.is-loading .tm-referral-code-line strong,
+#referralsPage.is-loading .tm-referral-stats strong{color:transparent!important;border-radius:6px;background:linear-gradient(90deg,#302d27 25%,#4a4438 38%,#302d27 62%);background-size:400% 100%;animation:tmReferralShimmer 1.25s ease infinite}
+#referralsPage.is-loading .tm-referral-code-line strong{display:block;width:130px;height:24px}
+#referralsPage.is-loading .tm-referral-stats strong{display:block;width:30px;height:22px}
+@keyframes tmReferralShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+/* Connection banners stay in normal document flow and expose a retry control. */
+#referralsPage .network-status-banner,
+#referralsPage [data-network-banner],
+#referralsPage #networkStatusBanner{position:relative!important;inset:auto!important;z-index:1!important;width:100%;margin:0 0 12px;min-height:38px;padding:8px 11px;border:1px solid rgba(198,166,107,.24);border-radius:10px;background:#211e18;color:#d9c99f;font-size:11px;box-shadow:none!important}
+#referralsPage .network-status-banner button,
+#referralsPage [data-network-banner] button,
+#referralsPage #networkStatusBanner button{min-height:36px;padding:6px 10px;border-radius:9px}

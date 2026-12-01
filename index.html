@@ -9932,6 +9932,7 @@ async function moderateAdminMember(member, action) {
 let adminMemberDirectory = [];
 let adminModerationByUser = new Map();
 let adminReportedMemberIds = new Set();
+let adminProfilePhotoByUser = new Map();
 let adminMemberDirectoryOffset = 0;
 let adminMemberDirectoryHasMore = true;
 let adminMemberDirectoryFilter = "all";
@@ -9947,6 +9948,14 @@ async function loadAdminReportedMemberIds() {
   const { data, error } = await db.from("member_reports").select("reported_user_id").limit(2000);
   if (error) throw error;
   adminReportedMemberIds = new Set((data || []).map(row => row.reported_user_id).filter(Boolean));
+}
+async function loadAdminDirectoryPhotos(memberIds) {
+  adminProfilePhotoByUser = new Map();
+  if (!memberIds.length) return;
+  const { data, error } = await db.from("profile_photos").select("user_id,storage_path,position")
+    .in("user_id", memberIds).order("position", { ascending: true });
+  if (error) throw error;
+  (data || []).forEach(photo => { if (!adminProfilePhotoByUser.has(photo.user_id)) adminProfilePhotoByUser.set(photo.user_id, photo); });
 }
 function adminMemberDialogShell(title, description) {
   const backdrop=document.createElement("div");backdrop.className="admin-member-dialog-backdrop";
@@ -9993,8 +10002,11 @@ async function moderateAdminMember(member,action) {
 }
 function openAdminMemberPreview(member) {
  const s=adminMemberDialogShell(member.display_name||"Member profile","Full profile preview · admin-only");
- if(member.avatar_url){const img=document.createElement("img");img.className="admin-member-profile-photo";img.src=member.avatar_url;img.alt="Profile photo";img.onerror=()=>img.remove();s.dialog.appendChild(img);}
- else{const fallback=document.createElement("div");fallback.className="admin-member-profile-fallback";fallback.textContent=(member.display_name||"M").trim().slice(0,1).toUpperCase();s.dialog.appendChild(fallback);}
+ const photo=adminProfilePhotoByUser.get(member.id);
+ if(photo?.storage_path){
+  const img=document.createElement("img");img.className="admin-member-profile-photo";img.alt="Profile photo";s.dialog.appendChild(img);
+  resolveProfilePhotoUrl(photo.storage_path).then(url=>{if(s.backdrop.isConnected)img.src=url;}).catch(()=>{img.remove();});
+ }else{const fallback=document.createElement("div");fallback.className="admin-member-profile-fallback";fallback.textContent=(member.display_name||"M").trim().slice(0,1).toUpperCase();s.dialog.appendChild(fallback);}
  const details=document.createElement("div");details.style.cssText="display:grid;gap:7px;margin-top:13px";
  [["Age",member.age||"Not provided"],["City",member.city||"Not provided"],["Joined",member.created_at?new Date(member.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Unknown"],["Verification",member.is_verified?"Verified":"Not verified"],["Bio",member.bio||"No bio added"]].forEach(([k,v])=>{const p=document.createElement("p");p.style.margin="0";const b=document.createElement("strong");b.textContent=k+": ";p.append(b,document.createTextNode(String(v)));details.appendChild(p);});
  const actions=document.createElement("div");actions.className="admin-member-dialog-actions";const close=document.createElement("button");close.type="button";close.className="cancel";close.textContent="Close";close.onclick=()=>s.backdrop.remove();actions.appendChild(close);s.dialog.append(details,actions);s.backdrop.addEventListener("click",ev=>{if(ev.target===s.backdrop)s.backdrop.remove();});
@@ -10004,13 +10016,15 @@ function renderAdminMemberDirectory() {
  const term=($("adminMemberSearch")?.value||"").trim().toLowerCase();
  const rows=adminMemberDirectory.filter(m=>{
   const mod=adminModerationByUser.get(m.id), match=(m.display_name||"").toLowerCase().includes(term)||(m.city||"").toLowerCase().includes(term);if(!match)return false;
-  switch(adminMemberDirectoryFilter){case"not_verified":return !m.is_verified;case"suspended":return mod?.status==="suspended";case"banned":return mod?.status==="banned";case"reported":return adminReportedMemberIds.has(m.id);case"incomplete":return !m.display_name?.trim()||!m.city?.trim()||!m.age||!m.avatar_url;default:return true;}
+  switch(adminMemberDirectoryFilter){case"not_verified":return !m.is_verified;case"suspended":return mod?.status==="suspended";case"banned":return mod?.status==="banned";case"reported":return adminReportedMemberIds.has(m.id);case"incomplete":return !m.display_name?.trim()||!m.city?.trim()||!m.age||!adminProfilePhotoByUser.has(m.id);default:return true;}
  });
  list.replaceChildren();if(!rows.length){const p=document.createElement("p");p.textContent=term?"No members match that search.":"No members match this filter.";list.appendChild(p);}
  rows.forEach(m=>{
   const mod=adminModerationByUser.get(m.id),card=document.createElement("article");card.className="admin-directory-card";
   const avatar=document.createElement("button");avatar.type="button";avatar.className="admin-member-avatar";avatar.setAttribute("aria-label","Open profile");
-  if(m.avatar_url){const img=document.createElement("img");img.src=m.avatar_url;img.alt="";img.loading="lazy";img.onerror=()=>{img.remove();avatar.textContent=(m.display_name||"M").trim().slice(0,1).toUpperCase();};avatar.appendChild(img);}else avatar.textContent=(m.display_name||"M").trim().slice(0,1).toUpperCase();
+  const photo=adminProfilePhotoByUser.get(m.id);
+  if(photo?.storage_path){const img=document.createElement("img");img.alt="";img.loading="lazy";img.onerror=()=>{img.remove();avatar.textContent=(m.display_name||"M").trim().slice(0,1).toUpperCase();};avatar.appendChild(img);resolveProfilePhotoUrl(photo.storage_path).then(url=>{if(img.isConnected)img.src=url;}).catch(()=>{img.remove();avatar.textContent=(m.display_name||"M").trim().slice(0,1).toUpperCase();});}
+  else avatar.textContent=(m.display_name||"M").trim().slice(0,1).toUpperCase();
   avatar.onclick=()=>openAdminMemberPreview(m);
   const main=document.createElement("div");main.className="admin-member-main";const name=document.createElement("h4");name.textContent=m.display_name||"Unnamed member";
   const meta=document.createElement("p");meta.className="admin-member-meta";const joined=m.created_at?new Date(m.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Date unavailable";
@@ -10034,10 +10048,12 @@ async function loadAdminMemberDirectory(reset=true) {
  if(!adminMemberDirectoryHasMore)return;if(more){more.disabled=true;more.textContent="Loading...";}
  const from=adminMemberDirectoryOffset,to=from+ADMIN_MEMBER_PAGE_SIZE-1;
  const [profiles]=await Promise.all([
-  db.from("profiles").select("id,display_name,city,age,is_verified,created_at,avatar_url,bio").order("created_at",{ascending:false}).range(from,to),
+  db.from("profiles").select("id,display_name,city,age,is_verified,created_at,bio").order("created_at",{ascending:false}).range(from,to),
   loadAdminModerationStatuses(),loadAdminReportedMemberIds()
  ]);
- if(profiles.error)throw profiles.error;const page=profiles.data||[];adminMemberDirectory=reset?page:adminMemberDirectory.concat(page);adminMemberDirectoryOffset+=page.length;adminMemberDirectoryHasMore=page.length===ADMIN_MEMBER_PAGE_SIZE;renderAdminMemberDirectory();
+ if(profiles.error)throw profiles.error;const page=profiles.data||[];
+ await loadAdminDirectoryPhotos(page.map(m=>m.id));
+ adminMemberDirectory=reset?page:adminMemberDirectory.concat(page);adminMemberDirectoryOffset+=page.length;adminMemberDirectoryHasMore=page.length===ADMIN_MEMBER_PAGE_SIZE;renderAdminMemberDirectory();
 }
 async function loadAdminPremiumOverview() {
   const list = $("adminPremiumList");

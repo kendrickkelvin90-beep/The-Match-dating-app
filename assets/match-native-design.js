@@ -147,7 +147,7 @@
    The original select/checkbox/radio elements retain their values and listeners. */
 (() => {
   'use strict';
-  const PAGE_SELECTOR = '#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage';
+  const PAGE_SELECTOR = '#discover,#messages,#callHistoryPage,#likes,#profile,#nearbyPage,#eventsPage,#memberProfilePage,#discoveryPreferencesPage,.tm-filter-sheet-panel,.event-details-modal';
   const SELECT_MARK = 'tmNativeSelectReady';
   let activeSelect = null;
   let previousOverflow = '';
@@ -250,7 +250,7 @@
   const enhanceSelect = select => {
     if (!select || select.dataset[SELECT_MARK] === 'true') return;
     if (!select.closest(PAGE_SELECTOR) || select.multiple || select.size > 1 ||
-        select.disabled || select.closest('[hidden]') || select.closest('[aria-hidden="true"]')) return;
+        select.closest('[aria-hidden="true"]')) return;
     select.dataset[SELECT_MARK] = 'true';
     select.classList.add('tm-native-select-source');
     select.setAttribute('aria-hidden', 'true');
@@ -282,7 +282,7 @@
         if (node.nodeType === 1) enhanceControls(node);
       }));
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') closeSheet();
     });

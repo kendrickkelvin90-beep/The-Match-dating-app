@@ -16,7 +16,10 @@ const vibrate = {
 if (isNative) {
   // window.db is exposed by the existing page after Supabase initialization.
   // This native-only bridge leaves the website auth handlers untouched.
-  initializeNativeAuth({ db: window.db, App });
+  const nativeAuthReady = initializeNativeAuth({ db: window.db, App });
+  if (!nativeAuthReady) {
+    console.error('[The Match] Native Google sign-in is unavailable until authentication initializes successfully.');
+  }
 
   StatusBar.setBackgroundColor({ color: '#080808' }).catch(() => {});
   StatusBar.setStyle({ style: Style.Light }).catch(() => {});

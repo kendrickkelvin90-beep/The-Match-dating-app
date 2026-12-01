@@ -17,7 +17,10 @@ function enableGoogleButton() {
 }
 
 export function initializeNativeAuth({ db, App }) {
-  if (!db?.auth || !App) return;
+  if (!db?.auth || !App?.addListener) {
+    console.error('[The Match] Native authentication was not initialized: Supabase or the Capacitor App plugin is unavailable.');
+    return false;
+  }
 
   const auth = db.auth;
   const originalOAuth = auth.signInWithOAuth.bind(auth);
@@ -185,4 +188,6 @@ export function initializeNativeAuth({ db, App }) {
   }).catch((error) => {
     console.warn('Could not register browser close listener:', error);
   });
+
+  return true;
 }

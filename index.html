@@ -9990,7 +9990,9 @@ function requestAdminModerationConfirmation(member,action) {
 }
 async function moderateAdminMember(member,action) {
  if(!(await checkMatchAdmin()))throw new Error("Admin access denied.");
- if(!member?.id||member.id===currentUser?.id)throw new Error("You cannot moderate your own account.");
+ const {data:sessionData,error:sessionError}=await db.auth.getSession();
+ if(sessionError||!sessionData.session)throw new Error("Your session has expired. Please sign in again.");
+ if(!member?.id||member.id===sessionData.session.user.id)throw new Error("You cannot moderate your own account.");
  const existing=adminModerationByUser.get(member.id);if(action==="restored"&&!existing)return false;
  const confirm=await requestAdminModerationConfirmation(member,action);if(!confirm)return false;
  status("adminStatus","Applying account moderation...");

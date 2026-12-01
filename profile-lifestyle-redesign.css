@@ -73,3 +73,6 @@ body.light-theme #profile .tm-mode-control button{color:#332b1c}
  #profile #datingPartnerPreferences .tm-accordion-body>.tm-dealbreaker-note{grid-column:1/-1}
  #profile #datingPartnerPreferences .tm-preference-row{grid-column:auto}
 }
+
+#profile .dating-interest-grid{grid-column:1/-1}
+#profile .tm-accordion-body>.tm-sticky-interest-count{grid-column:1/-1}

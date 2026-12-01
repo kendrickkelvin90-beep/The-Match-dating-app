@@ -9384,6 +9384,31 @@ async function checkMatchAdmin() {
 }
 
 
+function renderAdminRetryState(container, message, retry) {
+  if (!container) return;
+  container.replaceChildren();
+  const copy = document.createElement("span");
+  copy.textContent = message;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "admin-refresh-button";
+  button.textContent = "Retry";
+  button.style.cssText = "margin-left:8px;min-height:32px;padding:6px 12px;";
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "Retrying...";
+    try {
+      await retry();
+    } finally {
+      if (button.isConnected) {
+        button.disabled = false;
+        button.textContent = "Retry";
+      }
+    }
+  });
+  container.append(copy, button);
+}
+
 async function loadAdminVerificationRequests() {
   const list = $("adminVerificationList");
   list.textContent = "Loading verification requests...";
@@ -9397,6 +9422,25 @@ async function loadAdminVerificationRequests() {
 
     if (error) throw error;
 
+    const userIds = [...new Set((data || []).map(request => request.user_id).filter(Boolean))];
+    let profiles = [];
+    let photoRows = [];
+    if (userIds.length) {
+      const [profileResult, photoResult] = await Promise.all([
+        db.from("profiles").select("id,display_name").in("id", userIds),
+        db.from("profile_photos").select("user_id,storage_path,position").in("user_id", userIds).order("position", { ascending: true })
+      ]);
+      if (profileResult.error) throw profileResult.error;
+      if (photoResult.error) throw photoResult.error;
+      profiles = profileResult.data || [];
+      photoRows = photoResult.data || [];
+    }
+    const profilesById = new Map(profiles.map(profile => [profile.id, profile]));
+    const photosById = new Map();
+    for (const photo of photoRows) {
+      if (!photosById.has(photo.user_id)) photosById.set(photo.user_id, photo);
+    }
+
     list.replaceChildren();
 
     if (!data || data.length === 0) {
@@ -9408,21 +9452,44 @@ async function loadAdminVerificationRequests() {
       const card = document.createElement("div");
       card.className = "member-card";
 
+      const member = profilesById.get(request.user_id);
+      const memberName = member?.display_name || "The Match member";
       const title = document.createElement("h4");
-      title.textContent = "Verification request";
+      title.textContent = memberName;
+      title.style.cssText = "margin:0;color:inherit;font-size:15px;";
+
+      const avatar = document.createElement("img");
+      avatar.alt = memberName + " profile photo";
+      avatar.loading = "lazy";
+      avatar.style.cssText = "width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:14px;background:#242016;border:1px solid rgba(214,180,110,.38);";
+      const profilePhoto = photosById.get(request.user_id);
+      if (profilePhoto?.storage_path) {
+        try {
+          avatar.src = await resolveProfilePhotoUrl(profilePhoto.storage_path);
+        } catch (photoError) {
+          avatar.alt = "Profile photo unavailable";
+        }
+      } else {
+        avatar.alt = "No profile photo available";
+      }
+
+      const identity = document.createElement("div");
+      identity.style.cssText = "display:flex;min-width:0;align-items:center;";
+      identity.appendChild(title);
+      const memberHeader = document.createElement("div");
+      memberHeader.style.cssText = "display:flex;align-items:center;gap:12px;margin-bottom:8px;";
+      memberHeader.append(avatar, identity);
 
       const details = document.createElement("p");
-      details.textContent =
-        "Member ID: " + request.user_id +
-        " · Submitted: " +
-        new Date(request.created_at).toLocaleString();
+      details.textContent = "Submitted: " + new Date(request.created_at).toLocaleString();
+      details.style.cssText = "margin:4px 0 10px;";
 
-      card.append(title, details);
+      card.append(memberHeader, details);
 
       if (request.selfie_path) {
         const viewSelfie = document.createElement("button");
         viewSelfie.type = "button";
-        viewSelfie.textContent = "View Selfie";
+        viewSelfie.textContent = "View submitted proof";
 
         viewSelfie.onclick = async () => {
           viewSelfie.disabled = true;
@@ -9521,7 +9588,7 @@ closeButton.focus();
             alert("Could not open selfie: " + friendly(e));
           } finally {
             viewSelfie.disabled = false;
-            viewSelfie.textContent = "View Selfie";
+            viewSelfie.textContent = "View submitted proof";
           }
         };
 
@@ -9540,7 +9607,7 @@ closeButton.focus();
 
       const reject = document.createElement("button");
       reject.type = "button";
-      reject.textContent = "Reject";
+      reject.textContent = "Decline";
       reject.onclick = () =>
         reviewMatchAdminRequest(
           "verification_requests",
@@ -9552,8 +9619,12 @@ closeButton.focus();
       list.appendChild(card);
     }
   } catch (error) {
-    list.textContent =
-      "Could not load verification requests: " + friendly(error);
+    console.error("Admin verification requests failed:", error);
+    renderAdminRetryState(
+      list,
+      "Could not load verification requests: " + friendly(error),
+      loadAdminVerificationRequests
+    );
   }
 }
 
@@ -10129,11 +10200,13 @@ async function loadAdminDashboard() {
   };
 
   status("adminStatus", "Loading dashboard...");
+  let metrics = null;
+  let snapshotError = null;
 
   try {
     const { data: metricRows, error: metricsError } = await db.rpc("get_admin_dashboard_metrics");
     if (metricsError) throw metricsError;
-    const metrics = Array.isArray(metricRows) ? metricRows[0] : metricRows;
+    metrics = Array.isArray(metricRows) ? metricRows[0] : metricRows;
     if (!metrics) throw new Error("Admin dashboard metrics are unavailable.");
 
     const metricValues = {
@@ -10147,13 +10220,20 @@ async function loadAdminDashboard() {
     for (const [key, elementId] of Object.entries(resultIds)) {
       $(elementId).textContent = String(metricValues[key] ?? 0);
     }
+  } catch (error) {
+    snapshotError = error;
+    console.error("Admin platform snapshot failed:", error);
+    for (const elementId of Object.values(resultIds)) {
+      const element = $(elementId);
+      if (element) element.textContent = "Error";
+    }
+  }
 
-    const readinessSection = $("adminDatingLaneReadiness");
+  const readinessSection = $("adminDatingLaneReadiness");
+  try {
     const { data: isSuperAdmin, error: superAdminError } = await db.rpc("is_match_super_admin");
-    if (superAdminError) {
-      readinessSection?.classList.add("hidden");
-      console.warn("Super-admin readiness access check unavailable.");
-    } else if (isSuperAdmin === true) {
+    if (superAdminError) throw superAdminError;
+    if (isSuperAdmin === true) {
       readinessSection?.classList.remove("hidden");
       const { data: readinessRows, error: readinessError } =
         await db.rpc("get_admin_community_readiness");
@@ -10168,23 +10248,39 @@ async function loadAdminDashboard() {
     } else {
       readinessSection?.classList.add("hidden");
     }
-
-    
-await Promise.all([
-  loadAdminVerificationRequests(),
-  loadAdminPaymentRequests(),
-  loadAdminMemberReports(),
-  loadAdminBlockedMembers(),
-  loadAdminPremiumOverview(),
-  loadAdminSupplementaryAnalytics(metrics)
-]);
-const lastUpdated = $("adminLastUpdated");
-if (lastUpdated) lastUpdated.textContent = "↻ Last updated: " + new Date().toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
-status("adminStatus", "Dashboard loaded successfully.");
-
   } catch (error) {
-    console.error("Admin dashboard error:", error);
-    status("adminStatus", "Could not load dashboard: " + friendly(error), true);
+    readinessSection?.classList.add("hidden");
+    console.warn("Super-admin readiness data is unavailable:", error);
+  }
+
+  // Load each queue independently. A missing metrics RPC must not prevent
+  // pending verification requests and their review controls from appearing.
+  const dashboardTasks = [
+    loadAdminVerificationRequests(),
+    loadAdminPaymentRequests(),
+    loadAdminMemberReports(),
+    loadAdminBlockedMembers(),
+    loadAdminPremiumOverview()
+  ];
+  if (metrics) dashboardTasks.push(loadAdminSupplementaryAnalytics(metrics));
+  await Promise.allSettled(dashboardTasks);
+
+  const lastUpdated = $("adminLastUpdated");
+  if (lastUpdated) {
+    lastUpdated.textContent =
+      "↻ Last updated: " +
+      new Date().toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) +
+      (snapshotError ? " · partial update (snapshot unavailable)" : "");
+  }
+
+  if (snapshotError) {
+    renderAdminRetryState(
+      $("adminStatus"),
+      "Platform snapshot could not load: " + friendly(snapshotError),
+      loadAdminDashboard
+    );
+  } else {
+    status("adminStatus", "Dashboard loaded successfully.");
   }
 }
 
@@ -13768,6 +13864,7 @@ if (canInteractWithPerson) {
   detailsPanel.appendChild(readOnlyNotice);
 }
 infoOverlay.append(detailsToggle, detailsPanel);
+infoOverlay.appendChild(rewindControl);
 
 const actions = document.createElement("div");
 actions.className = "discover-floating-actions";
@@ -13810,6 +13907,11 @@ rewind.onclick=async()=>{
     rewind.disabled=false;
   }
 };
+const rewindControl=document.createElement("div");
+rewindControl.className="discover-rewind-control";
+rewindControl.style.cssText="display:flex;justify-content:flex-end;align-items:center;width:100%;margin:0 0 2px;";
+rewind.style.cssText="width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;border:1px solid rgba(214,180,110,.48);background:rgba(18,17,14,.92);color:#e8cd91;font-size:22px;line-height:1;box-shadow:none;";
+rewindControl.appendChild(rewind);
 const pass=document.createElement("button");
 pass.type="button";
 pass.className="btn secondary";
@@ -14081,7 +14183,7 @@ superLike.onclick=async()=>{
 
 
       if (canInteractWithPerson) {
-        actions.append(pass,rewind,superLike,like);
+        actions.append(pass,superLike,like);
       } else {
         // Unassigned profiles stay read-only. Keep the same three-button card
         // layout, but make X a no-save skip so members can continue browsing.
@@ -14101,9 +14203,9 @@ superLike.onclick=async()=>{
         like.title = "Complete your private dating orientation before liking profiles";
         superLike.disabled = true;
         superLike.title = "Complete your private dating orientation before using Super Likes";
-        actions.append(pass,rewind,superLike,like);
+        actions.append(pass,superLike,like);
       }
-      actions.style.cssText="display:flex;justify-content:center;align-items:center;gap:clamp(10px,4vw,26px);width:100%;margin:12px 0 0;padding:0;";
+      actions.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:9px;width:100%;margin:12px 0 0;padding:0;";
       infoOverlay.appendChild(actions);
       photoBox.appendChild(infoOverlay);
       card.appendChild(photoBox);

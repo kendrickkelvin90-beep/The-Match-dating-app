@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -77,6 +78,74 @@ if (isNative) {
   } else {
     observeMatchUi();
   }
+  // Release metadata checks are presentation-only. They do not gate login,
+  // signup, matching, messaging, or any account action.
+  const compareVersions = (left, right) => {
+    const a = String(left || '0.0.0').replace(/^v/, '').split('.').map(Number);
+    const b = String(right || '0.0.0').replace(/^v/, '').split('.').map(Number);
+    for (let i = 0; i < 3; i++) {
+      const delta = (a[i] || 0) - (b[i] || 0);
+      if (delta) return delta > 0 ? 1 : -1;
+    }
+    return 0;
+  };
+  const openRelease = async (url) => {
+    if (!url) return;
+    try { await Browser.open({ url }); }
+    catch { window.open(url, '_blank', 'noopener'); }
+  };
+  const showUpdateNotice = (metadata, required) => {
+    if (!document.body || document.getElementById('the-match-native-update')) return;
+    const url = metadata.apkUrl || metadata.releasePageUrl;
+    const surface = document.createElement('section');
+    surface.id = 'the-match-native-update';
+    surface.setAttribute('role', required ? 'alertdialog' : 'status');
+    surface.style.cssText = required
+      ? 'position:fixed;inset:0;z-index:2147483647;background:#090909;color:#f7f3e9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;font:16px/1.5 system-ui'
+      : 'position:fixed;z-index:2147483646;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));background:#17140e;color:#f7f3e9;border:1px solid #b99a5c;border-radius:16px;padding:14px;box-shadow:0 12px 35px #0009;font:14px/1.45 system-ui';
+    const title = document.createElement('strong');
+    title.textContent = required ? 'Please update The Match' : 'Update available';
+    title.style.cssText = 'display:block;font-size:18px;margin-bottom:6px;color:#e6c77f';
+    const message = document.createElement('p');
+    message.textContent = required
+      ? 'This version is no longer supported. Install the latest version to continue.'
+      : 'The Match ' + (metadata.latestVersion || '') + ' is ready. Update now for the latest improvements.';
+    message.style.margin = '0 0 12px';
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+    const download = document.createElement('button');
+    download.type = 'button';
+    download.textContent = 'Download update';
+    download.style.cssText = 'border:0;border-radius:10px;padding:11px 16px;background:#d8b66a;color:#17130b;font-weight:800';
+    download.addEventListener('click', () => openRelease(url));
+    actions.appendChild(download);
+    if (!required) {
+      const dismiss = document.createElement('button');
+      dismiss.type = 'button';
+      dismiss.textContent = 'Later';
+      dismiss.style.cssText = 'border:1px solid #6d5b37;border-radius:10px;padding:11px 16px;background:transparent;color:#f7f3e9;font-weight:700';
+      dismiss.addEventListener('click', () => surface.remove());
+      actions.appendChild(dismiss);
+    }
+    surface.append(title, message, actions);
+    document.body.appendChild(surface);
+  };
+  const checkNativeVersion = async () => {
+    try {
+      const response = await fetch('/app-version.json', { cache: 'no-store' });
+      if (!response.ok) return;
+      const metadata = await response.json();
+      const installed = window.__THE_MATCH_APP_VERSION__ || '0.0.0';
+      const minimum = metadata.minimumSupportedVersion || '0.0.0';
+      const latest = metadata.latestVersion || '0.0.0';
+      if (compareVersions(installed, minimum) < 0) showUpdateNotice(metadata, true);
+      else if (compareVersions(installed, latest) < 0) showUpdateNotice(metadata, false);
+    } catch {
+      // Offline or missing release metadata must never prevent app startup.
+    }
+  };
+  window.addEventListener('load', checkNativeVersion, { once: true });
+
 }
 
 window.TheMatchNative = Object.freeze({

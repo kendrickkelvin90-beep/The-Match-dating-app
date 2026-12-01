@@ -56,6 +56,7 @@ installation.
 - The signing key is decoded only into the temporary GitHub Actions runner
   directory and is not uploaded as an artifact or committed.
 - The APK is signed with the same configured release key on every release.
+- Before publishing, Android `apksigner` verifies the APK signature and prints the signing certificate details.
 - No Supabase settings, Auth redirect URLs, login/signup code, CAPTCHA,
   messaging, payment or push configuration are changed by this release setup.
 - Android signing secrets are not needed for pull-request debug builds.

@@ -1090,3 +1090,9 @@ html body:has(#bottomNavigation:not(.hidden)) {
 #referralsPage .network-status-banner button,
 #referralsPage [data-network-banner] button,
 #referralsPage #networkStatusBanner button{min-height:36px;padding:6px 10px;border-radius:9px}
+
+#referralsPage #tm-network-status{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important;z-index:2!important;box-sizing:border-box;width:100%;max-width:none;margin:0 0 12px;padding:9px 11px;border-radius:11px;justify-content:space-between;gap:9px;white-space:normal}
+#referralsPage #tm-network-status.tm-visible{display:flex!important}
+#referralsPage #tm-network-status .tm-network-retry{flex:0 0 auto;min-height:36px;padding:6px 11px;border:1px solid rgba(212,175,95,.5);border-radius:9px;background:rgba(198,166,107,.14);color:#f1d99e;font-size:11px;font-weight:800}
+#referralsPage #tm-network-status:before{flex:0 0 8px}
+#settings #settingsProfileSummary{cursor:pointer}

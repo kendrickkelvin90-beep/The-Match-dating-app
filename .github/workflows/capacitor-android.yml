@@ -2,7 +2,7 @@ name: Capacitor Android build
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/app-update-foundation]
     paths:
       - 'package.json'
       - 'capacitor.config.ts'

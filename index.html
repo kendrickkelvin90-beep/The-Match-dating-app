@@ -7866,7 +7866,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <button class="btn secondary" id="openReferrals" type="button">🎁 Invite Friends &amp; Earn Rewards</button>
   </div>
 
-  <div class="member-card" id="settingsDiscoveryCard">
+  <div class="member-card" id="settingsDiscoveryCard" hidden>
     <h3>🔎 Discovery and profile visibility</h3>
     <label for="discoverVisibilitySelect">Who can discover my profile?</label>
     <select id="discoverVisibilitySelect" style="width:100%;margin:8px 0 12px">
@@ -7933,80 +7933,6 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   <div id="adminAccessCard" class="member-card hidden"><h3>Admin Dashboard</h3><p>Manage members, verification, Premium payments, and reports.</p><button type="button" id="openAdminDashboardBtn">Open Admin Dashboard</button></div>
 </section>
 
-  <section class="tm-settings-group" aria-labelledby="settingsDiscoveryHeading">
-    <h3 class="tm-settings-section-title" id="settingsDiscoveryHeading">Discovery</h3>
-    <div class="tm-settings-card">
-      <div class="tm-settings-row tm-settings-select-row"><span class="tm-settings-icon">⌖</span><span class="tm-settings-row-copy"><strong>Who can discover my profile?</strong><small>Control new profile recommendations</small></span><select id="discoverVisibilitySelect" aria-label="Who can discover my profile?"><option value="everyone">Eligible members</option><option value="matches_only">Matches only</option></select></div>
-      <p class="tm-settings-helper" id="discoverVisibilityStatus" role="status" aria-live="polite">This controls new Discover recommendations only. Existing matches and chats remain available.</p>
-      <label class="tm-settings-row tm-settings-toggle-row" for="profilePauseToggle"><span class="tm-settings-icon">Ⅱ</span><span class="tm-settings-row-copy"><strong>Pause my profile</strong><small>Hide me from new Discover recommendations</small></span><input id="profilePauseToggle" type="checkbox"><span class="tm-settings-switch" aria-hidden="true"></span></label>
-      <p class="tm-settings-helper" id="profilePauseStatus" role="status" aria-live="polite">Your existing matches and chats remain available while paused.</p>
-      <button class="tm-settings-row" id="settingsPrivacyProfile" type="button"><span class="tm-settings-icon">✎</span><span class="tm-settings-row-copy"><strong>Edit discovery profile</strong><small>Update profile and location settings</small></span><span class="tm-settings-chevron">›</span></button>
-    </div>
-  </section>
-
-  <section class="tm-settings-group" aria-labelledby="settingsNotificationsHeading">
-    <h3 class="tm-settings-section-title" id="settingsNotificationsHeading">Notifications</h3>
-    <div class="tm-settings-card" id="pushNotificationSettingsCard">
-      <div class="tm-settings-row tm-settings-notify-action"><span class="tm-settings-icon">♧</span><span class="tm-settings-row-copy"><strong>Push notifications</strong><small>Get alerts for activity on The Match</small></span><button class="tm-settings-small-button" id="enablePushNotifications" type="button">Turn on</button></div>
-      <p class="tm-settings-helper" id="pushNotificationStatus" role="status" aria-live="polite"></p>
-      <div class="push-preference-list tm-settings-preferences">
-        <label for="pushPrefMatches"><span><strong>New matches</strong><small>When you make a new connection</small></span><input id="pushPrefMatches" type="checkbox" checked disabled></label>
-        <label for="pushPrefLikes"><span><strong>New likes</strong><small>When someone likes your profile</small></span><input id="pushPrefLikes" type="checkbox" checked disabled></label>
-        <label for="pushPrefMessages"><span><strong>New messages</strong><small>When you receive a message</small></span><input id="pushPrefMessages" type="checkbox" checked disabled></label>
-      </div>
-      <p class="tm-settings-helper" id="pushPreferenceStatus" role="status" aria-live="polite">Notification preferences are managed by your device settings.</p>
-    </div>
-  </section>
-
-  <section class="tm-settings-group" aria-labelledby="settingsPrivacyHeading">
-    <h3 class="tm-settings-section-title" id="settingsPrivacyHeading">Privacy and Safety</h3>
-    <div class="tm-settings-card" id="settingsLegalCard">
-      <button class="tm-settings-row" type="button" onclick="window.open('/legal.html','_blank','noopener')"><span class="tm-settings-icon">▤</span><span class="tm-settings-row-copy"><strong>Legal Centre</strong><small>Privacy, community rules and safety guidance</small></span><span class="tm-settings-chevron">›</span></button>
-      <a class="tm-settings-row tm-settings-link-row" href="/privacy.html"><span class="tm-settings-icon">◈</span><span class="tm-settings-row-copy"><strong>Privacy policy</strong><small>How your information is handled</small></span><span class="tm-settings-chevron">›</span></a>
-    </div>
-  </section>
-
-  <section class="tm-settings-group" aria-labelledby="settingsPaymentsHeading">
-    <h3 class="tm-settings-section-title" id="settingsPaymentsHeading">Payments and Coins</h3>
-    <div class="tm-settings-card">
-      <button class="tm-settings-row" id="settingsPremium" type="button"><span class="tm-settings-icon">✦</span><span class="tm-settings-row-copy"><strong>The Match Premium</strong><small>Membership plans and benefits</small></span><span class="tm-settings-chevron">›</span></button>
-      <button class="tm-settings-row" id="settingsPaymentStatus" type="button"><span class="tm-settings-icon">◉</span><span class="tm-settings-row-copy"><strong>Payment status</strong><small>Review your payment requests</small></span><span class="tm-settings-chevron">›</span></button>
-      <button class="tm-settings-row" id="settingsOpenCoinWallet" type="button"><span class="tm-settings-icon">◈</span><span class="tm-settings-row-copy"><strong>Coin Wallet</strong><small>Balance, packages and wallet activity</small></span><span class="tm-settings-chevron">›</span></button>
-    </div>
-  </section>
-
-  <section class="tm-settings-group" aria-labelledby="settingsSupportHeading">
-    <h3 class="tm-settings-section-title" id="settingsSupportHeading">Support</h3>
-    <div class="tm-settings-card" id="settingsHelpSupport">
-      <a class="tm-settings-row tm-settings-link-row" href="mailto:thematchsuppprt@gmail.com"><span class="tm-settings-icon">✉</span><span class="tm-settings-row-copy"><strong>Email support</strong><small>thematchsuppprt@gmail.com</small></span><span class="tm-settings-chevron">›</span></a>
-      <a class="tm-settings-row tm-settings-link-row" href="https://wa.me/message/5LB77KW7QGYSJ1" target="_blank" rel="noopener noreferrer"><span class="tm-settings-icon">☏</span><span class="tm-settings-row-copy"><strong>Contact us on WhatsApp</strong><small>Talk to The Match support team</small></span><span class="tm-settings-chevron">›</span></a>
-      <button class="tm-settings-row" id="installAppButton" type="button"><span class="tm-settings-icon">⌂</span><span class="tm-settings-row-copy"><strong>Install The Match</strong><small>Add the app to your home screen</small></span><span class="tm-settings-chevron">›</span></button>
-      <p class="tm-settings-helper" id="installAppHelp">If installation doesn't start, use your browser's Add to Home Screen option.</p>
-    </div>
-  </section>
-
-  <section class="tm-settings-group" aria-labelledby="settingsAboutHeading">
-    <h3 class="tm-settings-section-title" id="settingsAboutHeading">About</h3>
-    <div class="tm-settings-card tm-settings-about">
-      <strong>About The Match</strong>
-      <p>The Match is a dating and connection app for adults aged 18 and over. Discover people, express interest, find mutual likes and start conversations when both people are interested.</p>
-      <p><strong>Discover and matches:</strong> Explore eligible profiles and connect when interest is mutual.</p>
-      <p><strong>Messages:</strong> Chat with your connections when messaging is available for your match.</p>
-      <p><strong>Privacy and respect:</strong> Respect consent and personal boundaries. Never share another person's private information without permission.</p>
-      <p><strong>Safety:</strong> The Match is for adults 18+ only. Use good judgement when sharing personal details or arranging to meet.</p>
-      
-    </div>
-  </section>
-
-  <section class="tm-settings-group tm-settings-account-actions" aria-label="Account actions">
-    <button class="tm-settings-row" id="settingsLogout" type="button"><span class="tm-settings-icon">↪</span><span class="tm-settings-row-copy"><strong>Log out</strong><small>Sign out of this device</small></span><span class="tm-settings-chevron">›</span></button>
-    <button class="tm-settings-row tm-settings-delete" id="settingsDeleteAccount" type="button"><span class="tm-settings-icon">⌫</span><span class="tm-settings-row-copy"><strong>Delete account</strong><small>Permanently remove your account and data</small></span><span class="tm-settings-chevron">›</span></button>
-  </section>
-  <p class="tm-settings-version">The Match · Version 1.0.0</p>
-  <p class="status" id="settingsStatus" role="status" aria-live="polite"></p>
-  <div id="adminAccessCard" class="member-card hidden"><h3>Admin Dashboard</h3><p>Manage members, verification, Premium payments, and reports.</p><button type="button" id="openAdminDashboardBtn">Open Admin Dashboard</button></div>
-</section>
-  
   <section class="panel hidden" id="adminPanel">
     <div class="admin-shell">
       <header class="admin-topbar">
@@ -27592,38 +27518,38 @@ body.light-theme #eventsPage .events-featured-preview .events-featured-meta stro
 "use strict";
 if(window.__theMatchNetworkStatusInitialized)return;
 window.__theMatchNetworkStatusInitialized=true;
-var s={failures:0,lastGood:false,recovering:false,weakShown:false,hideTimer:0,inFlight:false};
+var s={failures:0,lastGood:false,recovering:false,weakShown:false,hideTimer:0,inFlight:false,retryStep:0,retryTimer:0};
 var css=document.createElement("style");
-css.textContent="#tm-network-status{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10050;display:none;align-items:center;gap:9px;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid rgba(212,175,95,.5);border-radius:999px;background:rgba(20,18,15,.97);color:#f8edcf;font:600 12px/1.25 Arial,sans-serif;box-shadow:0 5px 22px rgba(0,0,0,.25);pointer-events:auto;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}#tm-network-status.tm-visible{display:inline-flex}#tm-network-status:before{content:'';width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#d4af5f;box-shadow:0 0 0 3px rgba(212,175,95,.14)}#tm-network-status[data-state=weak]{color:#f6dfaa;border-color:#c99d43}#tm-network-status[data-state=weak]:before{background:#e6b84f}#tm-network-status[data-state=offline],#tm-network-status[data-state=unreachable]{color:#ffe1e1;background:rgba(35,13,15,.98);border-color:#bd5555}#tm-network-status[data-state=offline]:before,#tm-network-status[data-state=unreachable]:before{background:#ef6262}#tm-network-status[data-state=reconnecting]:before{animation:tm-network-pulse 1s ease-in-out infinite alternate}@keyframes tm-network-pulse{to{opacity:.4;transform:scale(.85)}}body.light-theme #tm-network-status{background:#fff;color:#303936;border-color:#d9c69d}body.light-theme #tm-network-status[data-state=offline],body.light-theme #tm-network-status[data-state=unreachable]{background:#fff5f4;color:#762d2d;border-color:#e7b7b7}@media(prefers-reduced-motion:reduce){#tm-network-status:before{animation:none!important}}";
+css.textContent="#tm-network-status{position:relative;top:auto;left:auto;transform:none;z-index:2;display:none;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;max-width:100%;min-height:32px;margin:0;padding:7px 12px;border:0;border-bottom:1px solid rgba(212,175,95,.28);border-radius:0;background:rgba(20,18,15,.97);color:#f8edcf;font:600 12px/1.3 Arial,sans-serif;text-align:center;white-space:normal;pointer-events:none;user-select:none;-webkit-user-select:none}#tm-network-status.tm-visible{display:flex}#tm-network-status:before{content:'';width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#d4af5f;box-shadow:0 0 0 3px rgba(212,175,95,.14)}#tm-network-status[data-state=weak]{color:#f6dfaa;border-color:#c99d43}#tm-network-status[data-state=weak]:before{background:#e6b84f}#tm-network-status[data-state=offline],#tm-network-status[data-state=unreachable]{color:#ffe1e1;background:rgba(35,13,15,.98);border-color:#bd5555}#tm-network-status[data-state=offline]:before,#tm-network-status[data-state=unreachable]:before{background:#ef6262}#tm-network-status[data-state=reconnecting]:before{animation:tm-network-pulse 1s ease-in-out infinite alternate}@keyframes tm-network-pulse{to{opacity:.4;transform:scale(.85)}}body.light-theme #tm-network-status{background:#fff;color:#303936;border-color:#d9c69d}body.light-theme #tm-network-status[data-state=offline],body.light-theme #tm-network-status[data-state=unreachable]{background:#fff5f4;color:#762d2d;border-color:#e7b7b7}@media(prefers-reduced-motion:reduce){#tm-network-status:before{animation:none!important}}";
 (document.head||document.documentElement).appendChild(css);
-var el=document.createElement("div");el.id="tm-network-status";el.setAttribute("role","status");el.setAttribute("aria-live","polite");el.setAttribute("aria-atomic","true");document.body.appendChild(el);
+var el=document.createElement("div");el.id="tm-network-status";el.setAttribute("role","status");el.setAttribute("aria-live","polite");el.setAttribute("aria-atomic","true");
+var main=document.querySelector("main");if(main&&main.parentNode)main.parentNode.insertBefore(el,main);else document.body.appendChild(el);
 function show(st,msg,ms){clearTimeout(s.hideTimer);el.dataset.state=st;el.textContent=msg;el.classList.add("tm-visible");if(ms)s.hideTimer=setTimeout(function(){if(st!=="offline"&&st!=="unreachable")el.classList.remove("tm-visible")},ms)}
-var swipeX=0,swipeY=0;el.addEventListener("touchstart",function(e){if(e.touches&&e.touches.length===1){swipeX=e.touches[0].clientX;swipeY=e.touches[0].clientY}},{passive:true});el.addEventListener("touchend",function(e){if(!e.changedTouches||!e.changedTouches.length)return;var dx=e.changedTouches[0].clientX-swipeX,dy=e.changedTouches[0].clientY-swipeY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))hide()},{passive:true});el.addEventListener("click",hide);
 function hide(){clearTimeout(s.hideTimer);el.classList.remove("tm-visible")}
+function clearRetry(){if(s.retryTimer){clearTimeout(s.retryTimer);s.retryTimer=0}s.retryStep=0}
+function scheduleRetry(){if(s.retryTimer)return;var delays=[2000,5000,10000];var delay=delays[Math.min(s.retryStep,delays.length-1)];s.retryStep=Math.min(s.retryStep+1,delays.length-1);s.retryTimer=setTimeout(function(){s.retryTimer=0;check()},delay)}
 function conn(){return navigator.connection||navigator.mozConnection||navigator.webkitConnection||null}
 function slow(){var c=conn();if(!c)return false;var t=String(c.effectiveType||"").toLowerCase();return t==="2g"||t==="slow-2g"||Number(c.rtt)>=1200||(Number(c.downlink)>0&&Number(c.downlink)<=.5)}
 async function check(){
 if(s.inFlight||document.visibilityState==="prerender")return;
-if(navigator.onLine===false){s.lastGood=false;show("offline","No internet connection. Please check your network.");return}
+if(navigator.onLine===false){s.lastGood=false;s.recovering=true;show("offline","No internet connection · reconnecting…");scheduleRetry();return}
 s.inFlight=true;var start=Date.now(),controller=typeof AbortController!=="undefined"?new AbortController():null;
 var timer=setTimeout(function(){if(controller)controller.abort()},6500);
 try{
 var r=await fetch(location.origin+"/?tm_network_check="+start,{method:"HEAD",cache:"no-store",credentials:"same-origin",signal:controller?controller.signal:undefined});
 if(!r.ok)throw new Error("Server unavailable");
-var latency=Date.now()-start;s.failures=0;s.lastGood=true;
-if(slow()||latency>=1800){s.recovering=true;s.weakShown=true;show("weak","Weak connection · reconnecting…")}
-else if(s.recovering){s.recovering=false;s.weakShown=false;show("online","Back online",2000)}
-else {s.weakShown=false;hide();}
-}catch(e){s.failures++;s.lastGood=false;if(navigator.onLine===false)show("offline","No internet connection. Please check your network.");else if(s.failures>=2)show("unreachable","Can't reach The Match — checking connection");else show("reconnecting","Connection interrupted — reconnecting",3500)}
+var latency=Date.now()-start;s.lastGood=true;
+if(slow()||latency>=1800){s.failures=0;s.recovering=true;s.weakShown=true;show("weak","Weak connection · reconnecting…");scheduleRetry()}
+else {clearRetry();s.failures=0;if(s.recovering){s.recovering=false;s.weakShown=false;show("online","Back online",2000)}else{s.weakShown=false;hide()}}
+}catch(e){s.failures++;s.lastGood=false;s.recovering=true;if(navigator.onLine===false)show("offline","No internet connection · reconnecting…");else if(s.failures>=2)show("unreachable","Can't reach The Match — checking connection");else show("reconnecting","Connection interrupted — reconnecting",3500);scheduleRetry()}
 finally{clearTimeout(timer);s.inFlight=false}
 }
-window.addEventListener("offline",function(){s.lastGood=false;s.recovering=true;s.weakShown=true;show("offline","No internet connection · reconnecting…")});
-window.addEventListener("online",function(){s.recovering=true;s.failures=0;show("reconnecting","Reconnecting…");check()});
-var c=conn();if(c&&c.addEventListener)c.addEventListener("change",function(){if(slow()){s.recovering=true;s.weakShown=true;show("weak","Weak connection · reconnecting…")}else check()});
+window.addEventListener("offline",function(){s.lastGood=false;s.recovering=true;s.weakShown=true;show("offline","No internet connection · reconnecting…");scheduleRetry()});
+window.addEventListener("online",function(){clearRetry();s.recovering=true;s.failures=0;show("reconnecting","Reconnecting…");check()});
+var c=conn();if(c&&c.addEventListener)c.addEventListener("change",function(){if(slow()){s.recovering=true;s.weakShown=true;show("weak","Weak connection · reconnecting…");scheduleRetry()}else{clearRetry();check()}});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")check()});
 check();setInterval(check,25000);
-})();
-</script>
+})();</script>
 
 <style id="tm-chat-inbox-polish-20261130">
 #chatPage #chatComposer{gap:7px!important;min-height:62px!important}
@@ -27649,10 +27575,7 @@ check();setInterval(check,25000);
 #messages .tm-inbox-empty button{background:#c6a15b;color:#17120a;border:1px solid #d6b56d;border-radius:999px;padding:11px 22px;font-weight:800}
 #messages .tm-premium-seen-banner{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:9px 12px!important;border:1px solid rgba(198,161,91,.45)!important;border-radius:12px!important;background:#17130d!important;color:#e6d5ad!important;font-size:12px!important}
 #messages .tm-premium-seen-banner .tm-premium-dismiss{margin-left:auto;flex:0 0 auto;border:0;background:transparent;color:#d6b56d;font-size:18px;padding:0 2px}
-#tm-network-status{top:auto!important;bottom:calc(94px + env(safe-area-inset-bottom,0px))!important;left:50%!important;transform:translateX(-50%)!important;max-width:calc(100vw - 28px)!important;padding:7px 12px!important;gap:7px!important;border:1px solid rgba(212,175,95,.55)!important;background:#15130f!important;font:400 14px/1.2 Arial,sans-serif!important;white-space:nowrap!important;pointer-events:none!important;opacity:0;transition:opacity .22s ease!important}
-#tm-network-status.tm-visible{opacity:1!important}
-#tm-network-status[data-state="weak"]:before{content:"";width:7px;height:7px;min-width:7px;border-radius:50%;background:#d6b56d;display:inline-block;animation:none!important}
-@media(prefers-reduced-motion:reduce){#tm-network-status{transition:none!important}}
+
 </style>
 <script id="tm-chat-inbox-behavior-20261130">
 (function(){

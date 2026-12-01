@@ -9864,6 +9864,7 @@ async function loadAdminMemberReports() {
     list.textContent = "Could not load member reports: " + friendly(error);
   }
 }
+let adminMemberOrientationByUser = new Map();
 let adminMemberDirectory = [];
 let adminModerationByUser = new Map();
 let adminReportedMemberIds = new Set();
@@ -9884,6 +9885,16 @@ async function loadAdminReportedMemberIds() {
   if (error) throw error;
   adminReportedMemberIds = new Set((data || []).map(row => row.reported_user_id).filter(Boolean));
 }
+async function loadAdminMemberOrientations(memberIds) {
+ const ids=[...new Set((memberIds||[]).filter(id=>typeof id==="string"&&id))];
+ if(!ids.length)return;
+ const {data,error}=await db.functions.invoke("admin-member-orientations",{body:{user_ids:ids}});
+ if(error)throw error;
+ const rows=Array.isArray(data?.orientations)?data.orientations:[];
+ rows.forEach(row=>{if(row?.user_id)adminMemberOrientationByUser.set(row.user_id,String(row.sexual_orientation||"").trim()||"Not provided");});
+ ids.forEach(id=>{if(!adminMemberOrientationByUser.has(id))adminMemberOrientationByUser.set(id,"Not provided");});
+}
+
 async function loadAdminDirectoryPhotos(memberIds) {
   if (!memberIds.length) return;
   const { data, error } = await db.from("profile_photos").select("user_id,storage_path,position")
@@ -9954,7 +9965,9 @@ async function openAdminMemberPreview(member) {
   });
   if(gallery.childElementCount)s.dialog.appendChild(gallery);
   const details=document.createElement("div");details.style.cssText="display:grid;gap:7px;margin-top:10px";
-  const rows=[["Age",p.age||"Not provided"],["City",p.city||"Not provided"],["Gender identity",p.gender_identity||"Not provided"],["Interested in",p.interested_in||"Not provided"],["Pronouns",p.pronouns||"Not provided"],["Roles",Array.isArray(p.sexual_roles)?p.sexual_roles.join(", "):"Not provided"],["Verification",p.is_verified?"Verified":p.verification_level||"Not verified"],["Joined",p.created_at?new Date(p.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Unknown"],["Bio",p.bio||"No bio added"]];
+  try { await loadAdminMemberOrientations([member.id]); } catch (orientationError) { console.warn("Admin orientation lookup failed:",orientationError); }
+  const orientation=adminMemberOrientationByUser.get(member.id)||"Unavailable";
+  const rows=[["Sexual orientation",orientation],["Age",p.age||"Not provided"],["City",p.city||"Not provided"],["Gender identity",p.gender_identity||"Not provided"],["Interested in",p.interested_in||"Not provided"],["Pronouns",p.pronouns||"Not provided"],["Roles",Array.isArray(p.sexual_roles)?p.sexual_roles.join(", "):"Not provided"],["Verification",p.is_verified?"Verified":p.verification_level||"Not verified"],["Joined",p.created_at?new Date(p.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Unknown"],["Bio",p.bio||"No bio added"]];
   rows.forEach(([k,v])=>{const line=document.createElement("p");line.style.margin="0";const strong=document.createElement("strong");strong.textContent=k+": ";line.append(strong,document.createTextNode(String(v)));details.appendChild(line);});
   s.dialog.appendChild(details);
  }catch(error){loading.textContent="Could not load the full profile: "+friendly(error);}
@@ -9983,6 +9996,7 @@ function renderAdminMemberDirectory() {
   const verify=document.createElement("span");verify.className="admin-member-chip "+(m.is_verified?"":"status-unverified");verify.textContent=m.is_verified?"✓ Verified":"Not verified";
   const state=document.createElement("span");state.className="admin-member-chip "+(mod?.status==="banned"?"status-banned":mod?.status==="suspended"?"status-suspended":"status-active");state.textContent=mod?.status==="banned"?"Banned":mod?.status==="suspended"?"Suspended":"Active";chips.append(verify,state);
   if(adminReportedMemberIds.has(m.id)){const r=document.createElement("span");r.className="admin-member-chip";r.textContent="Reported";chips.appendChild(r);}
+  const orientationChip=document.createElement("span");orientationChip.className="admin-member-chip status-orientation";orientationChip.textContent="Orientation · "+(adminMemberOrientationByUser.get(m.id)||"Unavailable");chips.appendChild(orientationChip);
   const manage=document.createElement("details");manage.className="admin-member-manage";const summary=document.createElement("summary");summary.textContent="Manage";const menu=document.createElement("div");menu.className="admin-member-menu";
   const add=(label,action,cls,disabled)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls||"";b.disabled=!!disabled;b.onclick=async()=>{manage.open=false;b.disabled=true;try{await moderateAdminMember(m,action);}catch(err){status("adminStatus","Member action failed: "+friendly(err),true);}finally{b.disabled=false;}};menu.appendChild(b);};
   add("Suspend","suspended","",!!mod);add("Permanently ban","banned","danger",mod?.status==="banned");
@@ -9994,7 +10008,7 @@ function renderAdminMemberDirectory() {
 async function loadAdminMemberDirectory(reset=true) {
  if(!(await checkMatchAdmin()))throw new Error("Admin access denied.");
  const list=$("adminMembersList"),more=$("adminMembersLoadMoreBtn");
- if(reset){adminMemberDirectory=[];adminProfilePhotoByUser=new Map();adminMemberDirectoryOffset=0;adminMemberDirectoryHasMore=true;if(list)list.textContent="Loading member profiles...";}
+ if(reset){adminMemberDirectory=[];adminProfilePhotoByUser=new Map();adminMemberOrientationByUser=new Map();adminMemberDirectoryOffset=0;adminMemberDirectoryHasMore=true;if(list)list.textContent="Loading member profiles...";}
  if(!adminMemberDirectoryHasMore)return;if(more){more.disabled=true;more.textContent="Loading...";}
  const from=adminMemberDirectoryOffset,to=from+ADMIN_MEMBER_PAGE_SIZE-1;
  const [profiles]=await Promise.all([
@@ -10003,6 +10017,8 @@ async function loadAdminMemberDirectory(reset=true) {
  ]);
  if(profiles.error)throw profiles.error;const page=profiles.data||[];
  await loadAdminDirectoryPhotos(page.map(m=>m.id));
+ try { await loadAdminMemberOrientations(page.map(m=>m.id)); }
+ catch (orientationError) { console.warn("Could not load admin member orientations:",orientationError); page.forEach(m=>adminMemberOrientationByUser.set(m.id,"Unavailable")); }
  adminMemberDirectory=reset?page:adminMemberDirectory.concat(page);adminMemberDirectoryOffset+=page.length;adminMemberDirectoryHasMore=page.length===ADMIN_MEMBER_PAGE_SIZE;renderAdminMemberDirectory();
 }
 async function loadAdminPremiumOverview() {

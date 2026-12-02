@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
           if (!s3 || !bucket) continue;
           const key = path.slice(5);
           if (!key.startsWith("users/") || key.includes("..") || key.includes("\\")) continue;
-          const signed = await getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 900 });
+          const signed = await getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 120 });
           photoUrls.push(signed);
         } else if (path && !path.includes("..")) {
           const publicUrl = url + "/storage/v1/object/public/profile-photos/" + path.split("/").map(encodeURIComponent).join("/");

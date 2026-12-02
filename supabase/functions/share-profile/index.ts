@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "");
 
-    if (action === "create" || action === "disable" || action === "status") {
+    if (action === "create" || action === "disable" || action === "status" || action === "get-link") {
       const authHeader = req.headers.get("Authorization") || "";
       const bearer = authHeader.replace(/^Bearer\s+/i, "");
       if (!bearer || bearer === authHeader) return json({ error: "Sign in to manage your profile link." }, 401, origin);
@@ -54,6 +54,16 @@ Deno.serve(async (req: Request) => {
       const { data: authData, error: authError } = await caller.auth.getUser(bearer);
       if (authError || !authData.user) return json({ error: "Your session has expired. Please sign in again." }, 401, origin);
       const userId = authData.user.id;
+
+      if (action === "get-link") {
+        const targetUserId = typeof body?.userId === "string" ? body.userId : "";
+        if (!/^[0-9a-f-]{36}$/i.test(targetUserId)) return json({ error: "Invalid profile." }, 400, origin);
+        const { data: share, error } = await admin.from("member_profile_shares")
+          .select("token").eq("user_id", targetUserId).eq("enabled", true).maybeSingle();
+        if (error) throw error;
+        if (!share) return json({ error: "This member has not enabled profile sharing." }, 404, origin);
+        return json({ ok: true, url: "https://match.beyondthebinarymedia.online/shared-profile.html?t=" + share.token }, 200, origin);
+      }
 
       if (action === "status") {\n        const { data: share, error } = await admin.from("member_profile_shares")\n          .select("enabled").eq("user_id", userId).maybeSingle();\n        if (error) throw error;\n        return json({ ok: true, enabled: share?.enabled === true }, 200, origin);\n      }\n\n      if (action === "disable") {
         const { error } = await admin.from("member_profile_shares")

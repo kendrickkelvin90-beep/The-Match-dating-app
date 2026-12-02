@@ -2,7 +2,7 @@
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = "the-match-shell-v21";
+const CACHE_NAME = "the-match-shell-v22";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/coin-package-math.js"];
 
 async function addDesignAssets(response) {

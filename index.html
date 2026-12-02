@@ -7583,6 +7583,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   </button>
   </div>
   <div id="memberProfileDetails"></div>
+  <button class="btn secondary" id="shareMemberProfileButton" type="button" hidden>↗ Share Profile</button>
   <p class="status" id="memberProfileStatus"></p>  <button class="btn primary" id="messageMemberButton" type="button">
     💬 Message
   </button>  <button class="btn secondary" id="blockMemberButton" type="button">
@@ -10720,6 +10721,32 @@ $("refreshReferrals").addEventListener(
 $("backFromReferrals").addEventListener("click", () => {
   show("profile");
 });
+async function shareCurrentMemberProfile() {
+  const button = $("shareMemberProfileButton");
+  const url = button?.dataset.shareUrl || "";
+  if (!url) return;
+  button.disabled = true;
+  try {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "A profile on The Match", text: "View this profile on The Match ❤️", url });
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+        await navigator.clipboard.writeText(url);
+        status("memberProfileStatus", "Profile link copied. You can share it anywhere.");
+      }
+    } else {
+      await navigator.clipboard.writeText(url);
+      status("memberProfileStatus", "Profile link copied. You can share it anywhere.");
+    }
+  } catch (error) {
+    status("memberProfileStatus", "Could not share this profile link. Please try again.", true);
+  } finally {
+    button.disabled = false;
+  }
+}
+$("shareMemberProfileButton")?.addEventListener("click", shareCurrentMemberProfile);
+
 async function refreshProfileShareStatus() {
   const button = $("disableProfileSharing");
   if (!button || !currentUser?.id) return;
@@ -18246,6 +18273,8 @@ function appendDiscoverFirstMessageComposer(detailsPanel, memberId, memberName) 
 
 async function openMemberProfile(memberId){
   selectedMemberId = memberId;
+  const shareButton = $("shareMemberProfileButton");
+  if (shareButton) { shareButton.hidden = true; shareButton.dataset.shareUrl = ""; }
   show("memberProfilePage");
   $("memberProfileDetails").replaceChildren();
   $("memberProfileName").textContent = "Member Profile ❤️";
@@ -18275,6 +18304,20 @@ async function openMemberProfile(memberId){
 
     if(error) throw error;
     if(!p) throw Error("This member's profile could not be found.");
+
+    if (shareButton && currentUser?.id) {
+      try {
+        const { data: shareData, error: shareError } = await db.functions.invoke("share-profile", {
+          body: { action: "get-link", userId: memberId }
+        });
+        if (!shareError && shareData?.url) {
+          shareButton.dataset.shareUrl = shareData.url;
+          shareButton.hidden = false;
+        }
+      } catch (shareLookupError) {
+        console.warn("This member's share link is unavailable:", shareLookupError);
+      }
+    }
 
     const { data: premiumMemberRows, error: premiumMemberError } = await db.rpc("get_active_premium_member_ids", { p_user_ids: [memberId] });
     if (premiumMemberError) throw premiumMemberError;

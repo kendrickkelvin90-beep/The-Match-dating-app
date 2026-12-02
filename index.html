@@ -7866,7 +7866,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <button class="btn secondary" id="openReferrals" type="button">🎁 Invite Friends &amp; Earn Rewards</button>
   </div>
 
-  <div class="member-card" id="settingsDiscoveryCard" hidden inert aria-hidden="true" style="display:none!important">
+  <template id="settingsDiscoveryPreferencesTemplate">
     <h3>🔎 Discovery and profile visibility</h3>
     <label for="discoverVisibilitySelect">Who can discover my profile?</label>
     <select id="discoverVisibilitySelect" style="width:100%;margin:8px 0 12px">
@@ -7879,7 +7879,9 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     </label>
     <p class="small" id="profilePauseStatus" role="status" aria-live="polite">Your existing matches and chats remain available while paused.</p>
     <button class="btn secondary" id="settingsPrivacyProfile" type="button">Edit discovery profile</button>
-  </div>
+  </template>
+
+
 
   <div class="member-card" id="pushNotificationSettingsCard">
     <h3>🔔 Notifications</h3>
@@ -17539,9 +17541,9 @@ $("profilePauseToggle")?.addEventListener("change", async event => {
   }
 });
 
-$("settingsPrivacyProfile").onclick=()=>{
+$("settingsPrivacyProfile")?.addEventListener("click",()=>{
   show("profile");
-};
+});
 
 $("settingsPremium").onclick=async()=>{
 show("premium");

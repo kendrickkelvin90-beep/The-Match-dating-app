@@ -3,3 +3,8 @@
 # disabled only so pg_cron can call it; unauthenticated requests are rejected.
 [functions.b2-media-migrate]
 verify_jwt = false
+
+# Public shared-profile previews use an unguessable 256-bit token. The handler
+# independently authenticates owner-only create/disable actions.
+[functions.share-profile]
+verify_jwt = false

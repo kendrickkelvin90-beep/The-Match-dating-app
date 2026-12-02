@@ -1,0 +1,111 @@
+/* Referral page visual redesign only. All selectors are scoped to #referralsPage. */
+#referralsPage.tm-referral-screen{
+  width:100%;max-width:720px;margin:0 auto;padding:14px 16px calc(118px + env(safe-area-inset-bottom));
+  color:#f3efe6;background:transparent!important;
+}
+#referralsPage .tm-referral-header{gap:11px;min-height:50px;margin:0 0 18px}
+#referralsPage .tm-referral-header h2{font-size:20px;font-weight:800;letter-spacing:-.035em}
+#referralsPage .tm-referral-back{width:40px;height:40px;min-height:40px;flex-basis:40px;border-radius:13px;background:#211f1b;border-color:rgba(216,182,111,.25);font-size:25px}
+#referralsPage .tm-referral-balance{padding:8px 12px;background:rgba(216,182,111,.1);border-color:rgba(216,182,111,.3);font-size:11px}
+#referralsPage .tm-referral-hero{
+  margin:0 0 14px;padding:22px 19px 17px;border:1px solid rgba(255,229,177,.45);border-radius:20px;
+  background:linear-gradient(145deg,#f2dfb4 0%,#d3b477 58%,#a47b40 100%);color:#261d10;
+  box-shadow:0 10px 26px rgba(0,0,0,.16)
+}
+#referralsPage .tm-referral-eyebrow{font-size:9px;letter-spacing:1.7px;color:#705326}
+#referralsPage .tm-referral-hero h3{max-width:440px;font-size:24px;line-height:1.12;letter-spacing:-.045em}
+#referralsPage .tm-referral-next{font-size:12px;line-height:1.45;color:#4e3a1c}
+#referralsPage .tm-referral-progress-track{height:7px;background:rgba(53,38,15,.2)}
+#referralsPage .tm-referral-progress-fill{background:#302311}
+#referralsPage .tm-referral-progress-meta{font-size:10px;color:#453316}
+#referralsPage .tm-referral-share-panel{
+  margin:0 0 13px;padding:16px;border:1px solid rgba(216,182,111,.2);border-radius:17px;
+  background:linear-gradient(155deg,#211f1b,#191815);box-shadow:0 6px 18px rgba(0,0,0,.12)
+}
+#referralsPage .tm-referral-code-line{margin-bottom:14px}
+#referralsPage .tm-referral-label{font-size:9px;letter-spacing:1.45px;color:#b5a47f}
+#referralsPage #referralCode{font-size:24px;letter-spacing:2.2px;line-height:1.25}
+#referralsPage .tm-referral-icon-button{width:42px;height:42px;flex-basis:42px;border-radius:12px;background:rgba(216,182,111,.1);border-color:rgba(216,182,111,.3)}
+#referralsPage .tm-referral-share-button{min-height:49px;margin-bottom:12px;border-radius:12px;background:linear-gradient(120deg,#f0d99f,#c49a55);box-shadow:0 5px 12px rgba(0,0,0,.13);font-size:13px}
+#referralsPage .tm-referral-link-line{min-width:0;border-radius:11px;background:#12110f;border-color:rgba(255,255,255,.09)}
+#referralsPage #referralLinkText{font-size:10px}
+#referralsPage .tm-referral-stats{
+  margin:0 0 22px;padding:14px 5px;border-radius:15px;border-color:rgba(216,182,111,.16);
+  background:#1d1b18;box-shadow:0 5px 16px rgba(0,0,0,.1)
+}
+#referralsPage .tm-referral-stats>div{gap:5px;padding:3px 4px;border-color:rgba(255,255,255,.08)}
+#referralsPage .tm-referral-stats strong{font-size:22px;font-weight:850;color:#e8ca86}
+#referralsPage .tm-referral-stats span{font-size:10px;color:#b4ad9f;line-height:1.3}
+#referralsPage .tm-referral-section{
+  margin:0 0 16px;padding:16px;border:1px solid rgba(216,182,111,.14);border-radius:16px;
+  background:linear-gradient(155deg,#1f1d19,#191815);box-shadow:0 5px 16px rgba(0,0,0,.09)
+}
+#referralsPage .tm-referral-section h3{font-size:14px;font-weight:800;letter-spacing:-.02em;color:#f2eadb}
+#referralsPage .tm-referral-section-heading{margin:0 0 12px}
+#referralsPage .tm-referral-section-heading>span{font-size:10px;color:#b5a47f}
+#referralsPage .tm-referral-timeline{gap:2px}
+#referralsPage .tm-referral-milestone{grid-template-columns:36px minmax(0,1fr) auto;gap:10px;min-height:62px;padding:8px 2px}
+#referralsPage .tm-referral-milestone:not(:last-child):after{left:17px;top:43px;bottom:-5px;background:rgba(216,182,111,.2)}
+#referralsPage .tm-referral-milestone-icon{width:34px;height:34px;background:#29251e;border-color:rgba(255,255,255,.1)}
+#referralsPage .tm-referral-milestone-copy strong{font-size:11px;line-height:1.35;color:#eee7da}
+#referralsPage .tm-referral-milestone-copy small{font-size:10px;color:#aaa294}
+#referralsPage .tm-referral-milestone-count{font-size:9px;color:#aaa294}
+#referralsPage .tm-referral-milestone.is-next{margin:3px -7px;padding:9px 7px;background:rgba(216,182,111,.08);border-color:rgba(216,182,111,.3)}
+#referralsPage .tm-referral-steps{gap:12px;margin:13px 0}
+#referralsPage .tm-referral-steps>div{gap:11px;align-items:center}
+#referralsPage .tm-referral-steps>div>span{width:28px;height:28px;flex-basis:28px;background:rgba(216,182,111,.13);color:#e8ca86}
+#referralsPage .tm-referral-steps strong{font-size:11px}
+#referralsPage .tm-referral-steps small{font-size:10px;line-height:1.5}
+#referralsPage .tm-referral-success-note{padding:12px 13px;border-left-width:3px;border-radius:0 10px 10px 0;background:rgba(216,182,111,.075);font-size:10px;line-height:1.55}
+#referralsPage #referralRewardsList,#referralsPage #referralInvitationsList{display:grid;gap:8px}
+#referralsPage #referralRewardsList>*,#referralsPage #referralInvitationsList>*{
+  min-width:0;margin:0!important;padding:12px!important;border:1px solid rgba(255,255,255,.075)!important;
+  border-radius:11px!important;background:rgba(255,255,255,.025)!important;color:#e9e2d6
+}
+#referralsPage #referralRewardsList>p{color:#aaa294!important;font-size:11px}
+#referralsPage .tm-referral-empty{padding:20px 16px;border-radius:15px;background:rgba(216,182,111,.045)}
+#referralsPage .tm-referral-empty p{font-size:11px;line-height:1.5}
+#referralsPage .tm-referral-error{border-radius:12px}
+#referralsPage #referralsStatus{font-size:11px}
+#referralsPage .tm-referral-pull{font-size:10px}
+#referralsPage :is(button,a,input):focus-visible{outline:2px solid #e8ca86;outline-offset:3px}
+#referralsPage :is(button,a):active{transform:scale(.985)}
+@media(min-width:600px){
+  #referralsPage.tm-referral-screen{padding:20px 22px 130px}
+  #referralsPage .tm-referral-hero{padding:25px 24px 20px}
+  #referralsPage .tm-referral-share-panel{padding:19px}
+  #referralsPage .tm-referral-section{padding:19px}
+}
+@media(max-width:390px){
+  #referralsPage.tm-referral-screen{padding-inline:13px}
+  #referralsPage .tm-referral-hero{padding:19px 15px 16px}
+  #referralsPage .tm-referral-hero h3{font-size:21px}
+  #referralsPage .tm-referral-section{padding:13px}
+  #referralsPage .tm-referral-milestone{grid-template-columns:33px minmax(0,1fr);gap:8px}
+  #referralsPage .tm-referral-milestone-count{grid-column:2;margin-top:-3px}
+}
+body.light-theme #referralsPage{color:#30291f}
+body.light-theme #referralsPage .tm-referral-back{background:#fffaf0;color:#80612c;border-color:#e4d5b8}
+body.light-theme #referralsPage .tm-referral-share-panel,
+body.light-theme #referralsPage .tm-referral-section,
+body.light-theme #referralsPage .tm-referral-stats{
+  background:linear-gradient(155deg,#fffefa,#f7f1e6);border-color:#e8dcc5;box-shadow:0 5px 17px rgba(55,42,20,.045)
+}
+body.light-theme #referralsPage .tm-referral-section h3{color:#30291f}
+body.light-theme #referralsPage .tm-referral-label{color:#806b48}
+body.light-theme #referralsPage #referralCode{color:#80612c}
+body.light-theme #referralsPage .tm-referral-link-line{background:#f5efe4;border-color:#e6dccb}
+body.light-theme #referralsPage #referralLinkText{color:#756c5d}
+body.light-theme #referralsPage .tm-referral-stats span,
+body.light-theme #referralsPage .tm-referral-milestone-copy small,
+body.light-theme #referralsPage .tm-referral-milestone-count,
+body.light-theme #referralsPage .tm-referral-steps small,
+body.light-theme #referralsPage .tm-referral-success-note{color:#756c5d}
+body.light-theme #referralsPage .tm-referral-milestone-copy strong,
+body.light-theme #referralsPage .tm-referral-steps strong{color:#40372a}
+body.light-theme #referralsPage .tm-referral-milestone-icon{background:#f4ecdd;color:#80612c;border-color:#e4d5b8}
+body.light-theme #referralsPage .tm-referral-milestone.is-next{background:#faf3e5;border-color:#dfc995}
+body.light-theme #referralsPage .tm-referral-success-note{background:#faf4e9;border-left-color:#b28b4c}
+body.light-theme #referralsPage #referralRewardsList>*,
+body.light-theme #referralsPage #referralInvitationsList>*{background:#fffaf1!important;border-color:#eee4d3!important;color:#40372a}
+@media(prefers-reduced-motion:reduce){#referralsPage *{transition:none!important;animation:none!important}}

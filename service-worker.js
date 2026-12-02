@@ -2,7 +2,7 @@
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = "the-match-shell-v20";
+const CACHE_NAME = "the-match-shell-v21";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/coin-package-math.js"];
 
 async function addDesignAssets(response) {
@@ -28,12 +28,15 @@ async function addDesignAssets(response) {
   const withReferralSettings = enhanced.includes("/assets/referral-settings-native.js")
     ? enhanced
     : enhanced.replace(/<\/body>/i, '<script defer src="/assets/referral-settings-native.js"></' + 'script></body>');
+  const withReferralPagePolish = withReferralSettings.includes("/assets/referral-page-polish.css")
+    ? withReferralSettings
+    : withReferralSettings.replace(/<head([^>]*)>/i, '<head$1><link rel="stylesheet" href="/assets/referral-page-polish.css?v=1">');
   const headers = new Headers(response.headers);
   // The body has been read and rebuilt; encoded length and validators no longer apply.
   headers.delete("content-length");
   headers.delete("content-encoding");
   headers.delete("etag");
-  return new Response(withReferralSettings, { status: response.status, statusText: response.statusText, headers });
+  return new Response(withReferralPagePolish, { status: response.status, statusText: response.statusText, headers });
 }
 
 self.addEventListener("install", (event) => {

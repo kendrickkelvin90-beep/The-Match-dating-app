@@ -20,6 +20,14 @@ const json = (body: unknown, status = 200, origin = "") => new Response(JSON.str
 });
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 
+async function isMemberRestricted(admin: ReturnType<typeof createClient>, userId: string): Promise<boolean> {
+  const { data, error } = await admin.from("member_moderation")
+    .select("status,expires_at").eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  return data?.status === "banned" ||
+    (data?.status === "suspended" && !!data.expires_at && new Date(data.expires_at).getTime() > Date.now());
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") || "";
   if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed" }, 403, origin);
@@ -80,10 +88,10 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: profile, error: profileError } = await admin.from("profiles")
-        .select("id,display_name,age,bio,city,pronouns,is_verified,verification_level,profile_paused,moderation_status")
+        .select("id,display_name,age,bio,city,pronouns,is_verified,verification_level,profile_paused")
         .eq("id", userId).maybeSingle();
       if (profileError) throw profileError;
-      if (!profile || profile.profile_paused || profile.moderation_status !== "active") {
+      if (!profile || profile.profile_paused || await isMemberRestricted(admin, userId)) {
         return json({ error: "Your profile is currently unavailable for sharing." }, 403, origin);
       }
       const { data: existing, error: existingError } = await admin.from("member_profile_shares")
@@ -106,10 +114,10 @@ Deno.serve(async (req: Request) => {
       if (!share) return json({ error: "This profile link is no longer available." }, 404, origin);
 
       const { data: profile, error: profileError } = await admin.from("profiles")
-        .select("id,display_name,age,bio,city,pronouns,is_verified,verification_level,profile_paused,moderation_status")
+        .select("id,display_name,age,bio,city,pronouns,is_verified,verification_level,profile_paused")
         .eq("id", share.user_id).maybeSingle();
       if (profileError) throw profileError;
-      if (!profile || profile.profile_paused || profile.moderation_status !== "active") {
+      if (!profile || profile.profile_paused || await isMemberRestricted(admin, share.user_id)) {
         return json({ error: "This profile is no longer available." }, 404, origin);
       }
 

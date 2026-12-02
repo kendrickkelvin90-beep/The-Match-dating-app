@@ -10720,6 +10720,18 @@ $("refreshReferrals").addEventListener(
 $("backFromReferrals").addEventListener("click", () => {
   show("profile");
 });
+async function refreshProfileShareStatus() {
+  const button = $("disableProfileSharing");
+  if (!button || !currentUser?.id) return;
+  try {
+    const { data, error } = await db.functions.invoke("share-profile", { body: { action: "status" } });
+    if (error) throw error;
+    button.hidden = data?.enabled !== true;
+  } catch (error) {
+    console.warn("Could not refresh profile sharing status:", error);
+  }
+}
+
 async function shareOwnMatchProfile() {
   if (!currentUser?.id) return;
   const shareButton = $("shareMyProfile");
@@ -12464,6 +12476,7 @@ async function persistPendingRegistrationAnswers(user) {
 async function showProfile(user, restoreToDiscover = false){
 if (!(await enforceMemberModeration(user))) return;
 currentUser=user;
+refreshProfileShareStatus();
 await persistPendingRegistrationAnswers(user);
 try {
   await loadCurrentMemberOrientation();

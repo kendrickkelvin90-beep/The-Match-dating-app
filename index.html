@@ -6713,6 +6713,8 @@ body.light-theme #discover #createStoryButton > span:last-child {
     </div>
     <button type="button" id="addPhotoFromProfileHome" class="profile-home-photo-prompt" onclick="document.getElementById('photoFiles')?.click()" hidden>＋ Add a photo <small>A photo helps members recognise you</small></button>
     <p class="profile-home-intro">Your profile, your way. Manage your details whenever you need to.</p>
+    <button type="button" class="profile-home-action profile-home-action-primary" id="viewMyProfileDetails"><span class="profile-home-action-icon">↗</span><span><strong>Share Profile</strong><small>Share your public profile with anyone</small></span><span class="profile-home-chevron">›</span></button>
+    <button type="button" class="profile-home-action" id="disableProfileSharing" hidden><span class="profile-home-action-icon">⊘</span><span><strong>Turn off profile sharing</strong><small>Make your shared profile link unavailable</small></span><span class="profile-home-chevron">›</span></button>
     <button type="button" class="profile-home-action profile-home-action-primary" id="viewMyProfileDetails"><span class="profile-home-action-icon">◉</span><span><strong>View my profile</strong><small>See your profile details and how members may see you</small></span><span class="profile-home-chevron">›</span></button>
     <button type="button" class="profile-home-action" id="editMyProfile"><span class="profile-home-action-icon">✎</span><span><strong>Edit profile</strong><small>Update your photos, information and preferences</small></span><span class="profile-home-chevron">›</span></button>
     <button type="button" class="profile-home-action" id="openVerificationFromProfile"><span class="profile-home-action-icon">♢</span><span><strong>Profile verification</strong><small>Build trust with other members</small></span><span class="profile-home-chevron">›</span></button>
@@ -10718,6 +10720,53 @@ $("refreshReferrals").addEventListener(
 $("backFromReferrals").addEventListener("click", () => {
   show("profile");
 });
+async function shareOwnMatchProfile() {
+  if (!currentUser?.id) return;
+  const shareButton = $("shareMyProfile");
+  const statusEl = $("profileHomeStatus");
+  if (shareButton) shareButton.disabled = true;
+  if (statusEl) statusEl.textContent = "Preparing your secure profile link…";
+  try {
+    const { data, error } = await db.functions.invoke("share-profile", { body: { action: "create" } });
+    if (error || !data?.url) throw error || new Error(data?.error || "Could not create your profile link.");
+    if ($("disableProfileSharing")) $("disableProfileSharing").hidden = false;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "My profile on The Match", text: "View my profile on The Match ❤️", url: data.url });
+      } catch (shareError) {
+        if (shareError?.name === "AbortError") return;
+        await navigator.clipboard.writeText(data.url);
+        if (statusEl) statusEl.textContent = "Profile link copied. You can share it anywhere.";
+      }
+    } else {
+      await navigator.clipboard.writeText(data.url);
+      if (statusEl) statusEl.textContent = "Profile link copied. You can share it anywhere.";
+    }
+  } catch (error) {
+    console.error("Share profile failed:", error);
+    if (statusEl) statusEl.textContent = error?.message || "Could not create your profile link. Please try again.";
+  } finally {
+    if (shareButton) shareButton.disabled = false;
+  }
+}
+$("shareMyProfile")?.addEventListener("click", shareOwnMatchProfile);
+$("disableProfileSharing")?.addEventListener("click", async () => {
+  if (!currentUser?.id) return;
+  const button = $("disableProfileSharing");
+  const statusEl = $("profileHomeStatus");
+  if (button) button.disabled = true;
+  try {
+    const { data, error } = await db.functions.invoke("share-profile", { body: { action: "disable" } });
+    if (error || data?.enabled !== false) throw error || new Error(data?.error || "Could not disable profile sharing.");
+    if (button) button.hidden = true;
+    if (statusEl) statusEl.textContent = "Profile sharing is now turned off. Your old link will no longer work.";
+  } catch (error) {
+    if (statusEl) statusEl.textContent = error?.message || "Could not turn off profile sharing.";
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
 $("openReferralsFromProfile")?.addEventListener("click", async () => {
   show("referralsPage");
   await loadReferralDashboard();

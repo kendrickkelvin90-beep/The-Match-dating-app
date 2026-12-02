@@ -27780,6 +27780,81 @@ body.light-theme #discover .discover-floating-actions > button.discover-rewind-b
 
 <link rel="stylesheet" href="/profile-lifestyle-redesign.css">
 <script src="/profile-lifestyle-redesign.js" defer></script>
+
+<style id="tm-settings-native-visual-only-v19">
+/* Settings-only native mobile presentation. Existing controls, IDs and handlers stay intact. */
+body:has(#settings:not(.hidden)){background:#090909!important;color:#f2eee5!important}
+body.light-theme:has(#settings:not(.hidden)){background:#f7f3ea!important;color:#30291f!important}
+#settings.panel{
+  box-sizing:border-box!important;width:100%!important;max-width:760px!important;
+  margin:0 auto!important;padding:18px 14px calc(112px + env(safe-area-inset-bottom))!important;
+  background:transparent!important;color:#f2eee5!important;
+}
+#settings>h2{margin:3px 0 5px!important;font-size:27px!important;line-height:1.15!important;letter-spacing:-.045em!important;color:#f4ead4!important}
+#settings>p.small{margin:0 0 20px!important;color:#a9a397!important;font-size:12px!important;line-height:1.45!important}
+#settings>.member-card{
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;
+  margin:0 0 16px!important;padding:15px 14px!important;overflow:hidden!important;
+  border:1px solid rgba(211,177,108,.17)!important;border-radius:16px!important;
+  background:linear-gradient(155deg,#1d1c1a 0%,#141414 100%)!important;
+  color:#f2eee5!important;box-shadow:0 5px 18px rgba(0,0,0,.16)!important;
+}
+#settings>.member-card>h3{margin:0 0 11px!important;padding:0 0 10px!important;border-bottom:1px solid rgba(255,255,255,.07)!important;color:#e4c982!important;font-size:14px!important;font-weight:800!important;letter-spacing:.015em!important}
+#settings>.member-card>p.small{margin:8px 0!important;color:#aaa397!important;font-size:12px!important;line-height:1.5!important}
+#settings>.member-card>button{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  box-sizing:border-box!important;width:100%!important;min-height:48px!important;
+  margin:0!important;padding:11px 4px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.07)!important;
+  border-radius:0!important;background:transparent!important;color:#eee9df!important;
+  box-shadow:none!important;text-align:left!important;font-size:13px!important;font-weight:650!important;
+}
+#settings>.member-card>button:last-of-type{border-bottom:0!important}
+#settings>.member-card>button:active{background:rgba(198,166,107,.08)!important}
+#settings #settingsAccountCard>label{display:block!important;margin:12px 0 6px!important;color:#bdb5a6!important;font-size:12px!important;font-weight:650!important}
+#settings #appThemeSelect{
+  box-sizing:border-box!important;width:100%!important;min-height:44px!important;margin:0 0 8px!important;
+  padding:9px 12px!important;border:1px solid rgba(198,166,107,.28)!important;border-radius:11px!important;
+  background:#111!important;color:#ead9b4!important;font-size:13px!important;
+}
+#settings #enablePushNotifications,#settings #settingsPremium{
+  justify-content:center!important;min-height:45px!important;margin:5px 0 8px!important;padding:10px 14px!important;
+  border:1px solid #d9b66e!important;border-radius:11px!important;
+  background:linear-gradient(135deg,#e8cf91,#bd9148)!important;color:#21190d!important;
+  font-weight:800!important;
+}
+#settings .push-preference-list{gap:0!important;margin-top:8px!important}
+#settings .push-preference-list label{
+  min-height:45px!important;margin:0!important;padding:8px 2px!important;
+  border-top:1px solid rgba(255,255,255,.065)!important;color:#e8e2d7!important;font-size:12px!important;
+}
+#settings .push-preference-list input{width:17px!important;height:17px!important;accent-color:#c6a66b!important}
+#settings>.member-card a{color:#e4c982!important;text-decoration:none!important}
+#settings #settingsAboutCard p{margin:9px 0!important;color:#b9b2a6!important;font-size:12px!important;line-height:1.55!important}
+#settings #settingsAboutCard p strong{color:#e8d6ad!important}
+#settings #settingsAccountActions{display:grid!important;gap:0!important;margin-top:22px!important}
+#settings #settingsAccountActions>button{min-height:49px!important}
+#settings #settingsDeleteAccount{color:#f08d8d!important;border:1px solid rgba(220,91,91,.25)!important;border-radius:10px!important;margin-top:8px!important;padding:10px 12px!important;background:rgba(115,30,30,.12)!important}
+#settings #settingsStatus{margin:8px 2px!important;font-size:12px!important}
+body.light-theme #settings.panel{color:#30291f!important}
+body.light-theme #settings>h2{color:#30291f!important}
+body.light-theme #settings>p.small{color:#756c5d!important}
+body.light-theme #settings>.member-card{
+  border-color:#e2d5ba!important;background:linear-gradient(155deg,#fffefa,#f7f1e5)!important;
+  color:#30291f!important;box-shadow:0 5px 18px rgba(55,42,20,.055)!important;
+}
+body.light-theme #settings>.member-card>h3{color:#80612c!important;border-bottom-color:#ece3d3!important}
+body.light-theme #settings>.member-card>button{color:#30291f!important;border-bottom-color:#eee6d8!important}
+body.light-theme #settings #appThemeSelect{background:#fff!important;color:#30291f!important;border-color:#dfd0b1!important}
+body.light-theme #settings .push-preference-list label{color:#30291f!important;border-top-color:#eee6d8!important}
+body.light-theme #settings>.member-card>p.small,
+body.light-theme #settings #settingsAboutCard p{color:#716858!important}
+body.light-theme #settings>.member-card a{color:#80612c!important}
+@media(max-width:380px){
+  #settings.panel{padding-left:11px!important;padding-right:11px!important}
+  #settings>.member-card{padding:13px 12px!important}
+}
+</style>
+
 </body></html>
 
 

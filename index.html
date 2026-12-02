@@ -27522,7 +27522,7 @@ if(window.__theMatchNetworkStatusInitialized)return;
 window.__theMatchNetworkStatusInitialized=true;
 var s={failures:0,recovering:false,inFlight:false,retryStep:0,retryTimer:0};
 var css=document.createElement("style");
-css.textContent="#tm-network-status[data-state=good]{color:#c9f0d2;border-color:#3e9c5a}#tm-network-status[data-state=good]:before{background:#43c46a}#tm-network-status[data-state=stable]{color:#f3dfb5;border-color:#b88d43}#tm-network-status[data-state=stable]:before{background:#d6ad58}#tm-network-status[data-state=checking]:before,#tm-network-status[data-state=reconnecting]:before{animation:tm-network-pulse 1s ease-in-out infinite alternate}";
+css.textContent="#tm-network-status[data-state=good]{color:#c9f0d2;border-color:#3e9c5a}#tm-network-status[data-state=good]:before{background:#43c46a}#tm-network-status[data-state=unstable],#tm-network-status[data-state=offline]{color:#ffe1e1;border-color:#bd5555}#tm-network-status[data-state=unstable]:before,#tm-network-status[data-state=offline]:before{background:#ef6262}#tm-network-status[data-state=checking]:before,#tm-network-status[data-state=reconnecting]:before{animation:tm-network-pulse 1s ease-in-out infinite alternate}";
 (document.head||document.documentElement).appendChild(css);
 var el=document.getElementById("tm-network-status");
 if(!el){
@@ -27555,7 +27555,7 @@ function slow(){
 async function check(){
  if(s.inFlight||document.visibilityState==="prerender")return;
  if(navigator.onLine===false){
-  s.recovering=true;show("offline","No internet connection · reconnecting…");scheduleRetry();return;
+  s.recovering=true;show("offline","Connection offline");scheduleRetry();return;
  }
  s.inFlight=true;
  var started=Date.now();
@@ -27572,14 +27572,14 @@ async function check(){
   if(slow()||latency>=1200){
    s.recovering=false;clearRetry();show("weak","Weak connection");
   }else if(latency>=450){
-   s.recovering=false;clearRetry();show("stable","Stable connection");
+   s.recovering=false;clearRetry();show("good","Back online");
   }else{
-   s.recovering=false;clearRetry();show("good","Good connection");
+   s.recovering=false;clearRetry();show("good","Back online");
   }
  }catch(error){
   s.failures++;s.recovering=true;
-  if(navigator.onLine===false)show("offline","No internet connection · reconnecting…");
-  else if(s.failures>=2)show("unreachable","Can't reach The Match · reconnecting…");
+  if(navigator.onLine===false)show("offline","Connection offline");
+  else if(s.failures>=2)show("unstable","Connection not stable");
   else show("reconnecting","Reconnecting…");
   scheduleRetry();
  }finally{
@@ -27587,7 +27587,7 @@ async function check(){
  }
 }
 window.addEventListener("offline",function(){
- s.recovering=true;show("offline","No internet connection · reconnecting…");scheduleRetry();
+ s.recovering=true;show("offline","Connection offline");scheduleRetry();
 });
 window.addEventListener("online",function(){
  clearRetry();s.failures=0;s.recovering=true;show("reconnecting","Reconnecting…");check();
@@ -27597,7 +27597,7 @@ if(connection&&connection.addEventListener)connection.addEventListener("change",
 document.addEventListener("visibilitychange",function(){
  if(document.visibilityState==="visible")check();
 });
-show("checking","Checking connection…");
+show("checking","Reconnecting…");
 check();
 setInterval(check,12000);
 })();</script>

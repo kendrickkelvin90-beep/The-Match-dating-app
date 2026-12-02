@@ -27568,6 +27568,7 @@ async function check(){
   });
   if(!response.ok)throw new Error("Server unavailable");
   var latency=Date.now()-started;
+  s.failures=0;
   if(slow()||latency>=1200){
    s.recovering=false;clearRetry();show("weak","Weak connection");
   }else if(latency>=450){

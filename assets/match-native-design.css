@@ -1114,3 +1114,18 @@ html[data-match-native-design="ready"] #referralsPage :is(#copyReferralCode,#cop
 html[data-match-native-design="ready"] #referralsPage .tm-referral-pull{min-height:28px;padding:7px 0;color:var(--tm-muted);font-size:11px;text-align:center}
 html[data-match-native-design="ready"] #referralsPage a:focus-visible{border-radius:8px}
 @media(max-width:380px){#referralsPage.tm-referral-screen{padding-inline:16px}}
+
+
+/* v17 visibility guard: inactive top-level screens must never bleed into another tab.
+   Keep the Discovery preference controls inert and out of the Settings UI. */
+#settings.hidden,
+#discover.hidden,
+#nearbyPage.hidden,
+#matchesPage.hidden,
+#messages.hidden,
+#profile.hidden,
+#settingsDiscoveryCard,
+#settingsDiscoveryCard[hidden] {
+  display: none !important;
+}
+#settings:not(.hidden) { display: block; }

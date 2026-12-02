@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "");
 
-    if (action === "create" || action === "disable") {
+    if (action === "create" || action === "disable" || action === "status") {
       const authHeader = req.headers.get("Authorization") || "";
       const bearer = authHeader.replace(/^Bearer\s+/i, "");
       if (!bearer || bearer === authHeader) return json({ error: "Sign in to manage your profile link." }, 401, origin);
@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
       if (authError || !authData.user) return json({ error: "Your session has expired. Please sign in again." }, 401, origin);
       const userId = authData.user.id;
 
-      if (action === "disable") {
+      if (action === "status") {\n        const { data: share, error } = await admin.from("member_profile_shares")\n          .select("enabled").eq("user_id", userId).maybeSingle();\n        if (error) throw error;\n        return json({ ok: true, enabled: share?.enabled === true }, 200, origin);\n      }\n\n      if (action === "disable") {
         const { error } = await admin.from("member_profile_shares")
           .update({ enabled: false, updated_at: new Date().toISOString() }).eq("user_id", userId);
         if (error) throw error;
@@ -70,9 +70,9 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Your profile is currently unavailable for sharing." }, 403, origin);
       }
       const { data: existing, error: existingError } = await admin.from("member_profile_shares")
-        .select("token").eq("user_id", userId).maybeSingle();
+        .select("token,enabled").eq("user_id", userId).maybeSingle();
       if (existingError) throw existingError;
-      const token = existing?.token || hex(crypto.getRandomValues(new Uint8Array(32)));
+      const token = existing?.enabled ? existing.token : hex(crypto.getRandomValues(new Uint8Array(32)));
       const { error: saveError } = await admin.from("member_profile_shares").upsert({
         user_id: userId, token, enabled: true, updated_at: new Date().toISOString(),
       }, { onConflict: "user_id" });

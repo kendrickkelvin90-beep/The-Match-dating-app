@@ -11199,10 +11199,8 @@ $("login").onclick=()=>openAuth(true);
 $("back").onclick=()=>show("welcome");
 $("switch").onclick=()=>openAuth(!loginMode);
 
-// Continue the existing account flow when a visitor arrives from a shared profile link.
+// Remember the requested entry point; init() applies it only after session restoration.
 const shareAuthIntent = new URLSearchParams(location.search).get("shareAuth");
-if (shareAuthIntent === "login") openAuth(true);
-else if (shareAuthIntent === "signup") startOnboarding();
 
 const MATCH_DEVICE_ID_KEY = "theMatchDeviceId";
 const MATCH_DEVICE_ACCOUNT_KEY = "theMatchDeviceAccount";
@@ -22595,12 +22593,16 @@ show("reset");
       }
     } else {
       currentUser = null;
-      show("welcome", false);
+      if (shareAuthIntent === "login") openAuth(true);
+      else if (shareAuthIntent === "signup") startOnboarding();
+      else show("welcome", false);
     }
   } catch (error) {
     console.error("Session restore failed:", error);
     currentUser = null;
-    show("welcome", false);
+    if (shareAuthIntent === "login") openAuth(true);
+    else if (shareAuthIntent === "signup") startOnboarding();
+    else show("welcome", false);
   }
 })();
 

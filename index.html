@@ -27520,7 +27520,7 @@ body.light-theme #eventsPage .events-featured-preview .events-featured-meta stro
 "use strict";
 if(window.__theMatchNetworkStatusInitialized)return;
 window.__theMatchNetworkStatusInitialized=true;
-var s={failures:0,recovering:false,inFlight:false,retryStep:0,retryTimer:0};
+var s={failures:0,recovering:false,inFlight:false,retryStep:0,retryTimer:0,noticeTimer:0,lastNotice:""};
 var css=document.createElement("style");
 css.textContent="#tm-network-status{position:relative;top:auto;left:auto;transform:none;z-index:2;display:none;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;max-width:100%;min-height:32px;margin:0;padding:7px 12px;border:0;border-bottom:1px solid rgba(212,175,95,.28);border-radius:0;background:rgba(20,18,15,.97);color:#f8edcf;font:600 12px/1.3 Arial,sans-serif;text-align:center;white-space:normal;pointer-events:none;user-select:none;-webkit-user-select:none}#tm-network-status.tm-visible{display:flex}#tm-network-status:before{content:'';width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#d4af5f;box-shadow:0 0 0 3px rgba(212,175,95,.14)}#tm-network-status[data-state=good]{color:#c9f0d2;border-color:#3e9c5a}#tm-network-status[data-state=good]:before{background:#43c46a}#tm-network-status[data-state=weak]{color:#f6dfaa;border-color:#c99d43}#tm-network-status[data-state=weak]:before{background:#e6b84f}#tm-network-status[data-state=unstable],#tm-network-status[data-state=offline]{color:#ffe1e1;background:rgba(35,13,15,.98);border-color:#bd5555}#tm-network-status[data-state=unstable]:before,#tm-network-status[data-state=offline]:before{background:#ef6262}#tm-network-status[data-state=checking]:before,#tm-network-status[data-state=reconnecting]:before{animation:tm-network-pulse 1s ease-in-out infinite alternate}@keyframes tm-network-pulse{to{opacity:.4;transform:scale(.85)}}body.light-theme #tm-network-status{background:#fff;color:#303936;border-color:#d9c69d}body.light-theme #tm-network-status[data-state=offline],body.light-theme #tm-network-status[data-state=unstable]{background:#fff5f4;color:#762d2d;border-color:#e7b7b7}@media(prefers-reduced-motion:reduce){#tm-network-status:before{animation:none!important}}";
 (document.head||document.documentElement).appendChild(css);
@@ -27531,9 +27531,17 @@ if(!el){
  (document.body||document.documentElement).appendChild(el);
 }
 function show(state,message){
+ var noticeKey=state+"|"+message;
+ if(s.lastNotice===noticeKey)return;
+ s.lastNotice=noticeKey;
+ if(s.noticeTimer){clearTimeout(s.noticeTimer);s.noticeTimer=0;}
  el.dataset.state=state;
  el.textContent=message;
  el.classList.add("tm-visible");
+ s.noticeTimer=setTimeout(function(){
+  el.classList.remove("tm-visible");
+  s.noticeTimer=0;
+ },3500);
 }
 function clearRetry(){
  if(s.retryTimer){clearTimeout(s.retryTimer);s.retryTimer=0;}

@@ -65,7 +65,14 @@ Deno.serve(async (req: Request) => {
         return json({ ok: true, url: "https://match.beyondthebinarymedia.online/shared-profile.html?t=" + share.token }, 200, origin);
       }
 
-      if (action === "status") {\n        const { data: share, error } = await admin.from("member_profile_shares")\n          .select("enabled").eq("user_id", userId).maybeSingle();\n        if (error) throw error;\n        return json({ ok: true, enabled: share?.enabled === true }, 200, origin);\n      }\n\n      if (action === "disable") {
+      if (action === "status") {
+        const { data: share, error } = await admin.from("member_profile_shares")
+          .select("enabled").eq("user_id", userId).maybeSingle();
+        if (error) throw error;
+        return json({ ok: true, enabled: share?.enabled === true }, 200, origin);
+      }
+
+      if (action === "disable") {
         const { error } = await admin.from("member_profile_shares")
           .update({ enabled: false, updated_at: new Date().toISOString() }).eq("user_id", userId);
         if (error) throw error;

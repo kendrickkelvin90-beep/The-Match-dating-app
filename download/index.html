@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10070c">
+  <meta name="description" content="Get The Match on Android or add The Match to your iPhone Home Screen. Official installation options from The Match.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://match.beyondthebinarymedia.online/download/">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <title>Download The Match — Official App</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10070c;--panel:#1b111a;--panel2:#241722;--gold:#d7ad62;--gold2:#f0d39a;--muted:#c5b8c2;--line:#3b2b38;--white:#fff}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#42243b 0,transparent 48%),var(--bg);color:var(--white);font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:inherit}
+    .wrap{width:min(100% - 32px,760px);margin:0 auto;padding:28px 0 48px}
+    header{display:flex;align-items:center;gap:13px;margin-bottom:34px}
+    .logo{width:52px;height:52px;border-radius:15px;object-fit:cover;background:#241722}
+    .brand{font-weight:800;letter-spacing:.13em;font-size:14px}
+    .official{display:inline-block;margin-top:2px;color:var(--gold2);font-size:12px}
+    .hero{text-align:center;padding:12px 0 28px}
+    .eyebrow{color:var(--gold2);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:700}
+    h1{font-size:clamp(34px,8vw,56px);line-height:1.05;letter-spacing:-.04em;margin:12px 0}
+    .lead{max-width:540px;margin:0 auto;color:var(--muted);font-size:16px}
+    .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+    .card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;min-height:320px}
+    .device{width:46px;height:46px;border-radius:14px;background:#342330;display:grid;place-items:center;font-size:24px}
+    h2{font-size:21px;margin:16px 0 6px}
+    .card p{color:var(--muted);font-size:14px;margin:0 0 18px}
+    .button{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border:0;border-radius:13px;padding:14px 16px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#20131c;font-weight:800;margin-top:auto;min-height:50px}
+    .button[aria-disabled=true]{background:#493b47;color:#d8cbd4;cursor:default}
+    .steps{margin:18px 0 0;padding-left:20px;color:#e4dbe2;font-size:13px}
+    .steps li{padding:3px 0}
+    .note{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:13px}
+    .note strong{color:var(--gold2)}
+    footer{text-align:center;margin-top:28px;color:#a99ba6;font-size:12px}
+    footer a{color:var(--gold2);text-decoration:none}
+    @media(max-width:620px){.cards{grid-template-columns:1fr}.card{min-height:0}.hero{padding-top:0}.wrap{padding-top:20px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <img class="logo" src="/icons/file_00000000194481f48390cd96271ae5c9.png" alt="The Match app icon">
+      <div><div class="brand">THE MATCH</div><div class="official">Official app download centre</div></div>
+    </header>
+    <section class="hero">
+      <div class="eyebrow">Meet. Connect. Match.</div>
+      <h1>Your next connection<br>starts here.</h1>
+      <p class="lead">Choose the installation option for your phone. Always download The Match from this official website.</p>
+    </section>
+    <section class="cards" aria-label="Installation options">
+      <article class="card" id="android-card">
+        <div class="device" aria-hidden="true">▣</div>
+        <h2>Android</h2>
+        <p id="android-status">The official Android app is being prepared for direct installation from this website.</p>
+        <a class="button" id="android-download" href="#" aria-disabled="true">Android app coming soon</a>
+        <ol class="steps" id="android-steps">
+          <li>When the release is ready, tap Download for Android.</li>
+          <li>Open the downloaded APK and choose Install.</li>
+          <li>Only install updates provided on this official page.</li>
+        </ol>
+      </article>
+      <article class="card" id="ios-card">
+        <div class="device" aria-hidden="true">▯</div>
+        <h2>iPhone</h2>
+        <p>Install The Match on your iPhone using Safari. No App Store download is needed for this web-app version.</p>
+        <a class="button" href="https://match.beyondthebinarymedia.online/">Open The Match</a>
+        <ol class="steps">
+          <li>Open this website in Safari on your iPhone.</li>
+          <li>Tap the Share button.</li>
+          <li>Choose Add to Home Screen, then tap Add.</li>
+        </ol>
+      </article>
+    </section>
+    <div class="note"><strong>Having trouble?</strong> Make sure you're using the official website address. For iPhone installation, use Safari rather than an in-app browser. The website version remains available while the Android release is being prepared.</div>
+    <footer>© <span id="year"></span> The Match. <a href="/">Visit website</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></footer>
+  </main>
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+    (async function loadAndroidRelease(){
+      try {
+        const response = await fetch("/download/release.json", {cache:"no-store"});
+        if (!response.ok) return;
+        const release = await response.json();
+        if (release.status !== "ready" || typeof release.url !== "string" || !/^https:\/\//i.test(release.url)) return;
+        const link = document.getElementById("android-download");
+        link.href = release.url;
+        link.removeAttribute("aria-disabled");
+        link.textContent = "Download for Android";
+        link.setAttribute("download", "");
+        document.getElementById("android-status").textContent =
+          "The Match for Android" + (release.version ? " · Version " + release.version : "") +
+          (release.fileSize ? " · " + release.fileSize : "") + ". Download the official installation file below.";
+      } catch (_) {
+        // Keep the safe "coming soon" state if release information cannot be loaded.
+      }
+    })();
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    if (isIOS) document.getElementById("ios-card").style.outline = "2px solid var(--gold)";
+    if (isAndroid) document.getElementById("android-card").style.outline = "2px solid var(--gold)";
+  </script>
+</body>
+</html>

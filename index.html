@@ -27685,7 +27685,7 @@ async function check(){
  var controller=typeof AbortController!=="undefined"?new AbortController():null;
  var timeout=setTimeout(function(){if(controller)controller.abort();},6500);
  try{
-  var supabaseUrl=String(db.supabaseUrl||"").replace(/\\/+$/,"");
+  var supabaseUrl=String(db.supabaseUrl||"").replace(/\/+$/, "");
   if(!supabaseUrl||!db.supabaseKey)throw new Error("Supabase configuration unavailable");
   var response=await fetch(supabaseUrl+"/auth/v1/health",{
    method:"GET",cache:"no-store",credentials:"omit",

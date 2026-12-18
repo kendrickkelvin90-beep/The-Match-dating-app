@@ -7,7 +7,6 @@
     "node": ">=24"
   },
   "scripts": {
-    "cap: add": "cap add android",
     "cap:add:android": "cap add android",
     "cap:sync:android": "cap sync android",
     "assets:generate:android": "capacitor-assets generate --android",

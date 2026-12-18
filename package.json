@@ -10,7 +10,9 @@
     "cap:add:android": "cap add android",
     "cap:sync:android": "cap sync android",
     "assets:generate:android": "capacitor-assets generate --android",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "build": "node copy-web.js",
+    "sync": "npm run build && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

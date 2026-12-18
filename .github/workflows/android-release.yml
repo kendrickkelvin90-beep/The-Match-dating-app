@@ -86,7 +86,6 @@ jobs:
           set -euo pipefail
           ENC_FILE="keystore/match-release.jks.enc"
           PLAIN_FILE="/tmp/match-release.jks"
-          trap 'rm -f "$PLAIN_FILE"' EXIT
           if [ -z "${MATCH_KEYSTORE_PASSWORD:-}" ]; then
             echo "MATCH_KEYSTORE_PASSWORD secret is missing."
             exit 1

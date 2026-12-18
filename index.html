@@ -3219,7 +3219,7 @@ body.light-theme #messages .message-inbox-filter.active{background:#c6a15b;color
 #voiceCallStart svg { width:21px!important; height:21px!important; display:block!important; }
 #voiceCallModal .voice-call-card { border:1px solid var(--tm-gold)!important; background:#101010!important; }
 @media(min-width:700px) {
-  #discover,#nearbyPage,#messages,#profile { max-width:760px!important; margin-left:auto!important; margin-right:auto!important; }
+  #discover,#nearbyPage,#messages,#profile { width:100%!important; max-width:none!important; margin-left:0!important; margin-right:0!important; }
   #nearbyPage #nearbyMembersList { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
 }
 @media(max-width:380px) {
@@ -3354,15 +3354,17 @@ body:has(#chatPage:not(.hidden)) #bottomNavigation { display:none!important; }
 }
 #discover #profileList {
   display:grid!important;
-  grid-template-columns:minmax(0,560px)!important;
-  justify-content:center!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  justify-content:stretch!important;
   gap:16px!important;
-  margin:16px auto 8px!important;
+  margin:16px 0 8px!important;
+  width:100%!important;
+  max-width:none!important;
 }
 #discover #profileList > .member-card {
   width:100%!important;
-  max-width:560px!important;
-  margin:0 auto!important;
+  max-width:none!important;
+  margin:0!important;
   padding:0 0 12px!important;
   overflow:hidden!important;
   border:1px solid rgba(198,161,91,.52)!important;
@@ -3873,7 +3875,8 @@ body.light-theme #chatPage #chatMessageInput::placeholder {
 
 /* THE MATCH — Profile page visual refinement (presentation only) */
 #profile {
-  max-width:760px!important;
+  width:100%!important;
+  max-width:none!important;
   padding:22px 14px calc(34px + env(safe-area-inset-bottom))!important;
 }
 #profile > h2 {
@@ -4409,7 +4412,7 @@ textarea.match-dialog-input{min-height:112px;resize:vertical}
 @media(max-width:380px){#notificationsPage{padding:16px 11px 24px!important}#notificationsPage .notifications-hero{gap:11px;padding:14px 10px}#notificationsPage .notifications-hero-icon{flex-basis:54px;width:54px;height:54px;font-size:29px}#notificationsPage .notifications-hero h2{font-size:23px}#notificationsPage .notification-filter{min-height:69px;border-radius:12px}#notificationsPage .notification-filter span{font-size:10px}#notificationsPage .notifications-toolbar button{font-size:11px}#notificationsPage .notification-card{gap:9px;padding:11px 9px}#notificationsPage .notification-icon{flex-basis:49px;width:49px;height:49px;font-size:25px}#notificationsPage .notification-copy strong{font-size:14px}#notificationsPage .notification-copy p{font-size:12px}#notificationsPage .notification-copy time{font-size:10px}}
 
 /* The Match Events — refined black & gold experience */
-#eventsPage{background:#070707;color:#f6f3ed;padding-top:18px}#eventsPage .events-shell{max-width:980px;margin:0 auto;padding:0 2px}
+#eventsPage{background:#070707;color:#f6f3ed;padding-top:18px}#eventsPage .events-shell{width:100%;max-width:none;margin:0;padding:0 2px}
 #eventsPage .events-heading{padding:26px 20px 22px;border:1px solid #d3ae693d;border-radius:22px;background:radial-gradient(ellipse at 85% 0%,#be974f2b,transparent 48%),linear-gradient(135deg,#171510,#090909 70%);overflow:hidden}
 #eventsPage .events-eyebrow,#eventsPage .events-host-kicker{color:#d6b46e;font-size:10px;font-weight:800;letter-spacing:2.4px}#eventsPage .events-heading h2{font-size:clamp(27px,6vw,38px);line-height:1.08;letter-spacing:-1px;margin:10px 0;color:#fff}#eventsPage .events-heading>p:not(.events-eyebrow){max-width:560px;color:#bdb6a8;line-height:1.65}
 #eventsPage .events-trust-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}#eventsPage .events-trust-row span{padding:7px 10px;border:1px solid #d6b46e38;border-radius:30px;background:#d6b46e0d;color:#e4d4b2;font-size:11px}
@@ -4918,7 +4921,7 @@ body.light-theme #notificationsPage #backFromNotifications {
 .events-discover-entry p{margin:6px 0 0;line-height:1.55;color:#bdb7aa;font-size:13px;overflow-wrap:anywhere}
 .events-discover-entry .btn{white-space:nowrap;flex-shrink:0;min-width:148px;min-height:46px;margin:0}
 @media(max-width:520px){.events-discover-entry{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px}.events-discover-entry .btn{width:100%;min-width:0;white-space:normal}.events-discover-entry p{max-width:38ch}}
-#eventsPage .events-shell{max-width:920px;margin:auto;padding:12px 0 24px;color:#f7f5ef}
+#eventsPage .events-shell{width:100%;max-width:none;margin:0;padding:12px 0 24px;color:#f7f5ef}
 #eventsPage .events-heading{padding:22px 18px;border:1px solid #30291d;border-radius:20px;background:radial-gradient(circle at 90% 0%,#332818,transparent 42%),linear-gradient(135deg,#151515,#090909)}
 #eventsPage .events-eyebrow{color:#c6a15b;font-size:10px;letter-spacing:.2em;font-weight:800}
 #eventsPage .events-heading h2{font-size:28px;margin:8px 0}
@@ -4967,7 +4970,7 @@ body.light-theme #eventsPage .events-filters input,body.light-theme #eventsPage 
 @media(min-width:520px){.dating-interest-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 <style id="discoveryPreferencesPolish">
-#discoveryPreferencesPage.discovery-preferences-page{max-width:760px;margin:0 auto;padding:18px 14px 120px;box-sizing:border-box;color:#f5f1e8}
+#discoveryPreferencesPage.discovery-preferences-page{width:100%;max-width:none;margin:0;padding:18px 14px 120px;box-sizing:border-box;color:#f5f1e8}
 #discoveryPreferencesPage .discovery-back-button{width:100%;min-height:48px;margin:0 0 24px;border-radius:14px}
 #discoveryPreferencesPage .discovery-hero{padding:10px 4px 24px}
 #discoveryPreferencesPage .discovery-kicker{display:inline-block;color:#d7b56e;font-size:11px;font-weight:800;letter-spacing:3px;margin-bottom:9px}
@@ -5108,8 +5111,8 @@ body.light-theme #discoveryPreferencesPage #discoveryPreferencesStatus {
 }
 @media(min-width:700px){
   #discover,#nearbyPage,#matches,#messages,#callHistoryPage,#likes,#profile,#settings,#notificationsPage,#eventsPage{
-    width:calc(100% - 40px)!important;max-width:1120px!important;
-    margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;
+    width:100%!important;max-width:none!important;
+    margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;
   }
 }
 #discover #profileList{grid-template-columns:minmax(0,1fr)!important}
@@ -5142,7 +5145,7 @@ body.light-theme #messages #openCallHistoryButton{color:#17120a}
 }
 @media(min-width:700px){
   main{padding-left:20px!important;padding-right:20px!important}
-  #discover,#nearbyPage,#matches,#messages,#callHistoryPage,#likes,#profile,#settings,#notificationsPage,#eventsPage{width:100%!important;max-width:1180px!important;margin-left:auto!important;margin-right:auto!important}
+  #discover,#nearbyPage,#matches,#messages,#callHistoryPage,#likes,#profile,#settings,#notificationsPage,#eventsPage{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
   #discover #profileList{grid-template-columns:minmax(0,1fr)!important;max-width:none!important}
   #discover #profileList>.member-card{max-width:none!important}
   #eventsPage .events-shell{width:100%!important;max-width:none!important}
@@ -5181,7 +5184,7 @@ body.light-theme #messages #openCallHistoryButton{color:#17120a}
 </style>
 
 <style id="event-explore-premium-layout">
-#eventsPage .events-shell{width:100%;max-width:1180px;margin:0 auto;padding:0 2px;box-sizing:border-box}
+#eventsPage .events-shell{width:100%;max-width:none;margin:0;padding:0 2px;box-sizing:border-box}
 #eventsPage .events-heading{padding:clamp(22px,4vw,42px);border:1px solid rgba(214,180,110,.25);border-radius:24px;background:radial-gradient(ellipse at 88% 5%,rgba(214,180,110,.16),transparent 42%),linear-gradient(135deg,#19170f,#0b0b0a 68%);overflow:hidden}
 #eventsPage .events-heading h2{max-width:760px;font-size:clamp(30px,5vw,54px);line-height:1.04;letter-spacing:-1.7px;margin:9px 0 12px}
 #eventsPage .events-heading>p:not(.events-eyebrow){max-width:650px}
@@ -5286,7 +5289,7 @@ main{width:100%;max-width:none}
 @media(min-width:700px){
   main{padding-left:24px!important;padding-right:24px!important}
   #discover,#nearbyPage,#matches,#messages,#callHistoryPage,#likes,#profile,#settings,#notificationsPage,#eventsPage{
-    width:100%!important;max-width:1320px!important;margin-left:auto!important;margin-right:auto!important
+    width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important
   }
   #eventsPage .events-shell{max-width:none!important}
   #eventsPage .events-heading{padding:44px!important}
@@ -5766,7 +5769,7 @@ body.light-theme #nearbyPage #nearbyMembersList > .member-card h3 {color:#302719
 body.light-theme #nearbyPage #nearbyMembersList > .member-card .small {color:#625b50!important}
 body.light-theme #nearbyPage #nearbyMembersList > .member-card .distance {color:#8a682e!important}
 @media(min-width:700px) {
-  #nearbyPage #nearbyMembersList {grid-template-columns:minmax(0,1fr)!important;max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
+  #nearbyPage #nearbyMembersList {width:100%!important;grid-template-columns:minmax(0,1fr)!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
 }
 </style>
 
@@ -23955,7 +23958,7 @@ body.light-theme #discover #profileList > .member-card {
 body:has(#bottomNavigation:not(.hidden)){background:#050505!important;color:#f7f3eb!important}
 body:has(#bottomNavigation:not(.hidden))>header{position:sticky!important;top:0!important;z-index:950!important;min-height:54px!important;padding:10px 54px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#050505!important;border-bottom:1px solid rgba(213,179,109,.25)!important;color:#f7f0e3!important;font-size:22px!important}
 body:has(#bottomNavigation:not(.hidden))>header span{color:#e2c17e!important}
-body:has(#bottomNavigation:not(.hidden))>main{width:100%!important;max-width:760px!important;margin:0 auto!important;padding:0 12px 82px!important}
+body:has(#bottomNavigation:not(.hidden))>main{width:100%!important;max-width:none!important;margin:0!important;padding:0 12px 82px!important}
 body:has(#bottomNavigation:not(.hidden))>main>.panel:not(.hidden){min-height:calc(100dvh - 142px)!important;margin:8px auto 14px!important;padding:16px 14px 18px!important;border:1px solid rgba(211,176,105,.3)!important;border-radius:23px!important;background:linear-gradient(155deg,#14120e,#060606)!important}
 body:has(#bottomNavigation:not(.hidden))>main>.panel:not(.hidden) h2{color:#f3d99f!important}
 body:has(#bottomNavigation:not(.hidden))>main>.panel:not(.hidden) .btn.primary{background:linear-gradient(120deg,#f0d18a,#bd9149)!important;color:#1b1409!important;border:1px solid #e1bd72!important}
@@ -27955,8 +27958,8 @@ body.light-theme #discover .discover-floating-actions > button.discover-rewind-b
 body:has(#settings:not(.hidden)){background:#090909!important;color:#f2eee5!important}
 body.light-theme:has(#settings:not(.hidden)){background:#f7f3ea!important;color:#30291f!important}
 #settings.panel{
-  box-sizing:border-box!important;width:100%!important;max-width:760px!important;
-  margin:0 auto!important;padding:18px 14px calc(112px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;
+  margin:0!important;padding:18px 14px calc(112px + env(safe-area-inset-bottom))!important;
   background:transparent!important;color:#f2eee5!important;
 }
 #settings>h2{margin:3px 0 5px!important;font-size:27px!important;line-height:1.15!important;letter-spacing:-.045em!important;color:#f4ead4!important}
@@ -28021,6 +28024,39 @@ body.light-theme #settings>.member-card a{color:#80612c!important}
 @media(max-width:380px){
   #settings.panel{padding-left:11px!important;padding-right:11px!important}
   #settings>.member-card{padding:13px 12px!important}
+}
+
+/* THE MATCH — full-screen, mobile-first viewport foundation */
+html {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+body {
+  width: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+}
+body > main {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  box-sizing: border-box;
+}
+body > main > .panel:not(.hidden) {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  box-sizing: border-box;
 }
 </style>
 

@@ -1,6 +1,6 @@
 /* Referral page visual redesign only. All selectors are scoped to #referralsPage. */
 #referralsPage.tm-referral-screen{
-  width:100%;max-width:720px;margin:0 auto;padding:14px 16px calc(118px + env(safe-area-inset-bottom));
+  width:100%;max-width:none;margin:0;padding:14px 16px calc(118px + env(safe-area-inset-bottom));
   color:#f3efe6;background:transparent!important;
 }
 #referralsPage .tm-referral-header{gap:11px;min-height:50px;margin:0 0 18px}

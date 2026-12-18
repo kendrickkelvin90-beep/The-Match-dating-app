@@ -1,0 +1,27 @@
+{
+  "name": "the-match-capacitor-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor Android shell for The Match",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "cap: add": "cap add android",
+    "cap:add:android": "cap add android",
+    "cap:sync:android": "cap sync android",
+    "assets:generate:android": "capacitor-assets generate --android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

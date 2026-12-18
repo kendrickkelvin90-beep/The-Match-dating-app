@@ -1,0 +1,159 @@
+name: Android signed release APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release-apk:
+    name: Build and publish signed Android release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out capacitor-android
+        uses: actions/checkout@v4
+        with:
+          ref: capacitor-android
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Build bundled web assets
+        run: npm run build
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Prepare Match Android icon and splash assets
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          mkdir -p assets
+
+          if command -v magick >/dev/null 2>&1; then
+            IMAGE_CMD=magick
+          else
+            IMAGE_CMD=convert
+          fi
+
+          BACKGROUND_COLOR="$("$IMAGE_CMD" assets/icon-only.png -format '%[pixel:p{0,0}]' info: 2>/dev/null || true)"
+          if [ -z "$BACKGROUND_COLOR" ]; then
+            BACKGROUND_COLOR="#ffffff"
+          fi
+
+          "$IMAGE_CMD" assets/icon-only.png -resize 1024x1024 -background "$BACKGROUND_COLOR" -gravity center -extent 1024x1024 /tmp/match-icon-only-normalized.png
+          mv /tmp/match-icon-only-normalized.png assets/icon-only.png
+
+          "$IMAGE_CMD" assets/icon-only.png -resize 60%x60% /tmp/match-icon-foreground-logo.png
+          "$IMAGE_CMD" -size 1024x1024 xc:none /tmp/match-icon-foreground-logo.png -gravity center -composite PNG32:assets/icon-foreground.png
+
+          "$IMAGE_CMD" -size 1024x1024 "xc:$BACKGROUND_COLOR" assets/icon-background.png
+
+          "$IMAGE_CMD" assets/icon-only.png -resize 30%x30% /tmp/match-splash-logo.png
+          "$IMAGE_CMD" -size 2732x2732 "xc:$BACKGROUND_COLOR" /tmp/match-splash-logo.png -gravity center -composite assets/splash.png
+
+      - name: Generate Android launcher and splash resources
+        run: npx capacitor-assets generate --android
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Accept Android SDK licenses
+        run: |
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          yes | sdkmanager --licenses || true
+
+      - name: Decrypt release keystore
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ENC_FILE="keystore/match-release.jks.enc"
+          PLAIN_FILE="/tmp/match-release.jks"
+          trap 'rm -f "$PLAIN_FILE"' EXIT
+          if [ -z "${MATCH_KEYSTORE_PASSWORD:-}" ]; then
+            echo "MATCH_KEYSTORE_PASSWORD secret is missing."
+            exit 1
+          fi
+          test -s "$ENC_FILE"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -in "$ENC_FILE" \
+            -out "$PLAIN_FILE" \
+            -pass env:MATCH_KEYSTORE_PASSWORD
+          test -s "$PLAIN_FILE"
+          echo "Encrypted release keystore decrypted successfully."
+
+      - name: Configure Gradle release signing
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/match-signing.init.gradle <<'GRADLE'
+          gradle.projectsEvaluated {
+            def appProject = gradle.rootProject.findProject(':app')
+            if (appProject == null) {
+              throw new GradleException('Android app project :app was not found.')
+            }
+            def android = appProject.extensions.getByName('android')
+            def signing = android.signingConfigs.create('matchRelease')
+            signing.storeFile = new File('/tmp/match-release.jks')
+            signing.storePassword = System.getenv('MATCH_KEYSTORE_PASSWORD')
+            signing.keyAlias = 'match'
+            signing.keyPassword = System.getenv('MATCH_KEYSTORE_PASSWORD')
+            android.buildTypes.getByName('release').signingConfig = signing
+          }
+          GRADLE
+          test -s /tmp/match-release.jks
+
+      - name: Build signed release APK
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        working-directory: android
+        run: ./gradlew --no-daemon -I /tmp/match-signing.init.gradle assembleRelease
+
+      - name: Verify APK signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify "$APK"
+          echo "Release APK signature verified."
+
+      - name: Publish The Match Android v1.0 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.0 >/dev/null 2>&1; then
+            echo "Release tag v1.0 already exists; refusing to overwrite it."
+            exit 1
+          fi
+          cp android/app/build/outputs/apk/release/app-release.apk The-Match.apk
+          gh release create v1.0 The-Match.apk \
+            --title "The Match for Android" \
+            --notes "The Match for Android — signed release APK."
+
+      - name: Remove decrypted keystore
+        if: always()
+        run: |
+          rm -f /tmp/match-release.jks /tmp/match-signing.init.gradle

@@ -40,7 +40,7 @@ function copyStaticTree(sourceDirectory, targetDirectory, isRoot = false) {
 function skipReason(value) {
   const reference = String(value ?? '').trim();
   if (!reference) return 'empty reference';
-  if (/\$\{|\\x60|\+/.test(reference)) return 'template or concatenated/dynamic expression';
+  if (/\$\{|[{}()+]/.test(reference) || reference.includes(String.fromCharCode(96))) return 'template or concatenated/dynamic expression';
   if (/^(?:https?:|data:|blob:|mailto:|tel:|#|\/\/)/i.test(reference)) return 'non-local URL or fragment';
   if (/^[a-z][a-z0-9+.-]*:/i.test(reference)) return 'non-local URL scheme';
   if (/[{}]/.test(reference)) return 'template or expression syntax';
@@ -132,7 +132,6 @@ const headMatch = bundleHtml.match(/<head\b[^>]*>/i);
 if (headMatch) {
   bundleHtml = bundleHtml.replace(headMatch[0], headMatch[0] + '\n<script src="/capacitor-no-sw.js"></script>');
   fs.writeFileSync(bundleHtmlPath, bundleHtml);
-  copied.push('capacitor-no-sw.js (generated guard reference)');
 } else {
   skipped.push('Capacitor service-worker guard [no <head> element in www/index.html]');
 }

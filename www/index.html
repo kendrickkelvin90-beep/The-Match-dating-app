@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#080808">
+    <title>Match</title>
+    <style>
+      :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #080808; color: #f4f1ea; }
+      * { box-sizing: border-box; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+      main { width: min(100%, 360px); text-align: center; }
+      .mark { width: 56px; height: 56px; margin: 0 auto 24px; border: 1px solid #d9b56c; border-radius: 18px; display: grid; place-items: center; color: #d9b56c; font-size: 27px; font-weight: 700; }
+      h1 { margin: 0 0 10px; font-size: 22px; font-weight: 600; }
+      p { min-height: 24px; color: #9aa7ba; line-height: 1.5; }
+      button { margin-top: 18px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: #d9b56c; color: #111; font: inherit; font-weight: 650; }
+      button:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark" aria-hidden="true">M</div>
+      <h1>Connecting...</h1>
+      <p id="message" role="status">Please wait while Match reconnects.</p>
+      <button id="retry" type="button">Retry</button>
+    </main>
+    <script>
+      const message = document.getElementById('message');
+      const retry = document.getElementById('retry');
+      function reconnect() {
+        message.textContent = navigator.onLine
+          ? 'Reconnecting to Match…'
+          : 'No internet, tap to retry';
+        if (navigator.onLine) window.location.replace('https://match.beyondthebinarymedia.online');
+      }
+      retry.addEventListener('click', reconnect);
+      window.addEventListener('online', reconnect);
+      window.addEventListener('offline', () => {
+        message.textContent = 'No internet, tap to retry';
+      });
+      if (!navigator.onLine) message.textContent = 'No internet, tap to retry';
+    </script>
+  </body>
+</html>

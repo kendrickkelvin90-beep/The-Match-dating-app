@@ -4,10 +4,6 @@ const config: CapacitorConfig = {
   appId: 'com.beyondthebinary.match',
   appName: 'Match',
   webDir: 'www',
-  server: {
-    url: 'https://match.beyondthebinarymedia.online',
-    cleartext: false,
-  },
   plugins: {
     StatusBar: {
       backgroundColor: '#080808',

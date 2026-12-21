@@ -299,3 +299,105 @@ body:not(.light-theme){--auth-ink:#f7f3eb;--auth-muted:#c8c0b4;--auth-field:#100
 #auth .status,#reset .status{box-sizing:border-box!important;width:100%!important;padding:8px 10px!important;border-radius:9px!important;color:var(--auth-error)!important;overflow-wrap:anywhere!important}
 #auth .status:not(:empty),#reset .status:not(:empty){background:var(--auth-error-bg)!important}
 @media(max-width:380px){#auth.panel,#reset.panel{padding-left:12px!important;padding-right:12px!important}#auth .google-auth-button{gap:7px!important;padding-left:8px!important;padding-right:8px!important;font-size:14px!important}}
+
+
+/* COMMIT 2 — global page and member-card readability */
+:root {
+  --tm-polish-title: #f7f3eb;
+  --tm-polish-subtitle: #c8c0b4;
+  --tm-polish-age: #f7f5f0;
+  --tm-polish-age-shadow: 0 1px 5px rgba(0,0,0,.82);
+  --tm-polish-accent: #e4c982;
+}
+body.light-theme {
+  --tm-polish-title: #241c12;
+  --tm-polish-subtitle: #62594d;
+  --tm-polish-age: #241c12;
+  --tm-polish-age-shadow: none;
+  --tm-polish-accent: #9a7424;
+}
+body.light-theme #discover .discover-page-heading h2,
+body.light-theme #nearbyPage > h2,
+body.light-theme #matches > h2,
+body.light-theme #messages > h2,
+body.light-theme #likes h2,
+body.light-theme #notificationsPage h2,
+body.light-theme #eventsPage .events-heading h2,
+body.light-theme #settings > h2,
+body.light-theme #profile .profile-navigation-actions h2,
+body.light-theme #discoveryPreferencesPage .discovery-hero h2 {
+  color: var(--tm-polish-title) !important;
+}
+body.light-theme #discover .discover-page-heading .small,
+body.light-theme #nearbyPage > .small,
+body.light-theme #matches > .small,
+body.light-theme #messages > .small,
+body.light-theme #likes .small,
+body.light-theme #likes .likes-section-heading p,
+body.light-theme #notificationsPage .notifications-hero p,
+body.light-theme #eventsPage .events-heading > p:not(.events-eyebrow),
+body.light-theme #settings > .small,
+body.light-theme #profile > .small,
+body.light-theme #profile .profile-home-intro,
+body.light-theme #discoveryPreferencesPage .discovery-hero p {
+  color: var(--tm-polish-subtitle) !important;
+}
+body.light-theme #messages > p.small {
+  color: var(--tm-polish-subtitle) !important;
+}
+body.light-theme #discover #storiesSection #storiesStatus {
+  color: var(--tm-polish-subtitle) !important;
+}
+body:not(.light-theme) #discover #storiesSection #storiesStatus {
+  color: var(--tm-polish-subtitle) !important;
+}
+
+/* Keep age labels legible on all member-card surfaces in either theme. */
+#discover #profileList .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge) {
+  color: var(--tm-polish-age) !important;
+  text-shadow: var(--tm-polish-age-shadow) !important;
+}
+#matchesList [style*="color:#cdb8c2"],
+#nearbyMembersList [style*="color:#cdb8c2"],
+#receivedLikesList [style*="color:#cdb8c2"],
+#sentLikesList [style*="color:#cdb8c2"],
+#conversationList [style*="color:#cdb8c2"],
+#matchesList [style*="color: #cdb8c2"],
+#nearbyMembersList [style*="color: #cdb8c2"],
+#receivedLikesList [style*="color: #cdb8c2"],
+#sentLikesList [style*="color: #cdb8c2"],
+#conversationList [style*="color: #cdb8c2"] {
+  color: var(--tm-polish-age) !important;
+  text-shadow: var(--tm-polish-age-shadow) !important;
+}
+body.light-theme #nearbyMembersList .member-card h3,
+body.light-theme #nearbyMembersList .member-card .small,
+body.light-theme #nearbyMembersList .member-card .distance,
+body.light-theme #receivedLikesList .member-card h3,
+body.light-theme #receivedLikesList .member-card .small,
+body.light-theme #sentLikesList .member-card h3,
+body.light-theme #sentLikesList .member-card .small,
+body.light-theme #conversationList .member-card h3,
+body.light-theme #conversationList .member-card .small {
+  color: var(--tm-polish-subtitle) !important;
+}
+
+/* Avoid clipping count badges and the Events shortcut on narrow screens. */
+#discover .discover-events-shortcut,
+#discover .discover-likes-shortcut {
+  overflow: visible !important;
+  white-space: nowrap !important;
+}
+#discover .discover-likes-shortcut .nav-badge,
+#discover .discover-events-shortcut .events-notification-badge {
+  min-width: 18px !important;
+  padding: 2px 5px !important;
+  line-height: 1.2 !important;
+}
+#eventsPage .events-tab {
+  box-sizing: border-box !important;
+  min-width: max-content !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+}

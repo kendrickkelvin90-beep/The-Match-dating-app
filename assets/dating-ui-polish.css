@@ -1518,7 +1518,7 @@ body.light-theme {
   html body #eventsPage #eventCreateForm label, html body #eventsPage #hostEventForm label,
   html body #eventsPage .event-form label {color:#f4eee2!important}
 }
-html,body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+html{overscroll-behavior-y:auto}body{overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
 button,a{touch-action:manipulation}button{user-select:none;-webkit-user-select:none}
 header,h1,h2,h3,h4,h5,h6,nav{user-select:none;-webkit-user-select:none}
 input,select,textarea{font-size:16px!important}button:active:not(#discover button){transform:scale(.97)}

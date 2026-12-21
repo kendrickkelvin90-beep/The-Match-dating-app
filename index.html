@@ -7898,6 +7898,8 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <p class="small">Choose which activity can send a push alert to your devices.</p>
     <button class="btn primary" id="enablePushNotifications" type="button">Turn on notifications</button>
     <p class="small" id="pushNotificationStatus" role="status" aria-live="polite"></p>
+    <button class="btn secondary" id="testFirebasePush" type="button" style="margin-top:8px">Send a test notification to this device</button>
+    <p class="small" id="firebaseTestPushStatus" role="status" aria-live="polite"></p>
     <div class="push-preference-list" style="display:grid;gap:12px;margin-top:14px">
       <label for="pushPrefMatches" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMatches" type="checkbox" checked disabled><span>New matches</span></label>
       <label for="pushPrefLikes" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefLikes" type="checkbox" checked disabled><span>New likes</span></label>
@@ -17075,6 +17077,25 @@ async function savePushNotificationPreferences() {
 
 Object.values(PUSH_PREFERENCE_CONTROLS).forEach(id => {
   $(id)?.addEventListener("change", savePushNotificationPreferences);
+});
+
+$("testFirebasePush")?.addEventListener("click", async () => {
+  const button = $("testFirebasePush");
+  const statusEl = $("firebaseTestPushStatus");
+  if (button) button.disabled = true;
+  if (statusEl) statusEl.textContent = "Sending a test only to your registered device...";
+  try {
+    if (!globalThis.MATCHFirebasePush?.sendTestNotification) {
+      throw new Error("Firebase test is not ready. Refresh The Match and try again.");
+    }
+    await globalThis.MATCHFirebasePush.sendTestNotification();
+    if (statusEl) statusEl.textContent = "Firebase accepted the test. Check your phone's notification shade.";
+  } catch (error) {
+    console.error("Firebase test notification failed:", error);
+    if (statusEl) statusEl.textContent = error?.message || "The test notification could not be sent.";
+  } finally {
+    if (button) button.disabled = false;
+  }
 });
 
 $("enablePushNotifications").addEventListener("click", async () => {

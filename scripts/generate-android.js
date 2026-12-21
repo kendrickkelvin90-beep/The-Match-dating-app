@@ -32,7 +32,7 @@ try {
     throw new Error("Capacitor did not generate android/variables.gradle; cannot verify the Android minimum version.");
   }
   let variables = fs.readFileSync(variablesFile, "utf8");
-  const minSdkPattern = /(minSdkVersion\\s*=\\s*)\\d+/;
+  const minSdkPattern = /(minSdkVersion\s*=\s*)\d+/;
   if (!minSdkPattern.test(variables)) {
     throw new Error("Could not find minSdkVersion in android/variables.gradle; no guessed Gradle edit was made.");
   }

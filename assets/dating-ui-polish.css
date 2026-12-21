@@ -5,7 +5,7 @@
 body.light-theme #discover .discover-page-heading h2,
 body.light-theme #nearbyPage > h2,
 body.light-theme #messages > h2,
-body.light-theme #profile > h2,
+body.light-theme #profile .profile-navigation-actions h2,
 body.light-theme #settings > h2 {
   color: #241c12 !important;
 }
@@ -36,10 +36,10 @@ body.light-theme #discover #storiesSection #storiesStatus {
    within a 16px viewport gutter at narrow and standard phone widths. */
 #discover .discover-page-heading {
   box-sizing: border-box !important;
-  width: calc(100% + 8px) !important;
-  margin-left: -4px !important;
-  padding-left: 4px !important;
-  padding-right: 4px !important;
+  width: calc(100% - 8px) !important;
+  margin-left: 4px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
 #discover .discover-header-actions {

@@ -1399,3 +1399,33 @@ body.light-theme {
 #discoveryPreferencesPage .premium-lock-tag::before {
   content: none !important;
 }
+
+
+/* Final alignment and light-theme amount contrast refinements. */
+body.light-theme #coinWalletPage .cw-package-card .cw-price,
+body.light-theme #coinWalletPage .cw-package-card strong,
+body.light-theme #coinWalletPage .cw-package-card .cw-package-name,
+body.light-theme #coinWalletPage .cw-balance,
+body.light-theme #coinWalletPage #cwBalance,
+body.light-theme #referralCoinBalance {
+  color: #8a6a1f !important;
+  text-shadow: none !important;
+}
+body.light-theme #profile .profile-home-intro,
+body.light-theme #profile .profile-home-intro strong,
+body.light-theme #profile [id*="Welcome"],
+body.light-theme #profile [class*="presentation"] h2,
+body.light-theme #profile [class*="presentation"] h3 {
+  color: #241c12 !important;
+}
+#discoveryPreferencesPage .discovery-role-option > span {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+#discoveryPreferencesPage .discovery-role-option .premium-lock-tag {
+  margin-left: auto !important;
+  flex: 0 0 auto !important;
+}

@@ -1443,6 +1443,7 @@ body.light-theme #profile [class*="presentation"] h3 {
   --tm-mobile-info: #b9d9ee;
   --tm-mobile-info-bg: rgba(65,126,164,.16);
   --tm-mobile-checkbox: #d6ad5e;
+  --tm-mobile-button-gradient: linear-gradient(135deg, #e8cf91, #bd9148);
 }
 body.light-theme {
   --tm-mobile-page-bg: #f7f3ea;
@@ -1455,6 +1456,7 @@ body.light-theme {
   --tm-mobile-info: #245b78;
   --tm-mobile-info-bg: #e8f2f8;
   --tm-mobile-checkbox: #8a6a1f;
+  --tm-mobile-button-gradient: linear-gradient(135deg, #d7b56c, #b7873e);
 }
 @media (max-width: 600px) {
   body > main > .panel:not(#discover):not(.hidden) {
@@ -1575,17 +1577,17 @@ body.light-theme {
     text-align: left !important;
   }
 
-  #auth #authStatus:not(:empty) {
+  #auth #authStatus[style*="255, 196, 212"]:not(:empty) {
     color: var(--tm-mobile-info) !important;
     background: var(--tm-mobile-info-bg) !important;
     border: 1px solid var(--tm-mobile-border) !important;
   }
-  #auth #authStatus[aria-live="polite"]:not(:empty) {
+  #auth #authStatus[aria-live="polite"][style*="255, 196, 212"]:not(:empty) {
     color: var(--tm-mobile-info) !important;
   }
 
   #auth:has(#email:valid):has(#password:valid) #submit {
-    background: linear-gradient(135deg, #e8cf91, #bd9148) !important;
+    background: var(--tm-mobile-button-gradient) !important;
     border-color: var(--tm-mobile-gold-strong) !important;
     color: var(--tm-mobile-gold-text) !important;
     opacity: 1 !important;

@@ -1583,3 +1583,6 @@ html body #eventsPage #eventSubmissionForm :is(label,.events-field-help) {
 html body #eventsPage #eventSubmissionForm {
   background:#171513!important;
 }
+
+@media(prefers-reduced-motion:no-preference){#notificationsList:has(>p.small)>p.small,#eventsPublicList:has(>p.small)>p.small{background:linear-gradient(90deg,rgba(160,160,160,.06),rgba(210,190,150,.22),rgba(160,160,160,.06))!important;background-size:220% 100%!important;animation:tm-ui-list-shimmer 1.25s ease-in-out infinite!important}}
+@media(prefers-reduced-motion:reduce){#notificationsList:has(>p.small)>p.small,#eventsPublicList:has(>p.small)>p.small{animation:none!important}}

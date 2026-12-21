@@ -1,10 +1,744 @@
-/* TEMPORARY PREVIEW TEST: second half of CSS rule groups only. */
+/* The Match — Step A dating UI polish
+   Reversible as a unit: remove the stylesheet link from index.html. */
 
+/* Light-theme page heading hierarchy: ink titles, readable warm-grey subtitles. */
+body.light-theme #discover .discover-page-heading h2,
+body.light-theme #nearbyPage > h2,
+body.light-theme #messages > h2,
+body.light-theme #profile .profile-navigation-actions h2,
+body.light-theme #settings > h2 {
+  color: #241c12 !important;
+}
+
+body.light-theme #discover .discover-page-heading .small,
+body.light-theme #nearbyPage > .small,
+body.light-theme #messages > .small,
+body.light-theme #profile > .small,
+body.light-theme #settings > .small {
+  color: #6f695d !important;
+}
+
+
+body.light-theme #profile .profile-home-intro {
+  color: #6f695d !important;
+}
+
+/* Keep the logo's Match word in a deeper, legible gold in light theme. */
+body.light-theme header span,
+body.light-theme h1 span {
+  color: #9a7424 !important;
+}
+
+/* Discover header shortcuts: keep the controls and notification badges
+   within a 16px viewport gutter at narrow and standard phone widths. */
+#discover .discover-page-heading {
+  box-sizing: border-box !important;
+  width: calc(100% - 8px) !important;
+  margin-left: 4px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+#discover .discover-header-actions {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  gap: 7px !important;
+}
+
+#discover .discover-events-shortcut,
+#discover .discover-likes-shortcut {
+  position: relative !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+}
+
+#discover .discover-likes-shortcut .nav-badge,
+#discover .discover-events-shortcut .events-notification-badge {
+  position: absolute !important;
+  top: 1px !important;
+  right: 1px !important;
+  left: auto !important;
+  transform: none !important;
+  z-index: 5 !important;
+  box-sizing: border-box !important;
+  min-width: 16px !important;
+  padding: 1px 4px !important;
+  border-radius: 999px !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+}
+
+@media (max-width: 380px) {
+  #discover .discover-header-actions {
+    gap: 5px !important;
+  }
+  #discover .discover-events-shortcut,
+  #discover .discover-likes-shortcut {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* STEP A2 — phone-only Discover card framing.
+   Keep the existing card/media sizing and action controls untouched. */
+@media (max-width: 600px) {
+  #discover.panel,
+  #discover.panel:not(.hidden) {
+    box-sizing: border-box !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+}
+
+
+/* STEP B — compact Discover composition on phones.
+   Only the photo region is height-limited; the card and content flow naturally. */
+@media (max-width: 600px) {
+  #discover .discover-option3-photo {
+    inset: 0 0 auto 0 !important;
+    height: 52dvh !important;
+    min-height: 320px !important;
+    max-height: 52dvh !important;
+  }
+
+  #discover .discover-option3-photo > .discover-option3-image {
+    height: 100% !important;
+    min-height: 320px !important;
+    max-height: 52dvh !important;
+    object-fit: cover !important;
+    object-position: center 32% !important;
+  }
+
+  #discover .discover-option3-overlay {
+    padding: 8px 12px max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #discover .discover-option3-overlay h2 {
+    margin: 0 0 4px !important;
+    font-size: clamp(24px, 6.2vw, 32px) !important;
+    line-height: 1.08 !important;
+  }
+
+  #discover .discover-option3-overlay .discover-new-here-badge {
+    margin: 0 0 4px !important;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+  }
+
+  #discover .discover-option3-overlay .distance {
+    margin: 0 0 4px !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+  }
+
+  #discover .discover-option3-overlay button[aria-expanded] {
+    min-height: 38px !important;
+    margin: 0 0 4px !important;
+    padding: 6px 12px !important;
+    font-size: 13px !important;
+  }
+}
+
+/* Age metadata generated on member cards uses this inline text color. */
+body.light-theme #matchesList [style*="color:#cdb8c2"],
+body.light-theme #nearbyMembersList [style*="color:#cdb8c2"],
+body.light-theme #likesList [style*="color:#cdb8c2"],
+body.light-theme #conversationList [style*="color:#cdb8c2"] {
+  color: #5b4a33 !important;
+}
+
+body:not(.light-theme) #matchesList [style*="color:#cdb8c2"],
+body:not(.light-theme) #nearbyMembersList [style*="color:#cdb8c2"],
+body:not(.light-theme) #likesList [style*="color:#cdb8c2"],
+body:not(.light-theme) #conversationList [style*="color:#cdb8c2"] {
+  color: #f7f5f0 !important;
+}
+
+/* Nearby cards also render age/location metadata in muted inline text. */
+body.light-theme #nearbyMembersList > .member-card h3,
+body.light-theme #nearbyMembersList > .member-card .small,
+body.light-theme #nearbyMembersList > .member-card .distance {
+  color: #5b4a33 !important;
+}
+
+
+/* COMMIT 1 — authentication presentation only */
+:root{--auth-ink:#241c12;--auth-muted:#62594d;--auth-field:#fff;--auth-field-border:#9a8b72;--auth-focus:#80612c;--auth-error:#a12626;--auth-error-bg:#fff0ed}
+body:not(.light-theme){--auth-ink:#f7f3eb;--auth-muted:#c8c0b4;--auth-field:#100d0b;--auth-field-border:#76644c;--auth-focus:#e4c982;--auth-error:#ffb5ad;--auth-error-bg:#3a1715}
+#auth.panel,#reset.panel,#auth h2,#reset h2{color:var(--auth-ink)!important}
+#auth>.small,#reset>.small,#auth .links,#reset .links{color:var(--auth-muted)!important}
+#auth label,#reset label{color:var(--auth-ink)!important;font-size:14px!important;font-weight:650!important;line-height:1.4!important}
+#auth input,#reset input{box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:48px!important;padding:12px 14px!important;font-size:16px!important;line-height:1.35!important;color:var(--auth-ink)!important;background:var(--auth-field)!important;border:1px solid var(--auth-field-border)!important;border-radius:11px!important}
+#auth input::placeholder,#reset input::placeholder{color:var(--auth-muted)!important;opacity:1!important}
+#auth input:focus-visible,#reset input:focus-visible,#auth button:focus-visible,#reset button:focus-visible{outline:3px solid var(--auth-focus)!important;outline-offset:2px!important}
+#auth form,#reset form{width:100%!important;min-width:0!important}
+#auth #submit,#reset button[type="submit"]{box-sizing:border-box!important;display:block!important;width:100%!important;min-height:48px!important;font-size:16px!important}
+#auth .password-wrap{min-width:0!important;width:100%!important}
+#auth .password-wrap input{flex:1 1 0%!important}
+#auth .password-wrap button{flex:0 0 auto!important;min-height:48px!important}
+#auth .google-auth-button{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:48px!important;padding:10px 12px!important;gap:9px!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:15px!important}
+#auth .google-auth-button span{min-width:0!important}
+#auth .google-auth-divider{color:var(--auth-muted)!important}
+#auth .status,#reset .status{box-sizing:border-box!important;width:100%!important;padding:8px 10px!important;border-radius:9px!important;color:var(--auth-error)!important;overflow-wrap:anywhere!important}
+#auth .status:not(:empty),#reset .status:not(:empty){background:var(--auth-error-bg)!important}
+@media(max-width:380px){#auth.panel,#reset.panel{padding-left:12px!important;padding-right:12px!important}#auth .google-auth-button{gap:7px!important;padding-left:8px!important;padding-right:8px!important;font-size:14px!important}}
+
+
+/* COMMIT 2 — global page and member-card readability */
+:root {
+  --tm-polish-title: #f7f3eb;
+  --tm-polish-subtitle: #c8c0b4;
+  --tm-polish-age: #f7f5f0;
+  --tm-polish-age-shadow: 0 1px 5px rgba(0,0,0,.82);
+  --tm-polish-accent: #e4c982;
+}
+body.light-theme {
+  --tm-polish-title: #241c12;
+  --tm-polish-subtitle: #62594d;
+  --tm-polish-age: #241c12;
+  --tm-polish-age-shadow: none;
+  --tm-polish-accent: #9a7424;
+}
+body.light-theme #discover .discover-page-heading h2,
+body.light-theme #nearbyPage > h2,
+body.light-theme #matches > h2,
+body.light-theme #messages > h2,
+body.light-theme #likes h2,
+body.light-theme #notificationsPage h2,
+body.light-theme #eventsPage .events-heading h2,
+body.light-theme #settings > h2,
+body.light-theme #profile .profile-navigation-actions h2,
+body.light-theme #discoveryPreferencesPage .discovery-hero h2 {
+  color: var(--tm-polish-title) !important;
+}
+body.light-theme #discover .discover-page-heading .small,
+body.light-theme #nearbyPage > .small,
+body.light-theme #matches > .small,
+body.light-theme #messages > .small,
+body.light-theme #likes .small,
+body.light-theme #likes .likes-section-heading p,
+body.light-theme #notificationsPage .notifications-hero p,
+body.light-theme #eventsPage .events-heading > p:not(.events-eyebrow),
+body.light-theme #settings > .small,
+body.light-theme #profile > .small,
+body.light-theme #profile .profile-home-intro,
+body.light-theme #discoveryPreferencesPage .discovery-hero p {
+  color: var(--tm-polish-subtitle) !important;
+}
+body.light-theme #messages > p.small {
+  color: var(--tm-polish-subtitle) !important;
+}
+#matchesList [style*="color:#cdb8c2"],
+#nearbyMembersList [style*="color:#cdb8c2"],
+#receivedLikesList [style*="color:#cdb8c2"],
+#sentLikesList [style*="color:#cdb8c2"],
+#conversationList [style*="color:#cdb8c2"],
+#matchesList [style*="color: #cdb8c2"],
+#nearbyMembersList [style*="color: #cdb8c2"],
+#receivedLikesList [style*="color: #cdb8c2"],
+#sentLikesList [style*="color: #cdb8c2"],
+#conversationList [style*="color: #cdb8c2"] {
+  color: var(--tm-polish-age) !important;
+  text-shadow: var(--tm-polish-age-shadow) !important;
+}
+body.light-theme #nearbyMembersList .member-card h3,
+body.light-theme #nearbyMembersList .member-card .small,
+body.light-theme #nearbyMembersList .member-card .distance,
+body.light-theme #receivedLikesList .member-card h3,
+body.light-theme #receivedLikesList .member-card .small,
+body.light-theme #sentLikesList .member-card h3,
+body.light-theme #sentLikesList .member-card .small,
+body.light-theme #conversationList .member-card h3,
+body.light-theme #conversationList .member-card .small {
+  color: var(--tm-polish-subtitle) !important;
+}
+
+/* Avoid clipping count badges and the Events shortcut on narrow screens. */
+#discover .discover-events-shortcut,
+#discover .discover-likes-shortcut {
+  overflow: visible !important;
+  white-space: nowrap !important;
+}
+#discover .discover-likes-shortcut .nav-badge,
+#discover .discover-events-shortcut .events-notification-badge {
+  min-width: 18px !important;
+  padding: 2px 5px !important;
+  line-height: 1.2 !important;
+}
+#eventsPage .events-tab {
+  box-sizing: border-box !important;
+  min-width: max-content !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+}
+
+
+/* COMMIT 3 — phone layout, wrapping and safe-area spacing */
+@media (max-width: 600px) {
+  #eventsPage .events-toolbar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 12px 1px 14px !important;
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #eventsPage .events-tab {
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    padding: 12px 14px !important;
+    white-space: nowrap !important;
+    scroll-snap-align: start !important;
+  }
+  #discoveryPreferencesPage .discovery-hero {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+    text-align: left !important;
+    padding: 14px 4px 20px !important;
+  }
+  #discoveryPreferencesPage .discovery-kicker,
+  #discoveryPreferencesPage .discovery-hero h2,
+  #discoveryPreferencesPage .discovery-hero p {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    text-align: left !important;
+  }
+  #queerRolePreferencesSection label,
+  #discoveryRolePreferenceCard label {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+  }
+  #queerRolePreferencesSection label input,
+  #discoveryRolePreferenceCard label input {
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    min-width: 18px !important;
+  }
+  #queerRolePreferencesSection .premium,
+  #queerRolePreferencesSection .premium-badge,
+  #discoveryRolePreferenceCard .premium,
+  #discoveryRolePreferenceCard .premium-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: max-content !important;
+    padding: 2px 6px !important;
+    border-radius: 999px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+  }
+  .panel:not(#discover):not(.hidden) {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+}
+
+
+/* COMMIT 4 — conversation list and chat presentation */
+:root {
+  --tm-chat-sent-bg: #332719;
+  --tm-chat-sent-text: #fff8e8;
+  --tm-chat-received-bg: #292a2d;
+  --tm-chat-received-text: #f4f2ed;
+  --tm-chat-composer-bg: #171717;
+  --tm-chat-composer-border: #45413a;
+  --tm-chat-muted: #aaa39a;
+  --tm-chat-unread-bg: #d5ad61;
+  --tm-chat-unread-text: #21180a;
+}
+body.light-theme {
+  --tm-chat-sent-bg: #f3e5c6;
+  --tm-chat-sent-text: #241c12;
+  --tm-chat-received-bg: #f0f0ed;
+  --tm-chat-received-text: #242321;
+  --tm-chat-composer-bg: #fffdf8;
+  --tm-chat-composer-border: #d8cdb9;
+  --tm-chat-muted: #62594d;
+  --tm-chat-unread-bg: #9a7424;
+  --tm-chat-unread-text: #ffffff;
+}
+#conversationList > * {
+  box-sizing: border-box !important;
+  min-height: 72px !important;
+  padding: 8px 10px !important;
+  margin: 0 0 7px !important;
+  gap: 10px !important;
+}
+#conversationList img,
+#conversationList .avatar,
+#conversationList [class*="avatar"] {
+  width: 56px !important;
+  min-width: 56px !important;
+  height: 56px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+}
+#conversationList strong,
+#conversationList h3,
+#conversationList h4 {
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+}
+#conversationList p,
+#conversationList .small,
+#conversationList [class*="preview"] {
+  color: var(--tm-chat-muted) !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#conversationList time,
+#conversationList [class*="time"] {
+  flex: 0 0 auto !important;
+  color: var(--tm-chat-muted) !important;
+  font-size: 10px !important;
+  white-space: nowrap !important;
+}
+#conversationList .nav-badge,
+#conversationList [class*="unread"] {
+  border-radius: 999px !important;
+  background: var(--tm-chat-unread-bg) !important;
+  color: var(--tm-chat-unread-text) !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  padding: 2px 7px !important;
+}
+#chatPage .chat-bubble.sent {
+  background: var(--tm-chat-sent-bg) !important;
+  color: var(--tm-chat-sent-text) !important;
+}
+#chatPage .chat-bubble.received {
+  background: var(--tm-chat-received-bg) !important;
+  color: var(--tm-chat-received-text) !important;
+}
+#chatPage .chat-bubble .chat-meta-row,
+#chatPage .chat-bubble .chat-meta-row small {
+  color: var(--tm-chat-muted) !important;
+}
+#chatPage .chat-bubble.sent .chat-meta-row small span {
+  display: inline-block !important;
+  max-width: 220px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  vertical-align: bottom !important;
+  color: var(--tm-chat-muted) !important;
+  font-size: 9px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+}
+#chatPage #chatComposer {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+  border-top: 1px solid var(--tm-chat-composer-border) !important;
+  background: var(--tm-chat-composer-bg) !important;
+}
+#chatPage #chatMessageInput {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  background: var(--tm-chat-composer-bg) !important;
+  color: var(--tm-chat-sent-text) !important;
+  border: 1px solid var(--tm-chat-composer-border) !important;
+  border-radius: 16px !important;
+}
+#chatPage #chatComposer button {
+  max-width: 100% !important;
+}
+body.light-theme #chatPage #chatPageContent,
+body.light-theme #chatPage #activeConversation,
+body.light-theme #chatPage #chatMessages {
+  background: #fbfaf7 !important;
+  color: #242321 !important;
+}
+
+
+/* COMMIT 5 — admin dashboard text contrast only */
+#adminPanel .admin-shell,
+#adminPanel .admin-shell p,
+#adminPanel .admin-shell span,
+#adminPanel .admin-shell label,
+#adminPanel .admin-shell small,
+#adminPanel .admin-shell strong,
+#adminPanel .admin-shell li,
+#adminPanel .admin-shell dt,
+#adminPanel .admin-shell dd,
+#adminPanel .admin-shell th,
+#adminPanel .admin-shell td {
+  color: #eee9df !important;
+}
+#adminPanel .admin-shell h1,
+#adminPanel .admin-shell h2,
+#adminPanel .admin-shell h3,
+#adminPanel .admin-shell h4 {
+  color: #fffaf0 !important;
+}
+#adminPanel .admin-shell .admin-eyebrow,
+#adminPanel .admin-shell .admin-subtitle,
+#adminPanel .admin-shell [class*="updated"],
+#adminPanel .admin-shell [class*="muted"],
+#adminPanel .admin-shell [class*="label"] {
+  color: #c8c0b4 !important;
+}
+#adminPanel .admin-shell [class*="metric"],
+#adminPanel .admin-shell [class*="stat"] strong,
+#adminPanel .admin-shell [class*="value"] {
+  color: #f3dfb5 !important;
+}
+body.light-theme #adminPanel .admin-shell,
+body.light-theme #adminPanel .admin-shell p,
+body.light-theme #adminPanel .admin-shell span,
+body.light-theme #adminPanel .admin-shell label,
+body.light-theme #adminPanel .admin-shell small,
+body.light-theme #adminPanel .admin-shell strong,
+body.light-theme #adminPanel .admin-shell li,
+body.light-theme #adminPanel .admin-shell dt,
+body.light-theme #adminPanel .admin-shell dd,
+body.light-theme #adminPanel .admin-shell th,
+body.light-theme #adminPanel .admin-shell td {
+  color: #eee9df !important;
+}
+body.light-theme #adminPanel .admin-shell h1,
+body.light-theme #adminPanel .admin-shell h2,
+body.light-theme #adminPanel .admin-shell h3,
+body.light-theme #adminPanel .admin-shell h4 {
+  color: #fffaf0 !important;
+}
+
+
+/* OPENING SPLASH + INSTALL POPUP — presentation only (branch ui-dating-polish) */
+:root {
+  --tm-splash-bg: #080706;
+  --tm-splash-glow: rgba(194, 151, 75, .13);
+  --tm-splash-title: #f8f3e9;
+  --tm-splash-gold: #e4c477;
+  --tm-splash-muted: #c8c0b4;
+  --tm-install-card: #11100e;
+  --tm-install-title: #fffaf0;
+  --tm-install-subtitle: #d6d0c5;
+  --tm-install-body: #eee9df;
+  --tm-install-border: rgba(212, 175, 55, .55);
+  --tm-install-close: #e4c477;
+}
+body.light-theme {
+  --tm-splash-bg: #f7f2e8;
+  --tm-splash-glow: rgba(177, 135, 54, .14);
+  --tm-splash-title: #241c12;
+  --tm-splash-gold: #9a7424;
+  --tm-splash-muted: #62594d;
+  --tm-install-card: #fffdf8;
+  --tm-install-title: #241c12;
+  --tm-install-subtitle: #62594d;
+  --tm-install-body: #40382d;
+  --tm-install-border: rgba(154, 116, 36, .42);
+  --tm-install-close: #80612c;
+}
+
+/* This element is created by the existing session-restore flow. */
+#matchSessionRestoreScreen {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 18px !important;
+  width: 100% !important;
+  min-height: 100dvh !important;
+  padding:
+    calc(24px + env(safe-area-inset-top, 0px))
+    calc(24px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(24px + env(safe-area-inset-left, 0px)) !important;
+  background:
+    radial-gradient(ellipse at 50% 43%, var(--tm-splash-glow) 0%, transparent 48%),
+    var(--tm-splash-bg) !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  text-align: center !important;
+  animation: tm-splash-fade-in 300ms ease-out both !important;
+}
+#matchSessionRestoreScreen::before {
+  content: "";
+  display: block;
+  flex: 0 0 88px;
+  width: 88px;
+  height: 88px;
+  border-radius: 22px;
+  background: url("/icons/file_00000000194481f48390cd96271ae5c9.png") center / cover no-repeat;
+  box-shadow: 0 0 0 1px rgba(228, 196, 119, .3), 0 0 30px rgba(212, 175, 55, .2);
+}
+#matchSessionRestoreScreen::after {
+  content: "TheMatch\\A Opening...";
+  display: block;
+  white-space: pre;
+  color: var(--tm-splash-title);
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.55;
+  letter-spacing: -.035em;
+  text-shadow: 0 0 18px rgba(212, 175, 55, .12);
+  background-image: linear-gradient(90deg, var(--tm-splash-title) 0 30%, var(--tm-splash-gold) 30% 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-bottom: 18px;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: 0 1px 0 0 var(--tm-splash-gold);
+}
+
+/* Keep the install layer above the app navigation without changing its logic. */
+#installAppModal.install-app-overlay {
+  z-index: 30000 !important;
+  box-sizing: border-box !important;
+  padding:
+    max(16px, env(safe-area-inset-top, 0px))
+    16px
+    max(16px, env(safe-area-inset-bottom, 0px)) !important;
+  background: rgba(5, 4, 3, .62) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+  backdrop-filter: blur(5px) !important;
+}
+#installAppModal .install-app-card {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 390px !important;
+  max-height: calc(100dvh - 48px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: 28px 22px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+  border: 1px solid var(--tm-install-border) !important;
+  border-radius: 22px !important;
+  background: var(--tm-install-card) !important;
+  color: var(--tm-install-body) !important;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, .48) !important;
+  -webkit-overflow-scrolling: touch;
+}
+#installAppModal .install-app-close {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  top: 8px !important;
+  right: 8px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  color: var(--tm-install-close) !important;
+  font-size: 27px !important;
+  line-height: 1 !important;
+}
+#installAppModal .install-app-icon {
+  margin-top: 10px !important;
+}
+#installAppModal .install-app-brand {
+  color: var(--tm-install-close) !important;
+}
+#installAppModal #installAppTitle {
+  color: var(--tm-install-title) !important;
+  font-size: clamp(21px, 5.5vw, 25px) !important;
+  line-height: 1.24 !important;
+}
+#installAppModal .install-app-description {
+  color: var(--tm-install-subtitle) !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+#installAppModal .install-app-benefit {
+  align-items: flex-start !important;
+  gap: 12px !important;
+  margin: 11px 0 !important;
+  color: var(--tm-install-body) !important;
+  line-height: 1.5 !important;
+}
+#installAppModal .install-app-benefit span:first-child {
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  color: var(--tm-install-close) !important;
+}
+#installAppModal .install-app-primary {
+  width: 100% !important;
+  min-height: 52px !important;
+  margin-top: 16px !important;
+  border: 0 !important;
+  border-radius: 13px !important;
+  background: linear-gradient(135deg, #f0d58f, #c49a4a) !important;
+  color: #21180a !important;
+  font-weight: 850 !important;
+}
+#installAppModal .install-app-secondary {
+  width: 100% !important;
+  min-height: 44px !important;
+  margin-top: 8px !important;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--tm-install-subtitle) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+}
+body.light-theme #installAppModal .install-app-icon {
+  background: #f2ead9 !important;
+  color: #80612c !important;
+  border-color: #b18a43 !important;
+}
+body.light-theme #installAppModal .install-app-primary {
+  background: linear-gradient(135deg, #e8cb83, #c39a4d) !important;
+  color: #21180a !important;
+}
 @keyframes tm-splash-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   #matchSessionRestoreScreen {
     animation: none !important;
@@ -14,23 +748,25 @@
   }
 }
 
+
+/* Splash caption and subtle progress treatment. */
 #matchSessionRestoreScreen::after {
   content: "TheMatch\A Opening...";
   border-bottom: 2px solid var(--tm-splash-gold);
   animation: tm-splash-progress 1.35s ease-in-out infinite alternate;
 }
-
 @keyframes tm-splash-progress {
   from { opacity: .68; }
   to { opacity: 1; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   #matchSessionRestoreScreen::after {
     animation: none !important;
   }
 }
 
+
+/* Split the wordmark and its quiet status line into separate text-color bands. */
 #matchSessionRestoreScreen::after {
   background-image:
     linear-gradient(90deg, var(--tm-splash-title) 0 30%, var(--tm-splash-gold) 30% 100%),
@@ -40,6 +776,8 @@
   background-repeat: no-repeat;
 }
 
+
+/* COMMIT A — light-theme readability for profile, onboarding, wallet amounts and notifications */
 :root {
   --tm-readable-title-light: #241c12;
   --tm-readable-body-light: #554b3d;
@@ -50,7 +788,6 @@
   --tm-readable-muted-dark: #c8c0b4;
   --tm-readable-gold-dark: #e4c477;
 }
-
 body.light-theme #profile h1,
 body.light-theme #profile h2,
 body.light-theme #profile h3,
@@ -63,7 +800,6 @@ body.light-theme #coinWalletPage h2,
 body.light-theme #coinWalletPage h3 {
   color: var(--tm-readable-title-light) !important;
 }
-
 body.light-theme #profile .small,
 body.light-theme #datingLifestyleSection p,
 body.light-theme #profile .profile-step-heading p,
@@ -73,7 +809,6 @@ body.light-theme #coinWalletPage .cw-package-use,
 body.light-theme #profile .tm-dealbreaker-note {
   color: var(--tm-readable-muted-light) !important;
 }
-
 body.light-theme #datingInterestCount,
 body.light-theme #profile .tm-sticky-interest-count,
 body.light-theme #coinWalletPage .cw-balance,
@@ -84,20 +819,17 @@ body.light-theme #profile .status,
 body.light-theme #notificationsStatus {
   color: var(--tm-readable-gold-light) !important;
 }
-
 body.light-theme #profile .status,
 body.light-theme #profileHomeStatus,
 body.light-theme #notificationsStatus,
 body.light-theme #coinWalletPage .cw-status {
   color: var(--tm-readable-body-light) !important;
 }
-
 body.light-theme #coinWalletPage .cw-balance,
 body.light-theme #coinWalletPage #cwBalance {
   color: var(--tm-readable-gold-light) !important;
   text-shadow: none !important;
 }
-
 body:not(.light-theme) #profile h1,
 body:not(.light-theme) #profile h2,
 body:not(.light-theme) #profile h3,
@@ -108,7 +840,6 @@ body:not(.light-theme) #coinWalletPage h2,
 body:not(.light-theme) #coinWalletPage h3 {
   color: var(--tm-readable-title-dark) !important;
 }
-
 body:not(.light-theme) #profile .small,
 body:not(.light-theme) #datingLifestyleSection p,
 body:not(.light-theme) #profile .profile-step-heading p,
@@ -117,13 +848,14 @@ body:not(.light-theme) #coinWalletPage .cw-muted,
 body:not(.light-theme) #coinWalletPage .cw-package-use {
   color: var(--tm-readable-muted-dark) !important;
 }
-
 body:not(.light-theme) #datingInterestCount,
 body:not(.light-theme) #coinWalletPage .cw-balance,
 body:not(.light-theme) #referralCoinBalance {
   color: var(--tm-readable-gold-dark) !important;
 }
 
+
+/* COMMIT B — phone profile setup and grouped interests grid */
 @media (max-width: 600px) {
   #profile .dating-interest-grid {
     display: grid !important;
@@ -283,6 +1015,8 @@ body:not(.light-theme) #referralCoinBalance {
   }
 }
 
+
+/* COMMIT C — Coins wallet tabs/packages and Notifications density */
 :root {
   --tm-notify-title: #f7f1e7;
   --tm-notify-copy: #d0c8bc;
@@ -292,7 +1026,6 @@ body:not(.light-theme) #referralCoinBalance {
   --tm-notify-pill: #211d16;
   --tm-wallet-tab: #e7d4a9;
 }
-
 body.light-theme {
   --tm-notify-title: #241c12;
   --tm-notify-copy: #51483b;
@@ -302,7 +1035,6 @@ body.light-theme {
   --tm-notify-pill: #f3eee3;
   --tm-wallet-tab: #5b4728;
 }
-
 #coinWalletPage .cw-tabs {
   display: flex !important;
   flex-wrap: nowrap !important;
@@ -314,7 +1046,6 @@ body.light-theme {
   scroll-snap-type: x mandatory !important;
   -webkit-overflow-scrolling: touch !important;
 }
-
 #coinWalletPage .cw-tabs button {
   flex: 0 0 calc((100% - 21px) / 4) !important;
   min-width: 88px !important;
@@ -327,11 +1058,9 @@ body.light-theme {
   scroll-snap-align: start !important;
   color: var(--tm-wallet-tab) !important;
 }
-
 #coinWalletPage .cw-tabs button.active {
   color: #21180a !important;
 }
-
 #coinWalletPage .cw-grid {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -339,7 +1068,6 @@ body.light-theme {
   gap: 9px !important;
   align-items: stretch !important;
 }
-
 #coinWalletPage .cw-package-card {
   box-sizing: border-box !important;
   display: flex !important;
@@ -351,33 +1079,28 @@ body.light-theme {
   height: 100% !important;
   padding: 12px !important;
 }
-
 #coinWalletPage .cw-package-card h3,
 #coinWalletPage .cw-package-card .cw-package-name {
   margin: 0 !important;
   font-size: 14px !important;
   line-height: 1.3 !important;
 }
-
 #coinWalletPage .cw-package-card .cw-price {
   margin: 3px 0 !important;
   font-size: clamp(17px, 4.8vw, 21px) !important;
   line-height: 1.2 !important;
   overflow-wrap: anywhere !important;
 }
-
 #coinWalletPage .cw-package-card .cw-package-use {
   min-height: 0 !important;
   margin: 0 !important;
   font-size: 11px !important;
   line-height: 1.35 !important;
 }
-
 #coinWalletPage .cw-package-card .cw-package-tags {
   min-height: 0 !important;
   gap: 4px !important;
 }
-
 #coinWalletPage .cw-package-card .cw-button {
   margin-top: auto !important;
   min-height: 42px !important;
@@ -386,7 +1109,6 @@ body.light-theme {
   line-height: 1.2 !important;
   white-space: normal !important;
 }
-
 #notificationsPage .notifications-categories {
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
@@ -395,7 +1117,6 @@ body.light-theme {
   min-width: 0 !important;
   box-sizing: border-box !important;
 }
-
 #notificationsPage .notification-filter {
   box-sizing: border-box !important;
   width: 100% !important;
@@ -407,13 +1128,11 @@ body.light-theme {
   font-size: 18px !important;
   white-space: nowrap !important;
 }
-
 #notificationsPage .notification-filter span {
   font-size: clamp(9px, 2.7vw, 10px) !important;
   line-height: 1.15 !important;
   white-space: nowrap !important;
 }
-
 #notificationsPage .notification-card {
   box-sizing: border-box !important;
   align-items: center !important;
@@ -423,11 +1142,9 @@ body.light-theme {
   background: var(--tm-notify-card) !important;
   border-color: var(--tm-notify-border) !important;
 }
-
 #notificationsPage .notification-copy {
   min-width: 0 !important;
 }
-
 #notificationsPage .notification-copy strong {
   display: block !important;
   color: var(--tm-notify-title) !important;
@@ -435,14 +1152,12 @@ body.light-theme {
   font-weight: 800 !important;
   line-height: 1.3 !important;
 }
-
 #notificationsPage .notification-copy p {
   margin: 3px 0 !important;
   color: var(--tm-notify-copy) !important;
   font-size: 12px !important;
   line-height: 1.4 !important;
 }
-
 #notificationsPage .notification-copy time {
   display: block !important;
   margin-top: 4px !important;
@@ -450,7 +1165,6 @@ body.light-theme {
   font-size: 10px !important;
   line-height: 1.25 !important;
 }
-
 #notificationsPage .notification-unread-dot {
   flex: 0 0 9px !important;
   width: 9px !important;
@@ -459,24 +1173,19 @@ body.light-theme {
   background: #d8ad52 !important;
   box-shadow: 0 0 0 3px rgba(216,173,82,.16) !important;
 }
-
 body.light-theme #notificationsPage .notification-card {
   background: var(--tm-notify-card) !important;
   border-color: var(--tm-notify-border) !important;
 }
-
 body.light-theme #notificationsPage .notification-copy strong {
   color: var(--tm-notify-title) !important;
 }
-
 body.light-theme #notificationsPage .notification-copy p {
   color: var(--tm-notify-copy) !important;
 }
-
 body.light-theme #notificationsPage .notification-copy time {
   color: var(--tm-notify-meta) !important;
 }
-
 @media (max-width: 380px) {
   #notificationsPage .notifications-categories {
     gap: 4px !important;
@@ -492,6 +1201,8 @@ body.light-theme #notificationsPage .notification-copy time {
   }
 }
 
+
+/* COMMIT D — Premium lock chip stays on the right of role rows */
 #discoveryPreferencesPage .discovery-role-option,
 #profile .presentation-options label {
   display: flex !important;
@@ -499,7 +1210,6 @@ body.light-theme #notificationsPage .notification-copy time {
   gap: 8px !important;
   min-width: 0 !important;
 }
-
 #discoveryPreferencesPage .discovery-role-option .premium-lock-tag,
 #profile .presentation-options .premium-lock-tag,
 #discoveryPreferencesPage .premium-lock-tag {
@@ -523,7 +1233,6 @@ body.light-theme #notificationsPage .notification-copy time {
   white-space: nowrap !important;
   overflow: visible !important;
 }
-
 #discoveryPreferencesPage .discovery-role-option .premium-lock-tag::before,
 #profile .presentation-options .premium-lock-tag::before,
 #discoveryPreferencesPage .premium-lock-tag::before {
@@ -532,7 +1241,6 @@ body.light-theme #notificationsPage .notification-copy time {
   font-size: 10px;
   line-height: 1;
 }
-
 body.light-theme #discoveryPreferencesPage .discovery-role-option .premium-lock-tag,
 body.light-theme #profile .presentation-options .premium-lock-tag,
 body.light-theme #discoveryPreferencesPage .premium-lock-tag {
@@ -540,7 +1248,6 @@ body.light-theme #discoveryPreferencesPage .premium-lock-tag {
   border-color: #c9ad72 !important;
   background: #f5ecd7 !important;
 }
-
 @media (max-width: 380px) {
   #discoveryPreferencesPage .discovery-role-grid,
   #profile .presentation-options {
@@ -553,18 +1260,18 @@ body.light-theme #discoveryPreferencesPage .premium-lock-tag {
   }
 }
 
+
+/* Keep the existing lock glyph supplied by the UI; theme the chip with variables. */
 :root {
   --tm-role-chip-text: #e6c77f;
   --tm-role-chip-bg: rgba(190,151,75,.14);
   --tm-role-chip-border: rgba(190,151,75,.55);
 }
-
 body.light-theme {
   --tm-role-chip-text: #674b18;
   --tm-role-chip-bg: #f5ecd7;
   --tm-role-chip-border: #c9ad72;
 }
-
 #discoveryPreferencesPage .discovery-role-option .premium-lock-tag,
 #profile .presentation-options .premium-lock-tag,
 #discoveryPreferencesPage .premium-lock-tag {
@@ -572,13 +1279,14 @@ body.light-theme {
   background: var(--tm-role-chip-bg) !important;
   border-color: var(--tm-role-chip-border) !important;
 }
-
 #discoveryPreferencesPage .discovery-role-option .premium-lock-tag::before,
 #profile .presentation-options .premium-lock-tag::before,
 #discoveryPreferencesPage .premium-lock-tag::before {
   content: none !important;
 }
 
+
+/* Final alignment and light-theme amount contrast refinements. */
 body.light-theme #coinWalletPage .cw-package-card .cw-price,
 body.light-theme #coinWalletPage .cw-package-card strong,
 body.light-theme #coinWalletPage .cw-package-card .cw-package-name,
@@ -588,7 +1296,6 @@ body.light-theme #referralCoinBalance {
   color: #8a6a1f !important;
   text-shadow: none !important;
 }
-
 body.light-theme #profile .profile-home-intro,
 body.light-theme #profile .profile-home-intro strong,
 body.light-theme #profile [id*="Welcome"],
@@ -596,7 +1303,6 @@ body.light-theme #profile [class*="presentation"] h2,
 body.light-theme #profile [class*="presentation"] h3 {
   color: #241c12 !important;
 }
-
 #discoveryPreferencesPage .discovery-role-option > span {
   display: flex !important;
   align-items: center !important;
@@ -604,12 +1310,13 @@ body.light-theme #profile [class*="presentation"] h3 {
   flex: 1 1 auto !important;
   min-width: 0 !important;
 }
-
 #discoveryPreferencesPage .discovery-role-option .premium-lock-tag {
   margin-left: auto !important;
   flex: 0 0 auto !important;
 }
 
+
+/* MOBILE FULL-SCREEN + REGRESSION FIXES — branch ui-dating-polish */
 :root {
   --tm-mobile-page-bg: #090909;
   --tm-mobile-page-text: #f2eee5;
@@ -623,7 +1330,6 @@ body.light-theme #profile [class*="presentation"] h3 {
   --tm-mobile-checkbox: #d6ad5e;
   --tm-mobile-button-gradient: linear-gradient(135deg, #e8cf91, #bd9148);
 }
-
 body.light-theme {
   --tm-mobile-page-bg: #f7f3ea;
   --tm-mobile-page-text: #30291f;
@@ -637,7 +1343,6 @@ body.light-theme {
   --tm-mobile-checkbox: #8a6a1f;
   --tm-mobile-button-gradient: linear-gradient(135deg, #d7b56c, #b7873e);
 }
-
 @media (max-width: 600px) {
   body > main > .panel:not(#discover):not(.hidden) {
     box-sizing: border-box !important;
@@ -779,6 +1484,8 @@ body.light-theme {
   }
 }
 
+
+/* UI FULLSCREEN — branch ui-fullscreen mobile overrides. */
 @media (max-width: 600px) {
   html body > main > .panel:not(#discover):not(.hidden),
   html body #profile.panel:not(.hidden), html body #settings.panel:not(.hidden),
@@ -811,43 +1518,27 @@ body.light-theme {
   html body #eventsPage #eventCreateForm label, html body #eventsPage #hostEventForm label,
   html body #eventsPage .event-form label {color:#f4eee2!important}
 }
-
-html{overscroll-behavior-y:auto}
-
-body{overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
-
-button,a{touch-action:manipulation}
-
-button{user-select:none;-webkit-user-select:none}
-
+html{overscroll-behavior-y:auto}body{overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
+button,a{touch-action:manipulation}button{user-select:none;-webkit-user-select:none}
 header,h1,h2,h3,h4,h5,h6,nav{user-select:none;-webkit-user-select:none}
-
-input,select,textarea{font-size:16px!important}
-
-button:active:not(#discover button){transform:scale(.97)}
-
+input,select,textarea{font-size:16px!important}button:active:not(#discover button){transform:scale(.97)}
 @keyframes tm-ui-page-fade{from{opacity:0}to{opacity:1}}
-
 @keyframes tm-ui-list-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
-
 @media(prefers-reduced-motion:no-preference){body>main>.panel:not(#discover):not(.hidden){animation:tm-ui-page-fade 150ms ease-out both}.tm-inbox-skeleton,.loading-skeleton,.skeleton{background-size:220% 100%!important;animation:tm-ui-list-shimmer 1.25s ease-in-out infinite!important}}
-
 @media(prefers-reduced-motion:reduce){body>main>.panel:not(#discover):not(.hidden){animation:none!important}.tm-inbox-skeleton,.loading-skeleton,.skeleton{animation:none!important}}
-
+/* Discover age contrast only; no layout properties are changed. */
 #discover .discover-option3-card .discover-option3-age,#discover .discover-option3-card .profile-age,#discover .discover-option3-card .age,#discover .discover-option3-card [class*="age"]{color:#f5eee2!important}
-
 body.light-theme #discover .discover-option3-card .discover-option3-age,body.light-theme #discover .discover-option3-card .profile-age,body.light-theme #discover .discover-option3-card .age,body.light-theme #discover .discover-option3-card [class*="age"]{color:#241c12!important}
-
+/* Dark event surfaces retain light text in both themes. */
 html body #eventsPage .event-card,html body #eventsPage .event-demo-card,html body #eventsPage .events-featured-preview,html body #eventsPage .event-demo-cover{color:#f7f1e7!important}
-
 html body #eventsPage .event-card *,html body #eventsPage .event-demo-card *,html body #eventsPage .events-featured-preview *,html body #eventsPage .event-demo-cover *{color:#f7f1e7!important}
-
 html body #eventsPage .events-host-form,html body #eventsPage .events-create-form,html body #eventsPage #eventCreateForm,html body #eventsPage #hostEventForm,html body #eventsPage .event-form{color:#f7f1e7!important;background:#171513!important}
-
 html body #eventsPage .events-host-form label,html body #eventsPage .events-create-form label,html body #eventsPage #eventCreateForm label,html body #eventsPage #hostEventForm label,html body #eventsPage .event-form label{color:#f7f1e7!important}
-
+/* Light surfaces for formerly black cards. */
 body.light-theme #profile .member-card,body.light-theme #settings>.member-card,body.light-theme #messages .member-card,body.light-theme #coinWalletPage .cw-package-card,body.light-theme #nearbyPage .member-card,body.light-theme #matches .member-card,body.light-theme #referralsPage .member-card,body.light-theme #notificationsPage .notification-card,body.light-theme #discoveryPreferencesPage .discovery-preference-card,body.light-theme #adminPanel .admin-metric-card,body.light-theme #adminPanel .admin-feature-section{background:#fffdf8!important;color:#30291f!important;border-color:#e2d5ba!important;box-shadow:none!important}
 
+
+/* Targeted selector corrections confirmed against the rendered page markup. */
 @media (max-width:600px) {
   html body #eventsPage #eventsCreatePanel #eventSubmissionForm label {
     color:#f7f1e7!important;
@@ -877,24 +1568,21 @@ body.light-theme #profile .member-card,body.light-theme #settings>.member-card,b
     background:transparent!important;
   }
 }
-
+/* The age is the unclassed span appended directly to the Discover name heading. */
 html body #discover .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge) {
   color:#f5eee2!important;
 }
-
 html body.light-theme #discover .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge) {
   color:#241c12!important;
 }
-
+/* The live Host an event form uses #eventSubmissionForm. */
 html body #eventsPage #eventSubmissionForm,
 html body #eventsPage #eventSubmissionForm :is(label,.events-field-help) {
   color:#f7f1e7!important;
 }
-
 html body #eventsPage #eventSubmissionForm {
   background:#171513!important;
 }
 
 @media(prefers-reduced-motion:no-preference){#notificationsList:has(>p.small)>p.small,#eventsPublicList:has(>p.small)>p.small{background:linear-gradient(90deg,rgba(160,160,160,.06),rgba(210,190,150,.22),rgba(160,160,160,.06))!important;background-size:220% 100%!important;animation:tm-ui-list-shimmer 1.25s ease-in-out infinite!important}}
-
 @media(prefers-reduced-motion:reduce){#notificationsList:has(>p.small)>p.small,#eventsPublicList:has(>p.small)>p.small{animation:none!important}}

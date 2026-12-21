@@ -34,12 +34,12 @@ jobs:
             -gravity center -background none -extent 192x192 \
             -strip -define png:compression-level=9 icons/notification-icon-192.png
 
-          magick -size 96x96 xc:none \
-            \( icons/file_00000000194481f48390cd96271ae5c9.png \
-              -trim +repage -resize 76x76 -alpha extract \
-              -threshold 8% -gravity center -background none -extent 96x96 \) \
+          magick icons/file_00000000194481f48390cd96271ae5c9.png \
+            -trim +repage -colorspace HSL -channel G -separate +channel \
+            -threshold 12% -resize 76x76 -gravity center \
+            -background black -extent 96x96 /tmp/notification-badge-mask.png
+          magick -size 96x96 xc:white /tmp/notification-badge-mask.png \
             -compose CopyOpacity -composite \
-            -fill white -colorize 100 \
             -strip -define png:compression-level=9 icons/notification-badge-96.png
 
           test "$(identify -format '%wx%h' icons/notification-icon-192.png)" = "192x192"

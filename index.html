@@ -18342,6 +18342,16 @@ async function openMemberProfile(memberId){
     if(error) throw error;
     if(!p) throw Error("This member's profile could not be found.");
 
+    // Record a real profile view after access checks and a successful profile load.
+    // The database enforces pair-level 24-hour notification throttling.
+    if (currentUser?.id && currentUser.id !== memberId) {
+      db.rpc("record_member_profile_view", { target_user_id: memberId })
+        .then(({ error: viewError }) => {
+          if (viewError) console.warn("Profile view could not be recorded:", viewError);
+        })
+        .catch(viewError => console.warn("Profile view could not be recorded:", viewError));
+    }
+
     if (shareButton && currentUser?.id) {
       try {
         const { data: shareData, error: shareError } = await db.functions.invoke("share-profile", {

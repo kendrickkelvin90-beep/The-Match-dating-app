@@ -40,7 +40,7 @@ create table if not exists private.member_reminder_preferences (
     'profile_no_bio',
     'upcoming_events',
     'weekly_digest'
-  ]::text[]),
+  ]::text[])),
   enabled boolean not null default true,
   updated_at timestamptz not null default pg_catalog.now(),
   primary key (user_id, reminder_type)
@@ -67,7 +67,7 @@ create table if not exists private.member_reminder_delivery_ledger (
     'profile_no_bio',
     'upcoming_events',
     'weekly_digest'
-  ]::text[]),
+  ]::text[])),
   idempotency_key text not null unique,
   wat_day date not null,
   channel text not null check (channel in ('in_app','email','push')),
@@ -99,7 +99,7 @@ create table if not exists private.member_reminder_dry_runs (
     'profile_no_bio',
     'upcoming_events',
     'weekly_digest'
-  ]::text[]),
+  ]::text[])),
   priority smallint not null,
   actual_count integer not null check (actual_count >= 0),
   metrics jsonb not null default '{}'::jsonb,

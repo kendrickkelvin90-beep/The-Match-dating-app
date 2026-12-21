@@ -890,3 +890,81 @@ body.light-theme #installAppModal .install-app-primary {
   background-position: top, bottom;
   background-repeat: no-repeat;
 }
+
+
+/* COMMIT A — light-theme readability for profile, onboarding, wallet amounts and notifications */
+:root {
+  --tm-readable-title-light: #241c12;
+  --tm-readable-body-light: #554b3d;
+  --tm-readable-muted-light: #62594d;
+  --tm-readable-gold-light: #8a6a1f;
+  --tm-readable-title-dark: #f7f1e7;
+  --tm-readable-body-dark: #e4ddd1;
+  --tm-readable-muted-dark: #c8c0b4;
+  --tm-readable-gold-dark: #e4c477;
+}
+body.light-theme #profile h1,
+body.light-theme #profile h2,
+body.light-theme #profile h3,
+body.light-theme #datingLifestyleSection h2,
+body.light-theme #datingLifestyleSection strong,
+body.light-theme #profile .profile-step-heading h3,
+body.light-theme #notificationsPage h2,
+body.light-theme #notificationsPage h3,
+body.light-theme #coinWalletPage h2,
+body.light-theme #coinWalletPage h3 {
+  color: var(--tm-readable-title-light) !important;
+}
+body.light-theme #profile .small,
+body.light-theme #datingLifestyleSection p,
+body.light-theme #profile .profile-step-heading p,
+body.light-theme #notificationsPage .notifications-hero p,
+body.light-theme #coinWalletPage .cw-muted,
+body.light-theme #coinWalletPage .cw-package-use,
+body.light-theme #profile .tm-dealbreaker-note {
+  color: var(--tm-readable-muted-light) !important;
+}
+body.light-theme #datingInterestCount,
+body.light-theme #profile .tm-sticky-interest-count,
+body.light-theme #coinWalletPage .cw-balance,
+body.light-theme #coinWalletPage #cwBalance,
+body.light-theme #referralCoinBalance,
+body.light-theme #profile .profile-step-note,
+body.light-theme #profile .status,
+body.light-theme #notificationsStatus {
+  color: var(--tm-readable-gold-light) !important;
+}
+body.light-theme #profile .status,
+body.light-theme #profileHomeStatus,
+body.light-theme #notificationsStatus,
+body.light-theme #coinWalletPage .cw-status {
+  color: var(--tm-readable-body-light) !important;
+}
+body.light-theme #coinWalletPage .cw-balance,
+body.light-theme #coinWalletPage #cwBalance {
+  color: var(--tm-readable-gold-light) !important;
+  text-shadow: none !important;
+}
+body:not(.light-theme) #profile h1,
+body:not(.light-theme) #profile h2,
+body:not(.light-theme) #profile h3,
+body:not(.light-theme) #datingLifestyleSection h2,
+body:not(.light-theme) #notificationsPage h2,
+body:not(.light-theme) #notificationsPage h3,
+body:not(.light-theme) #coinWalletPage h2,
+body:not(.light-theme) #coinWalletPage h3 {
+  color: var(--tm-readable-title-dark) !important;
+}
+body:not(.light-theme) #profile .small,
+body:not(.light-theme) #datingLifestyleSection p,
+body:not(.light-theme) #profile .profile-step-heading p,
+body:not(.light-theme) #notificationsPage .notifications-hero p,
+body:not(.light-theme) #coinWalletPage .cw-muted,
+body:not(.light-theme) #coinWalletPage .cw-package-use {
+  color: var(--tm-readable-muted-dark) !important;
+}
+body:not(.light-theme) #datingInterestCount,
+body:not(.light-theme) #coinWalletPage .cw-balance,
+body:not(.light-theme) #referralCoinBalance {
+  color: var(--tm-readable-gold-dark) !important;
+}

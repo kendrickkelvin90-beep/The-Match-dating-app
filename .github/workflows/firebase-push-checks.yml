@@ -1,0 +1,40 @@
+name: Firebase push branch checks
+
+on:
+  push:
+    branches:
+      - firebase-push
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check browser JavaScript syntax
+        run: |
+          node --check firebase-messaging-config.js
+          node --check firebase-push-client.js
+          node --check service-worker.js
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check supabase/functions/register-push-token/index.ts
+          deno check supabase/functions/send-notification/index.ts

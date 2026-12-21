@@ -2,6 +2,42 @@
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
+let firebaseMessagingAvailable = false;
+try {
+  importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+  importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
+  importScripts("/firebase-messaging-config.js");
+  firebaseMessagingAvailable = Boolean(self.MATCH_FIREBASE_CONFIG && self.firebase?.messaging);
+} catch (error) {
+  // A temporary Firebase CDN failure must not prevent the existing PWA worker from installing.
+  console.warn("Firebase Messaging scripts could not be loaded:", error);
+}
+
+try {
+  if (firebaseMessagingAvailable && self.MATCH_FIREBASE_CONFIG && self.firebase?.messaging) {
+    if (!firebase.apps.length) firebase.initializeApp(self.MATCH_FIREBASE_CONFIG);
+    const firebaseMessaging = firebase.messaging();
+    firebaseMessaging.onBackgroundMessage((payload) => {
+      // FCM notification payloads are displayed by the Firebase SDK. This
+      // handler deliberately handles data-only messages without duplicating them.
+      if (payload?.notification) return;
+      const data = payload?.data || {};
+      const title = data.title || "The Match";
+      const body = data.body || "You have a new notification.";
+      return self.registration.showNotification(title, {
+        body,
+        icon: "/icons/file_00000000194481f48390cd96271ae5c9.png",
+        badge: "/icons/file_00000000194481f48390cd96271ae5c9.png",
+        data: { url: data.action_url || "/", notification_id: data.notification_id || "" },
+        tag: data.notification_id || undefined
+      });
+    });
+  }
+} catch (error) {
+  // Unsupported browsers must retain the existing PWA cache/service-worker behavior.
+  console.warn("Firebase background messaging is unavailable in this browser:", error);
+}
+
 const CACHE_NAME = "the-match-shell-v29";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/coin-package-math.js"];
 
@@ -38,6 +74,31 @@ async function addDesignAssets(response) {
   headers.delete("etag");
   return new Response(withReferralPagePolish, { status: response.status, statusText: response.statusText, headers });
 }
+
+self.addEventListener("notificationclick", (event) => {
+  const destination = event.notification?.data?.url || event.notification?.data?.action_url;
+  if (typeof destination !== "string") return;
+  let target;
+  try {
+    const parsed = new URL(destination, self.location.origin);
+    if (parsed.origin !== self.location.origin) return;
+    target = parsed.toString();
+  } catch {
+    return;
+  }
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin) && "focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
+});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -62,6 +62,24 @@ async function addDesignAssets(response) {
   return new Response(withReferralPagePolish, { status: response.status, statusText: response.statusText, headers });
 }
 
+self.addEventListener("notificationclick", (event) => {
+  const destination = event.notification?.data?.url;
+  if (typeof destination !== "string" || !destination.startsWith("/") || destination.startsWith("//")) return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const target = new URL(destination, self.location.origin).toString();
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin) && "focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
+});
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

@@ -611,3 +611,56 @@ body.light-theme #chatPage #chatMessages {
   background: #fbfaf7 !important;
   color: #242321 !important;
 }
+
+
+/* COMMIT 5 — admin dashboard text contrast only */
+#adminPanel .admin-shell,
+#adminPanel .admin-shell p,
+#adminPanel .admin-shell span,
+#adminPanel .admin-shell label,
+#adminPanel .admin-shell small,
+#adminPanel .admin-shell strong,
+#adminPanel .admin-shell li,
+#adminPanel .admin-shell dt,
+#adminPanel .admin-shell dd,
+#adminPanel .admin-shell th,
+#adminPanel .admin-shell td {
+  color: #eee9df !important;
+}
+#adminPanel .admin-shell h1,
+#adminPanel .admin-shell h2,
+#adminPanel .admin-shell h3,
+#adminPanel .admin-shell h4 {
+  color: #fffaf0 !important;
+}
+#adminPanel .admin-shell .admin-eyebrow,
+#adminPanel .admin-shell .admin-subtitle,
+#adminPanel .admin-shell [class*="updated"],
+#adminPanel .admin-shell [class*="muted"],
+#adminPanel .admin-shell [class*="label"] {
+  color: #c8c0b4 !important;
+}
+#adminPanel .admin-shell [class*="metric"],
+#adminPanel .admin-shell [class*="stat"] strong,
+#adminPanel .admin-shell [class*="value"] {
+  color: #f3dfb5 !important;
+}
+body.light-theme #adminPanel .admin-shell,
+body.light-theme #adminPanel .admin-shell p,
+body.light-theme #adminPanel .admin-shell span,
+body.light-theme #adminPanel .admin-shell label,
+body.light-theme #adminPanel .admin-shell small,
+body.light-theme #adminPanel .admin-shell strong,
+body.light-theme #adminPanel .admin-shell li,
+body.light-theme #adminPanel .admin-shell dt,
+body.light-theme #adminPanel .admin-shell dd,
+body.light-theme #adminPanel .admin-shell th,
+body.light-theme #adminPanel .admin-shell td {
+  color: #eee9df !important;
+}
+body.light-theme #adminPanel .admin-shell h1,
+body.light-theme #adminPanel .admin-shell h2,
+body.light-theme #adminPanel .admin-shell h3,
+body.light-theme #adminPanel .admin-shell h4 {
+  color: #fffaf0 !important;
+}

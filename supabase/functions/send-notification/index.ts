@@ -353,62 +353,77 @@ Deno.serve(async (req: Request) => {
 
     const failures: string[] = [];
     const oneSignalKey = Deno.env.get("ONESIGNAL_REST_API_KEY");
-    const useFirebasePush = Deno.env.get("FIREBASE_PUSH_ENABLED") === "true";
+    const firebaseConfigured = Boolean(Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON"));
     const preferenceColumn = pushPreferenceColumn(type);
-    const pushPreferences = (useFirebasePush || oneSignalKey) && preferenceColumn
+    const pushPreferences = (firebaseConfigured || oneSignalKey) && preferenceColumn
       ? await getMemberPushPreferences(userId, serviceRoleJwt)
       : null;
     const pushAllowed = !preferenceColumn || !pushPreferences || pushPreferences[preferenceColumn] !== false;
 
-    if (useFirebasePush && pushAllowed) {
-      try {
-        const delivery = await sendFirebasePush(
-          userId, title, body, notificationId, type,
-          notification?.related_user_id ?? null, notificationUrl,
-        );
-        if (delivery.failed > 0) failures.push("push");
-        console.log("Firebase push delivery:", delivery.sent, "sent;", delivery.failed, "failed.");
-      } catch (error) {
-        console.error("Firebase push request failed:", error);
-        failures.push("push");
-      }
-    } else if (!useFirebasePush && oneSignalKey && pushAllowed) {
-      const pushResponse = await fetch(ONESIGNAL_API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Key ${oneSignalKey}`,
-        },
-        body: JSON.stringify({
-          app_id: ONESIGNAL_APP_ID,
-          target_channel: "push",
-          include_aliases: { external_id: [userId] },
-          // Keep the app identity as the notification title; show the actual event/message as the preview.
-          headings: { en: "The Match" },
-          subtitle: { en: title },
-          contents: { en: body },
-          // Explicit web-push branding: Chrome uses this image for the notification icon.
-          chrome_web_icon: `https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png`,
-          // Android web-push uses the badge in the notification shade.
-          chrome_web_badge: `https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png`,
-          url: notificationUrl,
-          data: {
-            notification_id: notificationId,
-            type,
-            related_user_id: notification?.related_user_id ?? null,
-          },
-          idempotency_key: notificationId || undefined,
-        }),
-      });
+    if (pushAllowed) {
+      let firebaseSent = 0;
+      let firebaseFailed = 0;
 
-      if (!pushResponse.ok) {
-        const responseText = await pushResponse.text();
-        console.error("OneSignal push request failed:", pushResponse.status, responseText.slice(0, 500));
-        failures.push("push");
+      // Per-member migration: use Firebase when this member has a working FCM
+      // registration. Members without one stay on OneSignal until they opt in.
+      if (firebaseConfigured) {
+        try {
+          const delivery = await sendFirebasePush(
+            userId, title, body, notificationId, type,
+            notification?.related_user_id ?? null, notificationUrl,
+          );
+          firebaseSent = delivery.sent;
+          firebaseFailed = delivery.failed;
+          console.log("Firebase push delivery:", delivery.sent, "sent;", delivery.failed, "failed.");
+        } catch (error) {
+          console.error("Firebase push request failed; keeping OneSignal fallback:", error);
+        }
       }
-    } else if (!useFirebasePush && !oneSignalKey) {
-      console.error("Neither Firebase push nor OneSignal is configured; push was skipped.");
-      failures.push("push");
+
+      // Do not send to both providers: that would create duplicate alerts.
+      // Fall back to OneSignal only when Firebase accepted no device messages.
+      if (firebaseSent === 0 && oneSignalKey) {
+        const pushResponse = await fetch(ONESIGNAL_API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Key ${oneSignalKey}`,
+          },
+          body: JSON.stringify({
+            app_id: ONESIGNAL_APP_ID,
+            target_channel: "push",
+            include_aliases: { external_id: [userId] },
+            // Keep the app identity as the notification title; show the actual event/message as the preview.
+            headings: { en: "The Match" },
+            subtitle: { en: title },
+            contents: { en: body },
+            // Explicit web-push branding: Chrome uses this image for the notification icon.
+            chrome_web_icon: `https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png`,
+            // Android web-push uses the badge in the notification shade.
+            chrome_web_badge: `https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png`,
+            url: notificationUrl,
+            data: {
+              notification_id: notificationId,
+              type,
+              related_user_id: notification?.related_user_id ?? null,
+            },
+            idempotency_key: notificationId || undefined,
+          }),
+        });
+
+        if (!pushResponse.ok) {
+          const responseText = await pushResponse.text();
+          console.error("OneSignal push request failed:", pushResponse.status, responseText.slice(0, 500));
+          failures.push("push");
+        } else {
+          console.log("OneSignal fallback accepted for a member without a successful Firebase delivery.");
+        }
+      } else if (firebaseSent === 0 && !oneSignalKey) {
+        console.error("Firebase has no working registered device and OneSignal is not configured.");
+        failures.push("push");
+      } else if (firebaseFailed > 0) {
+        console.warn("Some Firebase devices failed while at least one device accepted the push; not sending a duplicate OneSignal alert.");
+      }
     } else {
       console.log("Push notification skipped by the member's notification preferences.");
     }
@@ -427,7 +442,7 @@ Deno.serve(async (req: Request) => {
     if (failures.length) {
       return reply({ error: "One or more notification channels failed.", failed_channels: failures }, 502);
     }
-    return reply({ success: true, push: Boolean((useFirebasePush || oneSignalKey) && pushAllowed), push_skipped_by_preference: !pushAllowed, email: ACCOUNT_EMAIL_TYPES.has(type) });
+    return reply({ success: true, push: Boolean((firebaseConfigured || oneSignalKey) && pushAllowed), push_skipped_by_preference: !pushAllowed, email: ACCOUNT_EMAIL_TYPES.has(type) });
   } catch (error) {
     console.error("Notification webhook failed:", error);
     return reply({ error: "Could not process notification event." }, 500);

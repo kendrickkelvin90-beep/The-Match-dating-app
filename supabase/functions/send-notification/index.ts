@@ -297,7 +297,7 @@ async function sendFirebasePush(
       return;
     }
     const errorText = await response.text();
-    if (response.status === 404 || errorText.includes("UNREGISTERED")) {
+    if (errorText.includes("UNREGISTERED")) {
       const deleted = await fetch("https://firestore.googleapis.com/v1/" + documentName, {
         method: "DELETE",
         headers: { "Authorization": "Bearer " + accessToken },

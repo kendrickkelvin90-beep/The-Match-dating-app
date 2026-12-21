@@ -25,9 +25,9 @@ const signing = `
     }
 
 `;
-gradle = gradle.replace(/(\\s*buildTypes\\s*\\{)/, signing + "$1");
+gradle = gradle.replace(/(\s*buildTypes\s*\{)/, signing + "$1");
 
-const releaseBlock = /(release\\s*\\{)/;
+const releaseBlock = /(release\s*\{)/;
 if (!releaseBlock.test(gradle)) {
   throw new Error("Could not locate the release build type; refusing to produce an unsigned release.");
 }

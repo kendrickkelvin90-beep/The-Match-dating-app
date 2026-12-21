@@ -1483,3 +1483,65 @@ body.light-theme {
     opacity: 1 !important;
   }
 }
+
+
+/* Discover card-only transplant from preview commit 79e6484.
+   The photo crop/text rules are already on main; add only missing action
+   control sizing and compact Stories sizing. */
+@media (max-width: 600px) {
+  #discover .discover-option3-overlay .discover-floating-actions {
+    gap: 12px !important;
+    margin: 4px 0 0 !important;
+    padding: 0 !important;
+  }
+
+  #discover .discover-option3-overlay .discover-floating-actions .btn.secondary {
+    flex: 0 0 56px !important;
+    width: 56px !important;
+    min-width: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-width: 56px !important;
+    padding: 0 !important;
+  }
+
+  #discover .discover-option3-overlay .discover-floating-actions .discover-super-like {
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-width: 48px !important;
+    padding: 0 !important;
+    font-size: 25px !important;
+  }
+
+  #discover .discover-option3-overlay .discover-floating-actions .btn.primary {
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-width: 64px !important;
+    padding: 0 !important;
+  }
+
+  #discover #storiesSection .stories-list {
+    gap: 8px !important;
+    padding: 6px 2px 8px !important;
+  }
+
+  #discover #storiesSection .story-circle,
+  #discover #storiesSection .story-item {
+    flex-basis: 64px !important;
+    width: 64px !important;
+    gap: 5px !important;
+  }
+
+  #discover #storiesSection .story-plus,
+  #discover #storiesSection .story-avatar {
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    height: 64px !important;
+  }
+}

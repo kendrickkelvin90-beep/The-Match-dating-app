@@ -401,3 +401,90 @@ body.light-theme #conversationList .member-card .small {
   white-space: nowrap !important;
   overflow-wrap: normal !important;
 }
+
+
+/* COMMIT 3 — phone layout, wrapping and safe-area spacing */
+@media (max-width: 600px) {
+  #eventsPage .events-toolbar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 12px 1px 14px !important;
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #eventsPage .events-tab {
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    max-width: none !important;
+    padding: 12px 14px !important;
+    white-space: nowrap !important;
+    scroll-snap-align: start !important;
+  }
+  #discoveryPreferencesPage .discovery-hero {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+    text-align: left !important;
+    padding: 14px 4px 20px !important;
+  }
+  #discoveryPreferencesPage .discovery-kicker,
+  #discoveryPreferencesPage .discovery-hero h2,
+  #discoveryPreferencesPage .discovery-hero p {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    text-align: left !important;
+  }
+  #queerRolePreferencesSection label,
+  #discoveryRolePreferenceCard label {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+  }
+  #queerRolePreferencesSection label input,
+  #discoveryRolePreferenceCard label input {
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    min-width: 18px !important;
+  }
+  #queerRolePreferencesSection .premium,
+  #queerRolePreferencesSection .premium-badge,
+  #discoveryRolePreferenceCard .premium,
+  #discoveryRolePreferenceCard .premium-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: max-content !important;
+    padding: 2px 6px !important;
+    border-radius: 999px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+  }
+  .panel:not(#discover):not(.hidden) {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+}

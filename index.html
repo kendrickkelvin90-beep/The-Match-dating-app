@@ -4732,6 +4732,9 @@ textarea.match-dialog-input{min-height:112px;resize:vertical}
 
 </style>
   <script src="/firebase-messaging-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+  <script defer src="/firebase-push-client.js"></script>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -17074,42 +17077,23 @@ Object.values(PUSH_PREFERENCE_CONTROLS).forEach(id => {
   $(id)?.addEventListener("change", savePushNotificationPreferences);
 });
 
-$("enablePushNotifications").addEventListener("click", () => {
+$("enablePushNotifications").addEventListener("click", async () => {
   const statusEl = $("pushNotificationStatus");
-
-  if (!("Notification" in window)) {
-    statusEl.textContent = "Your browser does not support notifications. Please try Chrome.";
-    return;
-  }
-
-  if (Notification.permission === "denied") {
-    statusEl.textContent = "Notifications are blocked. Open Chrome site settings for The Match and allow notifications.";
-    return;
-  }
-
-  statusEl.textContent = "Connecting your device to push notifications...";
-
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  window.OneSignalDeferred.push(async function (OneSignal) {
-    try {
-      if (Notification.permission === "granted") {
-        await OneSignal.User.PushSubscription.optIn();
-        const optedIn = OneSignal.User.PushSubscription.optedIn;
-        statusEl.textContent = optedIn
-          ? "Push notifications are enabled on this device."
-          : "Permission is allowed, but your device is not subscribed yet. Please try again shortly.";
-        return;
-      }
-
-      await OneSignal.Slidedown.promptPush();
-      statusEl.textContent = Notification.permission === "granted"
-        ? "Permission granted. Connecting your device..."
-        : "No permission prompt appeared. Check Chrome notification settings and try again.";
-    } catch (error) {
-      console.error("OneSignal push subscription error:", error);
-      statusEl.textContent = "Could not enable push notifications. Please try again.";
+  statusEl.textContent = "Connecting your device to Firebase push notifications...";
+  const button = $("enablePushNotifications");
+  if (button) button.disabled = true;
+  try {
+    if (!globalThis.MATCHFirebasePush?.enable) {
+      throw new Error("Firebase push is not ready yet. Refresh The Match and try again.");
     }
-  });
+    await globalThis.MATCHFirebasePush.enable();
+    statusEl.textContent = "Push notifications are enabled on this device.";
+  } catch (error) {
+    console.error("Firebase push subscription error:", error);
+    statusEl.textContent = error?.message || "Could not enable push notifications. Please try again.";
+  } finally {
+    if (button) button.disabled = false;
+  }
 });
 
   

@@ -97,12 +97,27 @@
     const registration = await navigator.serviceWorker.register("/service-worker.js", { scope: "/" });
     await navigator.serviceWorker.ready;
     const messaging = await getMessaging();
+    // Refresh this browser's FCM registration once on explicit enable. This
+    // prevents a cached token subscribed with an older VAPID credential from
+    // being retained after Firebase Web Push credentials are confirmed.
+    const previousToken = await messaging.getToken({
+      vapidKey: config.vapidKey,
+      serviceWorkerRegistration: registration
+    });
+    if (!previousToken) throw new Error("Firebase did not return the current device token.");
+    await messaging.deleteToken();
     const token = await messaging.getToken({
       vapidKey: config.vapidKey,
       serviceWorkerRegistration: registration
     });
-    if (!token) throw new Error("Firebase did not return a device token. Please try again.");
+    if (!token) throw new Error("Firebase did not return a refreshed device token. Please try again.");
     await registerToken(token, "register");
+    if (previousToken !== token) {
+      const db = globalThis.db;
+      const { data } = await db.auth.getSession();
+      const accessToken = data?.session?.access_token;
+      if (accessToken) await postTokenRegistration(previousToken, "remove", accessToken);
+    }
     return true;
   }
 

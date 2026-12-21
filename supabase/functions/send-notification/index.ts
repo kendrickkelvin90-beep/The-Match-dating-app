@@ -161,11 +161,11 @@ function base64Url(input: Uint8Array | string): string {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 function privateKeyBytes(pem: string): Uint8Array {
-  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   return Uint8Array.from(atob(body), (character) => character.charCodeAt(0));
 }
 
@@ -286,12 +286,6 @@ async function sendFirebasePush(
               notification: {
                 icon: "https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png",
                 badge: "https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png",
-              },
-            },
-            android: {
-              notification: {
-                channel_id: "the-match-notifications",
-                click_action: notificationUrl,
               },
             },
           },

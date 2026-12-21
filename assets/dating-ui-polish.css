@@ -1483,3 +1483,104 @@ body.light-theme {
     opacity: 1 !important;
   }
 }
+
+
+/* discover-polish: phone-only action and stories refinements.
+   Existing photo crop and text spacing rules above are intentionally reused. */
+@media (max-width: 600px) {
+  #discover .discover-option3-overlay .discover-floating-actions {
+    gap: 10px !important;
+    margin: 5px 0 0 !important;
+    padding: 5px 8px 4px !important;
+    border-radius: 18px !important;
+  }
+
+  #discover .discover-option3-overlay .discover-floating-actions .btn.secondary {
+    box-sizing: border-box !important;
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    min-height: 56px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+  }
+
+  #discover .discover-option3-overlay .discover-floating-actions .discover-super-like {
+    box-sizing: border-box !important;
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    min-height: 48px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+  }
+
+  #discover .discover-option3-overlay .discover-floating-actions .btn.primary {
+    box-sizing: border-box !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    min-height: 64px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+  }
+
+  #discover #storiesSection .story-circle,
+  #discover #storiesSection .story-item {
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  #discover #storiesSection .story-plus,
+  #discover #storiesSection .story-avatar {
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    aspect-ratio: 1 / 1 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  body.light-theme #discover .discover-option3-overlay .discover-floating-actions {
+    background: rgba(255, 250, 240, 0.96) !important;
+    border: 1px solid #d6c7a7 !important;
+    box-shadow: 0 8px 22px rgba(45, 34, 17, 0.16) !important;
+  }
+
+  body:not(.light-theme) #discover .discover-option3-overlay .discover-floating-actions {
+    background: rgba(12, 10, 8, 0.94) !important;
+    border: 1px solid #6e5630 !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38) !important;
+  }
+
+  body.light-theme #discover #storiesSection .story-plus {
+    background: #fffaf0 !important;
+    color: #9a7424 !important;
+    border-color: #c6a66b !important;
+  }
+
+  body.light-theme #discover #storiesSection .story-avatar {
+    background: #f3ead8 !important;
+    color: #241c12 !important;
+    border-color: #c6a66b !important;
+    outline-color: #e2d3b5 !important;
+  }
+
+  body:not(.light-theme) #discover #storiesSection .story-plus {
+    background: #180b13 !important;
+    color: #ff416d !important;
+    border-color: #ff416d !important;
+  }
+
+  body:not(.light-theme) #discover #storiesSection .story-avatar {
+    background: #351020 !important;
+    color: #fff !important;
+    border-color: #ff416d !important;
+    outline-color: #673047 !important;
+  }
+}

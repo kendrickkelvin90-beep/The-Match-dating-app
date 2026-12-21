@@ -156,6 +156,169 @@ async function getMemberPushPreferences(userId: string, serviceRoleJwt: string) 
   };
 }
 
+
+function base64Url(input: Uint8Array | string): string {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+
+function privateKeyBytes(pem: string): Uint8Array {
+  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  return Uint8Array.from(atob(body), (character) => character.charCodeAt(0));
+}
+
+async function getFirebaseAccessToken(serviceAccount: Record<string, string>): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const tokenUri = serviceAccount.token_uri || "https://oauth2.googleapis.com/token";
+  const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = base64Url(JSON.stringify({
+    iss: serviceAccount.client_email,
+    scope: "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging",
+    aud: tokenUri,
+    iat: now,
+    exp: now + 3600,
+  }));
+  const unsigned = header + "." + claims;
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    privateKeyBytes(serviceAccount.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned),
+  ));
+  const response = await fetch(tokenUri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: unsigned + "." + base64Url(signature),
+    }),
+  });
+  if (!response.ok) throw new Error("Firebase server authentication failed: " + response.status);
+  const result = await response.json();
+  if (typeof result?.access_token !== "string") throw new Error("Firebase did not return an access token.");
+  return result.access_token;
+}
+
+async function sendFirebasePush(
+  userId: string,
+  title: string,
+  body: string,
+  notificationId: string,
+  type: string,
+  relatedUserId: unknown,
+  notificationUrl: string,
+): Promise<{ sent: number; failed: number }> {
+  const rawServiceAccount = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
+  if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
+  const serviceAccount = JSON.parse(rawServiceAccount);
+  if (serviceAccount.project_id !== "the-match-c362c" || !serviceAccount.private_key || !serviceAccount.client_email) {
+    throw new Error("Firebase service account does not match The Match project.");
+  }
+
+  const accessToken = await getFirebaseAccessToken(serviceAccount);
+  const base = "https://firestore.googleapis.com/v1/projects/the-match-c362c/databases/(default)/documents";
+  const queryResponse = await fetch(base + ":runQuery", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + accessToken,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "pushTokens" }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: "user_id" },
+            op: "EQUAL",
+            value: { stringValue: userId },
+          },
+        },
+      },
+    }),
+  });
+  if (!queryResponse.ok) {
+    const detail = (await queryResponse.text()).slice(0, 300);
+    throw new Error("Could not read Firebase device registrations (" + queryResponse.status + "): " + detail);
+  }
+  const queryRows = await queryResponse.json();
+  const documents = Array.isArray(queryRows)
+    ? queryRows.map((row: any) => row?.document).filter(Boolean)
+    : [];
+  if (!documents.length) return { sent: 0, failed: 0 };
+
+  let sent = 0;
+  let failed = 0;
+  await Promise.all(documents.map(async (document: any) => {
+    const token = document?.fields?.token?.stringValue;
+    const documentName = document?.name;
+    if (typeof token !== "string" || !token || typeof documentName !== "string") return;
+    const response = await fetch(
+      "https://fcm.googleapis.com/v1/projects/the-match-c362c/messages:send",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + accessToken,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: {
+            token,
+            notification: {
+              title: "The Match",
+              body: title && body ? title + " — " + body : (body || title || "You have a new notification."),
+            },
+            data: {
+              notification_id: notificationId || "",
+              type: type || "activity",
+              related_user_id: typeof relatedUserId === "string" ? relatedUserId : "",
+              action_url: notificationUrl,
+              title,
+              body,
+            },
+            webpush: {
+              fcm_options: { link: notificationUrl },
+              notification: {
+                icon: "https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png",
+                badge: "https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png",
+              },
+            },
+            android: {
+              notification: {
+                channel_id: "the-match-notifications",
+                click_action: notificationUrl,
+              },
+            },
+          },
+        }),
+      },
+    );
+    if (response.ok) {
+      sent++;
+      return;
+    }
+    const errorText = await response.text();
+    if (response.status === 404 || errorText.includes("UNREGISTERED")) {
+      const deleted = await fetch("https://firestore.googleapis.com/v1/" + documentName, {
+        method: "DELETE",
+        headers: { "Authorization": "Bearer " + accessToken },
+      });
+      if (!deleted.ok && deleted.status !== 404) {
+        console.warn("Could not prune an expired Firebase token:", deleted.status);
+      }
+      return;
+    }
+    failed++;
+    console.error("Firebase push delivery failed:", response.status, errorText.slice(0, 300));
+  }));
+  return { sent, failed };
+}
+
 type PushPreferenceColumn = "match_notifications" | "like_notifications" | "message_notifications";
 
 function pushPreferenceColumn(type: string): PushPreferenceColumn | null {
@@ -195,13 +358,26 @@ Deno.serve(async (req: Request) => {
 
     const failures: string[] = [];
     const oneSignalKey = Deno.env.get("ONESIGNAL_REST_API_KEY");
+    const useFirebasePush = Deno.env.get("FIREBASE_PUSH_ENABLED") === "true";
     const preferenceColumn = pushPreferenceColumn(type);
-    const pushPreferences = oneSignalKey && preferenceColumn
+    const pushPreferences = (useFirebasePush || oneSignalKey) && preferenceColumn
       ? await getMemberPushPreferences(userId, serviceRoleJwt)
       : null;
     const pushAllowed = !preferenceColumn || !pushPreferences || pushPreferences[preferenceColumn] !== false;
 
-    if (oneSignalKey && pushAllowed) {
+    if (useFirebasePush && pushAllowed) {
+      try {
+        const delivery = await sendFirebasePush(
+          userId, title, body, notificationId, type,
+          notification?.related_user_id ?? null, notificationUrl,
+        );
+        if (delivery.failed > 0) failures.push("push");
+        console.log("Firebase push delivery:", delivery.sent, "sent;", delivery.failed, "failed.");
+      } catch (error) {
+        console.error("Firebase push request failed:", error);
+        failures.push("push");
+      }
+    } else if (!useFirebasePush && oneSignalKey && pushAllowed) {
       const pushResponse = await fetch(ONESIGNAL_API_URL, {
         method: "POST",
         headers: {
@@ -235,8 +411,8 @@ Deno.serve(async (req: Request) => {
         console.error("OneSignal push request failed:", pushResponse.status, responseText.slice(0, 500));
         failures.push("push");
       }
-    } else if (!oneSignalKey) {
-      console.error("ONESIGNAL_REST_API_KEY is not configured; push was skipped.");
+    } else if (!useFirebasePush && !oneSignalKey) {
+      console.error("Neither Firebase push nor OneSignal is configured; push was skipped.");
       failures.push("push");
     } else {
       console.log("Push notification skipped by the member's notification preferences.");
@@ -256,7 +432,7 @@ Deno.serve(async (req: Request) => {
     if (failures.length) {
       return reply({ error: "One or more notification channels failed.", failed_channels: failures }, 502);
     }
-    return reply({ success: true, push: Boolean(oneSignalKey && pushAllowed), push_skipped_by_preference: !pushAllowed, email: ACCOUNT_EMAIL_TYPES.has(type) });
+    return reply({ success: true, push: Boolean((useFirebasePush || oneSignalKey) && pushAllowed), push_skipped_by_preference: !pushAllowed, email: ACCOUNT_EMAIL_TYPES.has(type) });
   } catch (error) {
     console.error("Notification webhook failed:", error);
     return reply({ error: "Could not process notification event." }, 500);

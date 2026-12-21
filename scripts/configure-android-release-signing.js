@@ -31,6 +31,6 @@ const releaseBlock = /(release\s*\{)/;
 if (!releaseBlock.test(gradle)) {
   throw new Error("Could not locate the release build type; refusing to produce an unsigned release.");
 }
-gradle = gradle.replace(releaseBlock, "$1\\n            signingConfig signingConfigs.release");
+gradle = gradle.replace(releaseBlock, "$1\n            signingConfig signingConfigs.release");
 fs.writeFileSync(gradleFile, gradle);
 console.log("Release signing configuration added to the generated Android project.");

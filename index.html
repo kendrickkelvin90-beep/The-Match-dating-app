@@ -16301,7 +16301,7 @@ viewersInfo.onclick = async event => {
     });
 
     
-    status("storiesStatus", "Tap a story to view.");
+    status("storiesStatus", "");
   } catch (e) {
     status("storiesStatus", "Could not load stories: " + friendly(e), true);
   } finally {
@@ -28059,6 +28059,216 @@ body > main > .panel:not(.hidden) {
   box-sizing: border-box;
 }
 </style>
+
+
+<style id="discover-viewport-fit-v1">
+/* Discover viewport layout: title/actions, compact stories, then one flexible profile slot. */
+#discover.panel:not(.hidden) {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:var(--discover-available-height,calc(100dvh - 54px - 78px - env(safe-area-inset-bottom)))!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:8px 12px 0!important;
+  overflow:hidden!important;
+  gap:0!important;
+}
+#discover .discover-page-heading {
+  flex:0 0 auto!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:48px!important;
+  margin:0 0 8px!important;
+  padding:0 2px!important;
+  gap:8px!important;
+}
+#discover .discover-page-heading>div:first-child { min-width:0!important; }
+#discover .discover-page-heading h2 { margin:0!important; font-size:24px!important; line-height:1.1!important; }
+#discover .discover-page-heading p { display:none!important; }
+#discover .discover-header-actions {
+  display:flex!important; flex:0 0 auto!important; align-items:center!important;
+  justify-content:flex-end!important; gap:7px!important; min-width:0!important;
+}
+#discover .discover-events-shortcut,
+#discover .discover-likes-shortcut {
+  position:relative!important; box-sizing:border-box!important;
+  min-height:38px!important; height:38px!important; padding:0 10px!important;
+  white-space:nowrap!important; overflow:visible!important;
+}
+#discover .discover-likes-shortcut .nav-badge,
+#discover .discover-events-shortcut .events-notification-badge {
+  position:absolute!important; top:1px!important; right:1px!important; left:auto!important;
+  transform:translate(0,0)!important; z-index:2!important;
+  min-width:15px!important; height:15px!important; padding:0 3px!important;
+  align-items:center!important; justify-content:center!important;
+  box-sizing:border-box!important; border:1px solid currentColor!important;
+  border-radius:999px!important; font-size:9px!important; line-height:1!important;
+}
+#discover #storiesSection {
+  flex:0 0 auto!important; box-sizing:border-box!important;
+  width:100%!important; min-height:0!important; max-height:94px!important;
+  margin:0 0 7px!important; padding:0 0 5px!important;
+  overflow:hidden!important; border-bottom:1px solid rgba(198,164,92,.18)!important;
+  transition:max-height .2s ease,opacity .2s ease,margin .2s ease,padding .2s ease!important;
+}
+#discover #storiesSection>h3 { display:none!important; }
+#discover #storiesList {
+  display:flex!important; align-items:flex-start!important; gap:9px!important;
+  width:100%!important; min-height:0!important; height:auto!important;
+  margin:0!important; padding:3px 0 2px!important; overflow-x:auto!important;
+  overflow-y:hidden!important; scrollbar-width:none!important;
+}
+#discover #storiesList::-webkit-scrollbar { display:none!important; }
+#discover #storiesList .story-circle,
+#discover #storiesList .story-item {
+  display:flex!important; flex:0 0 64px!important; flex-direction:column!important;
+  align-items:center!important; justify-content:flex-start!important;
+  width:64px!important; min-width:64px!important; max-width:64px!important;
+  height:82px!important; min-height:82px!important; gap:4px!important;
+  margin:0!important; padding:0!important; overflow:hidden!important;
+  font-size:10px!important; line-height:1.15!important; text-align:center!important;
+}
+#discover #storiesList .story-plus,
+#discover #storiesList .story-avatar {
+  display:flex!important; flex:0 0 64px!important; width:64px!important;
+  height:64px!important; min-width:64px!important; min-height:64px!important;
+  max-width:64px!important; max-height:64px!important; box-sizing:border-box!important;
+  overflow:hidden!important; border-radius:50%!important;
+}
+#discover #storiesList .story-plus { font-size:25px!important; }
+#discover #storiesList .story-avatar img { width:100%!important;height:100%!important;object-fit:cover!important; }
+#discover #storiesSection #storiesStatus:empty { display:none!important; }
+#discover #storiesSection #storiesStatus { margin:2px 0 0!important;font-size:10px!important;line-height:1.2!important; }
+#discover.stories-collapsed #storiesSection {
+  max-height:0!important; opacity:0!important; margin:0!important; padding:0!important;
+  border:0!important; pointer-events:none!important;
+}
+#discover > .small,
+#discover > .discover-premium-tools,
+#discover > #refreshNearby { display:none!important; }
+#discover > #discoverStatus:not(.tm-discover-loading):not(.tm-discover-empty):empty { display:none!important; }
+#discover > #discoverStatus.tm-discover-loading,
+#discover > #discoverStatus.tm-discover-empty {
+  display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+  align-items:center!important; justify-content:center!important;
+  box-sizing:border-box!important; width:100%!important; min-height:0!important;
+  max-height:none!important; margin:0!important; padding:16px!important;
+  overflow:hidden!important; border:1px solid rgba(198,164,92,.24)!important;
+  border-radius:18px!important; background:linear-gradient(145deg,#15130f,#090909)!important;
+}
+#discover #discoverStatus.tm-discover-loading .tm-romantic-glow { width:min(44vw,164px)!important; }
+#discover #discoverStatus.tm-discover-loading .tm-discover-loading-label { text-align:center!important; }
+#discover #profileList {
+  display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+  align-items:stretch!important; justify-content:stretch!important;
+  box-sizing:border-box!important; width:100%!important; min-width:0!important;
+  min-height:0!important; height:auto!important; max-height:none!important;
+  margin:0!important; padding:0!important; overflow:hidden!important;
+}
+#discover #profileList:empty { display:none!important; flex:0 0 0!important; }
+#discover #profileList>.discover-option3-card {
+  display:block!important; position:relative!important; flex:1 1 0!important;
+  box-sizing:border-box!important; width:100%!important; min-width:0!important;
+  max-width:none!important; height:100%!important; min-height:0!important;
+  max-height:none!important; margin:0!important; padding:0!important;
+  overflow:hidden!important; border:0!important; border-radius:18px 18px 0 0!important;
+}
+#discover .discover-option3-photo,
+#discover .discover-option3-photo>.discover-option3-image {
+  position:absolute!important; inset:0!important; width:100%!important;
+  height:100%!important; min-width:0!important; max-width:none!important;
+  margin:0!important; object-fit:cover!important; object-position:center 30%!important;
+}
+#discover .discover-option3-overlay {
+  position:absolute!important; left:0!important; right:0!important; bottom:0!important;
+  display:flex!important; flex-direction:column!important; justify-content:flex-end!important;
+  box-sizing:border-box!important; width:100%!important; padding:64px 14px 12px!important;
+  background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.22) 22%,rgba(0,0,0,.84) 66%,rgba(0,0,0,.97) 100%)!important;
+}
+#discover .discover-option3-overlay .discover-floating-actions {
+  position:relative!important; z-index:4!important; display:flex!important;
+  justify-content:center!important; align-items:center!important;
+  width:100%!important; gap:clamp(16px,5vw,28px)!important;
+  margin:10px 0 0!important; padding:0 0 2px!important;
+}
+#discover .discover-option3-overlay .discover-floating-actions .btn,
+#discover .discover-option3-overlay .discover-floating-actions .discover-super-like {
+  flex:0 0 62px!important; width:62px!important; min-width:62px!important;
+  height:62px!important; min-height:62px!important; max-width:62px!important;
+  margin:0!important; padding:0!important; border-radius:50%!important;
+  display:inline-flex!important; align-items:center!important; justify-content:center!important;
+}
+@media(max-width:370px) {
+  #discover .discover-option3-overlay .discover-floating-actions { gap:13px!important; }
+  #discover .discover-option3-overlay .discover-floating-actions .btn,
+  #discover .discover-option3-overlay .discover-floating-actions .discover-super-like {
+    flex-basis:56px!important;width:56px!important;min-width:56px!important;
+    height:56px!important;min-height:56px!important;max-width:56px!important;
+  }
+}
+body.light-theme #discover #storiesSection { border-bottom-color:rgba(168,121,36,.22)!important; }
+body.light-theme #discover #discoverStatus.tm-discover-loading,
+body.light-theme #discover #discoverStatus.tm-discover-empty {
+  background:linear-gradient(145deg,#fffdf8,#f5efe2)!important;
+  border-color:rgba(168,121,36,.3)!important;
+}
+body.light-theme #discover #discoverStatus.tm-discover-loading .tm-discover-loading-label { color:#6B4B16!important; }
+@media(prefers-reduced-motion:reduce) {
+  #discover #storiesSection { transition:none!important; }
+}
+</style>
+<script id="discover-viewport-fit-script-v1">
+(() => {
+  const panel = document.getElementById("discover");
+  if (!panel || panel.dataset.viewportFitBound === "true") return;
+  panel.dataset.viewportFitBound = "true";
+  const header = document.querySelector("body > header") || document.querySelector("header");
+  const nav = document.getElementById("bottomNavigation");
+  const updateViewport = () => {
+    const headerHeight = header && getComputedStyle(header).display !== "none"
+      ? Math.ceil(header.getBoundingClientRect().height) : 0;
+    const navHeight = nav && getComputedStyle(nav).display !== "none"
+      ? Math.ceil(nav.getBoundingClientRect().height) : 0;
+    const available = Math.max(260, Math.floor(window.innerHeight - headerHeight - navHeight));
+    panel.style.setProperty("--discover-available-height", available + "px");
+  };
+  updateViewport();
+  window.addEventListener("resize", updateViewport, { passive:true });
+  window.addEventListener("orientationchange", updateViewport, { passive:true });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", updateViewport, { passive:true });
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(updateViewport);
+    if (header) observer.observe(header);
+    if (nav) observer.observe(nav);
+  }
+  let touchStartY = 0;
+  panel.addEventListener("touchstart", event => {
+    if (event.touches && event.touches.length === 1) touchStartY = event.touches[0].clientY;
+  }, { passive:true });
+  panel.addEventListener("touchend", event => {
+    if (!event.changedTouches || !event.changedTouches.length) return;
+    const deltaY = event.changedTouches[0].clientY - touchStartY;
+    if (deltaY < -14) panel.classList.add("stories-collapsed");
+    else if (deltaY > 14) panel.classList.remove("stories-collapsed");
+  }, { passive:true });
+  panel.addEventListener("wheel", event => {
+    if (event.deltaY > 8) panel.classList.add("stories-collapsed");
+    else if (event.deltaY < -8) panel.classList.remove("stories-collapsed");
+  }, { passive:true });
+  window.addEventListener("scroll", () => {
+    if (window.scrollY > 4) panel.classList.add("stories-collapsed");
+    else if (window.scrollY <= 4) panel.classList.remove("stories-collapsed");
+  }, { passive:true });
+})();
+</script>
 
 </body></html>
 

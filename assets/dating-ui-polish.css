@@ -29,14 +29,6 @@ body.light-theme h1 span {
   color: #9a7424 !important;
 }
 
-/* The story helper is the sole dark-theme subtitle exception requested. */
-#discover #storiesSection #storiesStatus {
-  color: #c5b1bb !important;
-}
-body.light-theme #discover #storiesSection #storiesStatus {
-  color: #6f695d !important;
-}
-
 /* Discover header shortcuts: keep the controls and notification badges
    within a 16px viewport gutter at narrow and standard phone widths. */
 #discover .discover-page-heading {

@@ -63,7 +63,7 @@ async function addDesignAssets(response) {
 }
 
 self.addEventListener("notificationclick", (event) => {
-  const destination = event.notification?.data?.url;
+  const destination = event.notification?.data?.url || event.notification?.data?.action_url;
   if (typeof destination !== "string" || !destination.startsWith("/") || destination.startsWith("//")) return;
   event.notification.close();
   event.waitUntil((async () => {

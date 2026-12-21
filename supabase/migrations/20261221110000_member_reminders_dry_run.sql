@@ -9,6 +9,7 @@ select pg_catalog.pg_advisory_xact_lock(
 );
 
 create schema if not exists private;
+grant usage on schema private to service_role;
 
 -- The live-delivery switch is deliberately OFF on first installation.
 create table if not exists private.member_reminder_system_config (
@@ -221,6 +222,43 @@ begin
       )
     group by m.receiver_id
   ),
+  likes_recent_counts as (
+    select l.liked_id as user_id, pg_catalog.count(distinct l.liker_id)::integer as n
+    from public.likes l
+    where l.created_at >= pg_catalog.now() - interval '7 days'
+      and l.liker_id <> l.liked_id
+      and not exists (
+        select 1 from public.member_blocks b
+        where (b.blocker_id = l.liker_id and b.blocked_id = l.liked_id)
+           or (b.blocker_id = l.liked_id and b.blocked_id = l.liker_id)
+      )
+      and not exists (
+        select 1 from public.member_moderation mm
+        where mm.user_id in (l.liker_id, l.liked_id)
+          and (mm.status = 'banned'
+            or (mm.status = 'suspended' and mm.expires_at > pg_catalog.now()))
+      )
+    group by l.liked_id
+  ),
+  message_recent_counts as (
+    select m.receiver_id as user_id, pg_catalog.count(*)::integer as n
+    from public.messages m
+    where m.created_at >= pg_catalog.now() - interval '7 days'
+      and m.unsent_at is null
+      and m.sender_id <> m.receiver_id
+      and not exists (
+        select 1 from public.member_blocks b
+        where (b.blocker_id = m.sender_id and b.blocked_id = m.receiver_id)
+           or (b.blocker_id = m.receiver_id and b.blocked_id = m.sender_id)
+      )
+      and not exists (
+        select 1 from public.member_moderation mm
+        where mm.user_id in (m.sender_id, m.receiver_id)
+          and (mm.status = 'banned'
+            or (mm.status = 'suspended' and mm.expires_at > pg_catalog.now()))
+      )
+    group by m.receiver_id
+  ),
   match_counts as (
     select l1.liker_id as user_id, pg_catalog.count(*)::integer as n
     from public.likes l1
@@ -336,13 +374,11 @@ begin
       coalesce(nc.n, 0) as nearby_n,
       coalesce(ec.n, 0) as events_n
     from member_base mb
-    left join (
-      select user_id, pg_catalog.sum(n)::integer as n from likes_counts group by user_id
-    ) lc on lc.user_id = mb.user_id
+    left join likes_recent_counts lc on lc.user_id = mb.user_id
     left join (
       select user_id, pg_catalog.sum(n)::integer as n from match_counts group by user_id
     ) mc on mc.user_id = mb.user_id
-    left join message_counts msg on msg.user_id = mb.user_id
+    left join message_recent_counts msg on msg.user_id = mb.user_id
     left join nearby_counts nc on nc.user_id = mb.user_id
     left join event_counts ec on ec.user_id = mb.user_id
   ),
@@ -429,20 +465,25 @@ begin
       on pref.user_id = c.user_id
      and pref.reminder_type = c.reminder_type
   ),
-  ranked as (
+  eligible_ranked as (
     select
-      wp.*,
-      case
-        when wp.preference_enabled
-         and not wp.repeated_within_7_days
-         and not wp.already_sent_today
-        then pg_catalog.row_number() over (
-          partition by wp.user_id
-          order by wp.priority asc, wp.reminder_type asc
-        )
-        else null
-      end as eligible_rank
+      wp.user_id,
+      wp.reminder_type,
+      pg_catalog.row_number() over (
+        partition by wp.user_id
+        order by wp.priority asc, wp.reminder_type asc
+      ) as eligible_rank
     from with_preferences wp
+    where wp.preference_enabled
+      and not wp.repeated_within_7_days
+      and not wp.already_sent_today
+  ),
+  ranked as (
+    select wp.*, er.eligible_rank
+    from with_preferences wp
+    left join eligible_ranked er
+      on er.user_id = wp.user_id
+     and er.reminder_type = wp.reminder_type
   )
   insert into private.member_reminder_dry_runs(
     run_id, user_id, reminder_type, priority, actual_count, metrics,

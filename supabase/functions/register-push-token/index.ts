@@ -5,13 +5,12 @@ function corsHeaders(req: Request) {
   let allowedOrigin = "";
   try {
     const parsed = new URL(origin);
-    if (parsed.protocol === "https:" && (
+    const nativeOrigins = new Set(["https://localhost", "http://localhost", "capacitor://localhost"]);
+    const approvedWebOrigin = parsed.protocol === "https:" && (
       parsed.origin === "https://match.beyondthebinarymedia.online" ||
-      parsed.origin === "https://localhost" ||
-      parsed.origin === "http://localhost" ||
-      parsed.origin === "capacitor://localhost" ||
       parsed.hostname.endsWith(".the-match-a9g.pages.dev")
-    )) allowedOrigin = parsed.origin;
+    );
+    if (approvedWebOrigin || nativeOrigins.has(parsed.origin)) allowedOrigin = parsed.origin;
   } catch {
     // Requests without a valid browser origin are not granted CORS access.
   }

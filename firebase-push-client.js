@@ -5,6 +5,7 @@
   const SUPABASE_URL = "https://rxbdmgzmwhjnkcclyrcq.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_";
   let messagingPromise;
+  let lastAccessToken = "";
 
   async function getMessaging() {
     if (!config || !globalThis.firebase?.messaging) {
@@ -15,14 +16,7 @@
     return messagingPromise;
   }
 
-  async function registerToken(token, action) {
-    const db = globalThis.db;
-    if (!db?.auth) throw new Error("The Match sign-in session is not ready.");
-    const { data, error } = await db.auth.getSession();
-    if (error) throw error;
-    const accessToken = data?.session?.access_token;
-    if (!accessToken) throw new Error("Please sign in before enabling notifications.");
-
+  async function postTokenRegistration(token, action, accessToken) {
     const response = await fetch(SUPABASE_URL + "/functions/v1/register-push-token", {
       method: "POST",
       headers: {
@@ -37,6 +31,52 @@
       throw new Error(result.error || "The device could not be registered for push notifications.");
     }
     return result;
+  }
+
+  async function registerToken(token, action) {
+    const db = globalThis.db;
+    if (!db?.auth) throw new Error("The Match sign-in session is not ready.");
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    const accessToken = data?.session?.access_token;
+    if (!accessToken) throw new Error("Please sign in before enabling notifications.");
+    lastAccessToken = accessToken;
+    return postTokenRegistration(token, action || "register", accessToken);
+  }
+
+  async function unregisterAfterSignOut() {
+    const accessToken = lastAccessToken;
+    lastAccessToken = "";
+    if (!accessToken) return;
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const messaging = await getMessaging();
+      const token = await messaging.getToken({
+        vapidKey: config.vapidKey,
+        serviceWorkerRegistration: registration
+      });
+      if (token) {
+        await postTokenRegistration(token, "remove", accessToken);
+      }
+      await messaging.deleteToken();
+    } catch (error) {
+      console.warn("Could not clean up the signed-out browser push registration:", error);
+    }
+  }
+
+  async function attachAuthLifecycle() {
+    const db = globalThis.db;
+    if (!db?.auth) return;
+    try {
+      const { data } = await db.auth.getSession();
+      lastAccessToken = data?.session?.access_token || "";
+    } catch (error) {
+      console.warn("Could not read the current session for push cleanup:", error);
+    }
+    db.auth.onAuthStateChange((event, session) => {
+      if (session?.access_token) lastAccessToken = session.access_token;
+      if (event === "SIGNED_OUT") void unregisterAfterSignOut();
+    });
   }
 
   async function enable() {
@@ -69,6 +109,7 @@
   async function initForeground() {
     try {
       if (!config || !globalThis.firebase?.messaging) return;
+      await attachAuthLifecycle();
       if (!firebase.apps.length) firebase.initializeApp(config);
       const messaging = firebase.messaging();
       messaging.onMessage(async (payload) => {

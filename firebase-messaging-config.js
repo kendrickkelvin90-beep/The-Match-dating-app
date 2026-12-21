@@ -1,7 +1,7 @@
 // Public Firebase Web Messaging configuration for The Match.
 // These values identify the Firebase app; they are not server credentials.
 // Keep the Firebase service-account private key in Supabase Function Secrets only.
-window.MATCH_FIREBASE_CONFIG = Object.freeze({
+globalThis.MATCH_FIREBASE_CONFIG = Object.freeze({
   apiKey: "AIzaSyAU83zlPMTRukTDx_smqrA7eLadv-Hz4hE",
   authDomain: "the-match-c362c.firebaseapp.com",
   projectId: "the-match-c362c",

@@ -1536,3 +1536,50 @@ html body #eventsPage .events-host-form,html body #eventsPage .events-create-for
 html body #eventsPage .events-host-form label,html body #eventsPage .events-create-form label,html body #eventsPage #eventCreateForm label,html body #eventsPage #hostEventForm label,html body #eventsPage .event-form label{color:#f7f1e7!important}
 /* Light surfaces for formerly black cards. */
 body.light-theme #profile .member-card,body.light-theme #settings>.member-card,body.light-theme #messages .member-card,body.light-theme #coinWalletPage .cw-package-card,body.light-theme #nearbyPage .member-card,body.light-theme #matches .member-card,body.light-theme #referralsPage .member-card,body.light-theme #notificationsPage .notification-card,body.light-theme #discoveryPreferencesPage .discovery-preference-card,body.light-theme #adminPanel .admin-metric-card,body.light-theme #adminPanel .admin-feature-section{background:#fffdf8!important;color:#30291f!important;border-color:#e2d5ba!important;box-shadow:none!important}
+
+
+/* Targeted selector corrections confirmed against the rendered page markup. */
+@media (max-width:600px) {
+  html body #eventsPage #eventsCreatePanel #eventSubmissionForm label {
+    color:#f7f1e7!important;
+  }
+  html body #eventsPage .events-shell,
+  html body #adminPanel .admin-metric-card,
+  html body #adminPanel .admin-tools-details,
+  html body #notificationsPage .notification-card,
+  html body #notificationsPage .notifications-hero,
+  html body #coinWalletPage .cw-package-card,
+  html body #nearbyPage .nearby-card,
+  html body #matches #matchesList .profile-card,
+  html body #referralsPage .referral-card,
+  html body #discoveryPreferencesPage .discovery-preference-card {
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    max-width:none!important;
+  }
+  html body #notificationsPage .notification-card,
+  html body #coinWalletPage .cw-package-card,
+  html body #nearbyPage .nearby-card,
+  html body #matches #matchesList .profile-card,
+  html body #referralsPage .referral-card,
+  html body #discoveryPreferencesPage .discovery-preference-card,
+  html body #adminPanel .admin-metric-card {
+    background:transparent!important;
+  }
+}
+/* The age is the unclassed span appended directly to the Discover name heading. */
+html body #discover .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge) {
+  color:#f5eee2!important;
+}
+html body.light-theme #discover .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge) {
+  color:#241c12!important;
+}
+/* The live Host an event form uses #eventSubmissionForm. */
+html body #eventsPage #eventSubmissionForm,
+html body #eventsPage #eventSubmissionForm :is(label,.events-field-help) {
+  color:#f7f1e7!important;
+}
+html body #eventsPage #eventSubmissionForm {
+  background:#171513!important;
+}

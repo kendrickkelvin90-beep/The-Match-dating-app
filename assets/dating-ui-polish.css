@@ -1,0 +1,92 @@
+/* The Match — Step A dating UI polish
+   Reversible as a unit: remove the stylesheet link from index.html. */
+
+/* Light-theme page heading hierarchy: ink titles, readable warm-grey subtitles. */
+body.light-theme #discover .discover-page-heading h2,
+body.light-theme #nearbyPage > h2,
+body.light-theme #messages > h2,
+body.light-theme #profile > h2,
+body.light-theme #settings > h2 {
+  color: #241c12 !important;
+}
+
+body.light-theme #discover .discover-page-heading .small,
+body.light-theme #nearbyPage > .small,
+body.light-theme #messages > .small,
+body.light-theme #profile > .small,
+body.light-theme #settings > .small {
+  color: #6f695d !important;
+}
+
+/* Keep the logo's Match word in a deeper, legible gold in light theme. */
+body.light-theme header span,
+body.light-theme h1 span {
+  color: #9a7424 !important;
+}
+
+/* The story helper is the sole dark-theme subtitle exception requested. */
+#discover #storiesSection #storiesStatus {
+  color: #c5b1bb !important;
+}
+body.light-theme #discover #storiesSection #storiesStatus {
+  color: #6f695d !important;
+}
+
+/* Discover header shortcuts: keep the controls and notification badges
+   within a 16px viewport gutter at narrow and standard phone widths. */
+#discover .discover-page-heading {
+  box-sizing: border-box !important;
+  width: calc(100% + 8px) !important;
+  margin-left: -4px !important;
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+}
+
+#discover .discover-header-actions {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  gap: 7px !important;
+}
+
+#discover .discover-events-shortcut,
+#discover .discover-likes-shortcut {
+  position: relative !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+}
+
+#discover .discover-likes-shortcut .nav-badge,
+#discover .discover-events-shortcut .events-notification-badge {
+  position: absolute !important;
+  top: 1px !important;
+  right: 1px !important;
+  left: auto !important;
+  transform: none !important;
+  z-index: 5 !important;
+  box-sizing: border-box !important;
+  min-width: 16px !important;
+  padding: 1px 4px !important;
+  border-radius: 999px !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+}
+
+@media (max-width: 380px) {
+  #discover .discover-header-actions {
+    gap: 5px !important;
+  }
+  #discover .discover-events-shortcut,
+  #discover .discover-likes-shortcut {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    font-size: 12px !important;
+  }
+}

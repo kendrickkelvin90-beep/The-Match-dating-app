@@ -320,6 +320,7 @@ begin
       and coalesce(candidate.profile_paused, false) = false
       and viewer.age >= 18 and candidate.age >= 18
       and coalesce(viewer.location_sharing, false) = true
+      and coalesce(candidate.location_sharing, false) = true
       and coalesce(vl.discovery_sharing, false) = true
       and coalesce(cl.discovery_sharing, false) = true
       and vl.discovery_latitude is not null and vl.discovery_longitude is not null
@@ -569,6 +570,7 @@ declare
   v_idempotency_key text;
 begin
   if p_run_id is null or p_user_id is null or p_reminder_type is null
+     or p_channel is null
      or p_channel not in ('in_app','email','push') then
     return false;
   end if;

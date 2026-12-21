@@ -129,7 +129,30 @@
     }
   }
 
-  globalThis.MATCHFirebasePush = Object.freeze({ enable, registerToken });
+  async function sendTestNotification() {
+    const db = globalThis.db;
+    if (!db?.auth) throw new Error("The Match sign-in session is not ready.");
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    const accessToken = data?.session?.access_token;
+    if (!accessToken) throw new Error("Please sign in before testing notifications.");
+    const response = await fetch(SUPABASE_URL + "/functions/v1/firebase-test-push", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + accessToken
+      },
+      body: JSON.stringify({})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Firebase could not send the test notification.");
+    }
+    return result;
+  }
+
+  globalThis.MATCHFirebasePush = Object.freeze({ enable, registerToken, sendTestNotification });
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initForeground, { once: true });
   } else {

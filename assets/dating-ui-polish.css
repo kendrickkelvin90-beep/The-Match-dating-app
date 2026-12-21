@@ -1374,3 +1374,28 @@ body.light-theme #discoveryPreferencesPage .premium-lock-tag {
     box-sizing: border-box !important;
   }
 }
+
+
+/* Keep the existing lock glyph supplied by the UI; theme the chip with variables. */
+:root {
+  --tm-role-chip-text: #e6c77f;
+  --tm-role-chip-bg: rgba(190,151,75,.14);
+  --tm-role-chip-border: rgba(190,151,75,.55);
+}
+body.light-theme {
+  --tm-role-chip-text: #674b18;
+  --tm-role-chip-bg: #f5ecd7;
+  --tm-role-chip-border: #c9ad72;
+}
+#discoveryPreferencesPage .discovery-role-option .premium-lock-tag,
+#profile .presentation-options .premium-lock-tag,
+#discoveryPreferencesPage .premium-lock-tag {
+  color: var(--tm-role-chip-text) !important;
+  background: var(--tm-role-chip-bg) !important;
+  border-color: var(--tm-role-chip-border) !important;
+}
+#discoveryPreferencesPage .discovery-role-option .premium-lock-tag::before,
+#profile .presentation-options .premium-lock-tag::before,
+#discoveryPreferencesPage .premium-lock-tag::before {
+  content: none !important;
+}

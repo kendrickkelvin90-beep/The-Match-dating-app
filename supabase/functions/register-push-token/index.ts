@@ -1,15 +1,28 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://match.beyondthebinarymedia.online",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+function corsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  let allowedOrigin = "";
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol === "https:" && (
+      parsed.origin === "https://match.beyondthebinarymedia.online" ||
+      parsed.hostname.endsWith(".the-match-a9g.pages.dev")
+    )) allowedOrigin = parsed.origin;
+  } catch {
+    // Requests without a valid browser origin are not granted CORS access.
+  }
+  return {
+    ...(allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin, "Vary": "Origin" } : {}),
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+}
 
-function reply(body: Record<string, unknown>, status = 200) {
+function reply(req: Request, body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders(req), "Content-Type": "application/json" },
   });
 }
 
@@ -68,44 +81,52 @@ async function tokenDocumentId(token: string): Promise<string> {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
+  if (req.method !== "POST") return reply(req, { error: "Method not allowed." }, 405);
 
   try {
     const authorization = req.headers.get("Authorization") || "";
-    if (!authorization.startsWith("Bearer ")) return reply({ error: "Sign-in required." }, 401);
+    if (!authorization.startsWith("Bearer ")) return reply(req, { error: "Sign-in required." }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
     if (!supabaseUrl || !anonKey || !serviceAccountJson) {
-      return reply({ error: "Push registration is not configured on the server." }, 503);
+      return reply(req, { error: "Push registration is not configured on the server." }, 503);
     }
 
     const userResponse = await fetch(supabaseUrl + "/auth/v1/user", {
       headers: { apikey: anonKey, Authorization: authorization },
     });
-    if (!userResponse.ok) return reply({ error: "Invalid or expired sign-in." }, 401);
+    if (!userResponse.ok) return reply(req, { error: "Invalid or expired sign-in." }, 401);
     const user = await userResponse.json();
-    if (typeof user?.id !== "string") return reply({ error: "Could not identify signed-in member." }, 401);
+    if (typeof user?.id !== "string") return reply(req, { error: "Could not identify signed-in member." }, 401);
 
     const payload = await req.json();
     const token = typeof payload?.token === "string" ? payload.token.trim() : "";
     const action = payload?.action === "remove" ? "remove" : "register";
     const platform = payload?.platform === "android" ? "android" : "web";
     if (!token || token.length > 8192 || token.length < 20) {
-      return reply({ error: "A valid Firebase registration token is required." }, 400);
+      return reply(req, { error: "A valid Firebase registration token is required." }, 400);
     }
 
     const serviceAccount = JSON.parse(serviceAccountJson);
     if (serviceAccount.project_id !== "the-match-c362c" || !serviceAccount.private_key || !serviceAccount.client_email) {
-      return reply({ error: "Firebase server credentials do not match The Match project." }, 503);
+      return reply(req, { error: "Firebase server credentials do not match The Match project." }, 503);
     }
     const accessToken = await getGoogleAccessToken(serviceAccount);
     const documentId = await tokenDocumentId(token);
     const documentUrl = "https://firestore.googleapis.com/v1/projects/the-match-c362c/databases/(default)/documents/pushTokens/" + documentId;
 
     if (action === "remove") {
+      const existing = await fetch(documentUrl, {
+        headers: { Authorization: "Bearer " + accessToken },
+      });
+      if (existing.status === 404) return reply(req, { success: true, removed: true });
+      if (!existing.ok) throw new Error("Could not verify device ownership: " + existing.status);
+      const existingDocument = await existing.json();
+      const ownerId = existingDocument?.fields?.user_id?.stringValue;
+      if (ownerId !== user.id) return reply(req, { error: "This device registration does not belong to the signed-in member." }, 403);
       const deleted = await fetch(documentUrl, {
         method: "DELETE",
         headers: { Authorization: "Bearer " + accessToken },
@@ -113,7 +134,7 @@ Deno.serve(async (req: Request) => {
       if (!deleted.ok && deleted.status !== 404) {
         throw new Error("Could not remove device registration: " + deleted.status);
       }
-      return reply({ success: true, removed: true });
+      return reply(req, { success: true, removed: true });
     }
 
     const stored = await fetch(documentUrl, {
@@ -135,9 +156,9 @@ Deno.serve(async (req: Request) => {
       const detail = (await stored.text()).slice(0, 300);
       throw new Error("Firestore token registration failed: " + stored.status + " " + detail);
     }
-    return reply({ success: true, registered: true, platform });
+    return reply(req, { success: true, registered: true, platform });
   } catch (error) {
     console.error("Push token registration failed:", error);
-    return reply({ error: "Could not register this device for push notifications." }, 500);
+    return reply(req, { error: "Could not register this device for push notifications." }, 500);
   }
 });

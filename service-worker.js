@@ -69,10 +69,17 @@ async function addDesignAssets(response) {
 
 self.addEventListener("notificationclick", (event) => {
   const destination = event.notification?.data?.url || event.notification?.data?.action_url;
-  if (typeof destination !== "string" || !destination.startsWith("/") || destination.startsWith("//")) return;
+  if (typeof destination !== "string") return;
+  let target;
+  try {
+    const parsed = new URL(destination, self.location.origin);
+    if (parsed.origin !== self.location.origin) return;
+    target = parsed.toString();
+  } catch {
+    return;
+  }
   event.notification.close();
   event.waitUntil((async () => {
-    const target = new URL(destination, self.location.origin).toString();
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of windows) {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {

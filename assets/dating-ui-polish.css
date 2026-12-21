@@ -1483,3 +1483,56 @@ body.light-theme {
     opacity: 1 !important;
   }
 }
+
+
+/* UI FULLSCREEN — branch ui-fullscreen mobile overrides. */
+@media (max-width: 600px) {
+  html body > main > .panel:not(#discover):not(.hidden),
+  html body #profile.panel:not(.hidden), html body #settings.panel:not(.hidden),
+  html body #eventsPage.panel:not(.hidden), html body #messages.panel:not(.hidden),
+  html body #coinWalletPage.panel:not(.hidden), html body #nearbyPage.panel:not(.hidden),
+  html body #matches.panel:not(.hidden), html body #referralsPage.panel:not(.hidden),
+  html body #notificationsPage.panel:not(.hidden), html body #discoveryPreferencesPage.panel:not(.hidden),
+  html body #adminPanel.panel:not(.hidden), html body #chatPage.panel:not(.hidden) {
+    box-sizing:border-box!important;width:100%!important;max-width:none!important;
+    margin-left:0!important;margin-right:0!important;padding-left:16px!important;padding-right:16px!important;
+    padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
+  }
+  html body #profile .panel, html body #settings > .member-card,
+  html body #messages .member-card, html body #coinWalletPage .member-card,
+  html body #nearbyPage .member-card, html body #matches .member-card,
+  html body #referralsPage .member-card, html body #notificationsPage .member-card,
+  html body #discoveryPreferencesPage .member-card, html body #adminPanel .admin-feature-section {
+    border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
+    max-width:none!important;
+  }
+  html body #profile .panel, html body #settings > .member-card,
+  html body #messages .member-card, html body #coinWalletPage .member-card,
+  html body #nearbyPage .member-card, html body #matches .member-card,
+  html body #referralsPage .member-card, html body #notificationsPage .member-card,
+  html body #discoveryPreferencesPage .member-card {padding-left:0!important;padding-right:0!important}
+  html body #eventsPage .events-toolbar {max-width:100%!important;padding-left:0!important;padding-right:0!important}
+  html body #eventsPage .events-tab {flex-shrink:0!important;min-width:max-content!important;max-width:none!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+  html body #eventsPage .events-host-form label, html body #eventsPage .events-create-form label,
+  html body #eventsPage #eventCreateForm label, html body #eventsPage #hostEventForm label,
+  html body #eventsPage .event-form label {color:#f4eee2!important}
+}
+html,body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+button,a{touch-action:manipulation}button{user-select:none;-webkit-user-select:none}
+header,h1,h2,h3,h4,h5,h6,nav{user-select:none;-webkit-user-select:none}
+input,select,textarea{font-size:16px!important}button:active{transform:scale(.97)}
+@keyframes tm-ui-page-fade{from{opacity:0}to{opacity:1}}
+@keyframes tm-ui-list-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(prefers-reduced-motion:no-preference){body>main>.panel:not(#discover):not(.hidden){animation:tm-ui-page-fade 150ms ease-out both}.tm-inbox-skeleton,.loading-skeleton,.skeleton{background-size:220% 100%!important;animation:tm-ui-list-shimmer 1.25s ease-in-out infinite!important}}
+@media(prefers-reduced-motion:reduce){body>main>.panel:not(#discover):not(.hidden){animation:none!important}.tm-inbox-skeleton,.loading-skeleton,.skeleton{animation:none!important}}
+/* Discover age contrast only; no layout properties are changed. */
+#discover .discover-option3-card .discover-option3-age,#discover .discover-option3-card .profile-age,#discover .discover-option3-card .age,#discover .discover-option3-card [class*="age"]{color:#f5eee2!important}
+body.light-theme #discover .discover-option3-card .discover-option3-age,body.light-theme #discover .discover-option3-card .profile-age,body.light-theme #discover .discover-option3-card .age,body.light-theme #discover .discover-option3-card [class*="age"]{color:#241c12!important}
+/* Dark event surfaces retain light text in both themes. */
+html body #eventsPage .event-card,html body #eventsPage .event-demo-card,html body #eventsPage .events-featured-preview,html body #eventsPage .event-demo-cover{color:#f7f1e7!important}
+html body #eventsPage .event-card *,html body #eventsPage .event-demo-card *,html body #eventsPage .events-featured-preview *,html body #eventsPage .event-demo-cover *{color:#f7f1e7!important}
+html body #eventsPage .events-host-form,html body #eventsPage .events-create-form,html body #eventsPage #eventCreateForm,html body #eventsPage #hostEventForm,html body #eventsPage .event-form{color:#f7f1e7!important;background:#171513!important}
+html body #eventsPage .events-host-form label,html body #eventsPage .events-create-form label,html body #eventsPage #eventCreateForm label,html body #eventsPage #hostEventForm label,html body #eventsPage .event-form label{color:#f7f1e7!important}
+/* Light surfaces for formerly black cards. */
+body.light-theme #profile .member-card,body.light-theme #settings>.member-card,body.light-theme #messages .member-card,body.light-theme #coinWalletPage .cw-package-card,body.light-theme #nearbyPage .member-card,body.light-theme #matches .member-card,body.light-theme #referralsPage .member-card,body.light-theme #notificationsPage .notification-card,body.light-theme #discoveryPreferencesPage .discovery-preference-card,body.light-theme #adminPanel .admin-metric-card,body.light-theme #adminPanel .admin-feature-section{background:#fffdf8!important;color:#30291f!important;border-color:#e2d5ba!important;box-shadow:none!important}

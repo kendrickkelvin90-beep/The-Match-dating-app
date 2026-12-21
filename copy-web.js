@@ -145,6 +145,13 @@ if (!bundleHtml.includes('src="/capacitor-no-sw.js"')) {
 validateHtmlReferences(bundleHtml);
 validateCssReferences();
 
+// Bundle-only native FCM bridge: injected into www/, never the live website source.
+bundleHtml = fs.readFileSync(bundleHtmlPath, 'utf8');
+if (!bundleHtml.includes('src="/firebase-native-push.js"')) {
+  bundleHtml = bundleHtml.replace('</head>', '<script src="/firebase-native-push.js" defer></script>\n</head>');
+  fs.writeFileSync(bundleHtmlPath, bundleHtml);
+}
+
 console.log('\nFull list of files copied into www/:');
 for (const file of copied.sort()) console.log('  COPY ' + file);
 console.log('\nSkipped references:');

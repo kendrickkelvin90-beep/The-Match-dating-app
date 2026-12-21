@@ -1129,3 +1129,189 @@ body:not(.light-theme) #referralCoinBalance {
     color: #40382d !important;
   }
 }
+
+
+/* COMMIT C — Coins wallet tabs/packages and Notifications density */
+:root {
+  --tm-notify-title: #f7f1e7;
+  --tm-notify-copy: #d0c8bc;
+  --tm-notify-meta: #c0b7aa;
+  --tm-notify-card: #15130f;
+  --tm-notify-border: #514633;
+  --tm-notify-pill: #211d16;
+  --tm-wallet-tab: #e7d4a9;
+}
+body.light-theme {
+  --tm-notify-title: #241c12;
+  --tm-notify-copy: #51483b;
+  --tm-notify-meta: #62594d;
+  --tm-notify-card: #fffdf8;
+  --tm-notify-border: #d9cfbb;
+  --tm-notify-pill: #f3eee3;
+  --tm-wallet-tab: #5b4728;
+}
+#coinWalletPage .cw-tabs {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 7px !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 2px 1px 8px !important;
+  scroll-snap-type: x mandatory !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+#coinWalletPage .cw-tabs button {
+  flex: 0 0 calc((100% - 21px) / 4) !important;
+  min-width: 88px !important;
+  min-height: 46px !important;
+  padding: 8px 7px !important;
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  scroll-snap-align: start !important;
+  color: var(--tm-wallet-tab) !important;
+}
+#coinWalletPage .cw-tabs button.active {
+  color: #21180a !important;
+}
+#coinWalletPage .cw-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-rows: 1fr !important;
+  gap: 9px !important;
+  align-items: stretch !important;
+}
+#coinWalletPage .cw-package-card {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: 12px !important;
+}
+#coinWalletPage .cw-package-card h3,
+#coinWalletPage .cw-package-card .cw-package-name {
+  margin: 0 !important;
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+}
+#coinWalletPage .cw-package-card .cw-price {
+  margin: 3px 0 !important;
+  font-size: clamp(17px, 4.8vw, 21px) !important;
+  line-height: 1.2 !important;
+  overflow-wrap: anywhere !important;
+}
+#coinWalletPage .cw-package-card .cw-package-use {
+  min-height: 0 !important;
+  margin: 0 !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+#coinWalletPage .cw-package-card .cw-package-tags {
+  min-height: 0 !important;
+  gap: 4px !important;
+}
+#coinWalletPage .cw-package-card .cw-button {
+  margin-top: auto !important;
+  min-height: 42px !important;
+  padding: 9px 7px !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+}
+#notificationsPage .notifications-categories {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+#notificationsPage .notification-filter {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 62px !important;
+  padding: 6px 2px !important;
+  gap: 3px !important;
+  border-radius: 11px !important;
+  font-size: 18px !important;
+  white-space: nowrap !important;
+}
+#notificationsPage .notification-filter span {
+  font-size: clamp(9px, 2.7vw, 10px) !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+}
+#notificationsPage .notification-card {
+  box-sizing: border-box !important;
+  align-items: center !important;
+  gap: 9px !important;
+  padding: 10px 10px !important;
+  border-radius: 14px !important;
+  background: var(--tm-notify-card) !important;
+  border-color: var(--tm-notify-border) !important;
+}
+#notificationsPage .notification-copy {
+  min-width: 0 !important;
+}
+#notificationsPage .notification-copy strong {
+  display: block !important;
+  color: var(--tm-notify-title) !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+}
+#notificationsPage .notification-copy p {
+  margin: 3px 0 !important;
+  color: var(--tm-notify-copy) !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+#notificationsPage .notification-copy time {
+  display: block !important;
+  margin-top: 4px !important;
+  color: var(--tm-notify-meta) !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+}
+#notificationsPage .notification-unread-dot {
+  flex: 0 0 9px !important;
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 50% !important;
+  background: #d8ad52 !important;
+  box-shadow: 0 0 0 3px rgba(216,173,82,.16) !important;
+}
+body.light-theme #notificationsPage .notification-card {
+  background: var(--tm-notify-card) !important;
+  border-color: var(--tm-notify-border) !important;
+}
+body.light-theme #notificationsPage .notification-copy strong {
+  color: var(--tm-notify-title) !important;
+}
+body.light-theme #notificationsPage .notification-copy p {
+  color: var(--tm-notify-copy) !important;
+}
+body.light-theme #notificationsPage .notification-copy time {
+  color: var(--tm-notify-meta) !important;
+}
+@media (max-width: 380px) {
+  #notificationsPage .notifications-categories {
+    gap: 4px !important;
+  }
+  #notificationsPage .notification-filter {
+    min-height: 58px !important;
+    padding-inline: 1px !important;
+    font-size: 16px !important;
+  }
+  #notificationsPage .notification-filter span {
+    font-size: 9px !important;
+    letter-spacing: -.02em !important;
+  }
+}

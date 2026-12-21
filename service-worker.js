@@ -5,24 +5,29 @@ importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 importScripts("/firebase-messaging-config.js");
 
-if (self.MATCH_FIREBASE_CONFIG && self.firebase?.messaging) {
-  if (!firebase.apps.length) firebase.initializeApp(self.MATCH_FIREBASE_CONFIG);
-  const firebaseMessaging = firebase.messaging();
-  firebaseMessaging.onBackgroundMessage((payload) => {
-    // FCM notification payloads are displayed by the Firebase SDK. This
-    // handler deliberately handles data-only messages without duplicating them.
-    if (payload?.notification) return;
-    const data = payload?.data || {};
-    const title = data.title || "The Match";
-    const body = data.body || "You have a new notification.";
-    return self.registration.showNotification(title, {
-      body,
-      icon: "/icons/file_00000000194481f48390cd96271ae5c9.png",
-      badge: "/icons/file_00000000194481f48390cd96271ae5c9.png",
-      data: { url: data.action_url || "/", notification_id: data.notification_id || "" },
-      tag: data.notification_id || undefined
+try {
+  if (self.MATCH_FIREBASE_CONFIG && self.firebase?.messaging) {
+    if (!firebase.apps.length) firebase.initializeApp(self.MATCH_FIREBASE_CONFIG);
+    const firebaseMessaging = firebase.messaging();
+    firebaseMessaging.onBackgroundMessage((payload) => {
+      // FCM notification payloads are displayed by the Firebase SDK. This
+      // handler deliberately handles data-only messages without duplicating them.
+      if (payload?.notification) return;
+      const data = payload?.data || {};
+      const title = data.title || "The Match";
+      const body = data.body || "You have a new notification.";
+      return self.registration.showNotification(title, {
+        body,
+        icon: "/icons/file_00000000194481f48390cd96271ae5c9.png",
+        badge: "/icons/file_00000000194481f48390cd96271ae5c9.png",
+        data: { url: data.action_url || "/", notification_id: data.notification_id || "" },
+        tag: data.notification_id || undefined
+      });
     });
-  });
+  }
+} catch (error) {
+  // Unsupported browsers must retain the existing PWA cache/service-worker behavior.
+  console.warn("Firebase background messaging is unavailable in this browser:", error);
 }
 
 const CACHE_NAME = "the-match-shell-v29";

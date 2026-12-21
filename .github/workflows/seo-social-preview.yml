@@ -1,0 +1,68 @@
+name: Generate The Match social preview image
+
+on:
+  push:
+    branches:
+      - seo-images
+    paths:
+      - "index.html"
+      - "icons/file_00000000194481f48390cd96271ae5c9.png"
+      - ".github/workflows/seo-social-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out seo-images
+        uses: actions/checkout@v4
+        with:
+          ref: seo-images
+
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick fonts-dejavu-core
+
+      - name: Generate 1200x630 social preview
+        run: |
+          mkdir -p images
+          magick -size 1200x630 xc:"#080808" \
+            -fill "#170b13" -draw "roundrectangle 30,30 1170,600 38,38" \
+            -stroke "#593047" -strokewidth 2 -fill none \
+            -draw "roundrectangle 30,30 1170,600 38,38" \
+            -stroke none -fill "#e83c83" -draw "roundrectangle 92,105 101,525 5,5" \
+            -fill "#21101a" -draw "circle 1090,100 1090,390" \
+            -fill "#120c11" -draw "circle 1085,100 1085,330" \
+            /tmp/the-match-background.png
+
+          magick icons/file_00000000194481f48390cd96271ae5c9.png \
+            -crop 1254x1000+0+0 +repage -resize 340x340 \
+            /tmp/the-match-m-icon.png
+
+          magick /tmp/the-match-background.png \
+            /tmp/the-match-m-icon.png -geometry +105+145 -composite \
+            -font /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf \
+            -fill "#fff7fb" -pointsize 76 -gravity northwest \
+            -annotate +510+245 "The Match" \
+            -font /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+            -fill "#f0c7d9" -pointsize 34 \
+            -annotate +515+355 "Dating for adults 18+ in Nigeria" \
+            -strip -define png:compression-level=9 \
+            images/the-match-social-preview.png
+
+          identify -format "Generated image: %wx%h\n" images/the-match-social-preview.png
+          test "$(identify -format '%wx%h' images/the-match-social-preview.png)" = "1200x630"
+
+      - name: Commit generated image to preview branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/the-match-social-preview.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate 1200x630 social preview image"
+            git push origin HEAD:seo-images
+          fi

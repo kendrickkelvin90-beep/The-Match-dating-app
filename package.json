@@ -13,7 +13,7 @@
     "android:open": "cap open android",
     "build": "node copy-web.js && esbuild src/native-firebase-push.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/firebase-native-push.js",
     "sync": "npm run build && cap sync android",
-    "android:generate": "npm run build && cap add android && cap sync android"
+    "android:generate": "npm run build && node scripts/generate-android.js"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

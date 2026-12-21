@@ -1429,3 +1429,170 @@ body.light-theme #profile [class*="presentation"] h3 {
   margin-left: auto !important;
   flex: 0 0 auto !important;
 }
+
+
+/* MOBILE FULL-SCREEN + REGRESSION FIXES — branch ui-dating-polish */
+:root {
+  --tm-mobile-page-bg: #090909;
+  --tm-mobile-page-text: #f2eee5;
+  --tm-mobile-border: rgba(211,177,108,.18);
+  --tm-mobile-muted: #c8c0b4;
+  --tm-mobile-gold: #e4c982;
+  --tm-mobile-gold-strong: #d6ad5e;
+  --tm-mobile-gold-text: #21180a;
+  --tm-mobile-info: #b9d9ee;
+  --tm-mobile-info-bg: rgba(65,126,164,.16);
+  --tm-mobile-checkbox: #d6ad5e;
+}
+body.light-theme {
+  --tm-mobile-page-bg: #f7f3ea;
+  --tm-mobile-page-text: #30291f;
+  --tm-mobile-border: #e2d5ba;
+  --tm-mobile-muted: #62594d;
+  --tm-mobile-gold: #8a6a1f;
+  --tm-mobile-gold-strong: #c49b54;
+  --tm-mobile-gold-text: #21180a;
+  --tm-mobile-info: #245b78;
+  --tm-mobile-info-bg: #e8f2f8;
+  --tm-mobile-checkbox: #8a6a1f;
+}
+@media (max-width: 600px) {
+  body > main > .panel:not(#discover):not(.hidden) {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: var(--tm-mobile-page-text) !important;
+  }
+  body > main > .panel:not(#discover):not(.hidden) .panel,
+  body > main > .panel:not(#discover):not(.hidden) .member-card:has(.panel) {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  body > main > .panel:not(#discover):not(.hidden) .panel {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  #queerRolePreferencesSection label,
+  #discoveryRolePreferenceCard .discovery-role-option {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    flex-wrap: nowrap !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
+  }
+  #queerRolePreferencesSection label input,
+  #discoveryRolePreferenceCard .discovery-role-option > input {
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    margin: 2px 0 0 !important;
+  }
+  #queerRolePreferencesSection label .premium-lock-tag,
+  #queerRolePreferencesSection label .premium,
+  #queerRolePreferencesSection label .premium-badge,
+  #discoveryRolePreferenceCard .discovery-role-option .premium-lock-tag,
+  #discoveryRolePreferenceCard .discovery-role-option .premium,
+  #discoveryRolePreferenceCard .discovery-role-option .premium-badge {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    white-space: nowrap !important;
+  }
+  #discoveryPreferencesPage .discovery-role-option > span {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
+  }
+  #discoveryPreferencesPage .discovery-role-option .premium-lock-tag {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    white-space: nowrap !important;
+  }
+  #discoveryPreferencesPage .discovery-role-grid,
+  #queerRolePreferencesSection {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #profile .tm-interest-chip {
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+  #profile .tm-interest-chip input {
+    flex: 0 0 18px !important;
+    margin-left: auto !important;
+    order: 2 !important;
+  }
+  #profile .tm-interest-chip:has(input:checked)::after {
+    flex: 0 0 18px !important;
+    order: 3 !important;
+    margin-left: 0 !important;
+  }
+
+  #profile .presentation-options input[type="checkbox"] {
+    -webkit-appearance: checkbox !important;
+    appearance: auto !important;
+    box-sizing: border-box !important;
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    margin: 0 9px 0 0 !important;
+    padding: 0 !important;
+    border-radius: 3px !important;
+    accent-color: var(--tm-mobile-checkbox) !important;
+    background: initial !important;
+    box-shadow: none !important;
+  }
+  #profile .presentation-options label {
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+
+  #auth #authStatus:not(:empty) {
+    color: var(--tm-mobile-info) !important;
+    background: var(--tm-mobile-info-bg) !important;
+    border: 1px solid var(--tm-mobile-border) !important;
+  }
+  #auth #authStatus[aria-live="polite"]:not(:empty) {
+    color: var(--tm-mobile-info) !important;
+  }
+
+  #auth:has(#email:valid):has(#password:valid) #submit {
+    background: linear-gradient(135deg, #e8cf91, #bd9148) !important;
+    border-color: var(--tm-mobile-gold-strong) !important;
+    color: var(--tm-mobile-gold-text) !important;
+    opacity: 1 !important;
+    filter: none !important;
+    box-shadow: 0 5px 15px rgba(185,143,65,.22) !important;
+  }
+  #auth:has(#email:valid):has(#password:valid) #submit:disabled {
+    opacity: 1 !important;
+  }
+}

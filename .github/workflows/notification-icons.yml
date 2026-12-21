@@ -44,6 +44,8 @@ jobs:
 
           test "$(identify -format '%wx%h' icons/notification-icon-192.png)" = "192x192"
           test "$(identify -format '%wx%h' icons/notification-badge-96.png)" = "96x96"
+          test "$(magick icons/notification-badge-96.png -format '%[fx:min.a]' info:)" = "0"
+          test "$(magick icons/notification-badge-96.png -format '%[fx:max.a]' info:)" = "1"
           identify icons/notification-icon-192.png icons/notification-badge-96.png
 
       - name: Commit generated PNG files to preview branch

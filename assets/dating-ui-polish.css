@@ -879,3 +879,14 @@ body.light-theme #installAppModal .install-app-primary {
     animation: none !important;
   }
 }
+
+
+/* Split the wordmark and its quiet status line into separate text-color bands. */
+#matchSessionRestoreScreen::after {
+  background-image:
+    linear-gradient(90deg, var(--tm-splash-title) 0 30%, var(--tm-splash-gold) 30% 100%),
+    linear-gradient(var(--tm-splash-muted), var(--tm-splash-muted));
+  background-size: 100% 50%, 100% 50%;
+  background-position: top, bottom;
+  background-repeat: no-repeat;
+}

@@ -1,12 +1,20 @@
 // One root-scope service worker handles PWA caching, OneSignal push and the
 // presentation-only design bootstrap. Existing application/auth logic is untouched.
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
-importScripts("/firebase-messaging-config.js");
+
+let firebaseMessagingAvailable = false;
+try {
+  importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+  importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
+  importScripts("/firebase-messaging-config.js");
+  firebaseMessagingAvailable = Boolean(self.MATCH_FIREBASE_CONFIG && self.firebase?.messaging);
+} catch (error) {
+  // A temporary Firebase CDN failure must not prevent the existing PWA worker from installing.
+  console.warn("Firebase Messaging scripts could not be loaded:", error);
+}
 
 try {
-  if (self.MATCH_FIREBASE_CONFIG && self.firebase?.messaging) {
+  if (firebaseMessagingAvailable && self.MATCH_FIREBASE_CONFIG && self.firebase?.messaging) {
     if (!firebase.apps.length) firebase.initializeApp(self.MATCH_FIREBASE_CONFIG);
     const firebaseMessaging = firebase.messaging();
     firebaseMessaging.onBackgroundMessage((payload) => {

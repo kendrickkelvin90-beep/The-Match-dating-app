@@ -1,0 +1,24 @@
+name: Firebase targeted test checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/firebase-test-push/**"
+      - ".github/workflows/firebase-targeted-test-check.yml"
+  push:
+    branches: [firebase-targeted-test]
+    paths:
+      - "supabase/functions/firebase-test-push/**"
+      - ".github/workflows/firebase-targeted-test-check.yml"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check isolated test function
+        run: deno check supabase/functions/firebase-test-push/index.ts

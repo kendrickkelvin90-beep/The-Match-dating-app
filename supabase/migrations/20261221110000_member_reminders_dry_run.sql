@@ -287,7 +287,7 @@ begin
       on l2.liker_id = l1.liked_id
      and l2.liked_id = l1.liker_id
     where l1.liker_id < l1.liked_id
-      and pg_catalog.greatest(l1.created_at, l2.created_at)
+      and greatest(l1.created_at, l2.created_at)
           >= pg_catalog.now() - interval '7 days'
       and not exists (
         select 1 from public.member_blocks b
@@ -548,6 +548,109 @@ revoke all on function private.run_member_reminders_dry_run(uuid)
 grant execute on function private.run_member_reminders_dry_run(uuid)
   to service_role;
 
+-- Central SQL reservation gate for a future sender. This function reserves one
+-- ledger slot only; it does not create an in-app notification or contact a channel.
+-- It refuses every reservation while the master switch is OFF.
+create or replace function private.reserve_member_reminder_delivery(
+  p_run_id uuid,
+  p_user_id uuid,
+  p_reminder_type text,
+  p_channel text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_now_wat timestamp without time zone :=
+    pg_catalog.timezone('Africa/Lagos', pg_catalog.now());
+  v_inserted integer := 0;
+  v_idempotency_key text;
+begin
+  if p_run_id is null or p_user_id is null or p_reminder_type is null
+     or p_channel not in ('in_app','email','push') then
+    return false;
+  end if;
+
+  if not exists (
+    select 1
+    from private.member_reminder_system_config cfg
+    where cfg.singleton = true
+      and cfg.live_delivery_enabled = true
+  ) then
+    return false;
+  end if;
+
+  if v_now_wat::time >= time '22:00' or v_now_wat::time < time '08:00' then
+    return false;
+  end if;
+
+  if not exists (
+    select 1
+    from private.member_reminder_dry_runs d
+    join auth.users u on u.id = d.user_id and u.confirmed_at is not null
+    left join private.member_reminder_preferences pref
+      on pref.user_id = d.user_id and pref.reminder_type = d.reminder_type
+    where d.run_id = p_run_id
+      and d.user_id = p_user_id
+      and d.reminder_type = p_reminder_type
+      and d.eligible = true
+      and d.selected_for_day = true
+      and d.evaluated_at >= pg_catalog.now() - interval '30 minutes'
+      and coalesce(pref.enabled, true) = true
+      and not exists (
+        select 1 from private.member_reminder_delivery_ledger prior
+        where prior.user_id = d.user_id
+          and prior.reminder_type = d.reminder_type
+          and prior.delivered_at > pg_catalog.now() - interval '7 days'
+      )
+      and not exists (
+        select 1 from public.member_moderation mm
+        where mm.user_id = d.user_id
+          and (mm.status = 'banned'
+            or (mm.status = 'suspended' and mm.expires_at > pg_catalog.now()))
+      )
+  ) then
+    return false;
+  end if;
+
+  select d.idempotency_key
+    into v_idempotency_key
+  from private.member_reminder_dry_runs d
+  where d.run_id = p_run_id
+    and d.user_id = p_user_id
+    and d.reminder_type = p_reminder_type
+    and d.selected_for_day = true
+    and d.evaluated_at >= pg_catalog.now() - interval '30 minutes';
+
+  if v_idempotency_key is null then
+    return false;
+  end if;
+
+  insert into private.member_reminder_delivery_ledger(
+    user_id, reminder_type, idempotency_key, wat_day, channel, metadata
+  )
+  values (
+    p_user_id,
+    p_reminder_type,
+    v_idempotency_key,
+    v_now_wat::date,
+    p_channel,
+    jsonb_build_object('dry_run_id', p_run_id)
+  )
+  on conflict do nothing;
+
+  get diagnostics v_inserted = row_count;
+  return v_inserted = 1;
+end;
+$function$;
+
+revoke all on function private.reserve_member_reminder_delivery(uuid,uuid,text,text)
+  from public, anon, authenticated;
+grant execute on function private.reserve_member_reminder_delivery(uuid,uuid,text,text)
+  to service_role;
+
 comment on table private.member_reminder_system_config is
   'Private member-reminder master switch. live_delivery_enabled defaults false; Phase 1 adds no live sender.';
 comment on table private.member_reminder_preferences is
@@ -558,5 +661,7 @@ comment on table private.member_reminder_dry_runs is
   'Private dry-run review output only. No notification, email, push, or delivery-ledger writes.';
 comment on function private.run_member_reminders_dry_run(uuid) is
   'Evaluates real member activity and writes only private.member_reminder_dry_runs. Never sends or writes public.notifications.';
+comment on function private.reserve_member_reminder_delivery(uuid,uuid,text,text) is
+  'Future sender reservation gate. Reserves a unique WAT-day ledger slot only when the kill switch, quiet hours, preferences, dry-run selection, moderation, and seven-day cooldown permit it. Does not send.';
 
 commit;

@@ -7904,6 +7904,12 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
       <label for="pushPrefMatches" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMatches" type="checkbox" checked disabled><span>New matches</span></label>
       <label for="pushPrefLikes" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefLikes" type="checkbox" checked disabled><span>New likes</span></label>
       <label for="pushPrefMessages" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMessages" type="checkbox" checked disabled><span>New messages</span></label>
+      <label for="pushPrefStories" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefStories" type="checkbox" checked disabled><span>New Stories</span></label>
+      <label for="pushPrefEvents" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefEvents" type="checkbox" checked disabled><span>New events</span></label>
+      <label for="pushPrefProfileViews" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefProfileViews" type="checkbox" checked disabled><span>Profile views</span></label>
+      <label for="pushPrefDiscovery" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefDiscovery" type="checkbox" checked disabled><span>New people matching my preferences</span></label>
+      <label for="pushPrefPromotions" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefPromotions" type="checkbox" checked disabled><span>Featured promotions and ads</span></label>
+      <label for="pushPrefAccount" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefAccount" type="checkbox" checked disabled><span>Profile, verification and membership reminders</span></label>
     </div>
     <p class="small" id="pushPreferenceStatus" role="status" aria-live="polite">Notification preferences are managed by your device settings.</p>
   </div>
@@ -17014,7 +17020,13 @@ show("profile");
 const PUSH_PREFERENCE_CONTROLS = {
   match_notifications: "pushPrefMatches",
   like_notifications: "pushPrefLikes",
-  message_notifications: "pushPrefMessages"
+  message_notifications: "pushPrefMessages",
+  story_notifications: "pushPrefStories",
+  event_notifications: "pushPrefEvents",
+  profile_view_notifications: "pushPrefProfileViews",
+  discovery_notifications: "pushPrefDiscovery",
+  promotion_notifications: "pushPrefPromotions",
+  account_notifications: "pushPrefAccount"
 };
 let pushPreferencesLoading = false;
 
@@ -17026,15 +17038,13 @@ async function loadPushNotificationPreferences(userId = currentUser?.id) {
   pushPreferencesLoading = true;
   try {
     const { data, error } = await db.from("member_push_notification_preferences")
-      .select("match_notifications,like_notifications,message_notifications")
+      .select("match_notifications,like_notifications,message_notifications,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications")
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw error;
-    const preferences = {
-      match_notifications: data?.match_notifications !== false,
-      like_notifications: data?.like_notifications !== false,
-      message_notifications: data?.message_notifications !== false
-    };
+    const preferences = Object.fromEntries(
+      Object.keys(PUSH_PREFERENCE_CONTROLS).map(key => [key, data?.[key] !== false])
+    );
     for (const [key, id] of Object.entries(PUSH_PREFERENCE_CONTROLS)) {
       const control = $(id);
       if (control) {
@@ -18331,6 +18341,16 @@ async function openMemberProfile(memberId){
 
     if(error) throw error;
     if(!p) throw Error("This member's profile could not be found.");
+
+    // Record a real profile view after access checks and a successful profile load.
+    // The database enforces pair-level 24-hour notification throttling.
+    if (currentUser?.id && currentUser.id !== memberId) {
+      db.rpc("record_member_profile_view", { target_user_id: memberId })
+        .then(({ error: viewError }) => {
+          if (viewError) console.warn("Profile view could not be recorded:", viewError);
+        })
+        .catch(viewError => console.warn("Profile view could not be recorded:", viewError));
+    }
 
     if (shareButton && currentUser?.id) {
       try {

@@ -137,7 +137,7 @@ async function getMemberPushPreferences(userId: string, serviceRoleJwt: string) 
   if (!supabaseUrl) throw new Error("SUPABASE_URL is not configured.");
   const preferencesUrl = new URL("/rest/v1/member_push_notification_preferences", supabaseUrl);
   preferencesUrl.searchParams.set("user_id", `eq.${userId}`);
-  preferencesUrl.searchParams.set("select", "match_notifications,like_notifications,message_notifications");
+  preferencesUrl.searchParams.set("select", "match_notifications,like_notifications,message_notifications,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications");
   const response = await fetch(preferencesUrl, {
     headers: {
       "apikey": serviceRoleJwt,
@@ -153,6 +153,12 @@ async function getMemberPushPreferences(userId: string, serviceRoleJwt: string) 
     match_notifications: true,
     like_notifications: true,
     message_notifications: true,
+    story_notifications: true,
+    event_notifications: true,
+    profile_view_notifications: true,
+    discovery_notifications: true,
+    promotion_notifications: true,
+    account_notifications: true,
   };
 }
 
@@ -314,12 +320,44 @@ async function sendFirebasePush(
   return { sent, failed };
 }
 
-type PushPreferenceColumn = "match_notifications" | "like_notifications" | "message_notifications";
+type PushPreferenceColumn =
+  | "match_notifications"
+  | "like_notifications"
+  | "message_notifications"
+  | "story_notifications"
+  | "event_notifications"
+  | "profile_view_notifications"
+  | "discovery_notifications"
+  | "promotion_notifications"
+  | "account_notifications";
 
 function pushPreferenceColumn(type: string): PushPreferenceColumn | null {
   if (type === "match") return "match_notifications";
   if (type === "like") return "like_notifications";
   if (type === "message") return "message_notifications";
+  if (type === "story_uploaded") return "story_notifications";
+  if (type === "event_published") return "event_notifications";
+  if (type === "profile_viewed") return "profile_view_notifications";
+  if (type === "new_member_suggestion") return "discovery_notifications";
+  if (type === "promotional_campaign") return "promotion_notifications";
+  if (type === "new_member_suggestion" || type === "member_welcome_back") return "discovery_notifications";
+  if ([
+    "profile_completion_reminder",
+    "verification_approved",
+    "verification_rejected",
+    "verification_reminder",
+    "verification_grace_expired",
+    "premium_welcome",
+    "premium_expired",
+    "premium_expiring",
+    "premium_expiring_soon",
+    "membership_payment_rejected",
+    "coins_credited",
+    "coin_purchase_rejected",
+    "account_suspended",
+    "account_banned",
+    "story_limit",
+  ].includes(type)) return "account_notifications";
   return null;
 }
 

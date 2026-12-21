@@ -664,3 +664,201 @@ body.light-theme #adminPanel .admin-shell h3,
 body.light-theme #adminPanel .admin-shell h4 {
   color: #fffaf0 !important;
 }
+
+
+/* OPENING SPLASH + INSTALL POPUP — presentation only (branch ui-dating-polish) */
+:root {
+  --tm-splash-bg: #080706;
+  --tm-splash-glow: rgba(194, 151, 75, .13);
+  --tm-splash-title: #f8f3e9;
+  --tm-splash-gold: #e4c477;
+  --tm-splash-muted: #c8c0b4;
+  --tm-install-card: #11100e;
+  --tm-install-title: #fffaf0;
+  --tm-install-subtitle: #d6d0c5;
+  --tm-install-body: #eee9df;
+  --tm-install-border: rgba(212, 175, 55, .55);
+  --tm-install-close: #e4c477;
+}
+body.light-theme {
+  --tm-splash-bg: #f7f2e8;
+  --tm-splash-glow: rgba(177, 135, 54, .14);
+  --tm-splash-title: #241c12;
+  --tm-splash-gold: #9a7424;
+  --tm-splash-muted: #62594d;
+  --tm-install-card: #fffdf8;
+  --tm-install-title: #241c12;
+  --tm-install-subtitle: #62594d;
+  --tm-install-body: #40382d;
+  --tm-install-border: rgba(154, 116, 36, .42);
+  --tm-install-close: #80612c;
+}
+
+/* This element is created by the existing session-restore flow. */
+#matchSessionRestoreScreen {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 18px !important;
+  width: 100% !important;
+  min-height: 100dvh !important;
+  padding:
+    calc(24px + env(safe-area-inset-top, 0px))
+    calc(24px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px))
+    calc(24px + env(safe-area-inset-left, 0px)) !important;
+  background:
+    radial-gradient(ellipse at 50% 43%, var(--tm-splash-glow) 0%, transparent 48%),
+    var(--tm-splash-bg) !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  text-align: center !important;
+  animation: tm-splash-fade-in 300ms ease-out both !important;
+}
+#matchSessionRestoreScreen::before {
+  content: "";
+  display: block;
+  flex: 0 0 88px;
+  width: 88px;
+  height: 88px;
+  border-radius: 22px;
+  background: url("/icons/file_00000000194481f48390cd96271ae5c9.png") center / cover no-repeat;
+  box-shadow: 0 0 0 1px rgba(228, 196, 119, .3), 0 0 30px rgba(212, 175, 55, .2);
+}
+#matchSessionRestoreScreen::after {
+  content: "TheMatch\\A Opening...";
+  display: block;
+  white-space: pre;
+  color: var(--tm-splash-title);
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.55;
+  letter-spacing: -.035em;
+  text-shadow: 0 0 18px rgba(212, 175, 55, .12);
+  background-image: linear-gradient(90deg, var(--tm-splash-title) 0 30%, var(--tm-splash-gold) 30% 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-bottom: 18px;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: 0 1px 0 0 var(--tm-splash-gold);
+}
+
+/* Keep the install layer above the app navigation without changing its logic. */
+#installAppModal.install-app-overlay {
+  z-index: 30000 !important;
+  box-sizing: border-box !important;
+  padding:
+    max(16px, env(safe-area-inset-top, 0px))
+    16px
+    max(16px, env(safe-area-inset-bottom, 0px)) !important;
+  background: rgba(5, 4, 3, .62) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+  backdrop-filter: blur(5px) !important;
+}
+#installAppModal .install-app-card {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 390px !important;
+  max-height: calc(100dvh - 48px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: 28px 22px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+  border: 1px solid var(--tm-install-border) !important;
+  border-radius: 22px !important;
+  background: var(--tm-install-card) !important;
+  color: var(--tm-install-body) !important;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, .48) !important;
+  -webkit-overflow-scrolling: touch;
+}
+#installAppModal .install-app-close {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  top: 8px !important;
+  right: 8px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  color: var(--tm-install-close) !important;
+  font-size: 27px !important;
+  line-height: 1 !important;
+}
+#installAppModal .install-app-icon {
+  margin-top: 10px !important;
+}
+#installAppModal .install-app-brand {
+  color: var(--tm-install-close) !important;
+}
+#installAppModal #installAppTitle {
+  color: var(--tm-install-title) !important;
+  font-size: clamp(21px, 5.5vw, 25px) !important;
+  line-height: 1.24 !important;
+}
+#installAppModal .install-app-description {
+  color: var(--tm-install-subtitle) !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+#installAppModal .install-app-benefit {
+  align-items: flex-start !important;
+  gap: 12px !important;
+  margin: 11px 0 !important;
+  color: var(--tm-install-body) !important;
+  line-height: 1.5 !important;
+}
+#installAppModal .install-app-benefit span:first-child {
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  color: var(--tm-install-close) !important;
+}
+#installAppModal .install-app-primary {
+  width: 100% !important;
+  min-height: 52px !important;
+  margin-top: 16px !important;
+  border: 0 !important;
+  border-radius: 13px !important;
+  background: linear-gradient(135deg, #f0d58f, #c49a4a) !important;
+  color: #21180a !important;
+  font-weight: 850 !important;
+}
+#installAppModal .install-app-secondary {
+  width: 100% !important;
+  min-height: 44px !important;
+  margin-top: 8px !important;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--tm-install-subtitle) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+}
+body.light-theme #installAppModal .install-app-icon {
+  background: #f2ead9 !important;
+  color: #80612c !important;
+  border-color: #b18a43 !important;
+}
+body.light-theme #installAppModal .install-app-primary {
+  background: linear-gradient(135deg, #e8cb83, #c39a4d) !important;
+  color: #21180a !important;
+}
+@keyframes tm-splash-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #matchSessionRestoreScreen {
+    animation: none !important;
+  }
+  #matchSessionRestoreScreen::after {
+    animation: none !important;
+  }
+}

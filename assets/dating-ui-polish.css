@@ -127,3 +127,12 @@ body.light-theme h1 span {
     background: transparent !important;
   }
 }
+
+
+/* Stories empty-state subtitle — match the existing subtitle palette. */
+#discover #storiesSection #storiesStatus {
+  color: #aaa39a !important;
+}
+body.light-theme #discover #storiesSection #storiesStatus {
+  color: #766e61 !important;
+}

@@ -1521,7 +1521,7 @@ body.light-theme {
 html,body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
 button,a{touch-action:manipulation}button{user-select:none;-webkit-user-select:none}
 header,h1,h2,h3,h4,h5,h6,nav{user-select:none;-webkit-user-select:none}
-input,select,textarea{font-size:16px!important}button:active{transform:scale(.97)}
+input,select,textarea{font-size:16px!important}button:active:not(#discover button){transform:scale(.97)}
 @keyframes tm-ui-page-fade{from{opacity:0}to{opacity:1}}
 @keyframes tm-ui-list-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(prefers-reduced-motion:no-preference){body>main>.panel:not(#discover):not(.hidden){animation:tm-ui-page-fade 150ms ease-out both}.tm-inbox-skeleton,.loading-skeleton,.skeleton{background-size:220% 100%!important;animation:tm-ui-list-shimmer 1.25s ease-in-out infinite!important}}

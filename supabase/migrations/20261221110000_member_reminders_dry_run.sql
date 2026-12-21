@@ -266,7 +266,7 @@ begin
       on l2.liker_id = l1.liked_id
      and l2.liked_id = l1.liker_id
     where l1.liker_id < l1.liked_id
-      and pg_catalog.greatest(l1.created_at, l2.created_at)
+      and greatest(l1.created_at, l2.created_at)
           >= pg_catalog.now() - interval '7 days'
       and not exists (
         select 1 from public.member_blocks b

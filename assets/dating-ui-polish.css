@@ -18,6 +18,11 @@ body.light-theme #settings > .small {
   color: #6f695d !important;
 }
 
+
+body.light-theme #profile .profile-home-intro {
+  color: #6f695d !important;
+}
+
 /* Keep the logo's Match word in a deeper, legible gold in light theme. */
 body.light-theme header span,
 body.light-theme h1 span {

@@ -11,19 +11,22 @@
     "cap:sync:android": "cap sync android",
     "assets:generate:android": "capacitor-assets generate --android",
     "android:open": "cap open android",
-    "build": "node copy-web.js",
-    "sync": "npm run build && cap sync android"
+    "build": "node copy-web.js && esbuild src/native-firebase-push.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/firebase-native-push.js",
+    "sync": "npm run build && cap sync android",
+    "android:generate": "npm run build && cap add android && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/splash-screen": "^9.0.2",
-    "@capacitor/status-bar": "^9.0.2"
+    "@capacitor/status-bar": "^9.0.2",
+    "@capacitor-firebase/messaging": "^9.0.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.2.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "esbuild": "^0.25.0"
   }
 }

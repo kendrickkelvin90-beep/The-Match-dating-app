@@ -1315,3 +1315,62 @@ body.light-theme #notificationsPage .notification-copy time {
     letter-spacing: -.02em !important;
   }
 }
+
+
+/* COMMIT D — Premium lock chip stays on the right of role rows */
+#discoveryPreferencesPage .discovery-role-option,
+#profile .presentation-options label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+#discoveryPreferencesPage .discovery-role-option .premium-lock-tag,
+#profile .presentation-options .premium-lock-tag,
+#discoveryPreferencesPage .premium-lock-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 0 0 auto !important;
+  padding: 4px 7px !important;
+  border: 1px solid rgba(190, 151, 75, .55) !important;
+  border-radius: 999px !important;
+  background: rgba(190, 151, 75, .14) !important;
+  color: #e6c77f !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+}
+#discoveryPreferencesPage .discovery-role-option .premium-lock-tag::before,
+#profile .presentation-options .premium-lock-tag::before,
+#discoveryPreferencesPage .premium-lock-tag::before {
+  content: "♙";
+  display: inline-block;
+  font-size: 10px;
+  line-height: 1;
+}
+body.light-theme #discoveryPreferencesPage .discovery-role-option .premium-lock-tag,
+body.light-theme #profile .presentation-options .premium-lock-tag,
+body.light-theme #discoveryPreferencesPage .premium-lock-tag {
+  color: #674b18 !important;
+  border-color: #c9ad72 !important;
+  background: #f5ecd7 !important;
+}
+@media (max-width: 380px) {
+  #discoveryPreferencesPage .discovery-role-grid,
+  #profile .presentation-options {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #discoveryPreferencesPage .discovery-role-option,
+  #profile .presentation-options label {
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}

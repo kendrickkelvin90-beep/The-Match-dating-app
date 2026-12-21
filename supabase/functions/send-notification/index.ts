@@ -340,15 +340,23 @@ function pushPreferenceColumn(type: string): PushPreferenceColumn | null {
   if (type === "profile_viewed") return "profile_view_notifications";
   if (type === "new_member_suggestion") return "discovery_notifications";
   if (type === "promotional_campaign") return "promotion_notifications";
+  if (type === "new_member_suggestion" || type === "member_welcome_back") return "discovery_notifications";
   if ([
     "profile_completion_reminder",
-    "verification_reminder",
+    "verification_approved",
     "verification_rejected",
+    "verification_reminder",
+    "verification_grace_expired",
     "premium_welcome",
     "premium_expired",
     "premium_expiring",
     "premium_expiring_soon",
     "membership_payment_rejected",
+    "coins_credited",
+    "coin_purchase_rejected",
+    "account_suspended",
+    "account_banned",
+    "story_limit",
   ].includes(type)) return "account_notifications";
   return null;
 }

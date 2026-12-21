@@ -87,3 +87,43 @@ body.light-theme h1 span {
     font-size: 12px !important;
   }
 }
+
+/* STEP A2 — phone-only Discover card framing.
+   Keep the existing card/media sizing and action controls untouched. */
+@media (max-width: 600px) {
+  #discover.panel,
+  #discover.panel:not(.hidden) {
+    box-sizing: border-box !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  #discover #profileList {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  #discover #profileList > .discover-option3-card {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 20px !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+}

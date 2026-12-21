@@ -862,3 +862,20 @@ body.light-theme #installAppModal .install-app-primary {
     animation: none !important;
   }
 }
+
+
+/* Splash caption and subtle progress treatment. */
+#matchSessionRestoreScreen::after {
+  content: "TheMatch\A Opening...";
+  border-bottom: 2px solid var(--tm-splash-gold);
+  animation: tm-splash-progress 1.35s ease-in-out infinite alternate;
+}
+@keyframes tm-splash-progress {
+  from { opacity: .68; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #matchSessionRestoreScreen::after {
+    animation: none !important;
+  }
+}

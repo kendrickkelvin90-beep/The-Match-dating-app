@@ -35,9 +35,13 @@ function base64Url(input: Uint8Array | string): string {
   return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
-function pemBytes(pem: string): Uint8Array {
+function pemBytes(pem: string): ArrayBuffer {
   const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
-  return Uint8Array.from(atob(body), (character) => character.charCodeAt(0));
+  const bytes = Uint8Array.from(atob(body), (character) => character.charCodeAt(0));
+  // Copy into a definite ArrayBuffer for the Web Crypto BufferSource types.
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
 }
 
 async function getGoogleAccessToken(serviceAccount: Record<string, string>): Promise<string> {

@@ -39,14 +39,17 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Install JavaScript dependencies
+        run: npm install
+
+      - name: Install temporary Deno type dependency
+        run: npm install --no-save openai@^4.52.5
+
       - name: Check build scripts and Edge Functions
         run: |
           node --check copy-web.js
           node --check scripts/generate-android.js
           deno check supabase/functions/register-push-token/index.ts supabase/functions/send-notification/index.ts
-
-      - name: Install JavaScript dependencies
-        run: npm install
 
       - name: Generate Capacitor Android project and bundle
         run: npm run android:generate

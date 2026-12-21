@@ -242,3 +242,38 @@ body.light-theme #discover #storiesSection #storiesStatus {
     height: 64px !important;
   }
 }
+
+
+/* Age-label contrast — keep age text readable on light cards and dark cards.
+   Discover age is the non-badge inline span appended to the profile heading. */
+body.light-theme #discover #profileList > .discover-option3-card .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge) {
+  color: #241c12 !important;
+  text-shadow: none !important;
+}
+
+body:not(.light-theme) #discover #profileList > .discover-option3-card .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge) {
+  color: #f7f5f0 !important;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .85) !important;
+}
+
+/* Age metadata generated on member cards uses this inline text color. */
+body.light-theme #matchesList [style*="color:#cdb8c2"],
+body.light-theme #nearbyMembersList [style*="color:#cdb8c2"],
+body.light-theme #likesList [style*="color:#cdb8c2"],
+body.light-theme #conversationList [style*="color:#cdb8c2"] {
+  color: #5b4a33 !important;
+}
+
+body:not(.light-theme) #matchesList [style*="color:#cdb8c2"],
+body:not(.light-theme) #nearbyMembersList [style*="color:#cdb8c2"],
+body:not(.light-theme) #likesList [style*="color:#cdb8c2"],
+body:not(.light-theme) #conversationList [style*="color:#cdb8c2"] {
+  color: #f7f5f0 !important;
+}
+
+/* Nearby cards also render age/location metadata in muted inline text. */
+body.light-theme #nearbyMembersList > .member-card h3,
+body.light-theme #nearbyMembersList > .member-card .small,
+body.light-theme #nearbyMembersList > .member-card .distance {
+  color: #5b4a33 !important;
+}

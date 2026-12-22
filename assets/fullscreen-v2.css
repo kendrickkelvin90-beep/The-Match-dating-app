@@ -36,3 +36,36 @@ html body.light-theme #settings > .member-card {
   padding-left: 16px !important;
   padding-right: 16px !important;
 }
+
+/* Cascade hardening: target only the visible Settings page and its direct
+   panel children. These selectors outrank the legacy v19 !important rules.
+   The declarations are limited to the permitted panel-surface properties. */
+html body main > #settings.panel:not(.hidden) {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+html body main > #settings.panel:not(.hidden) > .member-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+html body.light-theme main > #settings.panel:not(.hidden) > .member-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}

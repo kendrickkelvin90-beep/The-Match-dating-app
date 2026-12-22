@@ -26,8 +26,8 @@ try {
       const body = data.body || "You have a new notification.";
       return self.registration.showNotification(title, {
         body,
-        icon: "/icons/file_00000000194481f48390cd96271ae5c9.png",
-        badge: "/icons/file_00000000194481f48390cd96271ae5c9.png",
+        icon: "/icons/notification-icon-192.png",
+        badge: "/icons/notification-badge-96.png",
         data: { url: data.action_url || "/", notification_id: data.notification_id || "" },
         tag: data.notification_id || undefined
       });

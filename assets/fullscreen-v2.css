@@ -477,3 +477,16 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.pan
 html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #chatPartnerAvatar {
   background: #f0f0ed !important;
 }
+
+
+/* Light-theme chat composer surface only; preserve all existing flex, scroll,
+   fixed/relative positioning, height, display and safe-area declarations. */
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #chatPageContent #activeConversation #chatComposer {
+  background: #fffdf8 !important;
+  border-top-color: #d8cdb9 !important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #chatPageContent #activeConversation #chatComposer #chatMessageInput {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border-color: #d8cdb9 !important;
+}

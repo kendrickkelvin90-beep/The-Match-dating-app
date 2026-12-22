@@ -84,3 +84,49 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #settings.pan
   padding-left: 16px !important;
   padding-right: 16px !important;
 }
+
+
+/* Settings alignment and compact vertical rhythm — Settings only. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) {
+  box-sizing: border-box !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  padding-top: 16px !important;
+}
+
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-top: 16px !important;
+}
+
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > h3,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > p,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > label,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > select,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > button,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > .push-preference-list {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > button,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > .push-preference-list > label,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) #settingsAccountActions > button {
+  min-height: 52px !important;
+}
+
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) #appThemeSelect {
+  min-height: 52px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > h2 {
+  color: #241c12 !important;
+}

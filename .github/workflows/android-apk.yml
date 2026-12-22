@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - capacitor-android
+      - android-status-icon
   workflow_dispatch:
 
 permissions:
@@ -19,7 +20,7 @@ jobs:
       - name: Check out capacitor-android
         uses: actions/checkout@v4
         with:
-          ref: capacitor-android
+          ref: ${{ github.ref_name }}
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -43,6 +44,44 @@ jobs:
           if [ ! -d android ]; then
             npx cap add android
           fi
+
+      - name: Generate Android notification status icons and set FCM defaults
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          test -f icons/notification-badge.svg
+          for entry in mdpi:24 hdpi:36 xhdpi:48 xxhdpi:72 xxxhdpi:96; do
+            density="${entry%%:*}"
+            pixels="${entry##*:}"
+            output="android/app/src/main/res/drawable-${density}"
+            mkdir -p "$output"
+            magick -background none icons/notification-badge.svg \
+              -resize "${pixels}x${pixels}" -gravity center \
+              -extent "${pixels}x${pixels}" -strip "PNG32:${output}/ic_stat_notification.png"
+            test "$(identify -format '%wx%h' "${output}/ic_stat_notification.png")" = "${pixels}x${pixels}"
+          done
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          entries = [
+              ('com.google.firebase.messaging.default_notification_icon',
+               'android:resource="@drawable/ic_stat_notification"'),
+              ('com.google.firebase.messaging.default_notification_color',
+               'android:value="#C9A24B"'),
+          ]
+          for name, attribute in entries:
+              pattern = r'\s*<meta-data\b(?=[^>]*android:name=["\\']' + re.escape(name) + r'["\\'])[^>]*/>'
+              source = re.sub(pattern, '', source)
+              line = f'        <meta-data android:name="{name}" {attribute} />'
+              source = source.replace('</application>', line + '\n    </application>', 1)
+          if '</application>' not in source:
+              raise SystemExit("AndroidManifest.xml has no application element.")
+          manifest.write_text(source)
+          PY
 
       - name: Prepare Match Android icon and splash assets
         run: |
@@ -96,6 +135,7 @@ jobs:
           retention-days: 14
 
       - name: Publish The Match Android Beta release
+        if: github.ref == 'refs/heads/capacitor-android'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

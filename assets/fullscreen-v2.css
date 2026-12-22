@@ -130,3 +130,268 @@ html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidd
 html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > h2 {
   color: #241c12 !important;
 }
+
+
+/* Profile fullscreen — Profile home, Edit Profile and its three setup steps only. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden),
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) {
+  box-sizing: border-box !important;
+  margin-left: calc(-1 * 12px) !important;
+  margin-right: calc(-1 * 12px) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+
+/* Flatten nested Profile cards and setup-step surfaces. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .member-card,
+html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-home-preview,
+html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-onboarding-step,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .member-card,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-home-preview,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-onboarding-step {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+
+/* Keep Profile children within the same equal 16px content rails. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) > *,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) > * {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+/* Light-theme title and helper-text contrast. */
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) h1,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) h2,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) h3,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-eyebrow,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-heading h3 {
+  color: #241c12 !important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) p,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .small,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-heading p,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-note,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-home-intro,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-home-action small,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #profileStepHint,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #locationHelp {
+  color: #554b3d !important;
+}
+
+/* Interests: clean two-column grid, equal-height tiles, no mid-word breaks. */
+@media (max-width: 600px) {
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .dating-interest-grid,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .dating-interest-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(56px, 1fr) !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    min-width: 0 !important;
+  }
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .dating-interest-grid > label,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .tm-interest-chip,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .dating-interest-grid > label,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .tm-interest-chip {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 56px !important;
+    padding: 8px 10px !important;
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
+  }
+
+  /* Stack Back, Skip for now and Continue; every action is full width. */
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-actions,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-actions-right,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-actions-right {
+    display: contents !important;
+  }
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-actions > button,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-actions > .profile-step-actions-right > button,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-actions > button,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) .profile-step-actions > .profile-step-actions-right > button {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    box-sizing: border-box !important;
+    white-space: normal !important;
+  }
+
+  /* Role checkboxes and Premium chips stay on one row without overlap. */
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection label,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #genderPresentationSection .presentation-options label,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection label,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #genderPresentationSection .presentation-options label {
+    display: flex !important;
+    align-items: center !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
+  }
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection label input,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #genderPresentationSection .presentation-options label input,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection label input,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #genderPresentationSection .presentation-options label input {
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    margin: 0 !important;
+  }
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection .premium-lock-tag,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection .premium,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection .premium-badge,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #genderPresentationSection .presentation-options .premium-lock-tag,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection .premium-lock-tag,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection .premium,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #queerRolePreferencesSection .premium-badge,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #genderPresentationSection .presentation-options .premium-lock-tag {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    white-space: nowrap !important;
+  }
+}
+
+
+/* Profile Step 2 interests — category stack, full-width inner area and compact rhythm. */
+@media (max-width: 600px) {
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .dating-interest-grid,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .dating-interest-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-top: 12px !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-group,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-group {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(52px, auto) !important;
+    align-items: stretch !important;
+    align-content: start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-group > h4,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-group > h4 {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    white-space: normal !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-chip,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-chip {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 52px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 8px 10px !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-chip input,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-chip input {
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    margin: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-chip:has(input:checked)::after,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-interest-chip:has(input:checked)::after {
+    flex: 0 0 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    margin-left: auto !important;
+  }
+
+  /* Remove the nested card/accordion horizontal insets; retain the Profile 16px rails. */
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-accordion-body,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-accordion-body > .member-card,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-identity-lifestyle,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-profile-accordion,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-accordion-body,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-accordion-body > .member-card,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-identity-lifestyle,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection .tm-profile-accordion {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection #datingInterestCount,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.panel:not(.hidden) #datingLifestyleSection #datingInterestCount {
+    margin-top: 0 !important;
+    margin-bottom: 12px !important;
+  }
+}

@@ -74,7 +74,7 @@ jobs:
                'android:value="#C9A24B"'),
           ]
           for name, attribute in entries:
-              pattern = r'\s*<meta-data\b(?=[^>]*android:name=["\\']' + re.escape(name) + r'["\\'])[^>]*/>'
+              pattern = r'\s*<meta-data\b(?=[^>]*android:name="' + re.escape(name) + r'")[^>]*/>'
               source = re.sub(pattern, '', source)
               line = f'        <meta-data android:name="{name}" {attribute} />'
               source = source.replace('</application>', line + '\n    </application>', 1)

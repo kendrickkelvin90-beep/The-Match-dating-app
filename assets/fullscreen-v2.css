@@ -69,3 +69,18 @@ html body.light-theme main > #settings.panel:not(.hidden) > .member-card {
   padding-left: 16px !important;
   padding-right: 16px !important;
 }
+
+/* Settings-only full-bleed panel reset: outrank the shared visible-panel rule. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden),
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  margin-left: calc(-1 * 12px) !important;
+  margin-right: calc(-1 * 12px) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}

@@ -1,0 +1,132 @@
+/* Fullscreen V2 — Settings page only.
+   Deliberately limited to panel surfaces and horizontal panel padding.
+   Discover and all other pages are untouched.
+*/
+
+/* Settings outer page panel: override tm-settings-native-visual-only-v19. */
+html body #settings.panel {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Settings nested panels: account, notifications, privacy, payments,
+   support, about, account actions, and the hidden admin-access panel. */
+html body #settings > .member-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Higher-specificity light-theme override for the v19 light-theme card rule. */
+html body.light-theme #settings > .member-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Cascade hardening: target only the visible Settings page and its direct
+   panel children. These selectors outrank the legacy v19 !important rules.
+   The declarations are limited to the permitted panel-surface properties. */
+html body main > #settings.panel:not(.hidden) {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+html body main > #settings.panel:not(.hidden) > .member-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+html body.light-theme main > #settings.panel:not(.hidden) > .member-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Settings-only full-bleed panel reset: outrank the shared visible-panel rule. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden),
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  margin-left: calc(-1 * 12px) !important;
+  margin-right: calc(-1 * 12px) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+
+/* Settings alignment and compact vertical rhythm — Settings only. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) {
+  box-sizing: border-box !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  padding-top: 16px !important;
+}
+
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-top: 16px !important;
+}
+
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > h3,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > p,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > label,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > select,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > button,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > .push-preference-list {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > button,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > .member-card > .push-preference-list > label,
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) #settingsAccountActions > button {
+  min-height: 52px !important;
+}
+
+html body:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) #appThemeSelect {
+  min-height: 52px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #settings.panel:not(.hidden) > h2 {
+  color: #241c12 !important;
+}

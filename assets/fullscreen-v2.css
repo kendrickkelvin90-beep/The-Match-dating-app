@@ -627,3 +627,68 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.pan
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
+
+
+/* Messages list edge alignment: same fullscreen selector pattern as Settings/Profile. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden),
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) {
+  box-sizing: border-box !important;
+  margin-left: calc(-1 * 12px) !important;
+  margin-right: calc(-1 * 12px) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Keep every Messages content wrapper on the same 16px rails. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) #messageInboxFilters,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) #messageInboxFilters,
+html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) #conversationList,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) #conversationList,
+html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > button[onclick*="premium"],
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > button[onclick*="premium"],
+html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > .small,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > .small,
+html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #messagesStatus,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #messagesStatus,
+html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #backFromMessages,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #backFromMessages {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* The title is an H2 directly inside #messages (not a nested span/flex title). */
+html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > h2 {
+  color: #f4e9ed !important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > h2 {
+  color: #241c12 !important;
+}
+
+/* Premium banner text keeps clear space for its existing close control. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > button[onclick*="premium"] {
+  box-sizing: border-box !important;
+  padding-right: 44px !important;
+  text-align: left !important;
+}
+
+/* Full-width conversation surface; no height, overflow, position or display changes. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden),
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Light-theme emoji and attachment controls: warm light fill, dark-gold icons. */
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #chatComposer #chatEmojiToggle,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #chatComposer #chatMediaButton {
+  background: #fffdf8 !important;
+  color: #765a2b !important;
+  border: 1px solid #c6a66b !important;
+  box-shadow: 0 1px 4px rgba(55, 42, 20, .10) !important;
+}

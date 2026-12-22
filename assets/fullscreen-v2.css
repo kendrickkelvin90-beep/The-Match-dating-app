@@ -486,3 +486,144 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.pan
   color: #241c12 !important;
   border-color: #d8cdb9 !important;
 }
+
+
+/* Messages inbox: equal 16px rails and readable light-theme controls only. */
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) {
+  box-sizing: border-box !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > h2 {
+  display: inline-block !important;
+  width: calc(100% - 96px) !important;
+  max-width: calc(100% - 96px) !important;
+  margin: 0 4px 12px 0 !important;
+  vertical-align: middle !important;
+  color: #241c12 !important;
+  font-size: clamp(18px, 5vw, 22px) !important;
+  line-height: 1.2 !important;
+  overflow-wrap: normal !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #refreshConversationsButton,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #openCallHistoryButton {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 0 12px 4px !important;
+  padding: 0 !important;
+  border: 1px solid #c6a66b !important;
+  border-radius: 50% !important;
+  background: #fffdf8 !important;
+  color: #5b4522 !important;
+  box-shadow: 0 2px 7px rgba(55, 42, 20, .10) !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+  opacity: 1 !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #refreshConversationsButton::before {
+  content: "↻";
+  font-size: 22px;
+  font-weight: 700;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #openCallHistoryButton::before {
+  content: "◷";
+  font-size: 20px;
+  font-weight: 700;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #messageInboxFilters,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #conversationList {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #messageInboxFilters {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #messageInboxFilters > .message-inbox-filter {
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  color: #765a2b !important;
+  border-color: #d9c9a9 !important;
+  opacity: 1 !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #messageInboxFilters > .message-inbox-filter.active {
+  background: #c6a15b !important;
+  color: #17120a !important;
+  border-color: #b58e4e !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > button[onclick*="premium"] {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  border-color: #d9c9a9 !important;
+  background: #fffdf8 !important;
+  color: #765a2b !important;
+  text-align: center !important;
+  opacity: 1 !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #conversationList {
+  margin-top: 16px !important;
+  padding: 0 !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #conversationList > * {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  border-color: #e2d8c6 !important;
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  box-shadow: 0 3px 12px rgba(55, 42, 20, .06) !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #conversationList > .conversation-row strong,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #conversationList > .conversation-row [data-message-preview] {
+  color: #241c12 !important;
+  opacity: 1 !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #conversationList > .conversation-row[data-unread="true"] {
+  border-color: #c6a66b !important;
+  background: #fff8e9 !important;
+}
+
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #messagesStatus,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden) > #backFromMessages {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}

@@ -1,0 +1,43 @@
+/* Settings accordion — presentation only. All selectors stay inside #settings. */
+#settings .member-card.settings-accordion-collapsed > :not(h3) {
+  display: none !important;
+}
+
+#settings .member-card > h3[role="button"] {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  margin-bottom: 0 !important;
+  padding: 0 2px 10px !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#settings .member-card:not(.settings-accordion-collapsed) > h3[role="button"] {
+  margin-bottom: 11px !important;
+}
+
+#settings .member-card > h3[role="button"]::after {
+  content: "+";
+  flex: 0 0 auto;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 500;
+  opacity: .8;
+}
+
+#settings .member-card:not(.settings-accordion-collapsed) > h3[role="button"]::after {
+  content: "−";
+}
+
+#settings .member-card > h3[role="button"]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+#settings #settingsAccountActions {
+  display: grid !important;
+}

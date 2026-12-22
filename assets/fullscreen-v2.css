@@ -1,0 +1,38 @@
+/* Fullscreen V2 — Settings page only.
+   Deliberately limited to panel surfaces and horizontal panel padding.
+   Discover and all other pages are untouched.
+*/
+
+/* Settings outer page panel: override tm-settings-native-visual-only-v19. */
+html body #settings.panel {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Settings nested panels: account, notifications, privacy, payments,
+   support, about, account actions, and the hidden admin-access panel. */
+html body #settings > .member-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Higher-specificity light-theme override for the v19 light-theme card rule. */
+html body.light-theme #settings > .member-card {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  max-width: none !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}

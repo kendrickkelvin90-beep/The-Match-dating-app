@@ -90,7 +90,13 @@ Deno.serve(async req => {
             body: "Your device received a test push. Existing member notifications are unchanged.",
           },
           data: { url: "https://match.beyondthebinarymedia.online/", type: "firebase_test" },
-          webpush: { fcmOptions: { link: "https://match.beyondthebinarymedia.online/" } },
+          webpush: {
+            fcm_options: { link: "https://match.beyondthebinarymedia.online/" },
+            notification: {
+              icon: "https://match.beyondthebinarymedia.online/icons/notification-icon-192.png",
+              badge: "https://match.beyondthebinarymedia.online/icons/notification-badge-96.png",
+            },
+          },
         } }),
       });
       if (sent.ok) accepted++;

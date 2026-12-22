@@ -1,0 +1,59 @@
+name: Generate notification icons
+
+on:
+  push:
+    branches:
+      - notification-icons
+    paths:
+      - ".github/workflows/notification-icons.yml"
+      - "icons/file_00000000194481f48390cd96271ae5c9.png"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out notification-icons
+        uses: actions/checkout@v4
+        with:
+          ref: notification-icons
+
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+
+      - name: Generate web notification PNGs from the Match logo
+        run: |
+          mkdir -p icons
+          magick icons/file_00000000194481f48390cd96271ae5c9.png \
+            -trim +repage -resize 168x168 \
+            -gravity center -background none -extent 192x192 \
+            -strip -define png:compression-level=9 icons/notification-icon-192.png
+
+          magick icons/file_00000000194481f48390cd96271ae5c9.png \
+            -trim +repage -colorspace HSL -channel G -separate +channel \
+            -threshold 12% -resize 76x76 -gravity center \
+            -background black -extent 96x96 /tmp/notification-badge-mask.png
+          magick -size 96x96 xc:white /tmp/notification-badge-mask.png \
+            -compose CopyOpacity -composite \
+            -strip -define png:compression-level=9 icons/notification-badge-96.png
+
+          test "$(identify -format '%wx%h' icons/notification-icon-192.png)" = "192x192"
+          test "$(identify -format '%wx%h' icons/notification-badge-96.png)" = "96x96"
+          alpha_mean="$(magick icons/notification-badge-96.png -alpha extract -format '%[fx:mean]' info:)"
+          awk -v alpha="$alpha_mean" 'BEGIN { exit !(alpha > 0 && alpha < 1) }'
+          identify icons/notification-icon-192.png icons/notification-badge-96.png
+
+      - name: Commit generated PNG files to preview branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add icons/notification-icon-192.png icons/notification-badge-96.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate web notification icon assets"
+            git push origin HEAD:notification-icons
+          fi

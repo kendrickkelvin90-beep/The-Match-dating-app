@@ -291,8 +291,8 @@ async function sendFirebasePush(
             webpush: {
               fcm_options: { link: notificationUrl },
               notification: {
-                icon: "https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png",
-                badge: "https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png",
+                icon: "https://match.beyondthebinarymedia.online/icons/notification-icon-192.png",
+                badge: "https://match.beyondthebinarymedia.online/icons/notification-badge-96.png",
               },
             },
           },
@@ -436,9 +436,9 @@ Deno.serve(async (req: Request) => {
             subtitle: { en: title },
             contents: { en: body },
             // Explicit web-push branding: Chrome uses this image for the notification icon.
-            chrome_web_icon: `https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png`,
+            chrome_web_icon: `https://match.beyondthebinarymedia.online/icons/notification-icon-192.png`,
             // Android web-push uses the badge in the notification shade.
-            chrome_web_badge: `https://match.beyondthebinarymedia.online/icons/file_00000000194481f48390cd96271ae5c9.png`,
+            chrome_web_badge: `https://match.beyondthebinarymedia.online/icons/notification-badge-96.png`,
             url: notificationUrl,
             data: {
               notification_id: notificationId,

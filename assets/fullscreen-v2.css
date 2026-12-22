@@ -402,7 +402,6 @@ html body:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidd
 html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #messages.panel:not(.hidden),
 html body:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden),
 html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) {
-  box-sizing: border-box !important;
   margin-left: calc(-1 * 12px) !important;
   margin-right: calc(-1 * 12px) !important;
   padding-left: 16px !important;
@@ -424,8 +423,6 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.pan
 html body:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #activeConversation,
 html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #activeConversation {
   box-sizing: border-box !important;
-  width: 100% !important;
-  max-width: none !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
   padding-left: 0 !important;
@@ -481,11 +478,11 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.pan
 
 /* Light-theme chat composer surface only; preserve all existing flex, scroll,
    fixed/relative positioning, height, display and safe-area declarations. */
-html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #chatPageContent #activeConversation #chatComposer {
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #chatComposer {
   background: #fffdf8 !important;
   border-top-color: #d8cdb9 !important;
 }
-html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #chatPageContent #activeConversation #chatComposer #chatMessageInput {
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #chatPage.panel:not(.hidden) #chatMessageInput {
   background: #fffdf8 !important;
   color: #241c12 !important;
   border-color: #d8cdb9 !important;

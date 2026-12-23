@@ -369,11 +369,11 @@ grant execute on function public.admin_unmatched_discovery_city_count() to authe
 
 -- Secure city/state, online-presence and finite-distance enforcement.
 create or replace function private.discovery_city_matches_alias(p_city text,p_alias text)
-returns boolean language sql immutable parallel safe set search_path = ''
+returns boolean language sql stable set search_path = ''
 as $$
   select case
     when private.normalize_discovery_city(p_city)='' or private.normalize_discovery_city(p_alias)='' then false
-    when private.normalize_discovery_city(p_alias)='ph'
+    when private.normalize_discovery_city(p_alias) in ('ph','port harcourt')
       then pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' port harcourt ')>0
         or pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' ph ')>0
     else exists (

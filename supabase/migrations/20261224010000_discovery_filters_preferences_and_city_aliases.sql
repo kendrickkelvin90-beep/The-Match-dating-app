@@ -136,6 +136,7 @@ values
 ('guzape','Guzape','Abuja FCT',false,'{}'::text[]),
 ('rivers','Rivers','Rivers',false,'{}'::text[]),
 ('port harcourt','Portharcourt','Rivers',false,'{}'::text[]),
+('portharcourt','Portharcourt','Rivers',false,'{}'::text[]),
 ('ph','PH','Rivers',false,'{}'::text[]),
 ('obio akpor','Obio-Akpor','Rivers',false,'{}'::text[]),
 ('eleme','Eleme','Rivers',false,'{}'::text[]),

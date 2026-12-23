@@ -26,10 +26,12 @@ as $function$
     and private.member_dating_community(p_viewer_id)
         <> private.member_dating_community(p_candidate_id)
     and private.match_preference_accepts_gender(
-      viewer_profile.interested_in, candidate_profile.gender_identity
+      coalesce(viewer_onboarding.answers ->> 'interested_in', viewer_profile.interested_in),
+      coalesce(candidate_onboarding.answers ->> 'gender_identity', candidate_profile.gender_identity)
     )
     and private.match_preference_accepts_gender(
-      candidate_profile.interested_in, viewer_profile.gender_identity
+      coalesce(candidate_onboarding.answers ->> 'interested_in', candidate_profile.interested_in),
+      coalesce(viewer_onboarding.answers ->> 'gender_identity', viewer_profile.gender_identity)
     )
     and private.member_meets_partner_preferences(p_viewer_id, p_candidate_id)
     and private.member_meets_partner_preferences(p_candidate_id, p_viewer_id)
@@ -37,10 +39,89 @@ as $function$
   left join public.member_onboarding viewer_onboarding
     on viewer_onboarding.user_id = viewer_profile.id
   join public.profiles candidate_profile on candidate_profile.id = p_candidate_id
+  left join public.member_onboarding candidate_onboarding
+    on candidate_onboarding.user_id = candidate_profile.id
   where viewer_profile.id = p_viewer_id;
 $function$;
 
 revoke all on function private.member_can_discover_across_lanes(uuid, uuid) from public;
+
+-- Allow cross-lane likes and passes only when the initiating member is
+-- transgender and the pair is mutually compatible. Reciprocal Like Back
+-- continues to use the existing incoming-like exception.
+create or replace function private.enforce_same_dating_community_on_like()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_liker_lane text;
+  v_liked_lane text;
+  v_liker_gender text;
+  v_liker_preference text;
+  v_liked_gender text;
+  v_liked_preference text;
+  v_is_like_back boolean;
+begin
+  select exists (
+    select 1 from public.likes incoming
+    where incoming.liker_id = new.liked_id and incoming.liked_id = new.liker_id
+  ) into v_is_like_back;
+  v_liker_lane := private.member_dating_community(new.liker_id);
+  v_liked_lane := private.member_dating_community(new.liked_id);
+  if not v_is_like_back and (v_liker_lane is null or v_liked_lane is null) then
+    raise exception 'Complete your dating orientation before liking profiles.' using errcode = '23514';
+  end if;
+  if not v_is_like_back and v_liker_lane <> v_liked_lane
+     and not private.member_can_discover_across_lanes(new.liker_id, new.liked_id) then
+    raise exception 'You can only like members in your dating lane.' using errcode = '23514';
+  end if;
+  select gender_identity, interested_in into v_liker_gender, v_liker_preference from public.profiles where id = new.liker_id;
+  select gender_identity, interested_in into v_liked_gender, v_liked_preference from public.profiles where id = new.liked_id;
+  if not private.match_preference_accepts_gender(v_liker_preference, v_liked_gender)
+     or not private.match_preference_accepts_gender(v_liked_preference, v_liker_gender)
+     or not private.member_meets_partner_preferences(new.liker_id, new.liked_id)
+     or not private.member_meets_partner_preferences(new.liked_id, new.liker_id) then
+    raise exception 'This member does not meet both members'' dating preferences.' using errcode = '23514';
+  end if;
+  if exists (
+    select 1 from public.member_blocks b
+    where (b.blocker_id = new.liker_id and b.blocked_id = new.liked_id)
+       or (b.blocker_id = new.liked_id and b.blocked_id = new.liker_id)
+  ) or exists (
+    select 1 from public.member_moderation m
+    where m.user_id in (new.liker_id, new.liked_id)
+      and (m.status = 'banned' or (m.status = 'suspended' and m.expires_at > pg_catalog.now()))
+  ) then
+    raise exception 'This interaction is not available.' using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+
+create or replace function private.enforce_same_dating_community_on_pass()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_passer_lane text;
+  v_passed_lane text;
+begin
+  v_passer_lane := private.member_dating_community(new.passer_id);
+  v_passed_lane := private.member_dating_community(new.passed_id);
+  if v_passer_lane is null or v_passed_lane is null then
+    raise exception 'Complete your dating orientation before passing profiles.' using errcode = '23514';
+  end if;
+  if v_passer_lane <> v_passed_lane
+     and not private.member_can_discover_across_lanes(new.passer_id, new.passed_id) then
+    raise exception 'You can only pass members in your dating lane.' using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
 
 -- Patch the existing security-definer RPCs without replacing their unrelated
 -- eligibility, moderation, blocking, age, distance, photo, or preference rules.
@@ -82,6 +163,16 @@ begin
         'public.member_can_interact_with_discover_profile(uuid)'::regprocedure,
         'private[.]member_dating_community[(]target_user_id[)]\s*=\s*private[.]member_dating_community[(]auth[.]uid[(][)][)]',
         '(private.member_dating_community(target_user_id) = private.member_dating_community(auth.uid()) or private.member_can_discover_across_lanes(auth.uid(), target_user_id))'
+      ),
+      (
+        'public.record_member_profile_view(uuid)'::regprocedure,
+        'private[.]member_dating_community[(]v_viewer_id[)]\s*<>\s*private[.]member_dating_community[(]target_user_id[)]',
+        '(private.member_dating_community(v_viewer_id) <> private.member_dating_community(target_user_id) and not private.member_can_discover_across_lanes(v_viewer_id, target_user_id))'
+      ),
+      (
+        'public.get_shared_dating_details(uuid[])'::regprocedure,
+        'private[.]member_dating_community[(]candidate[.]id[)]\s*=\s*private[.]member_dating_community[(]viewer[.]id[)]',
+        '(private.member_dating_community(candidate.id) = private.member_dating_community(viewer.id) or private.member_can_discover_across_lanes(viewer.id, candidate.id))'
       )
     ) as patch(function_oid, pattern, replacement)
   loop

@@ -17781,7 +17781,6 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       return element;
     }));
     const straightDistance = $("straightDistance");
-    straightDistance.max = premium ? "200" : "50";
     straightDistance.max = premium ? "500" : "50";
     straightDistance.value = Math.min(Number(straightSaved.distance || (premium ? 500 : 50)), premium ? 500 : 50);
     $("straightDistanceValue").textContent = straightDistance.value + " km";

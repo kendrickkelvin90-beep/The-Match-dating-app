@@ -119,12 +119,12 @@ begin
   select pg_catalog.pg_get_functiondef(
     'private.can_view_story_between(uuid,uuid)'::regprocedure
   ) into old_definition;
-  new_definition := pg_catalog.replace(
+  new_definition := pg_catalog.regexp_replace(
     old_definition,
-    'private.member_dating_community(viewer.id) is not null' || E'\n        and private.member_dating_community(owner.id) = private.member_dating_community(viewer.id)',
-    'private.member_story_lane_allowed(viewer.id, owner.id)'
-  );
-  if new_definition = old_definition then
+    'and private[.]member_dating_community[(]viewer[.]id[)] is not null[[:space:]]+and private[.]member_dating_community[(]owner[.]id[)][[:space:]]*=[[:space:]]*private[.]member_dating_community[(]viewer[.]id[)]',
+    'and private.member_story_lane_allowed(viewer.id, owner.id)',
+    'g'
+  );  if new_definition = old_definition then
     raise exception 'Expected Story notification lane predicate was not found';
   end if;
   execute new_definition;

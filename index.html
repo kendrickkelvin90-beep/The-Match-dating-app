@@ -7039,7 +7039,7 @@ body.light-theme #notificationsPage .notification-filter.active::before{filter:b
     <video id="verificationCamera" autoplay playsinline muted></video>
     <div class="verification-camera-shade" aria-hidden="true"></div>
     <div class="verification-face-guide" aria-hidden="true"></div>
-    <p class="verification-camera-copy">Centre your face in the oval, in good light, no sunglasses or filters</p>
+    <p class="verification-camera-copy">Centre your face in the oval, in good light, no sunglasses or filters<span id="verificationFaceStatus" class="verification-face-status" aria-live="polite">Position your face inside the oval</span></p>
     <button class="verification-capture" id="captureVerificationSelfie" type="button" disabled>Capture</button>
     <button class="verification-camera-close" id="closeVerificationCamera" type="button" aria-label="Close camera">×</button>
   </div>
@@ -21615,18 +21615,164 @@ const verificationPreviewWrap = $("verificationPreviewWrap");
 const verificationPreview = $("verificationPreview");
 const verificationForm = $("verificationForm");
 const verificationState = $("verificationState");
+const verificationFaceGuide = document.querySelector("#verificationPage .verification-face-guide");
+const verificationFaceStatus = $("verificationFaceStatus");
 let verificationCameraStream = null;
 let capturedVerificationFile = null;
 let verificationPreviewUrl = null;
+let verificationDetectionTimer = null;
+let verificationDetectionBusy = false;
+let verificationFaceDetector = null;
+let verificationStableSince = 0;
+let verificationLastFace = null;
+let verificationCaptureInProgress = false;
+
+function resetVerificationFaceFit() {
+  if (verificationDetectionTimer) clearInterval(verificationDetectionTimer);
+  verificationDetectionTimer = null;
+  verificationDetectionBusy = false;
+  verificationFaceDetector = null;
+  verificationStableSince = 0;
+  verificationLastFace = null;
+  if (verificationFaceGuide) verificationFaceGuide.classList.remove("is-fit");
+  if (verificationFaceStatus) {
+    verificationFaceStatus.classList.remove("is-fit");
+    verificationFaceStatus.textContent = "Position your face inside the oval";
+  }
+}
 
 function stopVerificationCamera() {
+  resetVerificationFaceFit();
   if (verificationCameraStream) {
     verificationCameraStream.getTracks().forEach(track => track.stop());
     verificationCameraStream = null;
   }
-  if (verificationCamera) verificationCamera.srcObject = null;
+  if (verificationCamera) {
+    verificationCamera.pause();
+    verificationCamera.srcObject = null;
+  }
   if (verificationCameraStage) verificationCameraStage.hidden = true;
   if (captureVerificationSelfie) captureVerificationSelfie.disabled = true;
+  verificationCaptureInProgress = false;
+}
+
+function verificationVideoGeometry() {
+  const stage = verificationCameraStage.getBoundingClientRect();
+  const guide = verificationFaceGuide.getBoundingClientRect();
+  const videoWidth = verificationCamera.videoWidth;
+  const videoHeight = verificationCamera.videoHeight;
+  const scale = Math.max(stage.width / videoWidth, stage.height / videoHeight);
+  const renderedWidth = videoWidth * scale;
+  const renderedHeight = videoHeight * scale;
+  const offsetX = (stage.width - renderedWidth) / 2;
+  const offsetY = (stage.height - renderedHeight) / 2;
+  return {
+    stage, guide, scale, offsetX, offsetY,
+    x: (guide.left - stage.left - offsetX) / scale,
+    y: (guide.top - stage.top - offsetY) / scale,
+    width: guide.width / scale,
+    height: guide.height / scale
+  };
+}
+
+function setVerificationFaceMessage(message, fit = false) {
+  if (!verificationFaceStatus) return;
+  verificationFaceStatus.textContent = message;
+  verificationFaceStatus.classList.toggle("is-fit", fit);
+  if (verificationFaceGuide) verificationFaceGuide.classList.toggle("is-fit", fit);
+}
+
+function startVerificationFaceDetection() {
+  resetVerificationFaceFit();
+  if (typeof window.FaceDetector !== "function") {
+    verificationCameraStatus.textContent = "Camera ready. Automatic face-fit checking is unavailable on this device; use Capture when your face is inside the oval.";
+    setVerificationFaceMessage("Manual capture is available — fit check unavailable on this device");
+    return;
+  }
+  try {
+    verificationFaceDetector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 2 });
+  } catch (error) {
+    verificationFaceDetector = null;
+    verificationCameraStatus.textContent = "Camera ready. Automatic face-fit checking is unavailable on this device; use Capture when your face is inside the oval.";
+    setVerificationFaceMessage("Manual capture is available — fit check unavailable on this device");
+    return;
+  }
+  verificationCameraStatus.textContent = "Face-fit check active. Hold your face inside the oval.";
+  verificationDetectionTimer = setInterval(async () => {
+    if (verificationDetectionBusy || !verificationCameraStream || verificationCameraStage.hidden || verificationCamera.readyState < 2) return;
+    verificationDetectionBusy = true;
+    try {
+      const faces = await verificationFaceDetector.detect(verificationCamera);
+      if (faces.length > 1) {
+        verificationStableSince = 0;
+        verificationLastFace = null;
+        setVerificationFaceMessage("Only one face please");
+        return;
+      }
+      if (faces.length !== 1 || !faces[0].boundingBox) {
+        verificationStableSince = 0;
+        verificationLastFace = null;
+        setVerificationFaceMessage("Centre your face in the oval");
+        return;
+      }
+      const box = faces[0].boundingBox;
+      const geo = verificationVideoGeometry();
+      const face = {
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+        width: box.width,
+        height: box.height
+      };
+      const rx = geo.width / 2;
+      const ry = geo.height / 2;
+      const corners = [
+        [box.x, box.y], [box.x + box.width, box.y],
+        [box.x, box.y + box.height], [box.x + box.width, box.y + box.height]
+      ];
+      const inside = corners.every(([x,y]) => {
+        const nx = (x - (geo.x + rx)) / rx;
+        const ny = (y - (geo.y + ry)) / ry;
+        return nx * nx + ny * ny <= 1;
+      });
+      if (!inside) {
+        verificationStableSince = 0;
+        verificationLastFace = null;
+        setVerificationFaceMessage("Centre your face in the oval");
+        return;
+      }
+      const heightRatio = face.height / geo.height;
+      if (heightRatio < 0.55) {
+        verificationStableSince = 0;
+        verificationLastFace = null;
+        setVerificationFaceMessage("Move closer");
+        return;
+      }
+      if (heightRatio > 0.80) {
+        verificationStableSince = 0;
+        verificationLastFace = null;
+        setVerificationFaceMessage("Move back");
+        return;
+      }
+      const now = Date.now();
+      const stable = verificationLastFace &&
+        Math.abs(face.x - verificationLastFace.x) / geo.width < 0.035 &&
+        Math.abs(face.y - verificationLastFace.y) / geo.height < 0.035 &&
+        Math.abs(heightRatio - verificationLastFace.heightRatio) < 0.035;
+      if (!stable || !verificationStableSince) verificationStableSince = now;
+      verificationLastFace = { x: face.x, y: face.y, heightRatio };
+      setVerificationFaceMessage("Hold still", true);
+      if (now - verificationStableSince >= 1000 && !verificationCaptureInProgress) {
+        await captureVerificationSelfieNow();
+      }
+    } catch (error) {
+      console.warn("Verification face detection unavailable:", error);
+      resetVerificationFaceFit();
+      verificationCameraStatus.textContent = "Automatic face-fit checking is unavailable on this device; use Capture when your face is inside the oval.";
+      setVerificationFaceMessage("Manual capture is available — fit check unavailable on this device");
+    } finally {
+      verificationDetectionBusy = false;
+    }
+  }, 200);
 }
 
 startVerificationCamera.onclick = async () => {
@@ -21640,14 +21786,26 @@ startVerificationCamera.onclick = async () => {
     verificationPreviewWrap.hidden = true;
     verificationCameraStatus.textContent = "Requesting camera permission...";
     verificationCameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 1600 } },
+      video: {
+        facingMode: { ideal: "user" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+        aspectRatio: { ideal: 16 / 9 }
+      },
       audio: false
     });
     verificationCamera.srcObject = verificationCameraStream;
     verificationCameraStage.hidden = false;
     await verificationCamera.play();
     captureVerificationSelfie.disabled = false;
-    verificationCameraStatus.textContent = "Camera ready. Centre your face in the oval.";
+    const track = verificationCameraStream.getVideoTracks()[0];
+    const settings = track?.getSettings?.() || {};
+    if (settings.width && settings.height) {
+      verificationCameraStatus.textContent = "Camera ready (" + settings.width + " × " + settings.height + ").";
+    } else {
+      verificationCameraStatus.textContent = "Camera ready. Centre your face in the oval.";
+    }
+    startVerificationFaceDetection();
   } catch (error) {
     stopVerificationCamera();
     const denied = error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError" || error?.name === "SecurityError";
@@ -21658,46 +21816,54 @@ startVerificationCamera.onclick = async () => {
   }
 };
 
-captureVerificationSelfie.onclick = async () => {
+async function captureVerificationSelfieNow() {
+  if (verificationCaptureInProgress) return;
+  verificationCaptureInProgress = true;
   try {
     if (!verificationCameraStream || !verificationCamera.videoWidth || !verificationCamera.videoHeight) {
       verificationCameraStatus.textContent = "Wait for the camera preview, then capture your scan.";
+      verificationCaptureInProgress = false;
       return;
     }
-    const maxWidth = 900;
-    const scale = Math.min(1, maxWidth / verificationCamera.videoWidth);
-    verificationCanvas.width = Math.round(verificationCamera.videoWidth * scale);
-    verificationCanvas.height = Math.round(verificationCamera.videoHeight * scale);
-    const ctx = verificationCanvas.getContext("2d");
-    ctx.drawImage(verificationCamera, 0, 0, verificationCanvas.width, verificationCanvas.height);
-    const blob = await new Promise(resolve => verificationCanvas.toBlob(resolve, "image/jpeg", 0.78));
+    const geo = verificationVideoGeometry();
+    const marginX = geo.width * 0.10;
+    const marginY = geo.height * 0.10;
+    const sx = Math.max(0, geo.x - marginX);
+    const sy = Math.max(0, geo.y - marginY);
+    const ex = Math.min(verificationCamera.videoWidth, geo.x + geo.width + marginX);
+    const ey = Math.min(verificationCamera.videoHeight, geo.y + geo.height + marginY);
+    const sw = Math.max(1, ex - sx);
+    const sh = Math.max(1, ey - sy);
+    const upscale = Math.max(1, 720 / Math.min(sw, sh));
+    verificationCanvas.width = Math.round(sw * upscale);
+    verificationCanvas.height = Math.round(sh * upscale);
+    const ctx = verificationCanvas.getContext("2d", { alpha: false });
+    ctx.save();
+    ctx.drawImage(verificationCamera, sx, sy, sw, sh, 0, 0, verificationCanvas.width, verificationCanvas.height);
+    ctx.restore();
+    const blob = await new Promise(resolve => verificationCanvas.toBlob(resolve, "image/jpeg", 0.88));
     if (!blob) throw new Error("Image capture failed.");
-    capturedVerificationFile = new File([blob], "verification-selfie.jpg", { type: "image/jpeg" });
+    if (blob.size > 5242880) {
+      const smaller = await new Promise(resolve => verificationCanvas.toBlob(resolve, "image/jpeg", 0.76));
+      if (!smaller || smaller.size > 5242880) throw new Error("The cropped image is too large. Please retake in better light.");
+      capturedVerificationFile = new File([smaller], "verification-selfie.jpg", { type: "image/jpeg" });
+    } else {
+      capturedVerificationFile = new File([blob], "verification-selfie.jpg", { type: "image/jpeg" });
+    }
     if (verificationPreviewUrl) URL.revokeObjectURL(verificationPreviewUrl);
-    verificationPreviewUrl = URL.createObjectURL(blob);
+    verificationPreviewUrl = URL.createObjectURL(capturedVerificationFile);
     verificationPreview.src = verificationPreviewUrl;
     stopVerificationCamera();
     verificationPreviewWrap.hidden = false;
-    verificationCameraStatus.textContent = "Review your scan before submitting.";
+    verificationCameraStatus.textContent = "Review the exact cropped image before submitting.";
   } catch (error) {
-    verificationCameraStatus.textContent = "Could not capture the scan. Please try again.";
+    verificationCaptureInProgress = false;
+    verificationCameraStatus.textContent = "Could not capture the scan: " + (error?.message || "Please try again.");
     console.error("Selfie capture error:", error);
   }
-};
+}
 
-$("retakeVerificationSelfie").onclick = () => {
-  capturedVerificationFile = null;
-  verificationPreviewWrap.hidden = true;
-  if (verificationPreviewUrl) URL.revokeObjectURL(verificationPreviewUrl);
-  verificationPreviewUrl = null;
-  verificationPreview.removeAttribute("src");
-  startVerificationCamera.click();
-};
-$("closeVerificationCamera").onclick = () => {
-  stopVerificationCamera();
-  verificationCameraStatus.textContent = "Camera closed. Tap Start face scan to try again.";
-};
-$("backFromVerification").addEventListener("click", stopVerificationCamera);
+captureVerificationSelfie.onclick = captureVerificationSelfieNow;
 
 $("requestVerification").onclick = async () => {
   if (!currentUser) {
@@ -28281,10 +28447,13 @@ body > main > .panel:not(.hidden) {
 #verificationPage .verification-camera-stage[hidden],#verificationPage [hidden]{display:none!important}
 #verificationPage .verification-camera-stage{position:fixed;inset:0;z-index:100020;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#050505;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px);box-sizing:border-box;color:#fff}
 #verificationPage .verification-camera-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-#verificationPage .verification-camera-shade{position:absolute;inset:0;background:rgba(0,0,0,.32)}
-#verificationPage .verification-face-guide{position:relative;z-index:1;width:min(70vw,310px);height:min(48vh,410px);border:3px solid #e4c47e;border-radius:50% / 43%;box-shadow:0 0 0 9999px rgba(0,0,0,.48),0 0 24px rgba(228,196,126,.24)}
-#verificationPage .verification-camera-copy{position:relative;z-index:1;max-width:340px;margin:22px 0 18px;text-align:center;color:#fff;font-size:15px;line-height:1.5;font-weight:650}
-#verificationPage .verification-capture{position:relative;z-index:1;width:min(100%,340px);min-height:54px;border:0;border-radius:14px;background:linear-gradient(135deg,#e1bd72,#b88b43);color:#21180b;font-size:17px;font-weight:850}
+#verificationPage .verification-camera-shade{position:absolute;inset:0;background:transparent;pointer-events:none}
+#verificationPage .verification-face-guide{position:absolute;z-index:1;top:11vh;left:50%;transform:translateX(-50%);width:78vw;height:62vh;max-width:520px;border:3px solid #e4c47e;border-radius:50% / 43%;box-shadow:0 0 0 9999px rgba(0,0,0,.68),0 0 24px rgba(228,196,126,.24);pointer-events:none}
+#verificationPage .verification-face-guide.is-fit{border-color:#36d477;box-shadow:0 0 0 9999px rgba(0,0,0,.68),0 0 28px rgba(54,212,119,.42)}
+#verificationPage .verification-camera-copy{position:absolute;z-index:2;top:calc(11vh + 62vh + 12px);left:18px;right:18px;margin:0 auto;max-width:340px;text-align:center;color:#fff;font-size:14px;line-height:1.45;font-weight:650}
+#verificationPage .verification-face-status{display:block;margin-top:5px;color:#f0d89f;font-weight:800}
+#verificationPage .verification-face-status.is-fit{color:#52e18a}
+#verificationPage .verification-capture{position:absolute;z-index:2;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:auto;min-height:54px;border:0;border-radius:14px;background:linear-gradient(135deg,#e1bd72,#b88b43);color:#21180b;font-size:17px;font-weight:850}
 #verificationPage .verification-camera-close{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);right:16px;width:44px;height:44px;border:1px solid rgba(255,255,255,.5);border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:30px}
 body.light-theme #verificationPage .verification-scan-shell{background:#fff!important;color:#211d16!important}
 body.light-theme #verificationPage .verification-scan-heading h2,body.light-theme #verificationPage .verification-instruction,body.light-theme #verificationPage .verification-secondary{color:#211d16!important}

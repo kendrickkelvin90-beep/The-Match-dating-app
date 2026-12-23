@@ -12423,6 +12423,12 @@ function getDiscoveryLaneFilter(saved = {}) {
   const lane = ["straight", "lgbtq", "both"].includes(saved.datingLane) ? saved.datingLane : "both";
   return lane === "straight" ? ["straight"] : lane === "lgbtq" ? ["lgbtq"] : ["straight", "lgbtq"];
 }
+function getTransBiShowMeDefault() {
+  const interested = String(currentMemberInterestedIn || "").trim().toLowerCase();
+  return ["men", "man"].includes(interested) ? "men"
+    : ["women", "woman"].includes(interested) ? "women"
+    : "men_and_women";
+}
 function deriveDatingLaneFromMember(orientation, legacyCommunity = "", genderIdentity = "", interestedIn = "") {
   const identity = String(genderIdentity || "").trim().toLowerCase();
   const preference = String(interestedIn || "").trim().toLowerCase();
@@ -13355,7 +13361,9 @@ async function loadNearby(){
     const maxAge = viewerPremium
       ? Math.min(Number(savedPreferences.maxAge) || 79, 99)
       : 79;
-    const showMe = savedPreferences.showMe || "everyone";
+    const showMe = transBiMode
+      ? (savedPreferences.showMe === "everyone" ? "men_and_women" : (savedPreferences.showMe || getTransBiShowMeDefault()))
+      : (savedPreferences.showMe || "everyone");
     const lookingFor = savedPreferences.lookingFor || "";
     const rolePreferences = viewerPremium
       && (!transBiMode || (savedPreferences.datingLane || "both") !== "straight")
@@ -17721,8 +17729,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       ].map(option => {
         const el = document.createElement("option"); el.value = option.value; el.textContent = option.label; return el;
       }));
-      const interested = String(currentMemberInterestedIn || "").trim().toLowerCase();
-      showMeControl.value = saved.showMe === "everyone" ? "men_and_women" : (saved.showMe || (["men","man"].includes(interested) ? "men" : ["women","woman"].includes(interested) ? "women" : "men_and_women"));
+      showMeControl.value = saved.showMe === "everyone" ? "men_and_women" : (saved.showMe || getTransBiShowMeDefault());
     } else {
       const label = $("discoveryShowMeLabel");
       if (label) label.textContent = "Show me";

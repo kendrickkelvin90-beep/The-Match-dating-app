@@ -14990,7 +14990,7 @@ superLike.onclick=async()=>{
         }
       };
       card.addEventListener("pointerup", finishSwipeGesture, { passive:true });
-      card.addEventListener("pointercancel", finishSwipeGesture, { passive:true });
+      card.addEventListener("pointercancel", resetSwipeDrag, { passive:true });
     }
 
     // Keep the current renderer reachable by global UI callbacks (e.g. match continuation).

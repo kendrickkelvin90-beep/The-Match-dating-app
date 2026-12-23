@@ -86,7 +86,7 @@
    overlay.classList.add('match-discover-editorial-body');
    const set=(el,prop,value)=>el&&el.style.setProperty(prop,value,'important');
    [['width','100%'],['max-width','100%'],['margin','0'],['border-radius','24px'],['border','1px solid rgba(214,180,110,.38)'],['background','#10100e'],['box-shadow','0 16px 38px rgba(0,0,0,.28)'],['touch-action','pan-y']].forEach(([p,v])=>set(card,p,v));
-   [['position','relative'],['inset','auto'],['display','block'],['flex','0 0 auto'],['width','100%'],['height','clamp(300px,52dvh,560px)'],['min-height','300px'],['max-height','560px'],['border-radius','0'],['overflow','hidden']].forEach(([p,v])=>set(photoBox,p,v));
+   [['position','relative'],['inset','auto'],['display','block'],['flex','0 0 auto'],['width','100%'],['height','100%'],['min-height','0'],['max-height','none'],['border-radius','0'],['overflow','hidden']].forEach(([p,v])=>set(photoBox,p,v));
    const photo=photoBox.querySelector('.discover-option3-image');
    [['position','absolute'],['inset','0'],['width','100%'],['height','100%'],['object-fit','contain'],['object-position','center'],['border-radius','0']].forEach(([p,v])=>set(photo,p,v));
    // Keep the existing profile information layered over the bottom of the photo.

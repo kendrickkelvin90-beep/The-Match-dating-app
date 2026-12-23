@@ -13339,7 +13339,7 @@ async function loadNearby(){
     // current GPS point (which could hide the very city they selected).
     const maxDistance = preferredLocation
       ? 20050
-      : Math.min(Number(savedPreferences.distance || (viewerPremium ? 200 : 50)), viewerPremium ? 200 : 50);
+      : (Number(savedPreferences.distance) > 0 ? Math.min(Number(savedPreferences.distance), viewerPremium ? 500 : 50) : (viewerPremium ? 20050 : 50));
     const minAge = Math.max(18, Number(savedPreferences.minAge) || 18);
     const maxAge = Math.min(Number(savedPreferences.maxAge) || 79, viewerPremium ? 99 : 79);
     const showMe = transBiMode
@@ -13491,14 +13491,14 @@ people = people.filter(p =>
 
 
   
-if (!people.length && viewerPremium && (savedPreferences.expandRange ?? true) && (preferredLocation || maxDistance < 200)) {
+if (!people.length && viewerPremium && (savedPreferences.expandRange ?? true) && (preferredLocation || maxDistance < 500)) {
   status("discoverStatus", "Searching a wider area...");
 
     const {
     data: expandedData,
     error: expandedError
   } = await db.rpc("discover_profiles_secure", {
-    p_max_distance_km: 200,
+    p_max_distance_km: 500,
     p_min_age: minAge,
     p_max_age: maxAge,
     p_city: null
@@ -13509,7 +13509,7 @@ if (!people.length && viewerPremium && (savedPreferences.expandRange ?? true) &&
   const { data: expandedEligibleRows, error: expandedEligibilityError } = await db.rpc(
     "matchmaking_eligible_candidate_ids_v2",
     {
-      p_max_distance_km: 200, p_min_age: minAge, p_max_age: maxAge,
+      p_max_distance_km: 500, p_min_age: minAge, p_max_age: maxAge,
       p_city: null, p_show_me: showMe, p_role_preferences: rolePreferences,
       p_verified_only: viewerPremium && !!savedPreferences.verifiedOnly,
       p_connection_goal: lookingFor || null, p_max_results: 100, p_dating_lanes: datingLanes
@@ -17616,7 +17616,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
         minAge,
         maxAge,
         location: $("straightLocation").value.trim(),
-        distance: Math.min(Number($("straightDistance").value), premium ? 200 : 50),
+        distance: Math.min(Number($("straightDistance").value), premium ? 500 : 50),
         lookingFor: $("straightLookingFor").value,
         prioritiseSharedInterests: $("straightPrioritiseSharedInterests").checked
       };
@@ -17647,7 +17647,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
 
   const preferences = {
     location: $("discoveryLocation").value.trim(),
-    distance: Math.min(Number($("discoveryDistance").value), premium ? 200 : 50),
+    distance: Math.min(Number($("discoveryDistance").value), premium ? 500 : 50),
     minAge,
     maxAge,
     showMe: $("discoveryShowMe").value,
@@ -17782,7 +17782,8 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     }));
     const straightDistance = $("straightDistance");
     straightDistance.max = premium ? "200" : "50";
-    straightDistance.value = Math.min(Number(straightSaved.distance || (premium ? 200 : 50)), premium ? 200 : 50);
+    straightDistance.max = premium ? "500" : "50";
+    straightDistance.value = Math.min(Number(straightSaved.distance || (premium ? 500 : 50)), premium ? 500 : 50);
     $("straightDistanceValue").textContent = straightDistance.value + " km";
     $("straightAgeMin").max = premium ? "99" : "79";
     $("straightAgeMax").max = premium ? "99" : "79";
@@ -17798,8 +17799,8 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     $("lifestyleDiscoveryEnabled").checked = saved.lifestyleDiscovery === true;
 
     const distance = $("discoveryDistance");
-    distance.max = premium ? "200" : "50";
-    distance.value = Math.min(Number(saved.distance || (premium ? 200 : 50)), premium ? 200 : 50);
+    distance.max = premium ? "500" : "50";
+    distance.value = Math.min(Number(saved.distance || (premium ? 500 : 50)), premium ? 500 : 50);
     $("discoveryDistanceValue").textContent = distance.value + " km";
     $("discoveryAgeMin").max = premium ? "99" : "79";
     $("discoveryAgeMax").max = premium ? "99" : "79";

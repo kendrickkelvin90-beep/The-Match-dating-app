@@ -178,7 +178,6 @@
 
 
 
-     '#discover #profileList>.match-discover-editorial-card{max-height:none!important;}',
      '#discover .match-discover-editorial-media{height:clamp(300px,52dvh,560px)!important;min-height:300px!important;max-height:560px!important;background:#0d0b09!important;}',
      '#discover .match-discover-editorial-body{background:#fffdf8!important;color:#211f1b!important;}',
      '#discover .match-discover-editorial-body h2{color:#211f1b!important;}',

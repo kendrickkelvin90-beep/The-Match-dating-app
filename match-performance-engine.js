@@ -110,8 +110,8 @@
        set(el,'background',dark?(helper?'#242016':'#2a2418'):(helper?'#f8f2e7':'#f7f2e8'));
        set(el,'color',dark?'#f0d79e':(helper?'#6f695d':'#241c12'));
      });
-     set(toggle,'background',dark?'#242016':'#f7f1e5');
-     set(toggle,'color',dark?'#e7cc91':'#6e501d');
+     set(toggle,'background','rgba(8,8,8,.72)');
+     set(toggle,'color','#fff');
      set(details,'background',dark?'#242016':'#f7f3eb');
      set(details,'color',dark?'#f1e8d7':'#302b22');
      actions?.querySelectorAll('button').forEach((button,index)=>{

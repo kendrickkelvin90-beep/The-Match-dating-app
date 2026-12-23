@@ -1006,3 +1006,215 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
     background: rgba(18,15,10,.82) !important;
   }
 }
+
+
+/* Light-theme dialog and transient-message contrast pass.
+   All selectors are scoped to body.light-theme; dark-theme presentation is unchanged. */
+html body.light-theme .match-dialog-backdrop .match-dialog-card,
+html body.light-theme #matchLogoutModal .match-confirm-card,
+html body.light-theme #installAppModal .install-app-card,
+html body.light-theme .safety-dialog .safety-dialog-card,
+html body.light-theme .event-details-modal .event-details-card,
+html body.light-theme #chatMediaPreview > div,
+html body.light-theme #termsReviewModal > div,
+html body.light-theme .voice-call-card,
+html body.light-theme > div[style*="z-index:12000"] > div {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-card *,
+html body.light-theme #matchLogoutModal .match-confirm-card *,
+html body.light-theme #installAppModal .install-app-card *,
+html body.light-theme .safety-dialog .safety-dialog-card *,
+html body.light-theme .event-details-modal .event-details-card *,
+html body.light-theme #chatMediaPreview > div *,
+html body.light-theme #termsReviewModal > div *,
+html body.light-theme .voice-call-card *,
+html body.light-theme > div[style*="z-index:12000"] > div * {
+  color: #241c12 !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-brand,
+html body.light-theme .match-dialog-backdrop .match-dialog-message,
+html body.light-theme #installAppModal .install-app-description,
+html body.light-theme #installAppModal .install-app-benefit,
+html body.light-theme #matchLogoutModal .match-confirm-tagline,
+html body.light-theme #matchLogoutModal .match-confirm-footer,
+html body.light-theme .safety-dialog .safety-dialog-card .small,
+html body.light-theme .event-details-modal .events-field-help,
+html body.light-theme > div[style*="z-index:12000"] > div p {
+  color: #6f695d !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-title,
+html body.light-theme #matchLogoutModal .match-confirm-title,
+html body.light-theme #installAppModal #installAppTitle,
+html body.light-theme .safety-dialog .safety-dialog-card h2,
+html body.light-theme .event-details-modal .event-details-card h2,
+html body.light-theme .voice-call-card h2,
+html body.light-theme > div[style*="z-index:12000"] > div h2 {
+  color: #241c12 !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-input,
+html body.light-theme .safety-dialog .safety-dialog-card input,
+html body.light-theme .safety-dialog .safety-dialog-card textarea,
+html body.light-theme #chatMediaPreview input,
+html body.light-theme #chatMediaPreview textarea {
+  background: #ffffff !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-input::placeholder,
+html body.light-theme .safety-dialog .safety-dialog-card input::placeholder,
+html body.light-theme .safety-dialog .safety-dialog-card textarea::placeholder {
+  color: #6f695d !important;
+  opacity: 1 !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-accept,
+html body.light-theme #installAppModal .install-app-primary,
+html body.light-theme #matchLogoutModal .match-confirm-stay,
+html body.light-theme #matchLogoutModal .match-confirm-logout,
+html body.light-theme .safety-dialog .safety-dialog-actions button:last-child,
+html body.light-theme > div[style*="z-index:12000"] > div button:first-of-type {
+  background: linear-gradient(135deg, #e6c77f, #c49b54) !important;
+  color: #241c12 !important;
+  border-color: #c49b54 !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-cancel,
+html body.light-theme #installAppModal .install-app-secondary,
+html body.light-theme #matchLogoutModal .match-confirm-close,
+html body.light-theme .safety-dialog .safety-dialog-actions button:first-child {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme #matchTopToast {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme #matchTopToastTitle,
+html body.light-theme #matchTopToastBody,
+html body.light-theme #matchTopToast button {
+  color: #241c12 !important;
+}
+
+html body.light-theme #matchTopToastBody {
+  color: #6f695d !important;
+}
+
+html body.light-theme .status,
+html body.light-theme [role="status"],
+html body.light-theme [role="alert"],
+html body.light-theme .error-message,
+html body.light-theme .success-message {
+  color: #6f695d !important;
+}
+
+
+/* Comprehensive Light-theme readability coverage for all in-app notices and messages.
+   Scoped to Light mode so the existing Dark theme remains untouched. */
+html body.light-theme #tm-network-status,
+html body.light-theme #nearbyPremiumPrompt,
+html body.light-theme #chatReplyPreview,
+html body.light-theme .premium-legacy-status,
+html body.light-theme .likes-premium-banner,
+html body.light-theme .match-toast,
+html body.light-theme .tm-toast,
+html body.light-theme .toast,
+html body.light-theme .notification-toast,
+html body.light-theme .app-notice,
+html body.light-theme .app-banner,
+html body.light-theme .inline-notice,
+html body.light-theme .alert,
+html body.light-theme .notice-banner {
+  background: #fffdf8 !important;
+  background-image: none !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+  box-shadow: 0 8px 28px rgba(36,28,18,.10) !important;
+}
+
+html body.light-theme #tm-network-status *,
+html body.light-theme #nearbyPremiumPrompt *,
+html body.light-theme #chatReplyPreview *,
+html body.light-theme .premium-legacy-status *,
+html body.light-theme .likes-premium-banner *,
+html body.light-theme .match-toast *,
+html body.light-theme .tm-toast *,
+html body.light-theme .toast *,
+html body.light-theme .notification-toast *,
+html body.light-theme .app-notice *,
+html body.light-theme .app-banner *,
+html body.light-theme .inline-notice *,
+html body.light-theme .alert *,
+html body.light-theme .notice-banner * {
+  color: #241c12 !important;
+}
+
+html body.light-theme .status,
+html body.light-theme [role="status"],
+html body.light-theme [role="alert"],
+html body.light-theme .error-message,
+html body.light-theme .success-message,
+html body.light-theme .warning-message,
+html body.light-theme .info-message,
+html body.light-theme .form-error,
+html body.light-theme .form-success,
+html body.light-theme .validation-message {
+  color: #554b3d !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+html body.light-theme .status:not(:empty),
+html body.light-theme [role="status"]:not(:empty),
+html body.light-theme [role="alert"]:not(:empty),
+html body.light-theme .error-message:not(:empty),
+html body.light-theme .success-message:not(:empty),
+html body.light-theme .warning-message:not(:empty),
+html body.light-theme .info-message:not(:empty),
+html body.light-theme .form-error:not(:empty),
+html body.light-theme .form-success:not(:empty),
+html body.light-theme .validation-message:not(:empty) {
+  background-color: #f7f1e5 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme .error-message,
+html body.light-theme .form-error,
+html body.light-theme [role="alert"] {
+  color: #8a3028 !important;
+}
+
+html body.light-theme .success-message,
+html body.light-theme .form-success {
+  color: #285b3b !important;
+}
+
+html body.light-theme .warning-message {
+  color: #765018 !important;
+}
+
+html body.light-theme .status a,
+html body.light-theme [role="status"] a,
+html body.light-theme [role="alert"] a,
+html body.light-theme .notice-banner a,
+html body.light-theme .app-banner a {
+  color: #765018 !important;
+  text-decoration: underline !important;
+}
+
+html body.light-theme button:disabled,
+html body.light-theme .btn:disabled {
+  color: #625b50 !important;
+  opacity: .78 !important;
+}

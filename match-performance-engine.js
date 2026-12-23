@@ -85,20 +85,32 @@
    photoBox.classList.add('match-discover-editorial-media');
    overlay.classList.add('match-discover-editorial-body');
    const set=(el,prop,value)=>el&&el.style.setProperty(prop,value,'important');
-   [['display','flex'],['flex-direction','column'],['height','auto'],['min-height','0'],['max-height','none'],['overflow','hidden'],['width','100%'],['max-width','100%'],['margin','0'],['border-radius','24px'],['border','1px solid rgba(214,180,110,.38)'],['background','#10100e'],['box-shadow','0 16px 38px rgba(0,0,0,.28)'],['touch-action','pan-y']].forEach(([p,v])=>set(card,p,v));
-   [['position','relative'],['inset','auto'],['display','block'],['flex','1 1 46dvh'],['width','100%'],['height','46dvh'],['min-height','0'],['max-height','46dvh'],['border-radius','0'],['overflow','hidden']].forEach(([p,v])=>set(photoBox,p,v));
+   [['width','100%'],['max-width','100%'],['margin','0'],['border-radius','24px'],['border','1px solid rgba(214,180,110,.38)'],['background','#10100e'],['box-shadow','0 16px 38px rgba(0,0,0,.28)'],['touch-action','pan-y']].forEach(([p,v])=>set(card,p,v));
+   [['position','relative'],['inset','auto'],['display','block'],['flex','0 0 auto'],['width','100%'],['height','clamp(300px,52dvh,560px)'],['min-height','300px'],['max-height','560px'],['border-radius','0'],['overflow','hidden']].forEach(([p,v])=>set(photoBox,p,v));
    const photo=photoBox.querySelector('.discover-option3-image');
-   [['position','absolute'],['inset','0'],['width','100%'],['height','100%'],['object-fit','cover'],['object-position','center 24%'],['border-radius','0']].forEach(([p,v])=>set(photo,p,v));
+   [['position','absolute'],['inset','0'],['width','100%'],['height','100%'],['object-fit','contain'],['object-position','center'],['border-radius','0']].forEach(([p,v])=>set(photo,p,v));
    // Move the existing information panel below the photo without recreating
    // its buttons; all existing click handlers and entitlement checks remain.
-   [['position','relative'],['inset','auto'],['left','auto'],['right','auto'],['bottom','auto'],['z-index','2'],['display','flex'],['flex-direction','column'],['gap','8px'],['padding','18px 16px'],['background','#fffdf8'],['color','#211f1b'],['pointer-events','auto'],['box-sizing','border-box'],['width','100%'],['text-shadow','none']].forEach(([p,v])=>set(overlay,p,v));
+   [['position','relative'],['inset','auto'],['left','auto'],['right','auto'],['bottom','auto'],['z-index','2'],['display','flex'],['flex-direction','column'],['gap','8px'],['padding','18px 16px'],['background','#fffdf8'],['color','#241c12'],['pointer-events','auto'],['box-sizing','border-box'],['width','100%'],['text-shadow','none']].forEach(([p,v])=>set(overlay,p,v));
    card.appendChild(overlay);
+   const rewindControl=overlay.querySelector('.discover-rewind-control');
+   if(rewindControl)photoBox.prepend(rewindControl);
    const applyEditorialTheme=()=>{
      const dark=!document.body.classList.contains('light-theme');
+     const mediaBackdrop=dark?'#0d0b09':'#efe7d8';
+     set(photoBox,'background',mediaBackdrop);
+     set(photo,'background',mediaBackdrop);
      set(overlay,'background',dark?'linear-gradient(155deg,#1c1a15,#11100d)':'#fffdf8');
-     set(overlay,'color',dark?'#f5f0e6':'#211f1b');
-     set(overlay.querySelector('h2'),'color',dark?'#f8f3e8':'#211f1b');
-     set(overlay.querySelector('.distance'),'color',dark?'#d8c39a':'#75684f');
+     set(overlay,'color',dark?'#f5f0e6':'#241c12');
+     set(overlay.querySelector('h2'),'color',dark?'#f8f3e8':'#241c12');
+     set(overlay.querySelector('.distance'),'color',dark?'#d8c39a':'#6f695d');
+     details?.querySelectorAll('*').forEach(el=>set(el,'color',dark?'#f1e8d7':'#241c12'));
+     details?.querySelectorAll('.small,.muted,.helper-text,.text-muted,small,[data-helper]').forEach(el=>set(el,'color',dark?'#c7bda9':'#6f695d'));
+     overlay.querySelectorAll('.discover-compatibility-badge,.discover-lifestyle-match-badge,.discover-interest-match-badge,.discover-compatibility-explain').forEach(el=>{
+       const helper=el.classList.contains('discover-compatibility-explain');
+       set(el,'background',dark?(helper?'#242016':'#2a2418'):(helper?'#f8f2e7':'#f7f2e8'));
+       set(el,'color',dark?'#f0d79e':(helper?'#6f695d':'#241c12'));
+     });
      set(toggle,'background',dark?'#242016':'#f7f1e5');
      set(toggle,'color',dark?'#e7cc91':'#6e501d');
      set(details,'background',dark?'#242016':'#f7f3eb');
@@ -108,14 +120,14 @@
      });
    };
    const heading=overlay.querySelector('h2');
-   [['color','#211f1b'],['font-size','clamp(25px,6vw,31px)'],['line-height','1.12'],['letter-spacing','-.55px'],['text-shadow','none'],['margin','0']].forEach(([p,v])=>set(heading,p,v));
+   [['color','#241c12'],['font-size','clamp(25px,6vw,31px)'],['line-height','1.12'],['letter-spacing','-.55px'],['text-shadow','none'],['margin','0']].forEach(([p,v])=>set(heading,p,v));
    const distance=overlay.querySelector('.distance');
-   [['color','#75684f'],['font-size','14px'],['font-weight','650'],['text-shadow','none'],['margin','0 0 3px']].forEach(([p,v])=>set(distance,p,v));
+   [['color','#6f695d'],['font-size','14px'],['font-weight','650'],['text-shadow','none'],['margin','0 0 3px']].forEach(([p,v])=>set(distance,p,v));
    overlay.querySelectorAll('.discover-compatibility-badge,.discover-lifestyle-match-badge,.discover-interest-match-badge').forEach((el,i)=>{
      [['align-self','flex-start'],['max-width','100%'],['white-space','normal'],['background',i===0?'#f5ead2':'#f7f2e8'],['color','#79591f'],['border','1px solid rgba(180,140,65,.24)'],['box-shadow','none'],['text-shadow','none'],['margin','0 0 3px']].forEach(([p,v])=>set(el,p,v));
    });
    const explain=overlay.querySelector('.discover-compatibility-explain');
-   [['align-self','flex-start'],['color','#76571f'],['background','#f8f2e7'],['margin','0 0 4px']].forEach(([p,v])=>set(explain,p,v));
+   [['align-self','flex-start'],['color','#6f695d'],['background','#f8f2e7'],['margin','0 0 4px']].forEach(([p,v])=>set(explain,p,v));
    const toggle=overlay.querySelector('button[aria-expanded]');
    [['min-height','44px'],['margin','3px 0 0'],['border','1px solid rgba(177,137,62,.34)'],['border-radius','13px'],['background','#f7f1e5'],['color','#6e501d'],['box-shadow','none'],['backdrop-filter','none']].forEach(([p,v])=>set(toggle,p,v));
    const details=toggle?.nextElementSibling;
@@ -129,7 +141,7 @@
      const styleButton=(button,label,background,border,color)=>{
        if(!button)return;
        button.textContent=label;
-       [['width','100%'],['min-width','0'],['max-width','none'],['height','54px'],['min-height','54px'],['max-height','54px'],['flex','1 1 0'],['border-radius','14px'],['font-size','13px'],['box-shadow','none'],['padding','0 5px']].forEach(([p,v])=>set(button,p,v));
+       [['width','100%'],['min-width','0'],['max-width','none'],['border-radius','14px'],['font-size','13px'],['box-shadow','none'],['padding','0 5px']].forEach(([p,v])=>set(button,p,v));
        [['background',background],['border',border],['color',color]].forEach(([p,v])=>set(button,p,v));
      };
      styleButton(passButton,'✕ Pass','#292824','1px solid #4a463d','#f2eee5');
@@ -166,8 +178,8 @@
 
 
 
-     '#discover #profileList>.match-discover-editorial-card{height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important;}',
-     '#discover .match-discover-editorial-media{height:clamp(360px,52svh,520px)!important;min-height:360px!important;max-height:520px!important;}',
+     '#discover #profileList>.match-discover-editorial-card{max-height:none!important;}',
+     '#discover .match-discover-editorial-media{height:clamp(300px,52dvh,560px)!important;min-height:300px!important;max-height:560px!important;background:#0d0b09!important;}',
      '#discover .match-discover-editorial-body{background:#fffdf8!important;color:#211f1b!important;}',
      '#discover .match-discover-editorial-body h2{color:#211f1b!important;}',
      '#discover .match-discover-editorial-body .distance{color:#75684f!important;}',
@@ -197,7 +209,7 @@
      '#discover #profileList > .discover-option3-card .discover-option3-overlay h2{max-width:100%!important;margin:0 0 7px!important;line-height:1.12!important;overflow-wrap:anywhere!important;}'+
      '#discover #profileList > .discover-option3-card .discover-option3-overlay .distance{display:inline-flex!important;align-self:flex-start!important;max-width:100%!important;box-sizing:border-box!important;margin:0 0 10px!important;padding:6px 10px!important;border:1px solid rgba(239,211,148,.38)!important;border-radius:999px!important;background:rgba(0,0,0,.76)!important;color:#ffe5ad!important;font-size:13px!important;line-height:1.35!important;text-shadow:0 1px 8px rgba(0,0,0,.95)!important;}'+
      '#discover #profileList > .discover-option3-card .discover-floating-actions{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:clamp(10px,3.5vw,18px)!important;width:100%!important;margin:13px 0 4px!important;padding:4px 0 max(4px,env(safe-area-inset-bottom))!important;box-sizing:border-box!important;}'+
-     '#discover #profileList > .discover-option3-card .discover-floating-actions > button{flex:0 0 clamp(58px,18vw,72px)!important;width:clamp(58px,18vw,72px)!important;min-width:clamp(58px,18vw,72px)!important;max-width:clamp(58px,18vw,72px)!important;height:clamp(58px,18vw,72px)!important;min-height:clamp(58px,18vw,72px)!important;max-height:clamp(58px,18vw,72px)!important;padding:0!important;}'+
+     '#discover #profileList > .discover-option3-card .discover-floating-actions > button{width:clamp(58px,18vw,72px)!important;min-width:clamp(58px,18vw,72px)!important;max-width:clamp(58px,18vw,72px)!important;padding:0!important;}'+
      '@media(max-height:700px){#discover #profileList > .discover-option3-card .discover-option3-overlay{padding-top:68px!important;padding-left:13px!important;padding-right:13px!important;}#discover #profileList > .discover-option3-card .discover-floating-actions{margin-top:8px!important;}}'+
      '@media(max-width:600px){#profileList .match-discover-hd-photo{height:clamp(460px,69svh,740px);max-height:740px;}}'+
      '@media(min-width:900px){#profileList .match-discover-hd-card{margin-inline:auto;}}';

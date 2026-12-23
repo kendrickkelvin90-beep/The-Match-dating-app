@@ -1175,14 +1175,7 @@ body.light-theme header {
   color: #24202a !important;
 }
 
-body.light-theme #discover #profileList:empty::after {
-  content: "No profiles to show right now. Try refreshing later.";
-  display: block;
-  grid-column: 1 / -1;
-  padding: 16px 0;
-  color: #55505a;
-  line-height: 1.6;
-}
+/* Removed the misleading empty-list pseudo-message: an empty list can mean Discover is still loading. */
 
 /* Light Theme contrast improvements across the app */
 body.light-theme .btn.secondary,

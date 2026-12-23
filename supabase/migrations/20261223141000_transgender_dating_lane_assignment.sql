@@ -75,8 +75,8 @@ as $function$
     on onboarding.user_id = profile.id
   cross join lateral (
     select
-      lower(btrim(coalesce(profile.gender_identity, ''))) as gender_identity,
-      lower(btrim(coalesce(profile.interested_in, ''))) as interested_in,
+      lower(btrim(coalesce(onboarding.answers ->> 'gender_identity', profile.gender_identity, ''))) as gender_identity,
+      lower(btrim(coalesce(onboarding.answers ->> 'interested_in', profile.interested_in, ''))) as interested_in,
       nullif(lower(btrim(coalesce(onboarding.answers ->> 'sexual_orientation', ''))), '') as orientation,
       lower(btrim(coalesce(onboarding.answers ->> 'dating_community', ''))) as legacy_community
   ) normalized

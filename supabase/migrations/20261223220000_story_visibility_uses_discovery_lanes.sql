@@ -215,10 +215,10 @@ begin
   where candidate.id <> new.user_id
     and private.member_story_lane_allowed(candidate.id, new.user_id)
     and (
-      (new.audience = 'everyone' and private.can_view_story_from_owner_for_viewer(candidate.id, new.user_id))
+      (new.audience = 'everyone' and private.can_view_story_between(candidate.id, new.user_id))
       or (
         new.audience = 'matches'
-        and public.can_interact_with_member_as_viewer(candidate.id, new.user_id)
+        and private.can_view_story_match_between(candidate.id, new.user_id)
         and public.are_users_mutual_matches(candidate.id, new.user_id)
       )
     )

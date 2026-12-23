@@ -21561,7 +21561,7 @@ async function loadVerificationStatus() {
     const pending = !approved && latest?.status === "pending";
     const rejected = !approved && latest?.status === "rejected";
     form.hidden = approved || pending;
-    state.hidden = !(approved || pending || rejected);
+    state.hidden = false;
     document.querySelectorAll("#verificationPage .verification-step").forEach((step, index) => {
       step.classList.toggle("is-current", !approved && (pending ? index === 1 : index === 0));
       step.classList.toggle("is-complete", approved || (pending && index === 0));
@@ -21581,7 +21581,7 @@ async function loadVerificationStatus() {
       if (profileButton) profileButton.textContent = "Try verification again";
       box.textContent = "Your previous scan was not approved.";
     } else {
-      state.hidden = true;
+      state.innerHTML = '<h3>Not submitted</h3><p>You have not sent a face scan for review yet.</p>';
       if (profileButton) profileButton.textContent = "Get Verified";
       box.textContent = "You have not requested verification yet.";
     }

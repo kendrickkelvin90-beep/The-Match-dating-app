@@ -7808,6 +7808,11 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   </div>
 
   <div id="queerDiscoveryPreferences">
+  <div class="discovery-preference-card" id="transBiDiscoveryControls" hidden>
+    <div class="discovery-card-heading"><span class="discovery-card-icon">♡</span><div><h3>Your Discover choices</h3><p>Choose who you want to meet and which dating lanes to include.</p></div></div>
+    <label for="transBiDatingLane">Which dating lane would you like to discover?</label>
+    <select id="transBiDatingLane"><option value="straight">Straight</option><option value="lgbtq">Queer</option><option value="both">Both</option></select>
+  </div>
   <div class="discovery-preference-card">
     <div class="discovery-card-heading"><span class="discovery-card-icon">⌖</span><div><h3>Location &amp; distance</h3><p>Choose the area you'd like to explore.</p></div></div>
     <label for="discoveryLocation">Preferred city or area</label>
@@ -7824,7 +7829,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
       <div><label for="discoveryAgeMin">Minimum age</label><input id="discoveryAgeMin" type="number" min="18" max="99" value="18" inputmode="numeric"></div>
       <div><label for="discoveryAgeMax">Maximum age</label><input id="discoveryAgeMax" type="number" min="18" max="99" value="79" inputmode="numeric"></div>
     </div>
-    <label for="discoveryShowMe">Show me</label>
+    <label for="discoveryShowMe" id="discoveryShowMeLabel">Show me</label>
     <select id="discoveryShowMe">
       <option value="everyone">Everyone</option>
       <option value="men">Men</option>
@@ -12407,12 +12412,53 @@ function deriveDatingLaneFromOrientation(orientation, legacyCommunity = "") {
   return ["straight", "lgbtq"].includes(legacy) ? legacy : "";
 }
 
+// Trans members are classified by the gender they identify as and the
+// gender(s) they choose to date. Trans status alone never assigns a lane.
+function isTransgenderOrBisexualDiscoveryMember() {
+  const identity = String(currentMemberGenderIdentity || "").trim().toLowerCase();
+  const orientation = String(currentMemberOrientation || "").trim().toLowerCase();
+  return ["trans man", "transgender man", "trans woman", "transgender woman"].includes(identity) || orientation === "bisexual";
+}
+function getDiscoveryLaneFilter(saved = {}) {
+  const lane = ["straight", "lgbtq", "both"].includes(saved.datingLane) ? saved.datingLane : "both";
+  return lane === "straight" ? ["straight"] : lane === "lgbtq" ? ["lgbtq"] : ["straight", "lgbtq"];
+}
+function getTransBiShowMeDefault() {
+  const interested = String(currentMemberInterestedIn || "").trim().toLowerCase();
+  return ["men", "man"].includes(interested) ? "men"
+    : ["women", "woman"].includes(interested) ? "women"
+    : "men_and_women";
+}
+function deriveDatingLaneFromMember(orientation, legacyCommunity = "", genderIdentity = "", interestedIn = "") {
+  const identity = String(genderIdentity || "").trim().toLowerCase();
+  const preference = String(interestedIn || "").trim().toLowerCase();
+  const isTransMan = ["trans man", "transgender man"].includes(identity);
+  const isTransWoman = ["trans woman", "transgender woman"].includes(identity);
+  const wantsMen = ["men", "man"].includes(preference);
+  const wantsWomen = ["women", "woman"].includes(preference);
+  const wantsBoth = [
+    "both", "both men and women", "men and women", "all genders",
+    "all", "everyone", "men, women", "women and men"
+  ].includes(preference);
+
+  // Trans members interested in more than one gender use the queer lane.
+  if ((isTransMan || isTransWoman) && wantsBoth) return "lgbtq";
+  if (isTransMan && wantsWomen) return "straight";
+  if (isTransMan && wantsMen) return "lgbtq";
+  if (isTransWoman && wantsMen) return "straight";
+  if (isTransWoman && wantsWomen) return "lgbtq";
+
+  return deriveDatingLaneFromOrientation(orientation, legacyCommunity);
+}
+
 async function loadCurrentMemberOrientation() {
   if (!currentUser?.id) {
     currentMemberOrientation = "";
     currentMemberOrientationMissing = false;
     currentMemberCommunity = "";
     currentMemberLegacyCommunity = "";
+    currentMemberGenderIdentity = "";
+    currentMemberInterestedIn = "";
     return currentMemberOrientation;
   }
   const { data, error } = await db.from("member_onboarding")
@@ -12420,14 +12466,23 @@ async function loadCurrentMemberOrientation() {
   if (error) throw error;
   const savedOrientation = String(data?.answers?.sexual_orientation || "").trim();
   currentMemberLegacyCommunity = String(data?.answers?.dating_community || "");
-  currentMemberOrientationMissing = !savedOrientation && !["straight", "lgbtq"].includes(currentMemberLegacyCommunity.trim().toLowerCase());
   currentMemberOrientation = savedOrientation || "Prefer not to say";
-  currentMemberCommunity = deriveDatingLaneFromOrientation(currentMemberOrientation, currentMemberLegacyCommunity);
   const { data: registeredProfile, error: registeredProfileError } = await db.from("profiles")
     .select("gender_identity,interested_in").eq("id", currentUser.id).maybeSingle();
   if (registeredProfileError) throw registeredProfileError;
   currentMemberGenderIdentity = String(data?.answers?.gender_identity || registeredProfile?.gender_identity || "");
   currentMemberInterestedIn = String(data?.answers?.interested_in || registeredProfile?.interested_in || "");
+  currentMemberOrientationMissing = !savedOrientation;
+  if (["straight", "lgbtq"].includes(currentMemberLegacyCommunity.trim().toLowerCase())) {
+    currentMemberOrientationMissing = false;
+  }
+  currentMemberCommunity = deriveDatingLaneFromMember(
+    currentMemberOrientation,
+    currentMemberLegacyCommunity,
+    currentMemberGenderIdentity,
+    currentMemberInterestedIn
+  );
+  if (currentMemberOrientationMissing) currentMemberCommunity = "";
   if ($("gender") && currentMemberGenderIdentity) $("gender").value = currentMemberGenderIdentity;
   if ($("interest") && currentMemberInterestedIn) $("interest").value = currentMemberInterestedIn;
   if ($("gender")) $("gender").disabled = !!(data?.answers?.gender_identity || registeredProfile?.gender_identity);
@@ -12568,13 +12623,18 @@ function syncDatingCommunityFields() {
   const roleSection = $("queerRolePreferencesSection");
   if (roleSection) roleSection.hidden = community !== "lgbtq";
 
+  const transBiMode = isTransgenderOrBisexualDiscoveryMember();
   const straightDiscovery = $("straightDiscoveryPreferences");
   const queerDiscovery = $("queerDiscoveryPreferences");
-  if (straightDiscovery) straightDiscovery.hidden = community !== "straight";
-  if (queerDiscovery) queerDiscovery.hidden = community !== "lgbtq";
-
+  if (straightDiscovery) straightDiscovery.hidden = transBiMode || community !== "straight";
+  if (queerDiscovery) queerDiscovery.hidden = transBiMode ? false : community !== "lgbtq";
+  const transBiControls = $("transBiDiscoveryControls");
+  if (transBiControls) transBiControls.hidden = !transBiMode;
   const discoveryRoleCard = $("discoveryRolePreferenceCard");
-  if (discoveryRoleCard) discoveryRoleCard.hidden = community !== "lgbtq";
+  if (discoveryRoleCard) {
+    const lane = $("transBiDatingLane")?.value || "both";
+    discoveryRoleCard.hidden = transBiMode ? lane === "straight" : community !== "lgbtq";
+  }
 }
 
 async function loadMyDatingDetails() {
@@ -12686,6 +12746,8 @@ try {
   currentMemberOrientationMissing = false;
   currentMemberCommunity = "";
   currentMemberLegacyCommunity = "";
+  currentMemberGenderIdentity = "";
+  currentMemberInterestedIn = "";
 }
 const queerRoleSection = $("queerRolePreferencesSection");
 if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbtq";
@@ -12917,9 +12979,14 @@ if(profileBioHasPhoneNumber($("bio").value)) {
   throw Error("For your safety, phone numbers are not allowed in profile details. Please remove the number and save again.");
 }
 
-// The existing private orientation determines which dating lane is used.
+// Keep profile-save lane decisions consistent with the server-side rule.
 const newOrientation = currentMemberOrientation || "Prefer not to say";
-const newCommunity = currentMemberCommunity || deriveDatingLaneFromOrientation(newOrientation, currentMemberLegacyCommunity);
+const newCommunity = deriveDatingLaneFromMember(
+  newOrientation,
+  currentMemberLegacyCommunity,
+  currentMemberGenderIdentity || $("gender")?.value,
+  currentMemberInterestedIn || $("interest")?.value
+);
 
 // Role preferences are optional for the expanded general dating platform.
 let p={
@@ -13266,10 +13333,11 @@ async function loadNearby(){
     }
     // City/area discovery is available to every member. Other advanced filters
     // remain Premium-only.
-    const straightMode = currentMemberCommunity === "straight";
+    const transBiMode = isTransgenderOrBisexualDiscoveryMember();
+    const straightMode = currentMemberCommunity === "straight" && !transBiMode;
     const savedPreferences = straightMode
       ? { ...allSavedPreferences, ...(allSavedPreferences.straight || {}) }
-      : viewerPremium ? allSavedPreferences : {
+      : (viewerPremium || transBiMode) ? allSavedPreferences : {
           location: allSavedPreferences.location || "",
           showMe: allSavedPreferences.showMe || "everyone",
           lookingFor: allSavedPreferences.lookingFor || "",
@@ -13293,11 +13361,15 @@ async function loadNearby(){
     const maxAge = viewerPremium
       ? Math.min(Number(savedPreferences.maxAge) || 79, 99)
       : 79;
-    const showMe = savedPreferences.showMe || "everyone";
+    const showMe = transBiMode
+      ? (savedPreferences.showMe === "everyone" ? "men_and_women" : (savedPreferences.showMe || getTransBiShowMeDefault()))
+      : (savedPreferences.showMe || "everyone");
     const lookingFor = savedPreferences.lookingFor || "";
-    const rolePreferences = viewerPremium && Array.isArray(savedPreferences.rolePreferences)
-      ? savedPreferences.rolePreferences
-      : [];
+    const rolePreferences = viewerPremium
+      && (!transBiMode || (savedPreferences.datingLane || "both") !== "straight")
+      && Array.isArray(savedPreferences.rolePreferences)
+      ? savedPreferences.rolePreferences : [];
+    const datingLanes = transBiMode ? getDiscoveryLaneFilter(savedPreferences) : null;
 
     
     // Refresh the shared device location before querying Discover. If permission is
@@ -13308,16 +13380,11 @@ const [
   { data: eligibleRows, error: eligibilityError },
   { data: peopleData, error }
 ] = await Promise.all([
-  db.rpc("matchmaking_eligible_candidate_ids", {
-    p_max_distance_km: maxDistance,
-    p_min_age: minAge,
-    p_max_age: maxAge,
-    p_city: preferredLocation || null,
-    p_show_me: showMe,
-    p_role_preferences: rolePreferences,
-    p_verified_only: viewerPremium && !!savedPreferences.verifiedOnly,
-    p_connection_goal: lookingFor || null,
-    p_max_results: 100
+  db.rpc("matchmaking_eligible_candidate_ids_v2", {
+    p_max_distance_km: maxDistance, p_min_age: minAge, p_max_age: maxAge,
+    p_city: preferredLocation || null, p_show_me: showMe,
+    p_role_preferences: rolePreferences, p_verified_only: viewerPremium && !!savedPreferences.verifiedOnly,
+    p_connection_goal: lookingFor || null, p_max_results: 100, p_dating_lanes: datingLanes
   }),
   db.rpc("discover_profiles_secure", {
     p_max_distance_km: maxDistance,
@@ -13390,11 +13457,14 @@ let people = (peopleData || []).filter(person => eligibleIds.has(person.id)).map
         }
         return enriched;
       });
-      if(rolePreferences.length){
-        people=people.filter(person=>Array.isArray(person.sexual_roles)&&rolePreferences.includes(person.sexual_roles[0]));
-      }
+      // Role filtering is enforced by the secure eligibility RPC and scoped to queer candidates.
     }
-    if (showMe !== "everyone") {
+    if (showMe === "men_and_women") {
+      people = people.filter(person => {
+        const gender = String(person.gender_identity || "").toLowerCase();
+        return (gender.includes("man") && !gender.includes("woman")) || gender.includes("woman");
+      });
+    } else if (showMe !== "everyone") {
       const expected = showMe === "nonbinary" ? "non-binary" : showMe;
       people = people.filter(person => String(person.gender_identity || "").toLowerCase().includes(expected));
     }
@@ -13461,17 +13531,12 @@ if (!people.length && viewerPremium && savedPreferences.expandRange && (preferre
   if (expandedError) throw expandedError;
 
   const { data: expandedEligibleRows, error: expandedEligibilityError } = await db.rpc(
-    "matchmaking_eligible_candidate_ids",
+    "matchmaking_eligible_candidate_ids_v2",
     {
-      p_max_distance_km: 200,
-      p_min_age: minAge,
-      p_max_age: maxAge,
-      p_city: null,
-      p_show_me: showMe,
-      p_role_preferences: rolePreferences,
+      p_max_distance_km: 200, p_min_age: minAge, p_max_age: maxAge,
+      p_city: null, p_show_me: showMe, p_role_preferences: rolePreferences,
       p_verified_only: viewerPremium && !!savedPreferences.verifiedOnly,
-      p_connection_goal: lookingFor || null,
-      p_max_results: 100
+      p_connection_goal: lookingFor || null, p_max_results: 100, p_dating_lanes: datingLanes
     }
   );
   if (expandedEligibilityError) throw expandedEligibilityError;
@@ -13527,11 +13592,14 @@ if (!people.length && viewerPremium && savedPreferences.expandRange && (preferre
       }
       return enriched;
     });
-    if(rolePreferences.length){
-      people=people.filter(person=>Array.isArray(person.sexual_roles)&&rolePreferences.includes(person.sexual_roles[0]));
-    }
+    // Role filtering is enforced by the secure eligibility RPC and scoped to queer candidates.
   }
-  if (showMe !== "everyone") {
+  if (showMe === "men_and_women") {
+    people = people.filter(person => {
+      const gender = String(person.gender_identity || "").toLowerCase();
+      return (gender.includes("man") && !gender.includes("woman")) || gender.includes("woman");
+    });
+  } else if (showMe !== "everyone") {
     const expected = showMe === "nonbinary" ? "non-binary" : showMe;
     people = people.filter(person => String(person.gender_identity || "").toLowerCase().includes(expected));
   }
@@ -17520,6 +17588,10 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
   $("discoveryDistance").addEventListener("input", event => {
   $("discoveryDistanceValue").textContent = event.target.value + " km";
 });
+  $("transBiDatingLane")?.addEventListener("change", () => {
+    const card = $("discoveryRolePreferenceCard");
+    if (card && isTransgenderOrBisexualDiscoveryMember()) card.hidden = $("transBiDatingLane").value === "straight";
+  });
   $("straightDistance").addEventListener("input", event => {
     $("straightDistanceValue").textContent = event.target.value + " km";
   });
@@ -17580,20 +17652,42 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     verifiedOnly: premium && $("discoveryVerifiedOnly").checked,
     recentlyActive: premium && $("discoveryRecentlyActive").checked,
     expandRange: premium && $("discoveryExpandRange").checked,
-    rolePreferences: Array.from(document.querySelectorAll('input[name="discoveryRolePreference"]:checked:not(:disabled)')).map(el=>el.value)
+    rolePreferences: Array.from(document.querySelectorAll('input[name="discoveryRolePreference"]:checked:not(:disabled)')).map(el=>el.value),
+    datingLane: isTransgenderOrBisexualDiscoveryMember() ? $("transBiDatingLane").value : undefined
   };
 
   try {
     if (!currentUser?.id) throw new Error("Please sign in before saving discovery preferences.");
+    // Story access is enforced by database policies, so keep this private
+    // lane choice in the member's existing onboarding JSON as well as locally.
+    // This applies only to transgender and bisexual accounts.
+    if (isTransgenderOrBisexualDiscoveryMember()) {
+      const { data: onboardingRow, error: onboardingReadError } = await db
+        .from("member_onboarding")
+        .select("answers")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+      if (onboardingReadError) throw onboardingReadError;
+      const { error: onboardingSaveError } = await db
+        .from("member_onboarding")
+        .upsert({
+          user_id: currentUser.id,
+          answers: {
+            ...(onboardingRow?.answers || {}),
+            discovery_dating_lane: preferences.datingLane
+          },
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+      if (onboardingSaveError) throw onboardingSaveError;
+    }
     localStorage.setItem(
       getDiscoveryPreferencesStorageKey(),
       JSON.stringify(preferences)
     );
     await loadDiscoveryPreferences();
-    // These Discover controls are explicitly device-local. Do not make a
-    // profile-table request here that can fail and falsely report the save.
+    await loadStories();
     $("discoveryPreferencesStatus").textContent =
-      "Preferences saved on this device.";
+      "Preferences saved. Your Story lanes will follow this selection.";
   } catch (error) {
     console.error("Discover preferences local save failed:", error);
     $("discoveryPreferencesStatus").textContent =
@@ -17630,11 +17724,13 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     if (!currentUser?.id) throw new Error("Please sign in to load discovery preferences.");
     const premium = await matchHasAdvancedFilters();
     const saved = await getCurrentAccountDiscoveryPreferences();
-    const straightMode = currentMemberCommunity === "straight";
+    const transBiMode = isTransgenderOrBisexualDiscoveryMember();
+    const straightMode = currentMemberCommunity === "straight" && !transBiMode;
     const lgbtqMode = currentMemberCommunity === "lgbtq";
-    $("straightDiscoveryPreferences").hidden = !straightMode;
-    $("queerDiscoveryPreferences").hidden = !lgbtqMode;
-    if (!straightMode && !lgbtqMode) {
+    $("straightDiscoveryPreferences").hidden = transBiMode || !straightMode;
+    $("queerDiscoveryPreferences").hidden = transBiMode ? false : !lgbtqMode;
+    $("transBiDiscoveryControls").hidden = !transBiMode;
+    if (!straightMode && !lgbtqMode && !transBiMode) {
       status(
         "discoveryPreferencesStatus",
         "Select your private sexual orientation in your profile before setting discovery preferences.",
@@ -17644,6 +17740,21 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     }
 
     const straightSaved = saved.straight || {};
+    if (transBiMode) {
+      $("transBiDatingLane").value = ["straight", "lgbtq", "both"].includes(saved.datingLane) ? saved.datingLane : "both";
+      const label = $("discoveryShowMeLabel");
+      if (label) label.textContent = "Who would you like to meet?";
+      const showMeControl = $("discoveryShowMe");
+      showMeControl.replaceChildren(...[
+        { value: "men", label: "Men" }, { value: "women", label: "Women" }, { value: "men_and_women", label: "Men and women" }
+      ].map(option => {
+        const el = document.createElement("option"); el.value = option.value; el.textContent = option.label; return el;
+      }));
+      showMeControl.value = saved.showMe === "everyone" ? "men_and_women" : (saved.showMe || getTransBiShowMeDefault());
+    } else {
+      const label = $("discoveryShowMeLabel");
+      if (label) label.textContent = "Show me";
+    }
     const ownGender = String($("gender")?.value || "").toLowerCase();
     const isWoman = ownGender.includes("woman");
     const isMan = ownGender.includes("man") && !isWoman;
@@ -17686,7 +17797,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     $("discoveryAgeMin").value = saved.minAge ?? 18;
     $("discoveryAgeMax").value = Math.min(Number(saved.maxAge ?? 79), premium ? 99 : 79);
     $("discoveryLocation").value = saved.location ?? "";
-    $("discoveryShowMe").value = saved.showMe ?? "everyone";
+    if (!transBiMode) $("discoveryShowMe").value = saved.showMe ?? "everyone";
     $("discoveryLookingFor").value = saved.lookingFor ?? "";
     $("discoveryInterests").value = saved.interests ?? "";
 
@@ -17709,6 +17820,9 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       input.checked = premium && (saved[preferenceKey] ?? premiumDefaults[preferenceKey]);
     });
 
+    $("discoveryRolePreferenceCard").hidden = transBiMode
+      ? $("transBiDatingLane").value === "straight"
+      : !lgbtqMode;
     document.querySelectorAll('input[name="discoveryRolePreference"]').forEach(el=>{
       const label = el.closest("label");
       el.disabled = !premium;

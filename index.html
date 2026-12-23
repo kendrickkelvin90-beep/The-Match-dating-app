@@ -9080,6 +9080,10 @@ function renderMemberNotifications() {
       if (type.includes("story") || type === "member_welcome_back") {
         if (!(await markRead())) return;
         show("discover");
+        if (type === "story_uploaded" && notification.related_user_id) {
+          const opened = await window.openStoryByUser(notification.related_user_id);
+          if (!opened) announceAndStay("The Story may have expired or is no longer available.");
+        }
         return;
       }
 
@@ -15483,6 +15487,8 @@ async function loadStories(){
       const button=document.createElement("button");
       button.type="button";
       button.className="story-item";
+      button.dataset.storyUserId = story.user_id;
+      button.dataset.storyIds = memberStories.map(item => item.id).join(",");
       const memberStoryIds = memberStories.map(item => item.id);
       if (memberStoryIds.length && memberStoryIds.every(id => seenStoryIds.has(id))) {
         button.classList.add("seen");
@@ -16476,6 +16482,27 @@ viewersInfo.onclick = async event => {
     storiesLoading = false;
   }
 }
+
+// Open the exact member's active Story from a Story notification.
+// Wait for any background feed load before looking up the rendered Story button.
+window.openStoryByUser = async userId => {
+  if (!userId || !currentUser) return false;
+  show("discover");
+  for (let attempt = 0; storiesLoading && attempt < 40; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  if (!document.querySelector("#storiesList .story-item")) {
+    await loadStories();
+  }
+  const button = [...document.querySelectorAll("#storiesList .story-item")]
+    .find(item => item.dataset.storyUserId === userId);
+  if (!button) {
+    status("storiesStatus", "This member has no active Story available.");
+    return false;
+  }
+  button.click();
+  return true;
+};
 
 
 

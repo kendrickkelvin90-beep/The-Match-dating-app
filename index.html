@@ -7000,7 +7000,8 @@ body.light-theme #notificationsPage .notification-filter.active::before{filter:b
     <video id="verificationCamera" autoplay playsinline muted></video>
     <div class="verification-camera-shade" aria-hidden="true"></div>
     <div class="verification-face-guide" aria-hidden="true"></div>
-    <p class="verification-camera-copy">Centre your face in the oval, in good light, no sunglasses or filters</p>
+    <label class="verification-brighten-control" for="verificationBrightenScreen"><input id="verificationBrightenScreen" type="checkbox" checked><span>Brighten screen</span></label>
+    <p class="verification-camera-copy">Centre your face in the oval, in good light, no sunglasses or filters<span id="verificationLowLightStatus" class="verification-low-light-status" hidden>Move to a brighter place if you can</span></p>
     <button class="verification-capture" id="captureVerificationSelfie" type="button" disabled>Capture</button>
     <button class="verification-camera-close" id="closeVerificationCamera" type="button" aria-label="Close camera">×</button>
   </div>
@@ -21964,6 +21965,7 @@ $("openVerification").onclick=async()=>{
 };
 
 $("backFromVerification").onclick=()=>{
+  stopVerificationCamera();
   show("profile");
 };
 
@@ -21980,8 +21982,104 @@ const verificationState = $("verificationState");
 let verificationCameraStream = null;
 let capturedVerificationFile = null;
 let verificationPreviewUrl = null;
+let verificationWakeLock = null;
+let verificationBrightnessTimer = null;
+let verificationDarkSince = 0;
+let verificationBrightnessManualOverride = false;
+const verificationBrightnessCanvas = document.createElement("canvas");
+verificationBrightnessCanvas.width = 32;
+verificationBrightnessCanvas.height = 32;
+const verificationBrightnessContext = verificationBrightnessCanvas.getContext("2d", { willReadFrequently: true });
+const verificationBrightenToggle = $("verificationBrightenScreen");
+const verificationLowLightStatus = $("verificationLowLightStatus");
+
+function setVerificationScreenBrightening(enabled) {
+  if (!verificationCameraStage) return;
+  verificationCameraStage.classList.toggle("is-brightened", Boolean(enabled));
+  if (verificationBrightenToggle) verificationBrightenToggle.checked = Boolean(enabled);
+}
+
+async function requestVerificationWakeLock() {
+  if (!("wakeLock" in navigator) || verificationWakeLock) return;
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (!verificationCameraStream || verificationCameraStage.hidden) {
+      await lock.release();
+      return;
+    }
+    verificationWakeLock = lock;
+    verificationWakeLock.addEventListener("release", () => {
+      verificationWakeLock = null;
+    }, { once: true });
+  } catch (error) {
+    console.warn("Screen wake lock is unavailable:", error);
+  }
+}
+
+async function releaseVerificationWakeLock() {
+  const lock = verificationWakeLock;
+  verificationWakeLock = null;
+  if (lock) {
+    try { await lock.release(); } catch (error) {
+      console.warn("Could not release verification wake lock:", error);
+    }
+  }
+}
+
+function stopVerificationBrightnessMonitor() {
+  if (verificationBrightnessTimer) clearInterval(verificationBrightnessTimer);
+  verificationBrightnessTimer = null;
+  verificationDarkSince = 0;
+  if (verificationLowLightStatus) verificationLowLightStatus.hidden = true;
+  verificationBrightnessManualOverride = false;
+}
+
+function startVerificationBrightnessMonitor() {
+  stopVerificationBrightnessMonitor();
+  verificationBrightnessManualOverride = false;
+  setVerificationScreenBrightening(true);
+  verificationBrightnessTimer = setInterval(() => {
+    if (!verificationCameraStream || verificationCameraStage.hidden || verificationCamera.readyState < 2 || !verificationBrightnessContext) return;
+    try {
+      verificationBrightnessContext.drawImage(verificationCamera, 0, 0, 32, 32);
+      const pixels = verificationBrightnessContext.getImageData(0, 0, 32, 32).data;
+      let total = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        total += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+      }
+      const average = total / (pixels.length / 4);
+      const now = Date.now();
+      if (average < 82) {
+        if (!verificationDarkSince) verificationDarkSince = now;
+        if (!verificationBrightnessManualOverride) setVerificationScreenBrightening(true);
+        if (now - verificationDarkSince >= 3000 && verificationLowLightStatus) verificationLowLightStatus.hidden = false;
+      } else if (average > 108) {
+        verificationDarkSince = 0;
+        if (verificationLowLightStatus) verificationLowLightStatus.hidden = true;
+        if (!verificationBrightnessManualOverride) setVerificationScreenBrightening(false);
+      }
+    } catch (error) {
+      console.warn("Could not measure verification preview brightness:", error);
+    }
+  }, 500);
+}
+
+if (verificationBrightenToggle) {
+  verificationBrightenToggle.addEventListener("change", () => {
+    verificationBrightnessManualOverride = true;
+    setVerificationScreenBrightening(verificationBrightenToggle.checked);
+  });
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && verificationCameraStream && !verificationCameraStage.hidden) {
+    requestVerificationWakeLock();
+  }
+});
 
 function stopVerificationCamera() {
+  stopVerificationBrightnessMonitor();
+  releaseVerificationWakeLock();
   if (verificationCameraStream) {
     verificationCameraStream.getTracks().forEach(track => track.stop());
     verificationCameraStream = null;
@@ -22002,13 +22100,34 @@ startVerificationCamera.onclick = async () => {
     verificationPreviewWrap.hidden = true;
     verificationCameraStatus.textContent = "Requesting camera permission...";
     verificationCameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 1600 } },
+      video: {
+        facingMode: { ideal: "user" },
+        width: { ideal: 1280 },
+        height: { ideal: 1600 },
+        advanced: [{ exposureMode: "continuous" }]
+      },
       audio: false
     });
+    const videoTrack = verificationCameraStream.getVideoTracks()[0];
+    try {
+      const capabilities = videoTrack?.getCapabilities?.();
+      const advanced = [];
+      if (Array.isArray(capabilities?.exposureMode) && capabilities.exposureMode.includes("continuous")) {
+        advanced.push({ exposureMode: "continuous" });
+      }
+      if (capabilities?.exposureCompensation && Number.isFinite(capabilities.exposureCompensation.max)) {
+        advanced.push({ exposureCompensation: Math.min(1, capabilities.exposureCompensation.max) });
+      }
+      if (advanced.length) await videoTrack.applyConstraints({ advanced });
+    } catch (cameraControlError) {
+      console.warn("Camera exposure controls are unavailable; using camera defaults:", cameraControlError);
+    }
     verificationCamera.srcObject = verificationCameraStream;
     verificationCameraStage.hidden = false;
     await verificationCamera.play();
     captureVerificationSelfie.disabled = false;
+    requestVerificationWakeLock();
+    startVerificationBrightnessMonitor();
     verificationCameraStatus.textContent = "Camera ready. Centre your face in the oval.";
   } catch (error) {
     stopVerificationCamera();
@@ -28598,7 +28717,13 @@ body > main > .panel:not(.hidden) {
 #verificationPage .verification-camera-stage{position:fixed;inset:0;z-index:100020;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#050505;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px);box-sizing:border-box;color:#fff}
 #verificationPage .verification-camera-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #verificationPage .verification-camera-shade{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+#verificationPage .verification-camera-stage.is-brightened .verification-camera-shade{background:transparent}
 #verificationPage .verification-face-guide{position:relative;z-index:1;width:min(70vw,310px);height:min(48vh,410px);border:3px solid #e4c47e;border-radius:50% / 43%;box-shadow:0 0 0 9999px rgba(0,0,0,.48),0 0 24px rgba(228,196,126,.24)}
+#verificationPage .verification-camera-stage.is-brightened .verification-face-guide{box-shadow:0 0 0 9999px #fff6e5,0 0 24px rgba(228,196,126,.24)}
+#verificationPage .verification-brighten-control{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;min-height:42px;margin:0;padding:8px 13px;border:1px solid rgba(145,111,53,.45);border-radius:24px;background:rgba(255,246,229,.96);color:#352817;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 3px 14px rgba(0,0,0,.14)}
+#verificationPage .verification-brighten-control input{width:18px;height:18px;margin:0;accent-color:#9a6e28}
+#verificationPage .verification-low-light-status{display:block;margin-top:8px;padding:7px 10px;border-radius:9px;background:rgba(255,246,229,.96);color:#49371f;font-size:12px;font-weight:800}
+#verificationPage .verification-low-light-status[hidden]{display:none!important}
 #verificationPage .verification-camera-copy{position:relative;z-index:1;max-width:340px;margin:22px 0 18px;text-align:center;color:#fff;font-size:15px;line-height:1.5;font-weight:650}
 #verificationPage .verification-capture{position:relative;z-index:1;width:min(100%,340px);min-height:54px;border:0;border-radius:14px;background:linear-gradient(135deg,#e1bd72,#b88b43);color:#21180b;font-size:17px;font-weight:850}
 #verificationPage .verification-camera-close{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);right:16px;width:44px;height:44px;border:1px solid rgba(255,255,255,.5);border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:30px}

@@ -688,8 +688,8 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
   html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-photo > .discover-option3-image {
     max-height: 46dvh !important;
     min-height: 280px !important;
-    object-fit: cover !important;
-    object-position: center 20% !important;
+    object-fit: contain !important;
+    object-position: center center !important;
     border-radius: 20px !important;
   }
 

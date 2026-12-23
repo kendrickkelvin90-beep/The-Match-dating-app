@@ -259,7 +259,27 @@ values
 ('kogi','Kogi','Kogi',false,'{}'::text[]),
 ('nasarawa','Nasarawa','Nasarawa',false,'{}'::text[]),
 ('benue','Benue','Benue',false,'{}'::text[]),
-('niger','Niger','Niger',false,'{}'::text[])
+('niger','Niger','Niger',false,'{}'::text[]),
+('akure','Akure','Ondo',false,'{}'::text[]),
+('osogbo','Osogbo','Osun',false,'{}'::text[]),
+('ile ife','Ile Ife','Osun',false,'{}'::text[]),
+('iwo','Iwo','Osun',false,'{}'::text[]),
+('oye ekiti','Oye Ekiti','Ekiti',false,'{}'::text[]),
+('aba','Aba','Abia',false,'{}'::text[]),
+('umuahia','Umuahia','Abia',false,'{}'::text[]),
+('arochukwu','Arochukwu','Abia',false,'{}'::text[]),
+('yenagoa','Yenagoa','Bayelsa',false,'{}'::text[]),
+('abakaliki','Abakaliki','Ebonyi',false,'{}'::text[]),
+('kabba','Kabba','Kogi',false,'{}'::text[]),
+('keffi','Keffi','Nasarawa',false,'{}'::text[]),
+('makurdi','Makurdi','Benue',false,'{}'::text[]),
+('bida','Bida','Niger',false,'{}'::text[]),
+('port harcourt','Portharcourt','Rivers',false,'{}'::text[]),
+('river s state','River''s state','Rivers',false,'{}'::text[]),
+('lag','Lag','Lagos',false,'{}'::text[]),
+('benin','Benin','Edo',false,'{}'::text[]),
+('federal capital territory','Federal Capital Territory','Abuja FCT',false,'{}'::text[]),
+('odeda','Odeda','Ogun',false,'{}'::text[])
 on conflict (normalized_alias) do update
 set display_alias=excluded.display_alias,state_name=excluded.state_name,
     requires_context=excluded.requires_context,context_terms=excluded.context_terms,
@@ -395,9 +415,15 @@ as $$
       where a.normalized_alias=private.normalize_discovery_city(p_alias)
         and pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' '||a.normalized_alias||' ')>0
         and (
-          not a.requires_context
-          or exists(select 1 from unnest(a.context_terms) t(term)
-            where pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' '||private.normalize_discovery_city(t.term)||' ')>0)
+          (
+            pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' '||a.normalized_alias||' ')>0
+            and (
+              not a.requires_context
+              or exists(select 1 from unnest(a.context_terms) t(term)
+                where pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' '||private.normalize_discovery_city(t.term)||' ')>0)
+            )
+          )
+          or pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' '||private.normalize_discovery_city(a.state_name)||' ')>0
         )
     )
   end;

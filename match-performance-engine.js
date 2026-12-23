@@ -51,7 +51,10 @@
    stabilizedCards.add(card);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
      if(!card.isConnected)return;
-     const stableHeight='auto';
+     const nav=document.getElementById('bottomNavigation');
+     const cardTop=card.getBoundingClientRect().top;
+     const navTop=nav&&!nav.classList.contains('hidden')?nav.getBoundingClientRect().top:window.innerHeight;
+     const stableHeight=Math.max(480,Math.floor(navTop-cardTop-24))+'px';
      card.style.setProperty('height',stableHeight,'important');
      let restoring=false;
      const observer=new MutationObserver(()=>{
@@ -83,7 +86,7 @@
    overlay.classList.add('match-discover-editorial-body');
    const set=(el,prop,value)=>el&&el.style.setProperty(prop,value,'important');
    [['display','flex'],['flex-direction','column'],['height','auto'],['min-height','0'],['max-height','none'],['overflow','hidden'],['width','100%'],['max-width','100%'],['margin','0'],['border-radius','24px'],['border','1px solid rgba(214,180,110,.38)'],['background','#10100e'],['box-shadow','0 16px 38px rgba(0,0,0,.28)'],['touch-action','pan-y']].forEach(([p,v])=>set(card,p,v));
-   [['position','relative'],['inset','auto'],['display','block'],['flex','0 0 auto'],['width','100%'],['height','clamp(360px,52svh,520px)'],['min-height','360px'],['max-height','520px'],['border-radius','0'],['overflow','hidden']].forEach(([p,v])=>set(photoBox,p,v));
+   [['position','relative'],['inset','auto'],['display','block'],['flex','1 1 46dvh'],['width','100%'],['height','46dvh'],['min-height','0'],['max-height','46dvh'],['border-radius','0'],['overflow','hidden']].forEach(([p,v])=>set(photoBox,p,v));
    const photo=photoBox.querySelector('.discover-option3-image');
    [['position','absolute'],['inset','0'],['width','100%'],['height','100%'],['object-fit','cover'],['object-position','center 24%'],['border-radius','0']].forEach(([p,v])=>set(photo,p,v));
    // Move the existing information panel below the photo without recreating

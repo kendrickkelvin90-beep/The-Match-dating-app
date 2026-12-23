@@ -1118,3 +1118,103 @@ html body.light-theme .error-message,
 html body.light-theme .success-message {
   color: #6f695d !important;
 }
+
+
+/* Comprehensive Light-theme readability coverage for all in-app notices and messages.
+   Scoped to Light mode so the existing Dark theme remains untouched. */
+html body.light-theme #tm-network-status,
+html body.light-theme #nearbyPremiumPrompt,
+html body.light-theme #chatReplyPreview,
+html body.light-theme .premium-legacy-status,
+html body.light-theme .likes-premium-banner,
+html body.light-theme .match-toast,
+html body.light-theme .tm-toast,
+html body.light-theme .toast,
+html body.light-theme .notification-toast,
+html body.light-theme .app-notice,
+html body.light-theme .app-banner,
+html body.light-theme .inline-notice,
+html body.light-theme .alert,
+html body.light-theme .notice-banner {
+  background: #fffdf8 !important;
+  background-image: none !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+  box-shadow: 0 8px 28px rgba(36,28,18,.10) !important;
+}
+
+html body.light-theme #tm-network-status *,
+html body.light-theme #nearbyPremiumPrompt *,
+html body.light-theme #chatReplyPreview *,
+html body.light-theme .premium-legacy-status *,
+html body.light-theme .likes-premium-banner *,
+html body.light-theme .match-toast *,
+html body.light-theme .tm-toast *,
+html body.light-theme .toast *,
+html body.light-theme .notification-toast *,
+html body.light-theme .app-notice *,
+html body.light-theme .app-banner *,
+html body.light-theme .inline-notice *,
+html body.light-theme .alert *,
+html body.light-theme .notice-banner * {
+  color: #241c12 !important;
+}
+
+html body.light-theme .status,
+html body.light-theme [role="status"],
+html body.light-theme [role="alert"],
+html body.light-theme .error-message,
+html body.light-theme .success-message,
+html body.light-theme .warning-message,
+html body.light-theme .info-message,
+html body.light-theme .form-error,
+html body.light-theme .form-success,
+html body.light-theme .validation-message {
+  color: #554b3d !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+html body.light-theme .status:not(:empty),
+html body.light-theme [role="status"]:not(:empty),
+html body.light-theme [role="alert"]:not(:empty),
+html body.light-theme .error-message:not(:empty),
+html body.light-theme .success-message:not(:empty),
+html body.light-theme .warning-message:not(:empty),
+html body.light-theme .info-message:not(:empty),
+html body.light-theme .form-error:not(:empty),
+html body.light-theme .form-success:not(:empty),
+html body.light-theme .validation-message:not(:empty) {
+  background-color: #f7f1e5 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme .error-message,
+html body.light-theme .form-error,
+html body.light-theme [role="alert"] {
+  color: #8a3028 !important;
+}
+
+html body.light-theme .success-message,
+html body.light-theme .form-success {
+  color: #285b3b !important;
+}
+
+html body.light-theme .warning-message {
+  color: #765018 !important;
+}
+
+html body.light-theme .status a,
+html body.light-theme [role="status"] a,
+html body.light-theme [role="alert"] a,
+html body.light-theme .notice-banner a,
+html body.light-theme .app-banner a {
+  color: #765018 !important;
+  text-decoration: underline !important;
+}
+
+html body.light-theme button:disabled,
+html body.light-theme .btn:disabled {
+  color: #625b50 !important;
+  opacity: .78 !important;
+}

@@ -17817,17 +17817,24 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
   }
   async function getCurrentAccountDiscoveryPreferences() {
     const accountKey = getDiscoveryPreferencesStorageKey();
-    const localPreferences = () => {
-      const raw = localStorage.getItem(accountKey);
+    const localPreferences = async () => {
+      let raw = localStorage.getItem(accountKey);
+      if (raw === null) {
+        const sharedLegacy = localStorage.getItem("theMatchDiscoveryPreferences");
+        if (sharedLegacy && await checkMatchAdmin()) {
+          raw = sharedLegacy;
+          localStorage.removeItem("theMatchDiscoveryPreferences");
+        }
+      }
       return raw ? { ...JSON.parse(raw), onlineNow: false, showOnline: true } : { onlineNow: false, showOnline: true };
     };
-    if (discoverServerPreferencesAvailable === false) return localPreferences();
+    if (discoverServerPreferencesAvailable === false) return await localPreferences();
     const { data, error } = await db.rpc("get_my_discover_preferences");
     if (error) {
       if (!isMissingDiscoverRpc(error)) throw error;
       discoverServerPreferencesAvailable = false;
       hideOnlineNowControls();
-      return localPreferences();
+      return await localPreferences();
     }
     discoverServerPreferencesAvailable = true;
     let preferences = data?.preferences && typeof data.preferences === "object" ? data.preferences : {};
@@ -17857,17 +17864,17 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
   }
   async function saveCurrentAccountDiscoveryPreferences(preferences, showOnline = true) {
     const accountKey = getDiscoveryPreferencesStorageKey();
-    const safePreferences = { ...preferences, onlineNow: false };
+    const localFallbackPreferences = { ...preferences, onlineNow: false };
     if (discoverServerPreferencesAvailable === false) {
-      localStorage.setItem(accountKey, JSON.stringify(safePreferences));
+      localStorage.setItem(accountKey, JSON.stringify(localFallbackPreferences));
       hideOnlineNowControls();
       return { fallback: true };
     }
-    const { error } = await db.rpc("save_my_discover_preferences", { p_preferences: safePreferences, p_show_online: showOnline !== false });
+    const { error } = await db.rpc("save_my_discover_preferences", { p_preferences: preferences, p_show_online: showOnline !== false });
     if (error) {
       if (!isMissingDiscoverRpc(error)) throw error;
       discoverServerPreferencesAvailable = false;
-      localStorage.setItem(accountKey, JSON.stringify(safePreferences));
+      localStorage.setItem(accountKey, JSON.stringify(localFallbackPreferences));
       hideOnlineNowControls();
       return { fallback: true };
     }
@@ -18161,10 +18168,12 @@ $("showMeAsOnlineToggle")?.addEventListener("change", async event => {
   toggle.disabled = true;
   statusEl.textContent = "Saving your online visibility…";
   try {
-    await saveMyOnlineVisibility(nextValue);
-    statusEl.textContent = nextValue
-      ? "Your online status is visible to eligible Online now searches."
-      : "Your online status is hidden from Online now searches.";
+    const visibilitySave = await saveMyOnlineVisibility(nextValue);
+    statusEl.textContent = visibilitySave.fallback
+      ? "Online visibility controls are unavailable until the database update is installed."
+      : nextValue
+        ? "Your online status is visible to eligible Online now searches."
+        : "Your online status is hidden from Online now searches.";
   } catch (error) {
     toggle.checked = !nextValue;
     statusEl.textContent = "Could not update online visibility: " + friendly(error);

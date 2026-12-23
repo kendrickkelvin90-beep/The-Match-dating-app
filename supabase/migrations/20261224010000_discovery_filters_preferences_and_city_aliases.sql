@@ -6,7 +6,7 @@ returns text language sql immutable parallel safe set search_path = ''
 as $$
   select pg_catalog.btrim(pg_catalog.regexp_replace(
     pg_catalog.regexp_replace(pg_catalog.lower(coalesce(p_value,'')), '[^a-z0-9]+', ' ', 'g'),
-    '\\s+', ' ', 'g'
+    '[[:space:]]+', ' ', 'g'
   ));
 $$;
 

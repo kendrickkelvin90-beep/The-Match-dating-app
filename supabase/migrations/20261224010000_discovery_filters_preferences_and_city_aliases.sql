@@ -247,7 +247,19 @@ values
 ('maryland','Maryland','Lagos',true,array['Lagos','Ikeja','Ojodu','Ogba','Gbagada','Ketu']::text[]),
 ('anthony','Anthony','Lagos',true,array['Lagos','Ikeja','Ojodu','Ogba','Gbagada','Ketu']::text[]),
 ('challenge','Challenge','Oyo',true,array['Oyo','Ibadan']::text[]),
-('mokola','Mokola','Oyo',true,array['Oyo','Ibadan']::text[])
+('mokola','Mokola','Oyo',true,array['Oyo','Ibadan']::text[]),
+('remo','Remo','Ogun',false,'{}'::text[]),
+('ondo','Ondo','Ondo',false,'{}'::text[]),
+('osun','Osun','Osun',false,'{}'::text[]),
+('ekiti','Ekiti','Ekiti',false,'{}'::text[]),
+('abia','Abia','Abia',false,'{}'::text[]),
+('bayelsa','Bayelsa','Bayelsa',false,'{}'::text[]),
+('ebonyi','Ebonyi','Ebonyi',false,'{}'::text[]),
+('gombe','Gombe','Gombe',false,'{}'::text[]),
+('kogi','Kogi','Kogi',false,'{}'::text[]),
+('nasarawa','Nasarawa','Nasarawa',false,'{}'::text[]),
+('benue','Benue','Benue',false,'{}'::text[]),
+('niger','Niger','Niger',false,'{}'::text[])
 on conflict (normalized_alias) do update
 set display_alias=excluded.display_alias,state_name=excluded.state_name,
     requires_context=excluded.requires_context,context_terms=excluded.context_terms,

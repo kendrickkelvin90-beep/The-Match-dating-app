@@ -3,6 +3,7 @@
 do $discover_entitlement_migration$
 declare
   v_definition text;
+  v_position integer;
   v_old text := $old$
   select exists (
     select 1
@@ -32,10 +33,11 @@ begin
   select pg_catalog.pg_get_functiondef(
     'public.matchmaking_eligible_candidate_ids_v2(double precision,integer,integer,text,text,text[],boolean,text,integer,text[])'::pg_catalog.regprocedure
   ) into v_definition;
-  if v_definition is null or pg_catalog.position(v_old in v_definition) = 0 then
+  v_position := pg_catalog.strpos(v_definition, v_old);
+  if v_definition is null or v_position = 0 then
     raise exception 'Expected Premium-only entitlement check was not found; refusing to rewrite the Discover function.';
   end if;
-  if pg_catalog.position(v_old in pg_catalog.substring(v_definition from pg_catalog.position(v_old in v_definition) + pg_catalog.length(v_old))) > 0 then
+  if pg_catalog.strpos(pg_catalog.substr(v_definition, v_position + pg_catalog.length(v_old)), v_old) > 0 then
     raise exception 'Entitlement check matched more than once; refusing to rewrite the Discover function.';
   end if;
   execute pg_catalog.replace(v_definition, v_old, v_new);

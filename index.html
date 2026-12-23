@@ -13327,9 +13327,8 @@ async function loadNearby(){
     const preferredLocation = (savedPreferences.location || "").trim();
     // Discover is intentionally wide-ranging by default. A Premium member's
     // explicitly selected distance remains respected; Nearby stays separate at 50 km.
-    // When a member selects a city/area, that regional selection is the
-    // Discover boundary. Do not additionally clip it around the member's
-    // current GPS point (which could hide the very city they selected).
+    // Apply both the selected city/area and the selected radius. The secure
+    // RPC uses the member's consented discovery location for the distance check.
     const maxDistance = Number(savedPreferences.distance) > 0
       ? Math.min(Number(savedPreferences.distance), viewerPremium ? 500 : 50)
       : (viewerPremium ? 20050 : 50);

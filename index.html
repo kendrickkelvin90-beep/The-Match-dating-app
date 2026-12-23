@@ -17268,6 +17268,7 @@ window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", 
 });
 
 $("appThemeSelect").addEventListener("change", event => {
+  savedAppTheme = event.target.value;
   applyAppTheme(event.target.value);
 
   status(

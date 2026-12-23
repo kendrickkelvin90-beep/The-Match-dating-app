@@ -1,6 +1,6 @@
--- Allow transgender members to discover compatible profiles across the two
--- private dating lanes. Other members retain the existing lane separation.
--- This is discovery-only: it does not expose lane labels or change story access.
+-- Allow transgender members to discover and interact with mutually compatible
+-- profiles across the two private dating lanes. Other members retain lane
+-- separation. Story and event visibility remain unchanged; lane labels stay private.
 
 create or replace function private.member_can_discover_across_lanes(
   p_viewer_id uuid,
@@ -46,6 +46,43 @@ $function$;
 
 revoke all on function private.member_can_discover_across_lanes(uuid, uuid) from public;
 
+-- Keep all supported "both/all genders" preference labels consistent
+-- between client classification, discovery, and like validation.
+create or replace function private.match_preference_accepts_gender(
+  p_preference text,
+  p_gender_identity text
+)
+returns boolean
+language sql
+immutable
+set search_path to ''
+as $function$
+  select case
+    when pg_catalog.lower(pg_catalog.btrim(coalesce(p_preference, '')))
+      in ('all genders', 'everyone', 'all', 'not sure yet', 'i''ll decide later')
+      then true
+    when pg_catalog.lower(pg_catalog.btrim(coalesce(p_preference, '')))
+      in ('men', 'man')
+      then pg_catalog.lower(coalesce(p_gender_identity, '')) like '%man%'
+       and pg_catalog.lower(coalesce(p_gender_identity, '')) not like '%woman%'
+    when pg_catalog.lower(pg_catalog.btrim(coalesce(p_preference, '')))
+      in ('women', 'woman')
+      then pg_catalog.lower(coalesce(p_gender_identity, '')) like '%woman%'
+    when pg_catalog.lower(pg_catalog.btrim(coalesce(p_preference, '')))
+      in ('both', 'men and women', 'both men and women', 'men, women', 'women and men')
+      then (
+        (pg_catalog.lower(coalesce(p_gender_identity, '')) like '%man%'
+          and pg_catalog.lower(coalesce(p_gender_identity, '')) not like '%woman%')
+        or pg_catalog.lower(coalesce(p_gender_identity, '')) like '%woman%'
+      )
+    when pg_catalog.lower(pg_catalog.btrim(coalesce(p_preference, '')))
+      in ('non-binary people', 'nonbinary people', 'non-binary', 'nonbinary')
+      then pg_catalog.lower(coalesce(p_gender_identity, '')) like '%non-binary%'
+        or pg_catalog.lower(coalesce(p_gender_identity, '')) like '%nonbinary%'
+    else false
+  end;
+$function$;
+
 -- Allow cross-lane likes and passes only when the initiating member is
 -- transgender and the pair is mutually compatible. Reciprocal Like Back
 -- continues to use the existing incoming-like exception.
@@ -77,8 +114,18 @@ begin
      and not private.member_can_discover_across_lanes(new.liker_id, new.liked_id) then
     raise exception 'You can only like members in your dating lane.' using errcode = '23514';
   end if;
-  select gender_identity, interested_in into v_liker_gender, v_liker_preference from public.profiles where id = new.liker_id;
-  select gender_identity, interested_in into v_liked_gender, v_liked_preference from public.profiles where id = new.liked_id;
+  select coalesce(o.answers ->> 'gender_identity', p.gender_identity),
+         coalesce(o.answers ->> 'interested_in', p.interested_in)
+    into v_liker_gender, v_liker_preference
+  from public.profiles p
+  left join public.member_onboarding o on o.user_id = p.id
+  where p.id = new.liker_id;
+  select coalesce(o.answers ->> 'gender_identity', p.gender_identity),
+         coalesce(o.answers ->> 'interested_in', p.interested_in)
+    into v_liked_gender, v_liked_preference
+  from public.profiles p
+  left join public.member_onboarding o on o.user_id = p.id
+  where p.id = new.liked_id;
   if not private.match_preference_accepts_gender(v_liker_preference, v_liked_gender)
      or not private.match_preference_accepts_gender(v_liked_preference, v_liker_gender)
      or not private.member_meets_partner_preferences(new.liker_id, new.liked_id)

@@ -7039,7 +7039,8 @@ body.light-theme #notificationsPage .notification-filter.active::before{filter:b
     <video id="verificationCamera" autoplay playsinline muted></video>
     <div class="verification-camera-shade" aria-hidden="true"></div>
     <div class="verification-face-guide" aria-hidden="true"></div>
-    <p class="verification-camera-copy">Centre your face in the oval, in good light, no sunglasses or filters<span id="verificationFaceStatus" class="verification-face-status" aria-live="polite">Position your face inside the oval</span></p>
+    <label class="verification-brighten-control" for="verificationBrightenScreen"><input id="verificationBrightenScreen" type="checkbox" checked><span>Brighten screen</span></label>
+    <p class="verification-camera-copy">Centre your face in the oval, in good light, no sunglasses or filters<span id="verificationFaceStatus" class="verification-face-status" aria-live="polite">Position your face inside the oval</span><span id="verificationLowLightStatus" class="verification-low-light-status" hidden>Move to a brighter place if you can</span></p>
     <button class="verification-capture" id="captureVerificationSelfie" type="button" disabled>Capture</button>
     <button class="verification-camera-close" id="closeVerificationCamera" type="button" aria-label="Close camera">×</button>
   </div>
@@ -21626,6 +21627,90 @@ let verificationFaceDetector = null;
 let verificationStableSince = 0;
 let verificationLastFace = null;
 let verificationCaptureInProgress = false;
+let verificationWakeLock = null;
+let verificationBrightnessTimer = null;
+let verificationDarkSince = 0;
+let verificationBrightnessManualOverride = false;
+const verificationBrightnessCanvas = document.createElement("canvas");
+verificationBrightnessCanvas.width = 32;
+verificationBrightnessCanvas.height = 32;
+const verificationBrightnessContext = verificationBrightnessCanvas.getContext("2d", { willReadFrequently: true });
+const verificationBrightenToggle = $("verificationBrightenScreen");
+const verificationLowLightStatus = $("verificationLowLightStatus");
+
+function setVerificationScreenBrightening(enabled) {
+  if (!verificationCameraStage) return;
+  verificationCameraStage.classList.toggle("is-brightened", Boolean(enabled));
+  if (verificationBrightenToggle) verificationBrightenToggle.checked = Boolean(enabled);
+}
+
+async function requestVerificationWakeLock() {
+  if (!("wakeLock" in navigator) || verificationWakeLock) return;
+  try {
+    verificationWakeLock = await navigator.wakeLock.request("screen");
+    verificationWakeLock.addEventListener("release", () => {
+      verificationWakeLock = null;
+    }, { once: true });
+  } catch (error) {
+    console.warn("Screen wake lock is unavailable:", error);
+  }
+}
+
+async function releaseVerificationWakeLock() {
+  const lock = verificationWakeLock;
+  verificationWakeLock = null;
+  if (lock) {
+    try { await lock.release(); } catch (error) {
+      console.warn("Could not release verification wake lock:", error);
+    }
+  }
+}
+
+function stopVerificationBrightnessMonitor() {
+  if (verificationBrightnessTimer) clearInterval(verificationBrightnessTimer);
+  verificationBrightnessTimer = null;
+  verificationDarkSince = 0;
+  if (verificationLowLightStatus) verificationLowLightStatus.hidden = true;
+  verificationBrightnessManualOverride = false;
+}
+
+function startVerificationBrightnessMonitor() {
+  stopVerificationBrightnessMonitor();
+  verificationBrightnessManualOverride = false;
+  setVerificationScreenBrightening(true);
+  verificationBrightnessTimer = setInterval(() => {
+    if (!verificationCameraStream || verificationCameraStage.hidden || verificationCamera.readyState < 2 || !verificationBrightnessContext) return;
+    try {
+      verificationBrightnessContext.drawImage(verificationCamera, 0, 0, 32, 32);
+      const pixels = verificationBrightnessContext.getImageData(0, 0, 32, 32).data;
+      let total = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        total += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+      }
+      const average = total / (pixels.length / 4);
+      const now = Date.now();
+      if (average < 82) {
+        if (!verificationDarkSince) verificationDarkSince = now;
+        if (!verificationBrightnessManualOverride) setVerificationScreenBrightening(true);
+        if (now - verificationDarkSince >= 3000 && verificationLowLightStatus) verificationLowLightStatus.hidden = false;
+      } else if (average > 108) {
+        verificationDarkSince = 0;
+        if (verificationLowLightStatus) verificationLowLightStatus.hidden = true;
+        if (!verificationBrightnessManualOverride) setVerificationScreenBrightening(false);
+        verificationBrightnessManualOverride = false;
+      }
+    } catch (error) {
+      console.warn("Could not measure verification preview brightness:", error);
+    }
+  }, 500);
+}
+
+if (verificationBrightenToggle) {
+  verificationBrightenToggle.addEventListener("change", () => {
+    verificationBrightnessManualOverride = true;
+    setVerificationScreenBrightening(verificationBrightenToggle.checked);
+  });
+}
 
 function resetVerificationFaceFit() {
   if (verificationDetectionTimer) clearInterval(verificationDetectionTimer);
@@ -21643,6 +21728,8 @@ function resetVerificationFaceFit() {
 
 function stopVerificationCamera() {
   resetVerificationFaceFit();
+  stopVerificationBrightnessMonitor();
+  releaseVerificationWakeLock();
   if (verificationCameraStream) {
     verificationCameraStream.getTracks().forEach(track => track.stop());
     verificationCameraStream = null;
@@ -21792,24 +21879,36 @@ startVerificationCamera.onclick = async () => {
         height: { ideal: 720 },
         aspectRatio: { ideal: 16 / 9 },
         resizeMode: { ideal: "none" },
-        zoom: { ideal: 1 }
+        zoom: { ideal: 1 },
+        advanced: [{ exposureMode: "continuous" }]
       },
       audio: false
     });
     const track = verificationCameraStream.getVideoTracks()[0];
-    // Where supported, explicitly request the camera's widest native field of view.
+    // Prefer continuous auto-exposure and a modest positive exposure compensation
+    // when the camera advertises those controls. Unsupported controls are skipped.
     try {
       const capabilities = track?.getCapabilities?.();
-      if (capabilities?.zoom && Number.isFinite(capabilities.zoom.min)) {
-        await track.applyConstraints({ advanced: [{ zoom: capabilities.zoom.min }] });
+      const advanced = [];
+      if (Array.isArray(capabilities?.exposureMode) && capabilities.exposureMode.includes("continuous")) {
+        advanced.push({ exposureMode: "continuous" });
       }
-    } catch (zoomError) {
-      console.warn("Could not set the camera's minimum zoom; using its native default:", zoomError);
+      if (capabilities?.exposureCompensation && Number.isFinite(capabilities.exposureCompensation.max)) {
+        advanced.push({ exposureCompensation: Math.min(1, capabilities.exposureCompensation.max) });
+      }
+      if (capabilities?.zoom && Number.isFinite(capabilities.zoom.min)) {
+        advanced.push({ zoom: capabilities.zoom.min });
+      }
+      if (advanced.length) await track.applyConstraints({ advanced });
+    } catch (cameraControlError) {
+      console.warn("Some camera exposure/zoom controls are unavailable; using camera defaults:", cameraControlError);
     }
     verificationCamera.srcObject = verificationCameraStream;
     verificationCameraStage.hidden = false;
     await verificationCamera.play();
     captureVerificationSelfie.disabled = false;
+    requestVerificationWakeLock();
+    startVerificationBrightnessMonitor();
     const settings = track?.getSettings?.() || {};
     if (settings.width && settings.height) {
       verificationCameraStatus.textContent = "Camera ready (" + settings.width + " × " + settings.height + ").";
@@ -28493,7 +28592,13 @@ body > main > .panel:not(.hidden) {
 #verificationPage .verification-camera-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;transform:scaleX(-1)}
 #verificationPage .verification-camera-shade{position:absolute;inset:0;background:transparent;pointer-events:none}
 #verificationPage .verification-face-guide{position:absolute;z-index:1;top:11vh;left:50%;transform:translateX(-50%);width:78vw;height:62vh;border:3px solid #e4c47e;border-radius:50% / 43%;box-shadow:0 0 0 9999px rgba(0,0,0,.68),0 0 24px rgba(228,196,126,.24);pointer-events:none}
+#verificationPage .verification-camera-stage.is-brightened .verification-face-guide{box-shadow:0 0 0 9999px #fff6e5,0 0 24px rgba(228,196,126,.24)}
 #verificationPage .verification-face-guide.is-fit{border-color:#36d477;box-shadow:0 0 0 9999px rgba(0,0,0,.68),0 0 28px rgba(54,212,119,.42)}
+#verificationPage .verification-camera-stage.is-brightened .verification-face-guide.is-fit{box-shadow:0 0 0 9999px #fff6e5,0 0 28px rgba(54,212,119,.42)}
+#verificationPage .verification-brighten-control{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;min-height:42px;margin:0;padding:8px 13px;border:1px solid rgba(145,111,53,.45);border-radius:24px;background:rgba(255,246,229,.96);color:#352817;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 3px 14px rgba(0,0,0,.14)}
+#verificationPage .verification-brighten-control input{width:18px;height:18px;margin:0;accent-color:#9a6e28}
+#verificationPage .verification-low-light-status{display:block;margin-top:8px;padding:7px 10px;border-radius:9px;background:rgba(255,246,229,.96);color:#49371f;font-size:12px;font-weight:800}
+#verificationPage .verification-low-light-status[hidden]{display:none!important}
 #verificationPage .verification-camera-copy{position:absolute;z-index:2;top:calc(11vh + 62vh + 12px);left:18px;right:18px;margin:0 auto;max-width:340px;text-align:center;color:#fff;font-size:14px;line-height:1.45;font-weight:650}
 #verificationPage .verification-face-status{display:block;margin-top:5px;color:#f0d89f;font-weight:800}
 #verificationPage .verification-face-status.is-fit{color:#52e18a}

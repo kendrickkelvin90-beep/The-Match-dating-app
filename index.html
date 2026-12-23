@@ -21723,6 +21723,19 @@ function startVerificationFaceDetection() {
         width: box.width,
         height: box.height
       };
+      const heightRatio = face.height / geo.height;
+      if (heightRatio < 0.55) {
+        verificationStableSince = 0;
+        verificationLastFace = null;
+        setVerificationFaceMessage("Move closer");
+        return;
+      }
+      if (heightRatio > 0.80) {
+        verificationStableSince = 0;
+        verificationLastFace = null;
+        setVerificationFaceMessage("Move back");
+        return;
+      }
       const rx = geo.width / 2;
       const ry = geo.height / 2;
       const corners = [
@@ -21738,19 +21751,6 @@ function startVerificationFaceDetection() {
         verificationStableSince = 0;
         verificationLastFace = null;
         setVerificationFaceMessage("Centre your face in the oval");
-        return;
-      }
-      const heightRatio = face.height / geo.height;
-      if (heightRatio < 0.55) {
-        verificationStableSince = 0;
-        verificationLastFace = null;
-        setVerificationFaceMessage("Move closer");
-        return;
-      }
-      if (heightRatio > 0.80) {
-        verificationStableSince = 0;
-        verificationLastFace = null;
-        setVerificationFaceMessage("Move back");
         return;
       }
       const now = Date.now();

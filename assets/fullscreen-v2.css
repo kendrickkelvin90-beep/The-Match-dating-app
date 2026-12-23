@@ -407,7 +407,6 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
   background: transparent !important;
   background-image: none !important;
   box-shadow: none !important;
-  outline: 6px solid red !important;
   margin-left: calc(-1 * 12px) !important;
   margin-right: calc(-1 * 12px) !important;
   padding-left: 16px !important;
@@ -526,4 +525,109 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
 html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-unread-dot {
   display: block !important;
   flex: 0 0 9px !important;
+}
+
+
+/* Notifications refinement — single category icon, compact cards, balanced edges. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden),
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) {
+  margin-left: calc(-1 * 12px) !important;
+  margin-right: calc(-1 * 12px) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* The five icons are supplied by the existing ::before SVG rules.
+   Hide the old literal glyph text so only the new line icon remains. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter {
+  min-height: 64px !important;
+  height: 64px !important;
+  padding: 6px 1px !important;
+  gap: 3px !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+  justify-content: center !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter::before,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter::before {
+  content: "" !important;
+  display: block !important;
+  flex: 0 0 23px !important;
+  width: 23px !important;
+  height: 23px !important;
+  margin: 0 auto !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter span,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter span {
+  display: block !important;
+  font-size: clamp(9px, 2.7vw, 11px) !important;
+  line-height: 1.1 !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+/* Compact notification cards with a 48px icon; keep dot and chevron visible. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-card,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-card {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  gap: 9px !important;
+  padding: 9px 10px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-icon,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-icon {
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  height: 48px !important;
+  font-size: 23px !important;
+  border-radius: 12px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  gap: 2px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy strong,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy strong {
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy p,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy p {
+  margin: 2px 0 !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy time,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy time {
+  display: block !important;
+  margin-top: 2px !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-unread-dot,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-unread-dot {
+  display: block !important;
+  flex: 0 0 8px !important;
+  width: 8px !important;
+  height: 8px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-chevron,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-chevron {
+  flex: 0 0 auto !important;
+}
+
+/* Action buttons such as Explore members: compact, normal-height controls. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-actions button,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-actions button {
+  min-height: 34px !important;
+  height: auto !important;
+  padding: 7px 12px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  border-radius: 9px !important;
 }

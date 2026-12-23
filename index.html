@@ -17689,12 +17689,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
         .update({ interested_in: interestedIn }).eq("id", currentUser.id);
       if (profilePreferenceError) throw profilePreferenceError;
       if ($("interest")) $("interest").value = interestedIn;
-      const { showOnline, ...savedPreferences } = saved;
-      const { error: serverSaveError } = await db.rpc("save_my_discover_preferences", {
-        p_preferences: savedPreferences,
-        p_show_online: showOnline !== false
-      });
-      if (serverSaveError) throw serverSaveError;
+      await saveCurrentAccountDiscoveryPreferences(saved, saved.showOnline !== false);
       renderDiscoverFilterSummary(saved);
       status("discoverStatus", "Your preferences are saved. Updating your Discover feed…");
       show("discover");
@@ -17765,11 +17760,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       if (onboardingSaveError) throw onboardingSaveError;
     }
     const currentSavedPreferences = await getCurrentAccountDiscoveryPreferences();
-    const { error: serverSaveError } = await db.rpc("save_my_discover_preferences", {
-      p_preferences: preferences,
-      p_show_online: currentSavedPreferences.showOnline !== false
-    });
-    if (serverSaveError) throw serverSaveError;
+    await saveCurrentAccountDiscoveryPreferences(preferences, currentSavedPreferences.showOnline !== false);
     renderDiscoverFilterSummary(preferences);
     $("discoveryPreferencesStatus").textContent = "Preferences saved.";
     status("discoverStatus", "Your preferences are saved. Updating your Discover feed…");
@@ -17793,11 +17784,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     try {
       const saved = await getCurrentAccountDiscoveryPreferences();
       const cleared = isTransgenderOrBisexualDiscoveryMember() && saved.datingLane ? { datingLane: saved.datingLane } : {};
-      const { error } = await db.rpc("save_my_discover_preferences", {
-        p_preferences: cleared,
-        p_show_online: saved.showOnline !== false
-      });
-      if (error) throw error;
+      await saveCurrentAccountDiscoveryPreferences(cleared, saved.showOnline !== false);
       await loadDiscoveryPreferences();
       renderDiscoverFilterSummary(cleared);
       await loadNearby();
@@ -17811,14 +17798,39 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     return "theMatchDiscoveryPreferences:" + currentUser.id;
   }
 
+  let discoverServerPreferencesAvailable = null;
+  function isMissingDiscoverRpc(error) {
+    const message = String(error?.message || error || "").toLowerCase();
+    return error?.code === "42883" || error?.code === "PGRST202" ||
+      message.includes("could not find the function") || message.includes("schema cache") ||
+      message.includes("function public.get_my_discover_preferences") ||
+      message.includes("function public.save_my_discover_preferences") ||
+      message.includes("function public.set_my_online_visibility");
+  }
+  function hideOnlineNowControls() {
+    const discoverToggle = $("discoveryOnlineNow");
+    const settingsToggle = $("showMeAsOnlineToggle");
+    if (discoverToggle?.closest("label")) discoverToggle.closest("label").hidden = true;
+    else if (discoverToggle) discoverToggle.hidden = true;
+    if (settingsToggle?.closest("label")) settingsToggle.closest("label").hidden = true;
+    else if (settingsToggle) settingsToggle.hidden = true;
+  }
   async function getCurrentAccountDiscoveryPreferences() {
     const accountKey = getDiscoveryPreferencesStorageKey();
+    const localPreferences = () => {
+      const raw = localStorage.getItem(accountKey);
+      return raw ? { ...JSON.parse(raw), onlineNow: false, showOnline: true } : { onlineNow: false, showOnline: true };
+    };
+    if (discoverServerPreferencesAvailable === false) return localPreferences();
     const { data, error } = await db.rpc("get_my_discover_preferences");
-    if (error) throw error;
+    if (error) {
+      if (!isMissingDiscoverRpc(error)) throw error;
+      discoverServerPreferencesAvailable = false;
+      hideOnlineNowControls();
+      return localPreferences();
+    }
+    discoverServerPreferencesAvailable = true;
     let preferences = data?.preferences && typeof data.preferences === "object" ? data.preferences : {};
-
-    // One-time import from the old device copy. The server is authoritative
-    // after the first successful migration.
     if (!data?.has_saved) {
       let legacyRaw = localStorage.getItem(accountKey);
       if (legacyRaw === null) {
@@ -17830,15 +17842,48 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       }
       if (legacyRaw) {
         const migrated = JSON.parse(legacyRaw);
-        const { error: migrationError } = await db.rpc("save_my_discover_preferences", {
-          p_preferences: migrated,
-          p_show_online: true
-        });
-        if (migrationError) throw migrationError;
+        const { error: migrationError } = await db.rpc("save_my_discover_preferences", { p_preferences: migrated, p_show_online: true });
+        if (migrationError) {
+          if (!isMissingDiscoverRpc(migrationError)) throw migrationError;
+          discoverServerPreferencesAvailable = false;
+          hideOnlineNowControls();
+          localStorage.setItem(accountKey, JSON.stringify(migrated));
+          return { ...migrated, onlineNow: false, showOnline: true };
+        }
         preferences = migrated;
       }
     }
     return { ...preferences, showOnline: data?.show_online !== false };
+  }
+  async function saveCurrentAccountDiscoveryPreferences(preferences, showOnline = true) {
+    const accountKey = getDiscoveryPreferencesStorageKey();
+    const safePreferences = { ...preferences, onlineNow: false };
+    if (discoverServerPreferencesAvailable === false) {
+      localStorage.setItem(accountKey, JSON.stringify(safePreferences));
+      hideOnlineNowControls();
+      return { fallback: true };
+    }
+    const { error } = await db.rpc("save_my_discover_preferences", { p_preferences: safePreferences, p_show_online: showOnline !== false });
+    if (error) {
+      if (!isMissingDiscoverRpc(error)) throw error;
+      discoverServerPreferencesAvailable = false;
+      localStorage.setItem(accountKey, JSON.stringify(safePreferences));
+      hideOnlineNowControls();
+      return { fallback: true };
+    }
+    discoverServerPreferencesAvailable = true;
+    return { fallback: false };
+  }
+  async function saveMyOnlineVisibility(showOnline) {
+    if (discoverServerPreferencesAvailable === false) { hideOnlineNowControls(); return { fallback: true }; }
+    const { error } = await db.rpc("set_my_online_visibility", { p_show_online: showOnline });
+    if (error) {
+      if (!isMissingDiscoverRpc(error)) throw error;
+      discoverServerPreferencesAvailable = false;
+      hideOnlineNowControls();
+      return { fallback: true };
+    }
+    return { fallback: false };
   }
 
   async function loadDiscoveryPreferences() {
@@ -17981,11 +18026,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       // Write an explicit empty object for this account. This also prevents an
       // obsolete shared-device preference key from being migrated back in.
       const currentSaved = await getCurrentAccountDiscoveryPreferences();
-      const { error: resetSaveError } = await db.rpc("save_my_discover_preferences", {
-        p_preferences: {},
-        p_show_online: currentSaved.showOnline !== false
-      });
-      if (resetSaveError) throw resetSaveError;
+      await saveCurrentAccountDiscoveryPreferences({}, currentSaved.showOnline !== false);
       await loadDiscoveryPreferences();
 
       // Clear the server-side legacy role filter before reporting success.
@@ -18024,9 +18065,9 @@ async function loadProfilePauseSetting() {
     toggle.checked = data.profile_paused === true;
     const onlineToggle = $("showMeAsOnlineToggle");
     if (onlineToggle) {
-      const { data: onlineData, error: onlineError } = await db.rpc("get_my_discover_preferences");
-      if (onlineError) throw onlineError;
-      onlineToggle.checked = onlineData?.show_online !== false;
+      const onlineData = await getCurrentAccountDiscoveryPreferences();
+      if (discoverServerPreferencesAvailable === false) hideOnlineNowControls();
+      onlineToggle.checked = onlineData.showOnline !== false;
     }
     const visibilitySelect = $("discoverVisibilitySelect");
     if (visibilitySelect) visibilitySelect.value = data.discover_visibility || "everyone";
@@ -18120,8 +18161,7 @@ $("showMeAsOnlineToggle")?.addEventListener("change", async event => {
   toggle.disabled = true;
   statusEl.textContent = "Saving your online visibility…";
   try {
-    const { error } = await db.rpc("set_my_online_visibility", { p_show_online: nextValue });
-    if (error) throw error;
+    await saveMyOnlineVisibility(nextValue);
     statusEl.textContent = nextValue
       ? "Your online status is visible to eligible Online now searches."
       : "Your online status is hidden from Online now searches.";

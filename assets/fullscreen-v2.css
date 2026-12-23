@@ -1006,3 +1006,107 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
     background: rgba(18,15,10,.82) !important;
   }
 }
+
+
+/* Light-theme dialog and transient-message contrast pass.
+   All selectors are scoped to body.light-theme; dark-theme presentation is unchanged. */
+html body.light-theme .match-dialog-backdrop .match-dialog-card,
+html body.light-theme #matchLogoutModal .match-confirm-card,
+html body.light-theme #installAppModal .install-app-card,
+html body.light-theme .safety-dialog .safety-dialog-card,
+html body.light-theme .event-details-modal .event-details-card,
+html body.light-theme #chatMediaPreview > div,
+html body.light-theme #termsReviewModal > div,
+html body.light-theme .voice-call-card,
+html body.light-theme > div[style*="z-index:12000"] > div {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-card *,
+html body.light-theme #matchLogoutModal .match-confirm-card *,
+html body.light-theme #installAppModal .install-app-card *,
+html body.light-theme .safety-dialog .safety-dialog-card *,
+html body.light-theme .event-details-modal .event-details-card *,
+html body.light-theme #chatMediaPreview > div *,
+html body.light-theme #termsReviewModal > div *,
+html body.light-theme .voice-call-card *,
+html body.light-theme > div[style*="z-index:12000"] > div * {
+  color: #241c12 !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-brand,
+html body.light-theme .match-dialog-backdrop .match-dialog-message,
+html body.light-theme #installAppModal .install-app-description,
+html body.light-theme #installAppModal .install-app-benefit,
+html body.light-theme #matchLogoutModal .match-confirm-tagline,
+html body.light-theme #matchLogoutModal .match-confirm-footer,
+html body.light-theme .safety-dialog .safety-dialog-card .small,
+html body.light-theme .event-details-modal .events-field-help,
+html body.light-theme > div[style*="z-index:12000"] > div p {
+  color: #6f695d !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-title,
+html body.light-theme #matchLogoutModal .match-confirm-title,
+html body.light-theme #installAppModal #installAppTitle,
+html body.light-theme .safety-dialog .safety-dialog-card h2,
+html body.light-theme .event-details-modal .event-details-card h2,
+html body.light-theme .voice-call-card h2,
+html body.light-theme > div[style*="z-index:12000"] > div h2 {
+  color: #241c12 !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-input,
+html body.light-theme .safety-dialog .safety-dialog-card input,
+html body.light-theme .safety-dialog .safety-dialog-card textarea,
+html body.light-theme #chatMediaPreview input,
+html body.light-theme #chatMediaPreview textarea {
+  background: #ffffff !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-input::placeholder,
+html body.light-theme .safety-dialog .safety-dialog-card input::placeholder,
+html body.light-theme .safety-dialog .safety-dialog-card textarea::placeholder {
+  color: #6f695d !important;
+  opacity: 1 !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-accept,
+html body.light-theme #installAppModal .install-app-primary,
+html body.light-theme #matchLogoutModal .match-confirm-stay,
+html body.light-theme #matchLogoutModal .match-confirm-logout,
+html body.light-theme .safety-dialog .safety-dialog-actions button:last-child,
+html body.light-theme > div[style*="z-index:12000"] > div button:first-of-type {
+  background: linear-gradient(135deg, #e6c77f, #c49b54) !important;
+  color: #241c12 !important;
+  border-color: #c49b54 !important;
+}
+
+html body.light-theme .match-dialog-backdrop .match-dialog-cancel,
+html body.light-theme #installAppModal .install-app-secondary,
+html body.light-theme #matchLogoutModal .match-confirm-close,
+html body.light-theme .safety-dialog .safety-dialog-actions button:first-child {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme #matchTopToast {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+}
+
+html body.light-theme #matchTopToastTitle,
+html body.light-theme #matchTopToastBody,
+html body.light-theme #matchTopToast button {
+  color: #241c12 !important;
+}
+
+html body.light-theme #matchTopToastBody {
+  color: #6f695d !important;
+}

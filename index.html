@@ -17827,7 +17827,9 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
           localStorage.removeItem("theMatchDiscoveryPreferences");
         }
       }
-      return raw ? { ...JSON.parse(raw), onlineNow: false, showOnline: true } : { onlineNow: false, showOnline: true };
+      const preferences = raw ? { ...JSON.parse(raw), onlineNow: false, showOnline: true } : { onlineNow: false, showOnline: true };
+      lastLoadedDiscoverPreferences = { ...preferences };
+      return preferences;
     };
     if (discoverServerPreferencesAvailable === false) return await localPreferences();
     const { data, error } = await db.rpc("get_my_discover_preferences");
@@ -17879,6 +17881,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       if (!isMissingDiscoverRpc(error)) throw error;
       discoverServerPreferencesAvailable = false;
       localStorage.setItem(accountKey, JSON.stringify(localFallbackPreferences));
+      lastLoadedDiscoverPreferences = { ...localFallbackPreferences };
       hideOnlineNowControls();
       return { fallback: true };
     }

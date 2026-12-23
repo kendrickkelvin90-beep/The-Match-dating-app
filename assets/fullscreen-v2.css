@@ -879,7 +879,6 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
   html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button.btn.secondary {
     width: 56px !important;
     min-width: 56px !important;
-    height: 56px !important;
     min-height: 56px !important;
     max-height: 56px !important;
     padding: 0 !important;
@@ -890,7 +889,6 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
   html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button.btn.primary {
     width: 48px !important;
     min-width: 48px !important;
-    height: 48px !important;
     min-height: 48px !important;
     max-height: 48px !important;
     padding: 0 !important;
@@ -901,7 +899,6 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
   html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button.discover-super-like {
     width: 64px !important;
     min-width: 64px !important;
-    height: 64px !important;
     min-height: 64px !important;
     max-height: 64px !important;
     padding: 0 !important;

@@ -244,10 +244,10 @@ values
 ('owerri','Owerri','Imo',false,'{}'::text[]),
 ('orlu','Orlu','Imo',false,'{}'::text[]),
 ('okigwe','Okigwe','Imo',false,'{}'::text[]),
-('maryland','Maryland','Lagos',true,array['Lagos','Ikeja','Lekki','Victoria Island','Ikoyi','Surulere','Yaba','Ojota','Ketu','Gbagada']::text[]),
-('anthony','Anthony','Lagos',true,array['Lagos','Ikeja','Lekki','Victoria Island','Ikoyi','Surulere','Yaba','Ojota','Ketu','Gbagada']::text[]),
-('challenge','Challenge','Lagos',true,array['Lagos','Ikeja','Lekki','Victoria Island','Ikoyi','Surulere','Yaba','Ojota','Ketu','Gbagada']::text[]),
-('mokola','Mokola','Lagos',true,array['Lagos','Ikeja','Lekki','Victoria Island','Ikoyi','Surulere','Yaba','Ojota','Ketu','Gbagada']::text[])
+('maryland','Maryland','Lagos',true,array['Lagos','Ikeja','Ojodu','Ogba','Gbagada','Ketu']::text[]),
+('anthony','Anthony','Lagos',true,array['Lagos','Ikeja','Ojodu','Ogba','Gbagada','Ketu']::text[]),
+('challenge','Challenge','Oyo',true,array['Oyo','Ibadan']::text[]),
+('mokola','Mokola','Oyo',true,array['Oyo','Ibadan']::text[])
 on conflict (normalized_alias) do update
 set display_alias=excluded.display_alias,state_name=excluded.state_name,
     requires_context=excluded.requires_context,context_terms=excluded.context_terms,

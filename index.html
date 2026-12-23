@@ -13331,7 +13331,7 @@ async function loadNearby(){
     const straightMode = currentMemberCommunity === "straight" && !transBiMode;
     const savedPreferences = straightMode
       ? { ...allSavedPreferences, ...(allSavedPreferences.straight || {}) }
-      : viewerPremium ? allSavedPreferences : {
+      : (viewerPremium || transBiMode) ? allSavedPreferences : {
           location: allSavedPreferences.location || "",
           showMe: allSavedPreferences.showMe || "everyone",
           lookingFor: allSavedPreferences.lookingFor || "",
@@ -17759,7 +17759,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     $("discoveryAgeMin").value = saved.minAge ?? 18;
     $("discoveryAgeMax").value = Math.min(Number(saved.maxAge ?? 79), premium ? 99 : 79);
     $("discoveryLocation").value = saved.location ?? "";
-    $("discoveryShowMe").value = saved.showMe ?? "everyone";
+    if (!transBiMode) $("discoveryShowMe").value = saved.showMe ?? "everyone";
     $("discoveryLookingFor").value = saved.lookingFor ?? "";
     $("discoveryInterests").value = saved.interests ?? "";
 

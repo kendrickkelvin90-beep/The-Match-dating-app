@@ -14033,14 +14033,26 @@ card.style.cssText="position:relative;z-index:2;display:block;width:100%;max-wid
 
 
 
+      const swipeStamp = document.createElement("div");
+      swipeStamp.className = "tm-discover-swipe-stamp";
+      swipeStamp.setAttribute("aria-hidden", "true");
+      card.appendChild(swipeStamp);
+      const reducedSwipeMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
       const animateCardExit = direction => new Promise(resolve => {
-        card.style.transition = "transform 260ms cubic-bezier(.2,.75,.25,1), opacity 260ms ease";
+        const duration = reducedSwipeMotion ? 1 : 250;
+        swipeStamp.textContent = direction === "left" ? "PASS" : "LIKE";
+        swipeStamp.classList.toggle("is-pass", direction === "left");
+        swipeStamp.classList.toggle("is-like", direction !== "left");
+        swipeStamp.classList.add("is-visible");
+        card.style.transition = reducedSwipeMotion ? "none" : "transform 250ms cubic-bezier(.2,.75,.25,1), opacity 250ms ease";
+        rearCard.style.transition = reducedSwipeMotion ? "none" : "transform 250ms cubic-bezier(.2,.75,.25,1)";
+        rearCard.style.transform = "scale(1.045)";
         void card.offsetWidth;
         card.style.transform = direction === "left"
-          ? "translate3d(-115%, 0, 0) rotate(-12deg)"
-          : "translate3d(115%, 0, 0) rotate(12deg)";
+          ? "translate3d(-120%, 0, 0) rotate(-13deg)"
+          : "translate3d(120%, 0, 0) rotate(13deg)";
         card.style.opacity = "0";
-        window.setTimeout(resolve, 275);
+        window.setTimeout(resolve, duration);
       });
 
       const photoBox=document.createElement("div");
@@ -14748,6 +14760,7 @@ superLike.onclick=async()=>{
   pass.disabled=true;
   const targetId=p.id;
   if (!hasSuperLikeAccess) return;
+  const superLikeExitAnimation = animateCardExit("right");
   try {
     const { data: authData, error: authError } = await db.auth.getUser();
     if (authError) throw authError;
@@ -14771,8 +14784,7 @@ superLike.onclick=async()=>{
     if(data?.matched){
       showMatchNotification("It's a Match!","A Super Like and your like are mutual.","match");
     }
-    await refreshDailyLikeCounter();
-    await animateCardExit("right");
+    await Promise.all([refreshDailyLikeCounter(), superLikeExitAnimation]);
     personIndex++;
     await showPerson();
   }catch(error){
@@ -14838,7 +14850,11 @@ superLike.onclick=async()=>{
       actionDock.appendChild(actions);
       const rearCard = document.createElement("div");
       rearCard.setAttribute("aria-hidden", "true");
-      rearCard.style.cssText = "position:absolute;z-index:0;left:9px;right:9px;top:7px;bottom:1px;border:1px solid rgba(214,180,110,.28);border-radius:25px;background:linear-gradient(145deg,#29251d,#121212);box-shadow:0 8px 20px rgba(0,0,0,.22);";
+      rearCard.style.cssText = "position:absolute;z-index:0;left:9px;right:9px;top:7px;bottom:1px;border:1px solid rgba(214,180,110,.28);border-radius:25px;background:linear-gradient(145deg,#29251d,#121212);box-shadow:0 8px 20px rgba(0,0,0,.22);overflow:hidden;transform:scale(.985);transform-origin:center top;";
+      const rearSkeleton = document.createElement("div");
+      rearSkeleton.className = "tm-discover-next-skeleton";
+      rearSkeleton.setAttribute("aria-hidden", "true");
+      rearCard.appendChild(rearSkeleton);
       const rearCardSecond = document.createElement("div");
       rearCardSecond.setAttribute("aria-hidden", "true");
       rearCardSecond.style.cssText = "position:absolute;z-index:0;left:17px;right:17px;top:13px;bottom:-5px;border:1px solid rgba(214,180,110,.16);border-radius:24px;background:#171613;";
@@ -14920,34 +14936,61 @@ superLike.onclick=async()=>{
       if (discoverPanelForFit) discoverCardFitObserver.observe(discoverPanelForFit, { attributes: true, attributeFilter: ["class", "style"] });
       if (navForFit) discoverCardFitObserver.observe(navForFit, { attributes: true, attributeFilter: ["class", "style"] });
 
-      let startX=0;
-      let startY=0;
-      let swipeStartTarget=null;
-      card.addEventListener("touchstart",event=>{
-        const touch=event.changedTouches[0];
-        startX=touch.clientX;
-        startY=touch.clientY;
-        swipeStartTarget=event.target;
-      },{passive:true});
-
-      card.addEventListener("touchend",event=>{
-        if (!canInteractWithPerson) return;
-        if (swipeStartTarget?.closest?.("button, a, input, textarea, select, [role='button']")) return;
-        const touch=event.changedTouches[0];
-        const dx=touch.clientX-startX;
-        const dy=touch.clientY-startY;
-        if (Math.abs(dx)>=90) suppressPhotoTapUntil=Date.now()+500;
-        if (Math.abs(dy)>=90 && Math.abs(dy)>Math.abs(dx)) {
-          if (dy < 0 && !superLike.disabled) superLike.click();
-          return;
+      const swipeGesture = { active:false, horizontal:false, startX:0, startY:0, lastX:0, lastY:0 };
+      const swipeThreshold = 92;
+      const resetSwipeDrag = () => {
+        if (!swipeGesture.active) return;
+        swipeGesture.active = false;
+        swipeGesture.horizontal = false;
+        card.style.transition = reducedSwipeMotion ? "none" : "transform 220ms cubic-bezier(.2,.75,.25,1)";
+        card.style.transform = "translate3d(0,0,0) rotate(0deg)";
+        swipeStamp.classList.remove("is-visible");
+        window.setTimeout(() => { if (card.isConnected) card.style.transition = "none"; }, reducedSwipeMotion ? 1 : 230);
+      };
+      card.addEventListener("pointerdown", event => {
+        if (!canInteractWithPerson || event.button !== 0) return;
+        if (event.target.closest?.("button, a, input, textarea, select, [role='button']")) return;
+        swipeGesture.active = true;
+        swipeGesture.horizontal = false;
+        swipeGesture.startX = swipeGesture.lastX = event.clientX;
+        swipeGesture.startY = swipeGesture.lastY = event.clientY;
+      }, { passive:true });
+      card.addEventListener("pointermove", event => {
+        if (!swipeGesture.active) return;
+        const dx = event.clientX - swipeGesture.startX;
+        const dy = event.clientY - swipeGesture.startY;
+        swipeGesture.lastX = event.clientX;
+        swipeGesture.lastY = event.clientY;
+        if (!swipeGesture.horizontal && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) swipeGesture.horizontal = true;
+        if (!swipeGesture.horizontal) return;
+        const boundedX = Math.max(-card.clientWidth * .72, Math.min(card.clientWidth * .72, dx));
+        card.style.transition = "none";
+        card.style.transform = "translate3d(" + boundedX + "px,0,0) rotate(" + Math.max(-11,Math.min(11,boundedX/24)) + "deg)";
+        swipeStamp.textContent = dx < 0 ? "PASS" : "LIKE";
+        swipeStamp.classList.toggle("is-pass", dx < 0);
+        swipeStamp.classList.toggle("is-like", dx >= 0);
+        swipeStamp.style.opacity = String(Math.min(1,Math.abs(dx)/swipeThreshold));
+        swipeStamp.classList.add("is-visible");
+      }, { passive:true });
+      const finishSwipeGesture = event => {
+        if (!swipeGesture.active) return;
+        const dx = (event.clientX ?? swipeGesture.lastX) - swipeGesture.startX;
+        const dy = (event.clientY ?? swipeGesture.lastY) - swipeGesture.startY;
+        const horizontal = swipeGesture.horizontal && Math.abs(dx) >= Math.abs(dy) * 1.15;
+        swipeGesture.active = false;
+        swipeGesture.horizontal = false;
+        if (!horizontal) { resetSwipeDrag(); return; }
+        suppressPhotoTapUntil = Date.now() + 500;
+        if (Math.abs(dx) >= swipeThreshold) { if (dx < 0) pass.click(); else like.click(); }
+        else {
+          card.style.transition = reducedSwipeMotion ? "none" : "transform 220ms cubic-bezier(.2,.75,.25,1)";
+          card.style.transform = "translate3d(0,0,0) rotate(0deg)";
+          swipeStamp.classList.remove("is-visible");
+          window.setTimeout(() => { if (card.isConnected) card.style.transition = "none"; }, reducedSwipeMotion ? 1 : 230);
         }
-        if(Math.abs(dx)<90||Math.abs(dx)<Math.abs(dy))return;
-        if(dx<0){
-          pass.click();
-        }else{
-          like.click();
-        }
-      },{passive:true});
+      };
+      card.addEventListener("pointerup", finishSwipeGesture, { passive:true });
+      card.addEventListener("pointercancel", finishSwipeGesture, { passive:true });
     }
 
     // Keep the current renderer reachable by global UI callbacks (e.g. match continuation).

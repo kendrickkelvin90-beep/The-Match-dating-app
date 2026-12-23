@@ -106,8 +106,8 @@ begin
 
   new_definition := pg_catalog.regexp_replace(
     new_definition,
-    'and[[:space:]]*[(][[:space:]]*private[.]member_dating_community[(]candidate[.]id[)][[:space:]]*=[[:space:]]*private[.]member_dating_community[(]v_viewer_id[)][[:space:]]*or[[:space:]]*private[.]member_can_discover_across_lanes[(]v_viewer_id,[[:space:]]*candidate[.]id[)][[:space:]]*[)]',
-    'and (private.member_dating_community(candidate.id) = private.member_dating_community(v_viewer_id) or private.member_can_discover_across_lanes(v_viewer_id, candidate.id)) and (coalesce(cardinality(p_dating_lanes), 0) = 0 or private.member_dating_community(candidate.id) = any(p_dating_lanes))',
+    'and[[:space:]]*[(][[:space:]]*[(]private[.]member_dating_community[(]candidate[.]id[)][[:space:]]*=[[:space:]]*private[.]member_dating_community[(]v_viewer_id[)][[:space:]]*or[[:space:]]*private[.]member_can_discover_across_lanes[(]v_viewer_id,[[:space:]]*candidate[.]id[)][)][[:space:]]*or[[:space:]]*private[.]member_dating_community[(]candidate[.]id[)][[:space:]]*is[[:space:]]*null[)]',
+    'and ((private.member_dating_community(candidate.id) = private.member_dating_community(v_viewer_id) or private.member_can_discover_across_lanes(v_viewer_id, candidate.id)) or private.member_dating_community(candidate.id) is null) and (coalesce(cardinality(p_dating_lanes), 0) = 0 or private.member_dating_community(candidate.id) = any(p_dating_lanes))',
     'g'
   );
 
@@ -118,7 +118,7 @@ begin
     'g'
   );
 
-  if new_definition not like '%p_dating_lanes%' then
+  if new_definition not like '%private.member_dating_community(candidate.id) = any(p_dating_lanes)%' then
     raise exception 'Dating-lane filter was not inserted into the versioned RPC';
   end if;
   if new_definition not like '%private.member_dating_community(candidate.id) <> ''lgbtq''%' then

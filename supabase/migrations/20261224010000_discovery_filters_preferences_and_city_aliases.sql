@@ -5,7 +5,7 @@ create or replace function private.normalize_discovery_city(p_value text)
 returns text language sql immutable parallel safe set search_path = ''
 as $$
   select pg_catalog.btrim(pg_catalog.regexp_replace(
-    pg_catalog.regexp_replace(pg_catalog.lower(pg_catalog.coalesce(p_value,'')), '[^a-z0-9]+', ' ', 'g'),
+    pg_catalog.regexp_replace(pg_catalog.lower(coalesce(p_value,'')), '[^a-z0-9]+', ' ', 'g'),
     '\\s+', ' ', 'g'
   ));
 $$;
@@ -339,17 +339,17 @@ begin
   if not coalesce(public.is_match_admin(),false) then raise exception 'Administrator access required' using errcode='42501'; end if;
   select pg_catalog.count(*) into v_count
   from public.profiles p
-  where pg_catalog.btrim(pg_catalog.coalesce(nullif(p.city,''),p.nearby_current_city,'')) <> ''
+  where pg_catalog.btrim(coalesce(nullif(p.city,''),p.nearby_current_city,'')) <> ''
     and not exists (
       select 1 from private.discovery_city_state_aliases a
-      where (not a.requires_context and pg_catalog.position(' '||a.normalized_alias||' ' in
-          ' '||private.normalize_discovery_city(pg_catalog.coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ')>0)
+      where (not a.requires_context and pg_catalog.strpos(' '||a.normalized_alias||' ' in
+          ' '||private.normalize_discovery_city(coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ')>0)
          or (a.requires_context
-          and pg_catalog.position(' '||a.normalized_alias||' ' in
-          ' '||private.normalize_discovery_city(pg_catalog.coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ')>0
+          and pg_catalog.strpos(' '||a.normalized_alias||' ' in
+          ' '||private.normalize_discovery_city(coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ')>0
           and exists(select 1 from unnest(a.context_terms) t(term)
-            where pg_catalog.position(' '||private.normalize_discovery_city(t.term)||' ' in
-            ' '||private.normalize_discovery_city(pg_catalog.coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ')>0))
+            where pg_catalog.strpos(' '||private.normalize_discovery_city(t.term)||' ' in
+            ' '||private.normalize_discovery_city(coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ')>0))
     );
   return v_count;
 end;

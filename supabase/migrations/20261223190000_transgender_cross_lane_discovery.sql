@@ -51,32 +51,32 @@ begin
     from (values
       (
         'public.discover_profiles_secure(double precision,integer,integer,text)'::regprocedure,
-        'private[.]member_dating_community[(]p[.]id[)]\\s*=\\s*private[.]member_dating_community[(]auth[.]uid[(][)][)]',
+        'private[.]member_dating_community[(]p[.]id[)]\s*=\s*private[.]member_dating_community[(]auth[.]uid[(][)][)]',
         '(private.member_dating_community(p.id) = private.member_dating_community(auth.uid()) or private.member_can_discover_across_lanes(auth.uid(), p.id))'
       ),
       (
         'public.matchmaking_eligible_candidate_ids(double precision,integer,integer,text,text,text[],boolean,text,integer)'::regprocedure,
-        'private[.]member_dating_community[(]candidate[.]id[)]\\s*=\\s*private[.]member_dating_community[(]v_viewer_id[)]',
+        'private[.]member_dating_community[(]candidate[.]id[)]\s*=\s*private[.]member_dating_community[(]v_viewer_id[)]',
         '(private.member_dating_community(candidate.id) = private.member_dating_community(v_viewer_id) or private.member_can_discover_across_lanes(v_viewer_id, candidate.id))'
       ),
       (
         'public.nearby_profiles_secure(double precision)'::regprocedure,
-        'private[.]member_dating_community[(]candidate[.]id[)]\\s*=\\s*private[.]member_dating_community[(]viewer[.]id[)]',
+        'private[.]member_dating_community[(]candidate[.]id[)]\s*=\s*private[.]member_dating_community[(]viewer[.]id[)]',
         '(private.member_dating_community(candidate.id) = private.member_dating_community(viewer.id) or private.member_can_discover_across_lanes(viewer.id, candidate.id))'
       ),
       (
         'public.nearby_map_markers_secure(double precision)'::regprocedure,
-        'private[.]member_dating_community[(]p[.]id[)]\\s*=\\s*private[.]member_dating_community[(]auth[.]uid[(][)][)]',
+        'private[.]member_dating_community[(]p[.]id[)]\s*=\s*private[.]member_dating_community[(]auth[.]uid[(][)][)]',
         '(private.member_dating_community(p.id) = private.member_dating_community(auth.uid()) or private.member_can_discover_across_lanes(auth.uid(), p.id))'
       ),
       (
         'public.can_interact_with_member(uuid)'::regprocedure,
-        'private[.]member_dating_community[(]target_user_id[)]\\s*=\\s*private[.]member_dating_community[(]auth[.]uid[(][)][)]',
+        'private[.]member_dating_community[(]target_user_id[)]\s*=\s*private[.]member_dating_community[(]auth[.]uid[(][)][)]',
         '(private.member_dating_community(target_user_id) = private.member_dating_community(auth.uid()) or private.member_can_discover_across_lanes(auth.uid(), target_user_id))'
       ),
       (
         'public.member_can_interact_with_discover_profile(uuid)'::regprocedure,
-        'private[.]member_dating_community[(]target_user_id[)]\\s*=\\s*private[.]member_dating_community[(]auth[.]uid[(][)][)]',
+        'private[.]member_dating_community[(]target_user_id[)]\s*=\s*private[.]member_dating_community[(]auth[.]uid[(][)][)]',
         '(private.member_dating_community(target_user_id) = private.member_dating_community(auth.uid()) or private.member_can_discover_across_lanes(auth.uid(), target_user_id))'
       )
     ) as patch(function_oid, pattern, replacement)

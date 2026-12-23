@@ -345,14 +345,14 @@ begin
   where pg_catalog.btrim(coalesce(nullif(p.city,''),p.nearby_current_city,'')) <> ''
     and not exists (
       select 1 from private.discovery_city_state_aliases a
-      where (not a.requires_context and pg_catalog.strpos(' '||a.normalized_alias||' ',
-          ' '||private.normalize_discovery_city(coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ')>0)
+      where (not a.requires_context and pg_catalog.strpos(' '||private.normalize_discovery_city(coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ',
+          ' '||a.normalized_alias||' ')>0)
          or (a.requires_context
-          and pg_catalog.strpos(' '||a.normalized_alias||' ',
-          ' '||private.normalize_discovery_city(coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ')>0
+          and pg_catalog.strpos(' '||private.normalize_discovery_city(coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ',
+          ' '||a.normalized_alias||' ')>0
           and exists(select 1 from unnest(a.context_terms) t(term)
-            where pg_catalog.strpos(' '||private.normalize_discovery_city(t.term)||' ',
-            ' '||private.normalize_discovery_city(coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ')>0))
+            where pg_catalog.strpos(' '||private.normalize_discovery_city(coalesce(nullif(p.city,''),p.nearby_current_city,''))||' ',
+            ' '||private.normalize_discovery_city(t.term)||' ')>0))
     );
   return v_count;
 end;

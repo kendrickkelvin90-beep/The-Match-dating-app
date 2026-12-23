@@ -17685,6 +17685,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       JSON.stringify(preferences)
     );
     await loadDiscoveryPreferences();
+    await loadStories();
     $("discoveryPreferencesStatus").textContent =
       "Preferences saved. Your Story lanes will follow this selection.";
   } catch (error) {

@@ -280,7 +280,8 @@ begin
   select * into v_row from private.discover_preferences where user_id=v_user;
   return pg_catalog.jsonb_build_object(
     'preferences',coalesce(v_row.preferences,'{}'::jsonb),
-    'show_online',coalesce(v_row.show_online,true)
+    'show_online',coalesce(v_row.show_online,true),
+    'has_saved',v_row.user_id is not null
   );
 end;
 $$;

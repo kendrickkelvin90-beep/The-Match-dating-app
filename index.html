@@ -8933,12 +8933,17 @@ function renderMemberNotifications() {
   }
 
   filtered.forEach(notification => {
+    const notificationType = String(notification.type || "").toLowerCase();
+    const isLikeNotification = notificationType === "like" || notificationCategory(notification) === "likes";
+    // Like alerts stay anonymous for every member; Premium access reveals identities only inside Likes.
+    const displayTitle = isLikeNotification ? "Someone likes you" : (notification.title || "Notification");
+    const displayBody = isLikeNotification ? "Open Likes to continue. Premium members can see who liked them." : (notification.body || "");
     const card = document.createElement("article");
     card.className = "notification-card" + (notification.is_read ? "" : " unread");
     card.tabIndex = 0;
     card.setAttribute("role", "button");
     card.setAttribute("aria-pressed", "false");
-    card.setAttribute("aria-label", (notification.title || "Notification") + (notification.is_read ? "" : ", unread") + ". Open notification");
+    card.setAttribute("aria-label", displayTitle + (notification.is_read ? "" : ", unread") + ". Open notification");
 
     const icon = document.createElement("div");
     icon.className = "notification-icon";
@@ -8948,9 +8953,9 @@ function renderMemberNotifications() {
     const copy = document.createElement("div");
     copy.className = "notification-copy";
     const title = document.createElement("strong");
-    title.textContent = notification.title || "Notification";
+    title.textContent = displayTitle;
     const body = document.createElement("p");
-    body.textContent = notification.body || "";
+    body.textContent = displayBody;
     const time = document.createElement("time");
     time.dateTime = notification.created_at || "";
     time.textContent = formatNotificationDate(notification.created_at);
@@ -9014,6 +9019,7 @@ function renderMemberNotifications() {
           // Reuse the same existing server-side permission RPC that the chat
           // loader uses. It checks block and active-moderation restrictions;
           // no member lookup or additional data query is introduced here.
+          if (!(await markRead())) return;
           let permission;
           try {
             permission = await db.rpc("can_chat_with_member", { target_user_id: targetId });
@@ -9027,7 +9033,6 @@ function renderMemberNotifications() {
             return;
           }
 
-          if (!(await markRead())) return;
           try {
             show("messages");
             await loadMyConversations();
@@ -9115,9 +9120,13 @@ function renderMemberNotifications() {
       const primary = document.createElement("button");
       primary.type = "button";
       primary.className = "btn primary";
-      primary.textContent = notification.action_label || (isEngagementAction ? "Open" : "Yes, Renew");
+      primary.textContent = isLikeNotification ? "See your likes" : (notification.action_label || (isEngagementAction ? "Open" : "Yes, Renew"));
       primary.addEventListener("click", async event => {
         event.stopPropagation();
+        if (isLikeNotification || notificationDestination === "messages" || notificationDestination === "matches" || notificationDestination === "discover") {
+          await openNotification();
+          return;
+        }
         if (!(await markRead())) return;
         if (notificationDestination === "matches") {
           show("matches");

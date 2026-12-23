@@ -13330,9 +13330,9 @@ async function loadNearby(){
     // When a member selects a city/area, that regional selection is the
     // Discover boundary. Do not additionally clip it around the member's
     // current GPS point (which could hide the very city they selected).
-    const maxDistance = preferredLocation
-      ? 20050
-      : (Number(savedPreferences.distance) > 0 ? Math.min(Number(savedPreferences.distance), viewerPremium ? 500 : 50) : (viewerPremium ? 20050 : 50));
+    const maxDistance = Number(savedPreferences.distance) > 0
+      ? Math.min(Number(savedPreferences.distance), viewerPremium ? 500 : 50)
+      : (viewerPremium ? 20050 : 50);
     const minAge = Math.max(18, Number(savedPreferences.minAge) || 18);
     const maxAge = Math.min(Number(savedPreferences.maxAge) || 79, viewerPremium ? 99 : 79);
     const showMe = transBiMode
@@ -13484,17 +13484,20 @@ people = people.filter(p =>
 
 
   
-if (!people.length && viewerPremium && !preferredLocation && (savedPreferences.expandRange ?? true) && maxDistance < 500) {
-  status("discoverStatus", "Searching a wider area...");
+if (!people.length && viewerPremium && (savedPreferences.expandRange ?? true) && maxDistance < 500) {
+  const fallbackDistances = [25, 35, 50, 75, 100, 150, 200, 300, 400, 500]
+    .filter(distance => distance > maxDistance);
+  for (const fallbackDistance of fallbackDistances) {
+  status("discoverStatus", "No profiles in that distance. Expanding to " + fallbackDistance + " km…");
 
     const {
     data: expandedData,
     error: expandedError
   } = await db.rpc("discover_profiles_secure", {
-    p_max_distance_km: 500,
+    p_max_distance_km: fallbackDistance,
     p_min_age: minAge,
     p_max_age: maxAge,
-    p_city: null
+    p_city: preferredLocation || null
   });
 
   if (expandedError) throw expandedError;
@@ -13502,8 +13505,8 @@ if (!people.length && viewerPremium && !preferredLocation && (savedPreferences.e
   const { data: expandedEligibleRows, error: expandedEligibilityError } = await db.rpc(
     "matchmaking_eligible_candidate_ids_v2",
     {
-      p_max_distance_km: 500, p_min_age: minAge, p_max_age: maxAge,
-      p_city: null, p_show_me: showMe, p_role_preferences: rolePreferences,
+      p_max_distance_km: fallbackDistance, p_min_age: minAge, p_max_age: maxAge,
+      p_city: preferredLocation || null, p_show_me: showMe, p_role_preferences: rolePreferences,
       p_verified_only: viewerPremium && !!savedPreferences.verifiedOnly,
       p_connection_goal: lookingFor || null, p_max_results: 100, p_dating_lanes: datingLanes
     }
@@ -13576,6 +13579,8 @@ if (!people.length && viewerPremium && !preferredLocation && (savedPreferences.e
 
   // Use the same randomized, preference-weighted ordering for expanded-range results.
   people = shuffleDiscoverProfiles(people);
+  if (people.length) break;
+  }
 }
 
 // Published community events are additional Discover cards, never dating profiles.
@@ -17663,6 +17668,22 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     rolePreferences: Array.from(document.querySelectorAll('input[name="discoveryRolePreference"]:checked:not(:disabled)')).map(el=>el.value),
     datingLane: isTransgenderOrBisexualDiscoveryMember() ? $("transBiDatingLane").value : undefined
   };
+  // Keep the Straight-lane controls and the shared preference controls in sync.
+  // loadNearby intentionally gives the nested Straight settings priority; without
+  // this write, newer location/distance/age/interest choices could be shadowed by
+  // older values saved in preferences.straight.
+  if (currentMemberCommunity === "straight" && !isTransgenderOrBisexualDiscoveryMember()) {
+    preferences.straight = {
+      ...(preferences.straight || {}),
+      showMe: preferences.showMe,
+      minAge: preferences.minAge,
+      maxAge: preferences.maxAge,
+      location: preferences.location,
+      distance: preferences.distance,
+      lookingFor: preferences.lookingFor,
+      prioritiseSharedInterests: preferences.prioritiseSharedInterests
+    };
+  }
 
   try {
     if (!currentUser?.id) throw new Error("Please sign in before saving discovery preferences.");

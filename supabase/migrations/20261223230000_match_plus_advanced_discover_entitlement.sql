@@ -3,17 +3,13 @@
 do $discover_entitlement_migration$
 declare
   v_definition text;
-  v_position integer;
-  v_old text := $old$
-  select exists (
+  v_old text := $old$  select exists (
     select 1
     from public.premium_memberships pm
     where pm.user_id = v_viewer_id
       and pm.premium_until > pg_catalog.now()
-  ) into v_is_premium;
-  $old$;
-  v_new text := $new$
-  select (
+  ) into v_is_premium;$old$;
+  v_new text := $new$  select (
     exists (
       select 1
       from public.premium_memberships pm
@@ -27,8 +23,8 @@ declare
         and mp.tier in ('quarterly', 'annual')
         and mp.expires_at > pg_catalog.now()
     )
-  ) into v_is_premium;
-  $new$;
+  ) into v_is_premium;$new$;
+  v_position integer;
 begin
   select pg_catalog.pg_get_functiondef(
     'public.matchmaking_eligible_candidate_ids_v2(double precision,integer,integer,text,text,text[],boolean,text,integer,text[])'::pg_catalog.regprocedure

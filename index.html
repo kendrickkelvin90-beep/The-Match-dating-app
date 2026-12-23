@@ -9160,6 +9160,8 @@ function renderMemberNotifications() {
     const setPressed = pressed => {
       card.setAttribute("aria-pressed", pressed ? "true" : "false");
       card.classList.toggle("is-pressed", pressed);
+      card.style.transform = pressed ? "scale(.99)" : "";
+      card.style.filter = pressed ? "brightness(.9)" : "";
     };
     card.addEventListener("pointerdown", () => setPressed(true));
     ["pointerup", "pointercancel", "pointerleave", "blur"].forEach(name => {

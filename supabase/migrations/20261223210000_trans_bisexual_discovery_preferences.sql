@@ -111,6 +111,18 @@ begin
     'g'
   );
 
+  new_definition := pg_catalog.replace(
+    new_definition,
+    'not in (''everyone'', ''men'', ''women'', ''nonbinary'')',
+    'not in (''everyone'', ''men'', ''women'', ''nonbinary'', ''men_and_women'')'
+  );
+
+  new_definition := pg_catalog.replace(
+    new_definition,
+    'coalesce(p_show_me, ''everyone'') = ''everyone''',
+    'coalesce(p_show_me, ''everyone'') = ''everyone'' or (p_show_me = ''men_and_women'' and ((pg_catalog.lower(discovered.gender_identity) like ''%man%'' and pg_catalog.lower(discovered.gender_identity) not like ''%woman%'') or pg_catalog.lower(discovered.gender_identity) like ''%woman%''))'
+  );
+
   new_definition := pg_catalog.regexp_replace(
     new_definition,
     'and[[:space:]]*[(][[:space:]]*coalesce[(]cardinality[(]p_role_preferences[)][[:space:]]*,[[:space:]]*0[)][[:space:]]*=[[:space:]]*0[[:space:]]*or[[:space:]]*discovered[.]sexual_roles[[]1[]][[:space:]]*=[[:space:]]*any[(]p_role_preferences[)][[:space:]]*[)]',
@@ -118,8 +130,14 @@ begin
     'g'
   );
 
+  if new_definition not like '%Dating-lane filters are available only for transgender and bisexual members%' then
+    raise exception 'Dating-lane filter authorization guard was not inserted';
+  end if;
   if new_definition not like '%private.member_dating_community(candidate.id) = any(p_dating_lanes)%' then
     raise exception 'Dating-lane filter was not inserted into the versioned RPC';
+  end if;
+  if new_definition not like '%men_and_women%' then
+    raise exception 'Both-gender Discover filter was not inserted';
   end if;
   if new_definition not like '%private.member_dating_community(candidate.id) <> ''lgbtq''%' then
     raise exception 'Queer-only role filtering was not inserted into the versioned RPC';

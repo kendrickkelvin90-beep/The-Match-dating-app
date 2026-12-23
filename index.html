@@ -17658,15 +17658,35 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
 
   try {
     if (!currentUser?.id) throw new Error("Please sign in before saving discovery preferences.");
+    // Story access is enforced by database policies, so keep this private
+    // lane choice in the member's existing onboarding JSON as well as locally.
+    // This applies only to transgender and bisexual accounts.
+    if (isTransgenderOrBisexualDiscoveryMember()) {
+      const { data: onboardingRow, error: onboardingReadError } = await db
+        .from("member_onboarding")
+        .select("answers")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+      if (onboardingReadError) throw onboardingReadError;
+      const { error: onboardingSaveError } = await db
+        .from("member_onboarding")
+        .upsert({
+          user_id: currentUser.id,
+          answers: {
+            ...(onboardingRow?.answers || {}),
+            discovery_dating_lane: preferences.datingLane
+          },
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+      if (onboardingSaveError) throw onboardingSaveError;
+    }
     localStorage.setItem(
       getDiscoveryPreferencesStorageKey(),
       JSON.stringify(preferences)
     );
     await loadDiscoveryPreferences();
-    // These Discover controls are explicitly device-local. Do not make a
-    // profile-table request here that can fail and falsely report the save.
     $("discoveryPreferencesStatus").textContent =
-      "Preferences saved on this device.";
+      "Preferences saved. Your Story lanes will follow this selection.";
   } catch (error) {
     console.error("Discover preferences local save failed:", error);
     $("discoveryPreferencesStatus").textContent =

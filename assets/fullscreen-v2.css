@@ -631,3 +631,166 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
   line-height: 1.2 !important;
   border-radius: 9px !important;
 }
+
+
+/* Discover card V2 — phone-only full-width layout, both themes. */
+@media (max-width: 600px) {
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden),
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) {
+    box-sizing: border-box !important;
+    margin-left: calc(-1 * 12px) !important;
+    margin-right: calc(-1 * 12px) !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+
+  /* TEMP TEST — remove the red outline after visual confirmation. */
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden),
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) {
+    outline: 6px solid red !important; /* TEMP TEST */
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #profileList,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #profileList {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #profileList > .discover-option3-card,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #profileList > .discover-option3-card {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    border: 0 !important;
+    border-radius: 20px !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* The photo is the only part given a viewport-height cap. */
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-photo,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-photo {
+    max-height: 46dvh !important;
+    min-height: 280px !important;
+    border-radius: 20px !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-photo > .discover-option3-image,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-photo > .discover-option3-image {
+    max-height: 46dvh !important;
+    min-height: 280px !important;
+    object-fit: cover !important;
+    object-position: center 20% !important;
+    border-radius: 20px !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay {
+    padding: 8px 12px 10px !important;
+    gap: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay h2,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay h2 {
+    margin: 0 0 3px !important;
+    font-size: clamp(21px, 5.5vw, 27px) !important;
+    line-height: 1.12 !important;
+  }
+
+  /* Age is the plain inline span; preserve the separate verified/premium badges. */
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge),
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge) {
+    color: #f7f1e4 !important;
+  }
+
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay h2 > span:not(.discover-verified-badge):not(.tm-premium-profile-badge):not(.tm-special-profile-badge) {
+    color: #241c12 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-new-here-badge,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-new-here-badge,
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-compatibility-badge,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-compatibility-badge {
+    margin-bottom: 4px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay .distance,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay .distance {
+    margin: 0 0 5px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay > button[aria-expanded],
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay > button[aria-expanded] {
+    min-height: 38px !important;
+    margin: 0 0 4px !important;
+    padding: 6px 10px !important;
+    border-radius: 11px !important;
+    font-size: 12px !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-floating-actions,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-floating-actions {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 8px 0 0 !important;
+    padding: 0 !important;
+    gap: 8px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Order: Pass 56px, Like 48px, Super Like 64px. */
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-floating-actions > button[aria-label="Pass on this profile"],
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-floating-actions > button[aria-label="Pass on this profile"] {
+    width: 56px !important;
+    min-width: 56px !important;
+    min-height: 56px !important;
+    padding: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-floating-actions > button[aria-label="Like this profile"],
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-floating-actions > button[aria-label="Like this profile"] {
+    width: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-floating-actions > button[aria-label="Send a Super Like"],
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-floating-actions > button[aria-label="Send a Super Like"] {
+    width: 64px !important;
+    min-width: 64px !important;
+    min-height: 64px !important;
+    padding: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #storiesStatus,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #storiesStatus {
+    color: #aaa39a !important;
+  }
+
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #storiesStatus {
+    color: #777064 !important;
+  }
+}

@@ -571,7 +571,7 @@ AS $function$
         ) <= greatest(1,least(p_max_distance_km,20050))
       )
     );
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.matchmaking_eligible_candidate_ids_v2(p_max_distance_km double precision DEFAULT 20050, p_min_age integer DEFAULT 18, p_max_age integer DEFAULT 79, p_city text DEFAULT NULL::text, p_show_me text DEFAULT 'everyone'::text, p_role_preferences text[] DEFAULT '{}'::text[], p_verified_only boolean DEFAULT false, p_connection_goal text DEFAULT NULL::text, p_max_results integer DEFAULT 100, p_dating_lanes text[] DEFAULT NULL::text[])
  RETURNS TABLE(user_id uuid)

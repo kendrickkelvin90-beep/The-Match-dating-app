@@ -8933,13 +8933,17 @@ function renderMemberNotifications() {
   }
 
   filtered.forEach(notification => {
+    const notificationType = String(notification.type || "").toLowerCase();
+    const isLikeNotification = notificationType === "like" || notificationCategory(notification) === "likes";
+    // Like alerts stay anonymous for every member; Premium access reveals identities only inside Likes.
+    const displayTitle = isLikeNotification ? "Someone likes you" : (notification.title || "Notification");
+    const displayBody = isLikeNotification ? "Open Likes to continue. Premium members can see who liked them." : (notification.body || "");
     const card = document.createElement("article");
     card.className = "notification-card" + (notification.is_read ? "" : " unread");
-    const isPublishedEvent = notification.type === "event_published" && /^event:[0-9a-f-]{36}$/i.test(String(notification.action_url || ""));
-    const hasAction = Boolean(notification.action_url && notification.action_label && !notification.is_read && !isPublishedEvent);
-    card.tabIndex = (hasAction || isPublishedEvent) ? -1 : 0;
-    if (!hasAction && !isPublishedEvent) card.setAttribute("role", "button");
-    card.setAttribute("aria-label", (notification.title || "Notification") + (notification.is_read ? "" : ", unread"));
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-pressed", "false");
+    card.setAttribute("aria-label", displayTitle + (notification.is_read ? "" : ", unread") + ". Open notification");
 
     const icon = document.createElement("div");
     icon.className = "notification-icon";
@@ -8949,9 +8953,9 @@ function renderMemberNotifications() {
     const copy = document.createElement("div");
     copy.className = "notification-copy";
     const title = document.createElement("strong");
-    title.textContent = notification.title || "Notification";
+    title.textContent = displayTitle;
     const body = document.createElement("p");
-    body.textContent = notification.body || "";
+    body.textContent = displayBody;
     const time = document.createElement("time");
     time.dateTime = notification.created_at || "";
     time.textContent = formatNotificationDate(notification.created_at);
@@ -8989,6 +8993,116 @@ function renderMemberNotifications() {
       await loadNotificationBadge();
       return true;
     };
+
+    const announceAndStay = message => {
+      const statusBox = $("notificationsStatus");
+      if (statusBox) {
+        statusBox.textContent = message;
+        statusBox.setAttribute("role", "status");
+        statusBox.setAttribute("aria-live", "polite");
+      }
+    };
+
+    const openNotification = async () => {
+      const type = String(notification.type || "").toLowerCase();
+      const textValue = [notification.title, notification.body].join(" ").toLowerCase();
+      const category = notificationCategory(notification);
+
+      if (type === "message" || category === "messages" || type === "match" || category === "matches") {
+        const targetId = notification.related_user_id;
+        if (targetId) {
+          if (!currentUser || targetId === currentUser.id) {
+            announceAndStay("This conversation is unavailable.");
+            return;
+          }
+
+          // Reuse the same existing server-side permission RPC that the chat
+          // loader uses. It checks block and active-moderation restrictions;
+          // no member lookup or additional data query is introduced here.
+          if (!(await markRead())) return;
+          let permission;
+          try {
+            permission = await db.rpc("can_chat_with_member", { target_user_id: targetId });
+          } catch (error) {
+            console.warn("Notification chat permission check failed:", error);
+            announceAndStay("This conversation could not be verified. Please try again.");
+            return;
+          }
+          if (permission.error || !(permission.data === true || permission.data === "true")) {
+            announceAndStay("This conversation is unavailable.");
+            return;
+          }
+
+          try {
+            show("messages");
+            await loadMyConversations();
+            await openChat(targetId, notification.title || "Conversation");
+            const chatStatus = $("chatPageStatus")?.textContent || "";
+            if (/unavailable|blocked|access could not be checked/i.test(chatStatus)) {
+              show("notificationsPage");
+              announceAndStay("This conversation is unavailable.");
+            }
+          } catch (error) {
+            console.warn("Could not open notification conversation:", error);
+            show("notificationsPage");
+            announceAndStay("Could not open this conversation. Please try again.");
+          }
+          return;
+        }
+        if (type === "match" || category === "matches") {
+          if (!(await markRead())) return;
+          show("matches");
+          await loadMyMatches();
+          return;
+        }
+        announceAndStay("This message notification has no conversation to open.");
+        return;
+      }
+
+      if (type === "like" || category === "likes") {
+        if (!(await markRead())) return;
+        show("likes");
+        await loadLikesPage();
+        return;
+      }
+
+      if (type === "event_published" || type.includes("event")) {
+        if (!(await markRead())) return;
+        const eventMatch = String(notification.action_url || "").match(/^event:([0-9a-f-]{36})$/i);
+        if (eventMatch && typeof window.openPublishedEventById === "function") {
+          await window.openPublishedEventById(eventMatch[1]);
+        } else {
+          show("eventsPage");
+        }
+        return;
+      }
+
+      if (type.includes("story") || type === "member_welcome_back") {
+        if (!(await markRead())) return;
+        show("discover");
+        return;
+      }
+
+      if (type.includes("verif") || /verif|selfie|identity/.test(textValue)) {
+        if (!(await markRead())) return;
+        show("verificationPage");
+        await loadVerificationStatus();
+        return;
+      }
+
+      if (type.includes("account") || category === "account") {
+        if (!(await markRead())) return;
+        show("settings");
+        return;
+      }
+
+      if (!(await markRead())) return;
+      show("settings");
+    };
+
+    // Keep the existing explicit action buttons independent of the card.
+    const isPublishedEvent = notification.type === "event_published" && /^event:[0-9a-f-]{36}$/i.test(String(notification.action_url || ""));
+    const hasAction = Boolean(notification.action_url && notification.action_label && !notification.is_read && !isPublishedEvent);
     if (hasAction) {
       const actions = document.createElement("div");
       actions.className = "notification-actions";
@@ -9006,9 +9120,13 @@ function renderMemberNotifications() {
       const primary = document.createElement("button");
       primary.type = "button";
       primary.className = "btn primary";
-      primary.textContent = notification.action_label || (isEngagementAction ? "Open" : "Yes, Renew");
+      primary.textContent = isLikeNotification ? "See your likes" : (notification.action_label || (isEngagementAction ? "Open" : "Yes, Renew"));
       primary.addEventListener("click", async event => {
         event.stopPropagation();
+        if (isLikeNotification || notificationDestination === "messages" || notificationDestination === "matches" || notificationDestination === "discover") {
+          await openNotification();
+          return;
+        }
         if (!(await markRead())) return;
         if (notificationDestination === "matches") {
           show("matches");
@@ -9035,34 +9153,46 @@ function renderMemberNotifications() {
       actions.append(primary, dismiss);
       copy.appendChild(actions);
     }
+
     if (isPublishedEvent) {
-      card.classList.add("notification-actionable");
-      card.tabIndex = 0;
-      card.setAttribute("role", "button");
-      card.setAttribute("aria-label", (notification.title || "New event posted") + ". Open event details");
-      const openEvent = async () => {
-        if (!notification.is_read && !(await markRead())) return;
-        const eventId = String(notification.action_url).slice("event:".length);
-        if (typeof window.openPublishedEventById === "function") {
-          await window.openPublishedEventById(eventId);
-        }
-      };
-      card.addEventListener("click", openEvent);
-      card.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openEvent(); }
-      });
       const viewEvent = document.createElement("button");
       viewEvent.type = "button";
       viewEvent.className = "btn primary";
       viewEvent.textContent = "View event";
-      viewEvent.addEventListener("click", event => { event.stopPropagation(); openEvent(); });
-      copy.appendChild(viewEvent);
-    } else if (!hasAction) {
-      card.addEventListener("click", markRead);
-      card.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); markRead(); }
+      viewEvent.addEventListener("click", event => {
+        event.stopPropagation();
+        openNotification();
       });
+      copy.appendChild(viewEvent);
     }
+
+    const setPressed = pressed => {
+      card.setAttribute("aria-pressed", pressed ? "true" : "false");
+      card.classList.toggle("is-pressed", pressed);
+      card.style.transform = pressed ? "scale(.99)" : "";
+      card.style.filter = pressed ? "brightness(.9)" : "";
+    };
+    card.addEventListener("pointerdown", () => setPressed(true));
+    ["pointerup", "pointercancel", "pointerleave", "blur"].forEach(name => {
+      card.addEventListener(name, () => setPressed(false));
+    });
+    card.addEventListener("keydown", event => {
+      if (event.target !== card) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        setPressed(true);
+        if (event.repeat) return;
+        openNotification();
+      }
+    });
+    card.addEventListener("keyup", event => {
+      if (event.key === "Enter" || event.key === " ") setPressed(false);
+    });
+    card.addEventListener("click", event => {
+      if (event.target.closest("button")) return;
+      openNotification();
+    });
+
     list.appendChild(card);
   });
 }
@@ -28129,7 +28259,7 @@ body > main > .panel:not(.hidden) {
   box-sizing: border-box;
 }
 </style>
-<link rel="stylesheet" href="/assets/fullscreen-v2.css?v=1">
+<link rel="stylesheet" href="/assets/fullscreen-v2.css?v=20261222b">
 
 </body></html>
 

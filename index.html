@@ -12407,12 +12407,32 @@ function deriveDatingLaneFromOrientation(orientation, legacyCommunity = "") {
   return ["straight", "lgbtq"].includes(legacy) ? legacy : "";
 }
 
+// Trans members are classified by the gender they identify as and the
+// gender(s) they choose to date. Trans status alone never assigns a lane.
+function deriveDatingLaneFromMember(orientation, legacyCommunity = "", genderIdentity = "", interestedIn = "") {
+  const identity = String(genderIdentity || "").trim().toLowerCase();
+  const preference = String(interestedIn || "").trim().toLowerCase();
+  const isTransMan = ["trans man", "transgender man"].includes(identity);
+  const isTransWoman = ["trans woman", "transgender woman"].includes(identity);
+  const wantsMen = ["men", "man"].includes(preference);
+  const wantsWomen = ["women", "woman"].includes(preference);
+
+  if (isTransMan && wantsWomen) return "straight";
+  if (isTransMan && wantsMen) return "lgbtq";
+  if (isTransWoman && wantsMen) return "straight";
+  if (isTransWoman && wantsWomen) return "lgbtq";
+
+  return deriveDatingLaneFromOrientation(orientation, legacyCommunity);
+}
+
 async function loadCurrentMemberOrientation() {
   if (!currentUser?.id) {
     currentMemberOrientation = "";
     currentMemberOrientationMissing = false;
     currentMemberCommunity = "";
     currentMemberLegacyCommunity = "";
+    currentMemberGenderIdentity = "";
+    currentMemberInterestedIn = "";
     return currentMemberOrientation;
   }
   const { data, error } = await db.from("member_onboarding")
@@ -12420,14 +12440,19 @@ async function loadCurrentMemberOrientation() {
   if (error) throw error;
   const savedOrientation = String(data?.answers?.sexual_orientation || "").trim();
   currentMemberLegacyCommunity = String(data?.answers?.dating_community || "");
-  currentMemberOrientationMissing = !savedOrientation && !["straight", "lgbtq"].includes(currentMemberLegacyCommunity.trim().toLowerCase());
   currentMemberOrientation = savedOrientation || "Prefer not to say";
-  currentMemberCommunity = deriveDatingLaneFromOrientation(currentMemberOrientation, currentMemberLegacyCommunity);
   const { data: registeredProfile, error: registeredProfileError } = await db.from("profiles")
     .select("gender_identity,interested_in").eq("id", currentUser.id).maybeSingle();
   if (registeredProfileError) throw registeredProfileError;
   currentMemberGenderIdentity = String(data?.answers?.gender_identity || registeredProfile?.gender_identity || "");
   currentMemberInterestedIn = String(data?.answers?.interested_in || registeredProfile?.interested_in || "");
+  currentMemberCommunity = deriveDatingLaneFromMember(
+    currentMemberOrientation,
+    currentMemberLegacyCommunity,
+    currentMemberGenderIdentity,
+    currentMemberInterestedIn
+  );
+  currentMemberOrientationMissing = !currentMemberCommunity;
   if ($("gender") && currentMemberGenderIdentity) $("gender").value = currentMemberGenderIdentity;
   if ($("interest") && currentMemberInterestedIn) $("interest").value = currentMemberInterestedIn;
   if ($("gender")) $("gender").disabled = !!(data?.answers?.gender_identity || registeredProfile?.gender_identity);
@@ -12917,9 +12942,14 @@ if(profileBioHasPhoneNumber($("bio").value)) {
   throw Error("For your safety, phone numbers are not allowed in profile details. Please remove the number and save again.");
 }
 
-// The existing private orientation determines which dating lane is used.
+// Keep profile-save lane decisions consistent with the server-side rule.
 const newOrientation = currentMemberOrientation || "Prefer not to say";
-const newCommunity = currentMemberCommunity || deriveDatingLaneFromOrientation(newOrientation, currentMemberLegacyCommunity);
+const newCommunity = deriveDatingLaneFromMember(
+  newOrientation,
+  currentMemberLegacyCommunity,
+  currentMemberGenderIdentity || $("gender")?.value,
+  currentMemberInterestedIn || $("interest")?.value
+);
 
 // Role preferences are optional for the expanded general dating platform.
 let p={

@@ -16,7 +16,9 @@ as $function$
     p_viewer_id is not null
     and p_candidate_id is not null
     and p_viewer_id <> p_candidate_id
-    and viewer_profile.gender_identity in (
+    and lower(btrim(coalesce(
+      viewer_onboarding.answers ->> 'gender_identity', viewer_profile.gender_identity, ''
+    ))) in (
       'trans man', 'transgender man', 'trans woman', 'transgender woman'
     )
     and private.member_dating_community(p_viewer_id) in ('straight', 'lgbtq')
@@ -32,6 +34,8 @@ as $function$
     and private.member_meets_partner_preferences(p_viewer_id, p_candidate_id)
     and private.member_meets_partner_preferences(p_candidate_id, p_viewer_id)
   from public.profiles viewer_profile
+  left join public.member_onboarding viewer_onboarding
+    on viewer_onboarding.user_id = viewer_profile.id
   join public.profiles candidate_profile on candidate_profile.id = p_candidate_id
   where viewer_profile.id = p_viewer_id;
 $function$;

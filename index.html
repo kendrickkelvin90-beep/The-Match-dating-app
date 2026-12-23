@@ -17689,9 +17689,10 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
         .update({ interested_in: interestedIn }).eq("id", currentUser.id);
       if (profilePreferenceError) throw profilePreferenceError;
       if ($("interest")) $("interest").value = interestedIn;
+      const { showOnline, ...savedPreferences } = saved;
       const { error: serverSaveError } = await db.rpc("save_my_discover_preferences", {
-        p_preferences: saved,
-        p_show_online: saved.showOnline !== false
+        p_preferences: savedPreferences,
+        p_show_online: showOnline !== false
       });
       if (serverSaveError) throw serverSaveError;
       renderDiscoverFilterSummary(saved);

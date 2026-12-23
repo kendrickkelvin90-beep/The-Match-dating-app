@@ -14977,9 +14977,9 @@ superLike.onclick=async()=>{
         const dx = (event.clientX ?? swipeGesture.lastX) - swipeGesture.startX;
         const dy = (event.clientY ?? swipeGesture.lastY) - swipeGesture.startY;
         const horizontal = swipeGesture.horizontal && Math.abs(dx) >= Math.abs(dy) * 1.15;
+        if (!horizontal) { resetSwipeDrag(); return; }
         swipeGesture.active = false;
         swipeGesture.horizontal = false;
-        if (!horizontal) { resetSwipeDrag(); return; }
         suppressPhotoTapUntil = Date.now() + 500;
         if (Math.abs(dx) >= swipeThreshold) { if (dx < 0) pass.click(); else like.click(); }
         else {

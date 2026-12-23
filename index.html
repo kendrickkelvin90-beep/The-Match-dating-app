@@ -17221,7 +17221,10 @@ $("backFromNotifications").onclick = () => {
 };
  
 function applyAppTheme(theme) {
-  const selectedTheme = theme === "light" ? "light" : "dark";
+  const requestedTheme = theme === "light" || theme === "system" ? theme : "dark";
+  const selectedTheme = requestedTheme === "system"
+    ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+    : requestedTheme;
 
   document.body.classList.toggle(
     "light-theme",
@@ -17245,21 +17248,24 @@ function applyAppTheme(theme) {
   }
 
   try {
-    localStorage.setItem("theMatchTheme", selectedTheme);
+    localStorage.setItem("theMatchTheme", requestedTheme);
   } catch (error) {
     console.warn("Could not save theme preference:", error);
   }
 }
 
-let savedAppTheme = "dark";
+let savedAppTheme = "light";
 
 try {
-  savedAppTheme = localStorage.getItem("theMatchTheme") || "dark";
+  savedAppTheme = localStorage.getItem("theMatchTheme") || "light";
 } catch (error) {
   console.warn("Could not read saved theme preference:", error);
 }
 
 applyAppTheme(savedAppTheme);
+window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => {
+  if (savedAppTheme === "system") applyAppTheme("system");
+});
 
 $("appThemeSelect").addEventListener("change", event => {
   applyAppTheme(event.target.value);

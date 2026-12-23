@@ -875,8 +875,8 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
     padding: 0 !important;
   }
 
-  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Pass on this profile"],
-  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Pass on this profile"] {
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button.btn.secondary,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button.btn.secondary {
     width: 56px !important;
     min-width: 56px !important;
     height: 56px !important;
@@ -886,8 +886,8 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
     font-size: 27px !important;
   }
 
-  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Like this profile"],
-  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Like this profile"] {
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button.btn.primary,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button.btn.primary {
     width: 48px !important;
     min-width: 48px !important;
     height: 48px !important;
@@ -897,8 +897,8 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
     font-size: 26px !important;
   }
 
-  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Send a Super Like"],
-  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Send a Super Like"] {
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button.discover-super-like,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button.discover-super-like {
     width: 64px !important;
     min-width: 64px !important;
     height: 64px !important;

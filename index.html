@@ -10413,11 +10413,13 @@ async function reviewMatchAdminRequest(table, id, decision) {
   }
 
   let adminNote = null;
-  if (table === "premium_payment_requests" && decision === "rejected") {
+  if ((table === "premium_payment_requests" || table === "verification_requests") && decision === "rejected") {
     adminNote = await matchPrompt(
-      "Please enter the reason for rejecting this membership payment. The member will see this explanation in their payment history and notification.",
+      table === "verification_requests"
+        ? "Explain why this face scan was not approved. The member will receive this reason in their in-app and phone notification and can submit a new scan."
+        : "Please enter the reason for rejecting this membership payment. The member will see this explanation in their payment history and notification.",
       "",
-      { title: "Reason for rejection", placeholder: "Explain what needs to be corrected...", multiline: true, maxLength: 1000, confirmText: "Continue" }
+      { title: "Reason for rejection", placeholder: table === "verification_requests" ? "For example: face not centred, image unclear, or face partly covered..." : "Explain what needs to be corrected...", multiline: true, maxLength: 1000, confirmText: "Continue" }
     );
     if (adminNote === null) return;
     adminNote = adminNote.trim();
@@ -12216,154 +12218,115 @@ function startMatchLitePromotionSchedule() {
   window.matchLitePromoTimer=setInterval(tick,15000);
 }
 
+async function completeExpiredVerificationAccountReset(user) {
+  const confirmation = await matchPrompt(
+    "Your original 14-day verification period and both 14-day renewals have ended. To register again with this same email, your current account must be permanently deleted. This removes your profile, matches, chats, likes, notifications and associated media. This cannot be undone. Type DELETE_MY_ACCOUNT to confirm.",
+    "",
+    { title: "Start a fresh Match account", placeholder: "Type DELETE_MY_ACCOUNT", maxLength: 17, confirmText: "Permanently delete" }
+  );
+
+  if (confirmation !== "DELETE_MY_ACCOUNT") {
+    await db.auth.signOut();
+    currentUser = null;
+    approxLocation = null;
+    show("welcome", false);
+    alert("Your account has not been deleted. You can sign in again if you want to continue with the account reset.");
+    return false;
+  }
+
+  status("profileStatus", "Securely preparing your account reset...");
+  const { data, error } = await db.functions.invoke("delete-account", {
+    body: { confirm: "DELETE_MY_ACCOUNT" }
+  });
+  if (error) throw error;
+  if (!data?.success) throw new Error(data?.error || "The account could not be reset.");
+
+  await db.auth.signOut();
+  currentUser = null;
+  approxLocation = null;
+  show("welcome", false);
+  alert("Your previous account has been deleted. You can now create a fresh The Match account using the same email address.");
+  return false;
+}
+
 async function enforceVerificationGracePeriod(user) {
   try {
-    const { data: profile, error } = await db
-      .from("profiles")
-      .select("is_verified,verification_level,verification_grace_started_at")
-      .eq("id", user.id)
-      .maybeSingle();
-
+    const { data, error } = await db.rpc("claim_verification_grace_period");
     if (error) throw error;
-    if (!profile) return true;
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result || result.status === "no_profile" || result.status === "verified") return true;
 
-    const verified =
-      profile.is_verified === true ||
-      ["basic", "enhanced"].includes(
-        profile.verification_level || "none"
-      );
-
-    if (verified) {
-      if (profile.verification_grace_started_at) {
-        await db.from("profiles")
-          .update({ verification_grace_started_at: null })
-          .eq("id", user.id);
-      }
-      return true;
+    if (result.status === "exhausted") {
+      return await completeExpiredVerificationAccountReset(user);
     }
 
-    let startedAt = profile.verification_grace_started_at;
-
-    if (!startedAt) {
-      startedAt = new Date().toISOString();
-
-      const { error: startError } = await db.from("profiles")
-        .update({ verification_grace_started_at: startedAt })
-        .eq("id", user.id);
-
-      if (startError) throw startError;
-    }
-
-    const elapsedMs = Date.now() - new Date(startedAt).getTime();
-    const daysLeft = Math.max(
-      0,
-      14 - Math.ceil(elapsedMs / 86400000)
-    );
-const gracePeriodExpired = elapsedMs >= 14 * 86400000;
-
-
-if (gracePeriodExpired) {
-  try {
-    const { error: notificationError } = await db.rpc(
-      "notify_admins_verification_grace_expired"
-    );
-
-    if (notificationError) throw notificationError;
-  } catch (notificationError) {
-    console.error(
-      "Supervisor expiry notification failed:",
-      notificationError
-    );
-  }
-}
-                                         
-    if (elapsedMs >= 14 * 86400000) {
-      await db.auth.signOut();
-      currentUser = null;
-      approxLocation = null;
-      show("welcome", false);
-
+    const daysLeft = Math.max(0, Number(result.days_remaining) || 0);
+    const renewalsUsed = Math.max(0, Number(result.renewals_used) || 0);
+    if (result.status === "renewed") {
+      const remaining = Math.max(0, Number(result.renewals_remaining) || 0);
       alert(
-        "Your 14-day verification grace period has ended. " +
-        "Please sign in again and complete profile verification."
+        "Your verification grace period has been renewed for another 14 days. " +
+        "You have used " + renewalsUsed + " of 2 renewals and have " +
+        remaining + " renewal(s) remaining. Please submit your face scan before this period ends."
       );
-
-      return false;
     }
 
     try {
-      const { data: recent } = await db.from("notifications")
+      const { data: recent, error: recentError } = await db.from("notifications")
         .select("id")
         .eq("user_id", user.id)
         .eq("type", "verification_reminder")
-        .gte(
-          "created_at",
-          new Date(Date.now() - 3 * 86400000).toISOString()
-        )
+        .gte("created_at", new Date(Date.now() - 3 * 86400000).toISOString())
         .limit(1);
-
+      if (recentError) throw recentError;
       if (!recent || recent.length === 0) {
-        await db.from("notifications").insert({
+        const { error: insertError } = await db.from("notifications").insert({
           user_id: user.id,
           type: "verification_reminder",
-          title: "Verify your Match profile 🛡️",
-          body:
-            "Please verify your profile within " +
-            daysLeft +
-            " day(s) to keep using The Match."
+          title: "Complete your profile verification",
+          body: "Please submit your face scan. You have " + daysLeft +
+            " day(s) left in this 14-day period."
         });
+        if (insertError) throw insertError;
       }
     } catch (noticeError) {
-      console.warn(
-        "Verification reminder could not be saved:",
-        noticeError
-      );
+      console.warn("Verification reminder could not be saved:", noticeError);
     }
 
     if (!sessionStorage.getItem("matchVerificationReminderShown")) {
       sessionStorage.setItem("matchVerificationReminderShown", "1");
-
       const overlay = document.createElement("div");
       overlay.style.cssText =
         "position:fixed;inset:0;z-index:12000;background:#000b;" +
         "display:flex;align-items:center;justify-content:center;padding:18px;";
-
       const card = document.createElement("div");
       card.style.cssText =
         "width:100%;max-width:400px;padding:24px;border-radius:18px;" +
-        "background:#171117;border:1px solid #673047;color:#fff;" +
-        "font-family:Arial,sans-serif;";
-
+        "background:#171717;border:1px solid #b58a3c;color:#fff;";
       const heading = document.createElement("h2");
-      heading.textContent = "Verify your profile 🛡️";
-      heading.style.color = "#ff6b98";
-
+      heading.textContent = "Complete your verification";
+      heading.style.color = "#e4c982";
       const message = document.createElement("p");
       message.textContent =
-        "Your profile is not verified yet. You have " +
-        daysLeft +
-        " day(s) left in your 14-day grace period. " +
-        "Free and Premium members are both included.";
+        "You have " + daysLeft + " day(s) left in your current 14-day verification period. " +
+        "Your account remains available during this period. Two additional 14-day renewals are available if needed.";
       message.style.lineHeight = "1.6";
-
       const verify = document.createElement("button");
-      verify.textContent = "Go to verification";
+      verify.textContent = "Go to face scan";
       verify.style.cssText =
         "width:100%;padding:12px;border:0;border-radius:10px;" +
-        "background:#ff416d;color:#fff;font-weight:bold;margin-top:10px;";
+        "background:#d8b56b;color:#17130b;font-weight:bold;margin-top:10px;";
       verify.onclick = () => {
         overlay.remove();
         show("verificationPage");
         loadVerificationStatus();
       };
-
       const later = document.createElement("button");
-      later.textContent = "Continue for now";
+      later.textContent = "Continue to The Match";
       later.style.cssText =
-        "width:100%;padding:12px;border:1px solid #673047;" +
+        "width:100%;padding:12px;border:1px solid #765d32;" +
         "border-radius:10px;background:transparent;color:#fff;margin-top:8px;";
       later.onclick = () => overlay.remove();
-
       card.append(heading, message, verify, later);
       overlay.appendChild(card);
       document.body.appendChild(overlay);
@@ -12372,7 +12335,7 @@ if (gracePeriodExpired) {
     return true;
   } catch (error) {
     console.error("Verification grace-period check failed:", error);
-    // Do not lock members out if the verification check itself fails.
+    // A temporary RPC/network failure must not lock a member out.
     return true;
   }
 }
@@ -21575,7 +21538,7 @@ async function loadVerificationStatus() {
       if (profileButton) profileButton.textContent = "Under review";
       box.textContent = "Under review";
     } else if (rejected) {
-      const reason = String(latest.rejection_reason || latest.admin_note || latest.review_note || "").trim();
+      const reason = String(latest.reviewer_note || latest.rejection_reason || latest.admin_note || latest.review_note || "").trim();
       state.innerHTML = '<div class="verification-rejected-mark" aria-hidden="true">!</div><h3>Scan not approved</h3><p></p>';
       state.querySelector("p").textContent = reason ? "Reason: " + reason : "Your previous scan was not approved. You can start a new scan.";
       if (profileButton) profileButton.textContent = "Try verification again";

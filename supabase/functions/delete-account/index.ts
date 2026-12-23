@@ -162,6 +162,9 @@ Deno.serve(async (req: Request) => {
     // Clear the member's own restricted-reference rows first so Auth deletion can
     // cascade the rest of their private profile, matches, chats and notifications.
     const restrictedCleanup = [
+      await admin.from("coin_purchase_requests").update({ reviewed_by: null }).eq("reviewed_by", userId),
+      await admin.from("match_event_promotion_payments").update({ reviewed_by: null }).eq("reviewed_by", userId),
+      await admin.from("match_events").update({ reviewed_by: null }).eq("reviewed_by", userId),
       await admin.from("match_event_tickets").update({ checked_in_by: null }).eq("checked_in_by", userId),
       await admin.from("match_event_tickets").delete().eq("owner_id", userId),
       await admin.from("match_event_orders").delete().eq("buyer_id", userId),

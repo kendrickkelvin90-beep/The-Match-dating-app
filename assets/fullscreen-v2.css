@@ -797,3 +797,114 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
     color: #777064 !important;
   }
 }
+
+
+/* Discover V2 finishing pass — balanced gutters, visible Stories, compact actions. */
+@media (max-width: 600px) {
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden),
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) {
+    width: auto !important;
+    max-width: none !important;
+    margin-left: calc(-1 * 12px) !important;
+    margin-right: calc(-1 * 12px) !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #storiesSection,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #storiesSection {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #storiesSection .stories-list,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #storiesSection .stories-list {
+    box-sizing: border-box !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    scroll-padding-left: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-rewind-control,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-rewind-control {
+    position: absolute !important;
+    top: 10px !important;
+    left: 10px !important;
+    right: auto !important;
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 !important;
+    pointer-events: auto !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-rewind-control > button,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-rewind-control > button {
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 8px 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock .discover-floating-actions,
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock .discover-floating-actions {
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Pass on this profile"],
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Pass on this profile"] {
+    width: 56px !important;
+    min-width: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    padding: 0 !important;
+    font-size: 27px !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Like this profile"],
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Like this profile"] {
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    padding: 0 !important;
+    font-size: 26px !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Send a Super Like"],
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-action-dock button[aria-label="Send a Super Like"] {
+    width: 64px !important;
+    min-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    padding: 0 !important;
+    font-size: 29px !important;
+  }
+}

@@ -12363,6 +12363,7 @@ function profileBioHasPhoneNumber(value) {
 
 let currentMemberOrientation = "";
 let currentMemberOrientationMissing = false;
+let currentMemberDiscoveryLane = "";
 let currentMemberCommunity = "";
 let currentMemberLegacyCommunity = "";
 let currentMemberGenderIdentity = "";
@@ -12388,7 +12389,8 @@ function isTransgenderOrBisexualDiscoveryMember() {
   return ["trans man", "transgender man", "trans woman", "transgender woman"].includes(identity) || orientation === "bisexual";
 }
 function getDiscoveryLaneFilter(saved = {}) {
-  const lane = ["straight", "lgbtq", "both"].includes(saved.datingLane) ? saved.datingLane : "both";
+  const savedLane = ["straight", "lgbtq", "both"].includes(saved.datingLane) ? saved.datingLane : currentMemberDiscoveryLane;
+  const lane = ["straight", "lgbtq", "both"].includes(savedLane) ? savedLane : "both";
   return lane === "straight" ? ["straight"] : lane === "lgbtq" ? ["lgbtq"] : ["straight", "lgbtq"];
 }
 function getTransBiShowMeDefault() {
@@ -12423,6 +12425,7 @@ async function loadCurrentMemberOrientation() {
   if (!currentUser?.id) {
     currentMemberOrientation = "";
     currentMemberOrientationMissing = false;
+    currentMemberDiscoveryLane = "";
     currentMemberCommunity = "";
     currentMemberLegacyCommunity = "";
     currentMemberGenderIdentity = "";
@@ -12433,6 +12436,7 @@ async function loadCurrentMemberOrientation() {
     .select("answers").eq("user_id", currentUser.id).maybeSingle();
   if (error) throw error;
   const savedOrientation = String(data?.answers?.sexual_orientation || "").trim();
+  currentMemberDiscoveryLane = ["straight", "lgbtq", "both"].includes(data?.answers?.discovery_dating_lane) ? data.answers.discovery_dating_lane : "";
   currentMemberLegacyCommunity = String(data?.answers?.dating_community || "");
   currentMemberOrientation = savedOrientation || "Prefer not to say";
   const { data: registeredProfile, error: registeredProfileError } = await db.from("profiles")
@@ -13183,6 +13187,18 @@ function applyLifestyleDiscoveryScores(people, viewerDetails) {
   });
 }
 
+function filterDiscoverProfilesByInterestPreference(people, rawPreference) {
+  const requested = String(rawPreference || "").toLowerCase().split(/[,;|/]+/).map(value => value.trim()).filter(Boolean);
+  if (!requested.length) return people || [];
+  return (people || []).filter(person => {
+    const candidateInterests = Array.isArray(person.shared_dating_details?.interests) ? person.shared_dating_details.interests : [];
+    return requested.some(preference => candidateInterests.some(value => {
+      const candidate = String(value || "").toLowerCase().trim();
+      return candidate && (candidate === preference || candidate.includes(preference) || preference.includes(candidate));
+    }));
+  });
+}
+
 function appendSharedDatingDetails(panel, details) {
   if (!panel || !details) return;
   if (Array.isArray(details.interests) && details.interests.length) {
@@ -13305,30 +13321,18 @@ async function loadNearby(){
     const straightMode = currentMemberCommunity === "straight" && !transBiMode;
     const savedPreferences = straightMode
       ? { ...allSavedPreferences, ...(allSavedPreferences.straight || {}) }
-      : (viewerPremium || transBiMode) ? allSavedPreferences : {
-          location: allSavedPreferences.location || "",
-          showMe: allSavedPreferences.showMe || "everyone",
-          lookingFor: allSavedPreferences.lookingFor || "",
-          prioritiseSharedInterests: !!allSavedPreferences.prioritiseSharedInterests,
-          lifestyleDiscovery: allSavedPreferences.lifestyleDiscovery === true
-        };
+      : allSavedPreferences;
     const preferredLocation = (savedPreferences.location || "").trim();
     // Discover is intentionally wide-ranging by default. A Premium member's
     // explicitly selected distance remains respected; Nearby stays separate at 50 km.
     // When a member selects a city/area, that regional selection is the
     // Discover boundary. Do not additionally clip it around the member's
     // current GPS point (which could hide the very city they selected).
-    const maxDistance = straightMode
-      ? (preferredLocation ? 20050 : Math.min(Number(savedPreferences.distance || 50), viewerPremium ? 200 : 50))
-      : preferredLocation
-        ? 20050
-        : viewerPremium && Number(savedPreferences.distance) > 0
-          ? Math.min(Number(savedPreferences.distance), 20050)
-          : 20050;
-    const minAge = viewerPremium ? (Number(savedPreferences.minAge) || 18) : 18;
-    const maxAge = viewerPremium
-      ? Math.min(Number(savedPreferences.maxAge) || 79, 99)
-      : 79;
+    const maxDistance = preferredLocation
+      ? 20050
+      : Math.min(Number(savedPreferences.distance || 50), viewerPremium ? 200 : 50);
+    const minAge = Math.max(18, Number(savedPreferences.minAge) || 18);
+    const maxAge = Math.min(Number(savedPreferences.maxAge) || 79, viewerPremium ? 99 : 79);
     const showMe = transBiMode
       ? (savedPreferences.showMe === "everyone" ? "men_and_women" : (savedPreferences.showMe || getTransBiShowMeDefault()))
       : (savedPreferences.showMe || "everyone");
@@ -13401,6 +13405,7 @@ let people = (peopleData || []).filter(person => eligibleIds.has(person.id)).map
     if (verificationError) throw verificationError;
     let viewerLifestyleDetails = ownLifestyleDetails || {};
     people = applyLifestyleDiscoveryScores(enrichedPeople, viewerLifestyleDetails);
+    people = filterDiscoverProfilesByInterestPreference(people, savedPreferences.interests);
     console.debug("[The Match][Discover] profile enrichment ready", Math.round(performance.now() - enrichmentStartedAt), "ms");
 
     if (discoverIds.length) {
@@ -13525,6 +13530,7 @@ if (!people.length && viewerPremium && savedPreferences.expandRange && (preferre
   if (viewerLifestyleDetails) {
     people = applyLifestyleDiscoveryScores(people, viewerLifestyleDetails);
   }
+  people = filterDiscoverProfilesByInterestPreference(people, savedPreferences.interests);
   const expandedIds = people.map(p => p.id);
 
   if (expandedIds.length) {
@@ -13645,7 +13651,7 @@ if (discoverMemberIds.length) {
 }
 
 if (!people.length && !discoverEventCards.length) {
-  status("discoverStatus", "No profiles or published events are available right now. Check back soon.");
+  status("discoverStatus", "No profiles match your current Discover preferences in this lane yet. Try widening your age or distance filters, or check back later.");
   $("discoverStatus")?.classList.remove("tm-discover-loading");
   $("discoverStatus")?.classList.add("tm-discover-empty");
   if (discoverRefreshButton) {
@@ -17745,7 +17751,8 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
 
     const straightSaved = saved.straight || {};
     if (transBiMode) {
-      $("transBiDatingLane").value = ["straight", "lgbtq", "both"].includes(saved.datingLane) ? saved.datingLane : "both";
+      const savedLane = ["straight", "lgbtq", "both"].includes(saved.datingLane) ? saved.datingLane : currentMemberDiscoveryLane;
+      $("transBiDatingLane").value = ["straight", "lgbtq", "both"].includes(savedLane) ? savedLane : "both";
       const label = $("discoveryShowMeLabel");
       if (label) label.textContent = "Who would you like to meet?";
       const showMeControl = $("discoveryShowMe");

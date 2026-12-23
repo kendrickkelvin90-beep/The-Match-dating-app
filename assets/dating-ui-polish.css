@@ -1483,3 +1483,81 @@ body.light-theme {
     opacity: 1 !important;
   }
 }
+
+
+/* Discover card phone-only refinements — branch discover-card */
+@media (max-width: 600px) {
+  /* The age is the unbadged, medium-weight span appended to the name. */
+  #discover .discover-option3-overlay h2 > span[style*="font-weight:500"] {
+    color: #f5f1e8 !important;
+  }
+  body.light-theme #discover .discover-option3-overlay h2 > span[style*="font-weight:500"] {
+    color: #241c12 !important;
+  }
+
+  /* Limit the actual profile photo, not the card or its surrounding layout. */
+  #discover .discover-option3-card > .discover-option3-photo > .discover-option3-image {
+    max-height: 52dvh !important;
+    min-height: 320px !important;
+    object-fit: cover !important;
+  }
+
+  /* Reduce the overlay's internal breathing room without changing its layout mode. */
+  #discover .discover-option3-overlay {
+    padding: 48px 12px max(10px, env(safe-area-inset-bottom)) !important;
+    gap: 3px !important;
+  }
+  #discover .discover-option3-overlay h2 {
+    margin: 0 0 3px !important;
+    line-height: 1.08 !important;
+  }
+  #discover .discover-new-here-badge,
+  #discover .discover-compatibility-badge,
+  #discover .discover-lifestyle-match-badge,
+  #discover .discover-interest-match-badge {
+    margin-top: 0 !important;
+    margin-bottom: 4px !important;
+    padding: 4px 8px !important;
+  }
+  #discover .discover-option3-overlay .distance {
+    margin: 0 0 5px !important;
+  }
+  #discover .discover-option3-overlay button[aria-expanded] {
+    min-height: 44px !important;
+    margin: 0 0 4px !important;
+    padding: 7px 10px !important;
+  }
+  #discover .discover-option3-overlay .discover-floating-actions {
+    gap: 10px !important;
+    margin: 5px 0 0 !important;
+  }
+
+  /* Visual diameters: Pass 56px, Super Like 48px, Like 64px.
+     Scaling avoids changing the protected action-button height/flex properties. */
+  #discover .discover-floating-actions > button[aria-label="Pass on this profile"] {
+    transform: scale(.8485) !important;
+  }
+  #discover .discover-floating-actions > button.discover-super-like {
+    transform: scale(.7273) !important;
+  }
+  #discover .discover-floating-actions > button[aria-label="Like this profile"] {
+    transform: scale(.9697) !important;
+  }
+  #discover #storiesStatus {
+    color: #c5b1bb !important;
+  }
+  body.light-theme #discover #storiesStatus {
+    color: #62594d !important;
+  }
+}
+@media (max-width: 600px) and (max-width: 380px) {
+  #discover .discover-floating-actions > button[aria-label="Pass on this profile"] {
+    transform: scale(.9333) !important;
+  }
+  #discover .discover-floating-actions > button.discover-super-like {
+    transform: scale(.8) !important;
+  }
+  #discover .discover-floating-actions > button[aria-label="Like this profile"] {
+    transform: scale(1.0667) !important;
+  }
+}

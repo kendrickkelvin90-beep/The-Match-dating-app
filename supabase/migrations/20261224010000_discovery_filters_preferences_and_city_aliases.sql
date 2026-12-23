@@ -365,3 +365,438 @@ grant execute on function public.save_my_discover_preferences(jsonb,boolean) to 
 grant execute on function public.set_my_online_visibility(boolean) to authenticated;
 grant execute on function public.admin_upsert_discovery_city_alias(text,text) to authenticated;
 grant execute on function public.admin_unmatched_discovery_city_count() to authenticated;
+
+-- Secure city/state, online-presence and finite-distance enforcement.
+create or replace function private.discovery_city_matches_alias(p_city text,p_alias text)
+returns boolean language sql immutable parallel safe set search_path = ''
+as $$
+  select case when private.normalize_discovery_city(p_city)='' or private.normalize_discovery_city(p_alias)='' then false
+    else exists (
+      select 1 from private.discovery_city_state_aliases a
+      where a.normalized_alias=private.normalize_discovery_city(p_alias)
+        and pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' '||a.normalized_alias||' ')>0
+        and (
+          not a.requires_context
+          or exists(select 1 from unnest(a.context_terms) t(term)
+            where pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' '||private.normalize_discovery_city(t.term)||' ')>0)
+        )
+    )
+  end;
+$$;
+
+CREATE OR REPLACE FUNCTION public.discover_profiles_secure(p_max_distance_km double precision DEFAULT 20050, p_min_age integer DEFAULT 18, p_max_age integer DEFAULT 79, p_city text DEFAULT NULL::text)
+ RETURNS TABLE(id uuid, display_name text, age smallint, gender_identity text, interested_in text, bio text, city text, is_verified boolean, sexual_roles text[], verification_level text, distance_km double precision)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select
+    p.id,
+    p.display_name,
+    p.age,
+    p.gender_identity,
+    p.interested_in,
+    p.bio,
+    p.city,
+    p.is_verified,
+    p.sexual_roles,
+    p.verification_level,
+    case
+      when coalesce(my_loc.discovery_sharing, false)
+        and my_loc.discovery_latitude is not null
+        and my_loc.discovery_longitude is not null
+        and coalesce(other_loc.discovery_sharing, false)
+        and other_loc.discovery_latitude is not null
+        and other_loc.discovery_longitude is not null
+      then public.calculate_distance_km(
+        my_loc.discovery_latitude,
+        my_loc.discovery_longitude,
+        other_loc.discovery_latitude,
+        other_loc.discovery_longitude
+      )
+      else null
+    end as distance_km
+  from public.profiles p
+  left join private.profile_locations my_loc on my_loc.user_id = auth.uid()
+  left join private.profile_locations other_loc on other_loc.user_id = p.id
+  where auth.uid() is not null
+    and p.id <> auth.uid() AND coalesce(p.moderation_status, 'active') <> 'pending_review'
+    and public.is_match_profile_complete(auth.uid())
+    and public.is_match_profile_complete(p.id)
+    and (
+      select pg_catalog.count(*)
+      from public.profile_photos viewer_photo
+      where viewer_photo.user_id = auth.uid()
+    ) >= 2
+    and (
+      select pg_catalog.count(*)
+      from public.profile_photos candidate_photo
+      where candidate_photo.user_id = p.id
+    ) >= 2
+    and coalesce(p.profile_paused, false) is false
+    and coalesce(p.discover_visibility, 'everyone') = 'everyone'
+    and private.member_dating_community(auth.uid()) is not null
+    and ((private.member_dating_community(p.id) = private.member_dating_community(auth.uid()) or private.member_can_discover_across_lanes_fast(auth.uid(), p.id))
+      or private.member_dating_community(p.id) is null)
+    and (
+      private.member_dating_community(p.id) is null
+      or (
+        not exists (
+          select 1
+          from public.member_moderation moderation
+          where moderation.user_id in (auth.uid(), p.id)
+            and (
+              moderation.status = 'banned'
+              or (
+                moderation.status = 'suspended'
+                and moderation.expires_at > pg_catalog.now()
+              )
+            )
+        )
+        and not exists (
+          select 1
+          from public.member_blocks block_record
+          where (block_record.blocker_id = auth.uid() and block_record.blocked_id = p.id)
+             or (block_record.blocker_id = p.id and block_record.blocked_id = auth.uid())
+        )
+      )
+    )
+    and exists (
+      select 1
+      from public.profiles viewer
+      where viewer.id = auth.uid()
+        and private.match_preference_accepts_gender(viewer.interested_in, p.gender_identity)
+        and private.match_preference_accepts_gender(p.interested_in, viewer.gender_identity)
+        and private.member_meets_partner_preferences(viewer.id, p.id)
+        and private.member_meets_partner_preferences(p.id, viewer.id)
+    )
+    and p.age is not null
+    and p.age between greatest(18, coalesce(p_min_age, 18))
+      and least(
+        case
+          when exists (
+            select 1
+            from public.premium_memberships membership
+            where membership.user_id = auth.uid()
+              and membership.premium_until > pg_catalog.now()
+          ) or exists (
+            select 1
+            from public.match_plus_memberships match_plus
+            where match_plus.user_id = auth.uid()
+              and match_plus.tier in ('quarterly', 'annual')
+              and match_plus.expires_at > pg_catalog.now()
+          ) then 99 else 79
+        end,
+        greatest(coalesce(p_min_age, 18), coalesce(p_max_age, 79))
+      )
+    and (
+      nullif(btrim(coalesce(p_city, '')), '') is null
+      or (
+        exists (
+          select 1
+          from private.discovery_city_state_aliases selected
+          where selected.normalized_alias = private.normalize_discovery_city(p_city)
+            and (
+              private.normalize_discovery_city(p_city) = private.normalize_discovery_city(selected.state_name)
+              or private.normalize_discovery_city(p_city) = private.normalize_discovery_city(selected.state_name) || ' state'
+              or (selected.state_name = 'Abuja FCT' and private.normalize_discovery_city(p_city) in ('abuja','fct','abuja fct'))
+            )
+            and (
+              private.normalize_discovery_city(coalesce(p.nearby_current_state,'')) in (
+                private.normalize_discovery_city(selected.state_name),
+                private.normalize_discovery_city(selected.state_name) || ' state'
+              )
+              or exists (
+                select 1 from private.discovery_city_state_aliases candidate_alias
+                where candidate_alias.state_name = selected.state_name
+                  and private.discovery_city_matches_alias(coalesce(p.city,''),candidate_alias.normalized_alias)
+              )
+              or exists (
+                select 1 from private.discovery_city_state_aliases candidate_alias
+                where candidate_alias.state_name = selected.state_name
+                  and private.discovery_city_matches_alias(coalesce(p.nearby_current_city,''),candidate_alias.normalized_alias)
+              )
+            )
+        )
+        or (
+          private.discovery_city_matches_alias(coalesce(p.city,''),private.normalize_discovery_city(p_city))
+          or private.discovery_city_matches_alias(coalesce(p.nearby_current_city,''),private.normalize_discovery_city(p_city))
+          or private.normalize_discovery_city(coalesce(p.nearby_current_state,'')) = private.normalize_discovery_city(p_city)
+        )
+        or exists (
+          select 1 from private.discovery_city_state_aliases state_alias
+          where private.normalize_discovery_city(p_city) = private.normalize_discovery_city(state_alias.state_name) || ' state'
+            and (
+              private.normalize_discovery_city(coalesce(p.nearby_current_state,'')) in (
+                private.normalize_discovery_city(state_alias.state_name),
+                private.normalize_discovery_city(state_alias.state_name) || ' state'
+              )
+              or exists (
+                select 1 from private.discovery_city_state_aliases candidate_alias
+                where candidate_alias.state_name=state_alias.state_name
+                  and private.discovery_city_matches_alias(coalesce(p.city,''),candidate_alias.normalized_alias)
+              )
+              or exists (
+                select 1 from private.discovery_city_state_aliases candidate_alias
+                where candidate_alias.state_name=state_alias.state_name
+                  and private.discovery_city_matches_alias(coalesce(p.nearby_current_city,''),candidate_alias.normalized_alias)
+              )
+            )
+        )
+      )
+    )
+    and (
+      coalesce((select prefs.preferences ->> 'onlineNow' from private.discover_preferences prefs where prefs.user_id=auth.uid()),'false') <> 'true'
+      or (
+        coalesce((select candidate_prefs.show_online from private.discover_preferences candidate_prefs where candidate_prefs.user_id=p.id),true)
+        and exists (
+          select 1 from private.member_activity_state activity
+          where activity.user_id=p.id
+            and activity.last_seen_at >= pg_catalog.now() - interval '5 minutes'
+        )
+      )
+    )
+    and (
+      coalesce(p_max_distance_km,20050) >= 20050
+      or (
+        coalesce(my_loc.discovery_sharing,false)
+        and my_loc.discovery_latitude is not null
+        and my_loc.discovery_longitude is not null
+        and coalesce(other_loc.discovery_sharing,false)
+        and other_loc.discovery_latitude is not null
+        and other_loc.discovery_longitude is not null
+        and public.calculate_distance_km(
+          my_loc.discovery_latitude,my_loc.discovery_longitude,
+          other_loc.discovery_latitude,other_loc.discovery_longitude
+        ) <= greatest(1,least(p_max_distance_km,20050))
+      )
+    );
+$function$
+
+CREATE OR REPLACE FUNCTION public.matchmaking_eligible_candidate_ids_v2(p_max_distance_km double precision DEFAULT 20050, p_min_age integer DEFAULT 18, p_max_age integer DEFAULT 79, p_city text DEFAULT NULL::text, p_show_me text DEFAULT 'everyone'::text, p_role_preferences text[] DEFAULT '{}'::text[], p_verified_only boolean DEFAULT false, p_connection_goal text DEFAULT NULL::text, p_max_results integer DEFAULT 100, p_dating_lanes text[] DEFAULT NULL::text[])
+ RETURNS TABLE(user_id uuid)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_viewer_id uuid := auth.uid();
+  v_is_premium boolean := false;
+  v_online_now boolean := false;
+  v_allowed_roles text[] := array[
+    'Top', 'Bottom', 'Versatile', 'Vers Top', 'Vers Bottom', 'Side',
+    'Dominant Top', 'Dominant Bottom', 'Submissive Top',
+    'Submissive Bottom', 'Switch', 'Exploring'
+  ];
+begin
+  if v_viewer_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  if coalesce(cardinality(p_dating_lanes), 0) > 0 and (
+    exists (
+      select 1 from unnest(p_dating_lanes) requested(lane_name)
+      where requested.lane_name not in ('straight', 'lgbtq')
+    )
+    or not exists (
+      select 1
+      from public.profiles viewer
+      left join public.member_onboarding onboarding on onboarding.user_id = viewer.id
+      where viewer.id = v_viewer_id
+        and (
+          lower(btrim(coalesce(onboarding.answers ->> 'gender_identity', viewer.gender_identity, '')))
+            in ('trans man', 'transgender man', 'trans woman', 'transgender woman')
+          or lower(btrim(coalesce(onboarding.answers ->> 'sexual_orientation', ''))) = 'bisexual'
+        )
+    )
+  ) then
+    raise exception 'Dating-lane filters are available only for transgender and bisexual members'
+      using errcode = '42501';
+  end if;
+
+  if coalesce(p_show_me, 'everyone') not in ('everyone', 'men', 'women', 'nonbinary', 'men_and_women') then
+    raise exception 'Invalid gender discovery filter' using errcode = '22023';
+  end if;
+
+  if p_connection_goal is not null
+     and p_connection_goal not in ('relationship', 'dating', 'friendship', 'casual', 'exploring') then
+    raise exception 'Invalid connection goal filter' using errcode = '22023';
+  end if;
+
+  if coalesce(cardinality(p_role_preferences), 0) > 12
+     or exists (
+       select 1
+       from unnest(coalesce(p_role_preferences, '{}'::text[])) requested(role_name)
+       where not (requested.role_name = any(v_allowed_roles))
+     ) then
+    raise exception 'Invalid role discovery filter' using errcode = '22023';
+  end if;
+
+  select (
+    exists (
+      select 1
+      from public.premium_memberships pm
+      where pm.user_id = v_viewer_id
+        and pm.premium_until > pg_catalog.now()
+    )
+    or exists (
+      select 1
+      from public.match_plus_memberships mp
+      where mp.user_id = v_viewer_id
+        and mp.tier in ('quarterly', 'annual')
+        and mp.expires_at > pg_catalog.now()
+    )
+  ) into v_is_premium;
+
+  select coalesce((prefs.preferences ->> 'onlineNow')::boolean,false)
+    into v_online_now
+  from (select 1) seed
+  left join private.discover_preferences prefs on prefs.user_id=v_viewer_id;
+
+  if v_online_now and not v_is_premium then
+    raise exception 'Online now requires an active Premium membership'
+      using errcode = '42501';
+  end if;
+
+  if (coalesce(cardinality(p_role_preferences), 0) > 0 or coalesce(p_verified_only, false))
+     and not v_is_premium then
+    raise exception 'Advanced discovery filters require an active Premium membership'
+      using errcode = '42501';
+  end if;
+
+  return query
+  with viewer_is_eligible as (
+    select 1
+    from public.profiles viewer
+    where viewer.id = v_viewer_id
+      and public.is_match_profile_complete(viewer.id)
+      and (
+        select pg_catalog.count(*)
+        from public.profile_photos own_photo
+        where own_photo.user_id = viewer.id
+      ) >= 2
+      and not exists (
+        select 1
+        from public.member_moderation own_moderation
+        where own_moderation.user_id = viewer.id
+          and (
+            own_moderation.status = 'banned'
+            or (
+              own_moderation.status = 'suspended'
+              and own_moderation.expires_at > pg_catalog.now()
+            )
+          )
+      )
+  ),
+  discover_candidates as (
+    select
+      discovered.id as candidate_id,
+      discovered.gender_identity,
+      discovered.is_verified,
+      discovered.verification_level,
+      discovered.sexual_roles
+    from public.discover_profiles_secure(
+      p_max_distance_km,
+      p_min_age,
+      p_max_age,
+      p_city
+    ) discovered
+    join public.profiles candidate on candidate.id = discovered.id
+    where exists (select 1 from viewer_is_eligible)
+      and coalesce(candidate.moderation_status, 'active') <> 'pending_review'
+      and public.is_match_profile_complete(candidate.id)
+      and (
+        select pg_catalog.count(*)
+        from public.profile_photos candidate_photo
+        where candidate_photo.user_id = candidate.id
+      ) >= 2
+      and not exists (
+        select 1
+        from public.member_moderation candidate_moderation
+        where candidate_moderation.user_id = candidate.id
+          and (
+            candidate_moderation.status = 'banned'
+            or (
+              candidate_moderation.status = 'suspended'
+              and candidate_moderation.expires_at > pg_catalog.now()
+            )
+          )
+      )
+      and not exists (
+        select 1
+        from public.member_blocks block_record
+        where (block_record.blocker_id = v_viewer_id and block_record.blocked_id = candidate.id)
+           or (block_record.blocker_id = candidate.id and block_record.blocked_id = v_viewer_id)
+      )
+      and exists (
+        select 1
+        from public.profiles viewer
+        where viewer.id = v_viewer_id
+          and private.match_preference_accepts_gender(viewer.interested_in, candidate.gender_identity)
+          and private.match_preference_accepts_gender(candidate.interested_in, viewer.gender_identity)
+      and private.member_meets_partner_preferences(v_viewer_id, candidate.id)
+      and private.member_meets_partner_preferences(candidate.id, v_viewer_id)
+      )
+      -- Members are shown only others in the same private lane derived from
+      -- their saved orientation; the orientation answer itself is never exposed.
+      and (
+        p_connection_goal is null
+        or exists (
+          select 1
+          from public.member_onboarding goal_onboarding
+          where goal_onboarding.user_id = candidate.id
+            and case pg_catalog.lower(coalesce(goal_onboarding.answers ->> 'relationship_goal', ''))
+              when 'a relationship' then 'relationship'
+              when 'relationship' then 'relationship'
+              when 'dating' then 'dating'
+              when 'friendship' then 'friendship'
+              when 'something casual' then 'casual'
+              when 'casual' then 'casual'
+              when 'still figuring it out' then 'exploring'
+              when 'exploring' then 'exploring'
+              else ''
+            end = p_connection_goal
+        )
+      )
+      and private.member_dating_community(v_viewer_id) is not null
+      and ((private.member_dating_community(candidate.id) = private.member_dating_community(v_viewer_id) or private.member_can_discover_across_lanes_fast(v_viewer_id, candidate.id)) or private.member_dating_community(candidate.id) is null) and (coalesce(cardinality(p_dating_lanes), 0) = 0 or private.member_dating_community(candidate.id) = any(p_dating_lanes))
+      and (
+        coalesce(p_show_me, 'everyone') = 'everyone' or (p_show_me = 'men_and_women' and ((pg_catalog.lower(discovered.gender_identity) like '%man%' and pg_catalog.lower(discovered.gender_identity) not like '%woman%') or pg_catalog.lower(discovered.gender_identity) like '%woman%'))
+        or (
+          p_show_me = 'men'
+          and pg_catalog.lower(discovered.gender_identity) like '%man%'
+          and pg_catalog.lower(discovered.gender_identity) not like '%woman%'
+        )
+        or (
+          p_show_me = 'women'
+          and pg_catalog.lower(discovered.gender_identity) like '%woman%'
+        )
+        or (
+          p_show_me = 'nonbinary'
+          and (
+            pg_catalog.lower(discovered.gender_identity) like '%non-binary%'
+            or pg_catalog.lower(discovered.gender_identity) like '%nonbinary%'
+          )
+        )
+      )
+      and (coalesce(cardinality(p_role_preferences), 0) = 0 or private.member_dating_community(candidate.id) <> 'lgbtq' or coalesce(discovered.sexual_roles, '{}'::text[]) && p_role_preferences)
+      and (
+        not coalesce(p_verified_only, false)
+        or discovered.is_verified
+        or discovered.verification_level in ('basic', 'enhanced')
+      )
+  )
+  select candidate_id
+  from discover_candidates
+  -- Rotate the capped candidate window every six hours per viewer. The previous
+  -- UUID ordering permanently favoured the same first 100 accounts.
+  order by
+    pg_catalog.md5(
+      v_viewer_id::text || ':' || candidate_id::text || ':' ||
+      pg_catalog.floor(pg_catalog.date_part('epoch', pg_catalog.now()) / 21600)::bigint::text
+    ),
+    candidate_id
+  limit greatest(1, least(coalesce(p_max_results, 100), 100));
+end;
+$function$
+

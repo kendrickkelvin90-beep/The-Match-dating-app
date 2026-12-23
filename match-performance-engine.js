@@ -91,7 +91,7 @@
    [['position','absolute'],['inset','0'],['width','100%'],['height','100%'],['object-fit','contain'],['object-position','center'],['border-radius','0']].forEach(([p,v])=>set(photo,p,v));
    // Keep the existing profile information layered over the bottom of the photo.
    // The action dock remains a sibling below the card, preserving its handlers.
-   [['position','absolute'],['inset','auto 0 0 0'],['left','0'],['right','0'],['bottom','0'],['z-index','6'],['display','flex'],['flex-direction','column'],['gap','5px'],['padding','82px 16px 16px'],['background','linear-gradient(180deg,transparent 0%,rgba(0,0,0,.24) 20%,rgba(0,0,0,.82) 62%,#050505 100%)'],['color','#fff'],['pointer-events','none'],['box-sizing','border-box'],['width','100%'],['text-shadow','none']].forEach(([p,v])=>set(overlay,p,v));
+   [['position','absolute'],['inset','auto 0 0 0'],['left','0'],['right','0'],['bottom','0'],['z-index','6'],['display','flex'],['flex-direction','column'],['gap','5px'],['padding','82px 68px 16px 16px'],['background','linear-gradient(180deg,transparent 0%,rgba(0,0,0,.24) 20%,rgba(0,0,0,.82) 62%,#050505 100%)'],['color','#fff'],['pointer-events','none'],['box-sizing','border-box'],['width','100%'],['text-shadow','none']].forEach(([p,v])=>set(overlay,p,v));
    const rewindControl=overlay.querySelector('.discover-rewind-control');
    if(rewindControl)photoBox.prepend(rewindControl);
    const applyEditorialTheme=()=>{
@@ -130,7 +130,7 @@
    const toggle=overlay.querySelector('button[aria-expanded]');
    [['position','absolute'],['top','auto'],['right','16px'],['bottom','16px'],['z-index','12'],['width','42px'],['height','42px'],['min-height','42px'],['margin','0'],['padding','0'],['border','1px solid rgba(255,255,255,.58)'],['border-radius','50%'],['background','rgba(8,8,8,.62)'],['color','#fff'],['box-shadow','0 3px 14px rgba(0,0,0,.28)'],['backdrop-filter','blur(12px)'],['pointer-events','auto']].forEach(([p,v])=>set(toggle,p,v));
    const details=toggle?.nextElementSibling;
-   [['max-height','34svh'],['background','rgba(8,8,8,.78)'],['color','#f2eee5'],['backdrop-filter','blur(12px)'],['pointer-events','auto'],['position','relative'],['z-index','11']].forEach(([p,v])=>set(details,p,v));
+   [['max-height','34svh'],['background','rgba(8,8,8,.78)'],['color','#f2eee5'],['backdrop-filter','blur(12px)'],['pointer-events','auto'],['position','absolute'],['left','16px'],['right','16px'],['bottom','68px'],['z-index','13'],['overflow-y','auto'],['border','1px solid rgba(255,255,255,.16)'],['border-radius','14px']].forEach(([p,v])=>set(details,p,v));
    const actions=overlay.querySelector('.discover-floating-actions');
    if(actions){
      [['display','grid'],['grid-template-columns','repeat(3,minmax(0,1fr))'],['gap','9px'],['width','100%'],['margin','7px 0 0'],['padding','0']].forEach(([p,v])=>set(actions,p,v));

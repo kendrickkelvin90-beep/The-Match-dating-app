@@ -12452,13 +12452,17 @@ async function loadCurrentMemberOrientation() {
   if (registeredProfileError) throw registeredProfileError;
   currentMemberGenderIdentity = String(data?.answers?.gender_identity || registeredProfile?.gender_identity || "");
   currentMemberInterestedIn = String(data?.answers?.interested_in || registeredProfile?.interested_in || "");
+  currentMemberOrientationMissing = !savedOrientation;
+  if (["straight", "lgbtq"].includes(currentMemberLegacyCommunity.trim().toLowerCase())) {
+    currentMemberOrientationMissing = false;
+  }
   currentMemberCommunity = deriveDatingLaneFromMember(
     currentMemberOrientation,
     currentMemberLegacyCommunity,
     currentMemberGenderIdentity,
     currentMemberInterestedIn
   );
-  currentMemberOrientationMissing = !currentMemberCommunity;
+  if (currentMemberOrientationMissing) currentMemberCommunity = "";
   if ($("gender") && currentMemberGenderIdentity) $("gender").value = currentMemberGenderIdentity;
   if ($("interest") && currentMemberInterestedIn) $("interest").value = currentMemberInterestedIn;
   if ($("gender")) $("gender").disabled = !!(data?.answers?.gender_identity || registeredProfile?.gender_identity);

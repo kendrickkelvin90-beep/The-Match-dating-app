@@ -7748,7 +7748,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
 
     
 <section class="panel hidden discovery-preferences-page" id="discoveryPreferencesPage">
-  <button class="btn secondary discovery-back-button" id="backFromDiscoveryPreferences" type="button">← Back to Settings</button>
+  <button class="btn secondary discovery-back-button" id="backFromDiscoveryPreferences" type="button">← Back to Discover</button>
   <header class="discovery-hero">
     <span class="discovery-kicker">MAKE IT YOURS</span>
     <h2>Discovery preferences</h2>
@@ -13491,7 +13491,7 @@ people = people.filter(p =>
 
 
   
-if (!people.length && viewerPremium && (savedPreferences.expandRange ?? true) && (preferredLocation || maxDistance < 500)) {
+if (!people.length && viewerPremium && !preferredLocation && (savedPreferences.expandRange ?? true) && maxDistance < 500) {
   status("discoverStatus", "Searching a wider area...");
 
     const {
@@ -17589,7 +17589,8 @@ $("openDiscoveryPreferencesTop").addEventListener("click", async () => {
   show("discoveryPreferencesPage");
 });
 $("backFromDiscoveryPreferences").addEventListener("click", () => {
-  show("settings");
+  show("discover");
+  void loadNearby();
 });
   $("discoveryDistance").addEventListener("input", event => {
   $("discoveryDistanceValue").textContent = event.target.value + " km";
@@ -17627,8 +17628,15 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       if (profilePreferenceError) throw profilePreferenceError;
       if ($("interest")) $("interest").value = interestedIn;
       localStorage.setItem(getDiscoveryPreferencesStorageKey(), JSON.stringify(saved));
-      status("straightDiscoveryPreferencesStatus", "Your dating preferences have been saved.");
-      await loadNearby();
+      status("discoverStatus", "Your preferences are saved. Updating your Discover feed…");
+      show("discover");
+      void Promise.allSettled([loadNearby(), loadStories()]).then(results => {
+        results.forEach((result, index) => {
+          if (result.status === "rejected") {
+            console.warn(index === 0 ? "Discover refresh after preference save failed:" : "Stories refresh after preference save failed:", result.reason);
+          }
+        });
+      });
     } catch (error) {
       console.error("Straight discovery preference save failed:", error);
       status("straightDiscoveryPreferencesStatus", "Could not save preferences. Please try again.", true);
@@ -17691,11 +17699,16 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       getDiscoveryPreferencesStorageKey(),
       JSON.stringify(preferences)
     );
-    await loadDiscoveryPreferences();
-    await loadStories();
-    await loadNearby();
-    $("discoveryPreferencesStatus").textContent =
-      "Preferences saved. Your Story lanes will follow this selection.";
+    $("discoveryPreferencesStatus").textContent = "Preferences saved.";
+    status("discoverStatus", "Your preferences are saved. Updating your Discover feed…");
+    show("discover");
+    void Promise.allSettled([loadNearby(), loadStories()]).then(results => {
+      results.forEach((result, index) => {
+        if (result.status === "rejected") {
+          console.warn(index === 0 ? "Discover refresh after preference save failed:" : "Stories refresh after preference save failed:", result.reason);
+        }
+      });
+    });
   } catch (error) {
     console.error("Discover preferences local save failed:", error);
     $("discoveryPreferencesStatus").textContent =

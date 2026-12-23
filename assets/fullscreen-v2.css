@@ -398,7 +398,7 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.pane
 
 
 /* Notifications fullscreen — scoped only to the visible Notifications page.
-   TEMP TEST: remove the red outline after visual confirmation. */
+   Temporary visual-test note removed; no red outline rule remained in this block. */
 html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden),
 html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) {
   box-sizing: border-box !important;
@@ -688,7 +688,7 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
   html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-photo > .discover-option3-image {
     max-height: 46dvh !important;
     min-height: 280px !important;
-    object-fit: contain !important;
+    object-fit: cover !important;
     object-position: center center !important;
     border-radius: 20px !important;
   }

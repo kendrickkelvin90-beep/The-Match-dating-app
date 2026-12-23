@@ -17799,6 +17799,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
   }
 
   let discoverServerPreferencesAvailable = null;
+  let lastLoadedDiscoverPreferences = {};
   function isMissingDiscoverRpc(error) {
     const message = String(error?.message || error || "").toLowerCase();
     return error?.code === "42883" || error?.code === "PGRST202" ||
@@ -17855,11 +17856,13 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
           discoverServerPreferencesAvailable = false;
           hideOnlineNowControls();
           localStorage.setItem(accountKey, JSON.stringify(migrated));
+          lastLoadedDiscoverPreferences = { ...migrated };
           return { ...migrated, onlineNow: false, showOnline: true };
         }
         preferences = migrated;
       }
     }
+    lastLoadedDiscoverPreferences = { ...preferences };
     return { ...preferences, showOnline: data?.show_online !== false };
   }
   async function saveCurrentAccountDiscoveryPreferences(preferences, showOnline = true) {
@@ -17867,6 +17870,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     const localFallbackPreferences = { ...preferences, onlineNow: false };
     if (discoverServerPreferencesAvailable === false) {
       localStorage.setItem(accountKey, JSON.stringify(localFallbackPreferences));
+      lastLoadedDiscoverPreferences = { ...localFallbackPreferences };
       hideOnlineNowControls();
       return { fallback: true };
     }
@@ -17879,6 +17883,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       return { fallback: true };
     }
     discoverServerPreferencesAvailable = true;
+    lastLoadedDiscoverPreferences = { ...preferences };
     return { fallback: false };
   }
   async function saveMyOnlineVisibility(showOnline) {
@@ -17887,6 +17892,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     if (error) {
       if (!isMissingDiscoverRpc(error)) throw error;
       discoverServerPreferencesAvailable = false;
+      localStorage.setItem(getDiscoveryPreferencesStorageKey(), JSON.stringify({ ...lastLoadedDiscoverPreferences, onlineNow: false }));
       hideOnlineNowControls();
       return { fallback: true };
     }

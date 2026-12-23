@@ -8535,6 +8535,38 @@ async function deleteB2Upload(category, storagePath) {
 // CAPTCHA widget integration removed from client auth forms.
 const $=id=>document.getElementById(id);
 let loginMode=false,currentUser=null,approxLocation=null;
+
+// Retain rendered page DOM in memory for the active account.
+const matchPageMemoryCache = { userId: null, loaded: new Set(), pending: new Map() };
+function resetMatchPageMemoryCache(userId = null) {
+  const accountChanged = matchPageMemoryCache.userId && matchPageMemoryCache.userId !== userId;
+  matchPageMemoryCache.userId = userId;
+  matchPageMemoryCache.loaded.clear();
+  matchPageMemoryCache.pending.clear();
+  if (accountChanged) {
+    // Do not let a later account briefly see the previous member's retained DOM.
+    ['profileList','nearbyMembersList','matchesList','conversationList','notificationsList'].forEach(id => {
+      document.getElementById(id)?.replaceChildren();
+    });
+    if (typeof memberNotificationsCache !== 'undefined') memberNotificationsCache = [];
+  }
+}
+function loadMatchPageOnce(key, loader) {
+  const userId = currentUser?.id;
+  if (!userId) return Promise.resolve();
+  if (matchPageMemoryCache.userId !== userId) resetMatchPageMemoryCache(userId);
+  if (matchPageMemoryCache.loaded.has(key)) return Promise.resolve();
+  if (matchPageMemoryCache.pending.has(key)) return matchPageMemoryCache.pending.get(key);
+  const task = Promise.resolve().then(loader).then(() => {
+    if (currentUser?.id === userId && matchPageMemoryCache.userId === userId) matchPageMemoryCache.loaded.add(key);
+  }).catch(error => {
+    console.warn('[The Match] Initial page load failed; it can be retried:', key, error);
+  }).finally(() => {
+    if (matchPageMemoryCache.pending.get(key) === task) matchPageMemoryCache.pending.delete(key);
+  });
+  matchPageMemoryCache.pending.set(key, task);
+  return task;
+}
 Object.defineProperty(window,"currentUser",{configurable:true,get:()=>currentUser});
 let discoveryLocationEnabled=false;
 let activeChatUserId = null;
@@ -9051,7 +9083,7 @@ function renderMemberNotifications() {
         if (type === "match" || category === "matches") {
           if (!(await markRead())) return;
           show("matches");
-          await loadMyMatches();
+          void loadMatchPageOnce("matches", loadMyMatches);
           return;
         }
         announceAndStay("This message notification has no conversation to open.");
@@ -9061,7 +9093,7 @@ function renderMemberNotifications() {
       if (type === "like" || category === "likes") {
         if (!(await markRead())) return;
         show("likes");
-        await loadLikesPage();
+        void loadMatchPageOnce("likes", loadLikesPage);
         return;
       }
 
@@ -9133,13 +9165,13 @@ function renderMemberNotifications() {
         if (!(await markRead())) return;
         if (notificationDestination === "matches") {
           show("matches");
-          loadMyMatches();
+          void loadMatchPageOnce("matches", loadMyMatches);
         } else if (notificationDestination === "likes") {
           show("likes");
-          loadLikesPage();
+          void loadMatchPageOnce("likes", loadLikesPage);
         } else if (notificationDestination === "messages") {
           show("messages");
-          loadMyConversations();
+          void loadMatchPageOnce("messages", loadMyConversations);
         } else {
           show(notificationDestination);
         }
@@ -11815,14 +11847,14 @@ function showTopNotification(title, body, type) {
 
     if (type === "like") {
       show("likes");
-      loadLikesPage();
+      void loadMatchPageOnce("likes", loadLikesPage);
     } else if (type === "match") {
       show("matches");
-      loadMyMatches();
+      void loadMatchPageOnce("matches", loadMyMatches);
     
     } else if (type === "message") {
       show("messages");
-      loadMyConversations();
+      void loadMatchPageOnce("messages", loadMyConversations);
     } else if (type === "premium") {
       show("premium");
     }
@@ -12642,6 +12674,7 @@ async function persistPendingRegistrationAnswers(user) {
 
 async function showProfile(user, restoreToDiscover = false){
 if (!(await enforceMemberModeration(user))) return;
+if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
 currentUser=user;
 refreshProfileShareStatus();
 await persistPendingRegistrationAnswers(user);
@@ -15139,9 +15172,9 @@ function setNearbyView(view) {
   $("nearbyCardsViewBtn")?.setAttribute("aria-pressed", String(showCards));
   if (!showCards && nearbyLeafletMap) setTimeout(() => nearbyLeafletMap.invalidateSize(), 120);
 }
-$("openLikesFromDiscover")?.addEventListener("click", async () => {
+$("openLikesFromDiscover")?.addEventListener("click", () => {
   show("likes");
-  await loadLikesPage();
+  void loadMatchPageOnce("likes", loadLikesPage);
 });
 
 $("nearbyMapViewBtn")?.addEventListener("click", () => setNearbyView("map"));
@@ -17093,8 +17126,7 @@ $("openNotifications").onclick = async () => {
   }
 
   show("notificationsPage");
-  await loadMemberNotifications();
-  await loadNotificationBadge();
+  void loadMatchPageOnce("notifications", () => Promise.all([loadMemberNotifications(), loadNotificationBadge()]));
 };
 
 $("refreshNotifications").onclick = async () => {
@@ -17896,60 +17928,34 @@ $("matchLogoutConfirm").onclick = async () => {
 $("settingsLogout").onclick = openMatchLogoutModal;
 
 $("discoveryTabs")?.querySelectorAll("button[data-discovery-page]").forEach(tab => {
-  tab.addEventListener("click", async () => {
+  tab.addEventListener("click", () => {
     if (!currentUser) { show("welcome"); return; }
     const page = tab.dataset.discoveryPage;
     show(page);
-    if (page === "discover") {
-      await Promise.all([loadNearby(), loadStories()]);
-    } else if (page === "nearbyPage") {
-      await loadPremiumNearby();
-    } else if (page === "matches") {
-      await loadMyMatches();
-    }
+    if (page === "discover") void loadMatchPageOnce("discover", () => Promise.all([loadNearby(), loadStories()]));
+    else if (page === "nearbyPage") void loadMatchPageOnce("nearby", loadPremiumNearby);
+    else if (page === "matches") void loadMatchPageOnce("matches", loadMyMatches);
   });
 });
 
-$("bottomNavigation").querySelectorAll("button[data-page]").forEach(button=>{
-  button.onclick=async()=>{
-    const page=button.dataset.page;
-
-    if(!currentUser){
-      show("welcome");
-      return;
-    }
-
+$("bottomNavigation").querySelectorAll("button[data-page]").forEach(button => {
+  button.onclick = () => {
+    const page = button.dataset.page;
+    if (!currentUser) { show("welcome"); return; }
+    // Reveal retained content synchronously; fetch only on the first visit.
     show(page);
-
-    // show() keeps the four-item navigation state in sync with the page.
-
-        if (page === "discover") await loadNearby();
-    if (page === "nearbyPage") await loadPremiumNearby();
-    if (page === "discover") await loadStories();
-    if (page === "matches") await loadMyMatches();
-    if (page === "messages") {
-      await loadMyConversations();
-      await loadVoiceCallHistory();
-    }
-    if (page === "likes") await loadLikesPage();
-
+    if (page === "discover") void loadMatchPageOnce("discover", () => Promise.all([loadNearby(), loadStories()]));
+    else if (page === "nearbyPage") void loadMatchPageOnce("nearby", loadPremiumNearby);
+    else if (page === "matches") void loadMatchPageOnce("matches", loadMyMatches);
+    else if (page === "messages") void loadMatchPageOnce("messages", () => Promise.all([loadMyConversations(), loadVoiceCallHistory()]));
+    else if (page === "profile") matchPageMemoryCache.loaded.add("profile");
     if (page === "messages" || page === "likes") {
-      await requestMatchNotificationPermission();
-      await checkMatchNotifications();
+      void requestMatchNotificationPermission();
+      void checkMatchNotifications();
     }
-
-    if (!notificationPollTimer) {
-      notificationPollTimer = setInterval(
-        checkMatchNotifications,
-        15000
-      );
-    }
+    if (!notificationPollTimer) notificationPollTimer = setInterval(checkMatchNotifications, 15000);
   };
 });
-
-  
-
-
 
 async function loadLikesPage(){
   if(!currentUser)return;
@@ -18288,17 +18294,17 @@ if(countError)throw countError;
 
 $("refreshLikes").onclick=loadLikesPage;
   if ($("openMatches")) {
-  $("openMatches").onclick = async () => {
+  $("openMatches").onclick = () => {
     show("matches");
-    await loadMyMatches();
+    void loadMatchPageOnce("matches", loadMyMatches);
   };
   }
 
 
   if ($("openMessages")) {
-  $("openMessages").onclick = async () => {
+  $("openMessages").onclick = () => {
     show("messages");
-    await loadMyConversations();
+    void loadMatchPageOnce("messages", loadMyConversations);
   };
   }
 
@@ -21929,7 +21935,7 @@ $("refreshPremiumRequests").onclick=async()=>{
 if(window.matchLitePromoTimer){clearInterval(window.matchLitePromoTimer);window.matchLitePromoTimer=null;}
 let r=await db.auth.signOut();
 if(r.error){alert(friendly(r.error));return;}
-currentUser=null;approxLocation=null;show("welcome");
+currentUser=null;approxLocation=null;resetMatchPageMemoryCache(null);show("welcome");
 }
 $("settingsLogout").onclick = openMatchLogoutModal;
 if ($("logoutDiscover")) {

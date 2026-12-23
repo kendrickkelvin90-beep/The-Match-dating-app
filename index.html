@@ -9093,7 +9093,7 @@ function renderMemberNotifications() {
       if (type === "like" || category === "likes") {
         if (!(await markRead())) return;
         show("likes");
-        await loadLikesPage();
+        void loadMatchPageOnce("likes", loadLikesPage);
         return;
       }
 
@@ -9168,7 +9168,7 @@ function renderMemberNotifications() {
           loadMyMatches();
         } else if (notificationDestination === "likes") {
           show("likes");
-          loadLikesPage();
+          void loadMatchPageOnce("likes", loadLikesPage);
         } else if (notificationDestination === "messages") {
           show("messages");
           loadMyConversations();
@@ -11847,7 +11847,7 @@ function showTopNotification(title, body, type) {
 
     if (type === "like") {
       show("likes");
-      loadLikesPage();
+      void loadMatchPageOnce("likes", loadLikesPage);
     } else if (type === "match") {
       show("matches");
       loadMyMatches();
@@ -15172,9 +15172,9 @@ function setNearbyView(view) {
   $("nearbyCardsViewBtn")?.setAttribute("aria-pressed", String(showCards));
   if (!showCards && nearbyLeafletMap) setTimeout(() => nearbyLeafletMap.invalidateSize(), 120);
 }
-$("openLikesFromDiscover")?.addEventListener("click", async () => {
+$("openLikesFromDiscover")?.addEventListener("click", () => {
   show("likes");
-  await loadLikesPage();
+  void loadMatchPageOnce("likes", loadLikesPage);
 });
 
 $("nearbyMapViewBtn")?.addEventListener("click", () => setNearbyView("map"));

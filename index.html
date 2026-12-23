@@ -13940,10 +13940,19 @@ if (isNewHere) {
       photoCount.className="discover-photo-count";
       photoCount.style.cssText="position:absolute;top:14px;right:14px;z-index:5;background:rgba(0,0,0,.78);color:#fff;padding:9px 13px;border:1px solid rgba(255,255,255,.34);border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.2px;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.28);";
       photoCount.textContent="Loading photos...";
+      photoCount.setAttribute("aria-live","polite");
       photoBox.appendChild(photoCount);
+
+      const photoProgress=document.createElement("div");
+      photoProgress.className="discover-photo-progress";
+      photoProgress.setAttribute("role","group");
+      photoProgress.setAttribute("aria-label","Profile photos");
+      photoProgress.style.cssText="position:absolute;top:12px;left:12px;right:62px;z-index:9;display:flex;gap:4px;pointer-events:none;";
+      photoBox.appendChild(photoProgress);
 
       let photoIndex=0;
       let photoUrls=[];
+      let suppressPhotoTapUntil=0;
 
       photoUrls = await getDiscoverPhotoUrls(p.id);
 
@@ -13970,13 +13979,28 @@ if (isNewHere) {
 
       // Keep photo navigation in one place so taps and both arrows always
       // update the same index and accessible photo counter.
+      const updatePhotoProgress = () => {
+        photoProgress.replaceChildren();
+        photoUrls.forEach((url, index) => {
+          const segment=document.createElement("span");
+          segment.className="discover-photo-progress-segment";
+          segment.setAttribute("aria-hidden","true");
+          segment.style.cssText="display:block;flex:1 1 0;min-width:0;height:3px;border-radius:999px;background:rgba(255,255,255,.42);box-shadow:0 1px 3px rgba(0,0,0,.3);";
+          if(index===photoIndex) segment.style.background="#fff";
+          else if(index<photoIndex) segment.style.background="rgba(255,255,255,.88)";
+          photoProgress.appendChild(segment);
+        });
+      };
+
       const showPhotoAt = (nextIndex) => {
         if (!photoUrls.length) return;
         photoIndex = (nextIndex + photoUrls.length) % photoUrls.length;
         photo.src = photoUrls[photoIndex];
         photoCount.textContent =
           (photoIndex + 1) + " of " + photoUrls.length + " photos";
+        updatePhotoProgress();
       };
+      updatePhotoProgress();
 
       const createPhotoArrow = (direction, label, glyph) => {
         const button = document.createElement("button");
@@ -14009,9 +14033,11 @@ if (isNewHere) {
       // Overlay controls remain interactive and do not accidentally change photos.
       photo.style.cursor = photoUrls.length > 1 ? "pointer" : "default";
       photoBox.addEventListener("click", (event) => {
-        if (photoUrls.length < 2) return;
+        if (photoUrls.length < 2 || Date.now() < suppressPhotoTapUntil) return;
         if (event.target.closest(".discover-option3-overlay, button, a, input, textarea, select, [role='button']")) return;
-        showPhotoAt(photoIndex + 1);
+        const bounds=photoBox.getBoundingClientRect();
+        const tappedLeft=event.clientX < bounds.left + bounds.width / 2;
+        showPhotoAt(photoIndex + (tappedLeft ? -1 : 1));
       });
 
       photoBox.append(previous, nextPhoto);
@@ -14206,13 +14232,15 @@ infoOverlay.appendChild(distance);
 
 const detailsToggle = document.createElement("button");
 detailsToggle.type = "button";
-detailsToggle.textContent = "⌄  View details";
+detailsToggle.textContent = "ⓘ";
+detailsToggle.setAttribute("aria-label", "View profile details");
+detailsToggle.title = "View profile details";
 detailsToggle.setAttribute("aria-expanded", "false");
 detailsToggle.style.cssText =
-  "display:flex;align-items:center;justify-content:center;gap:8px;" +
-  "width:100%;min-height:54px;margin:0 0 8px;padding:10px 14px;box-sizing:border-box;" +
-  "border:1px solid rgba(228,199,131,.78);border-radius:999px;" +
-  "background:rgba(15,13,9,.58);color:#f4d995;font-size:15px;font-weight:800;backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);";
+  "display:flex;align-items:center;justify-content:center;" +
+  "width:42px;height:42px;min-height:42px;margin:0;padding:0;box-sizing:border-box;" +
+  "border:1px solid rgba(255,255,255,.58);border-radius:50%;" +
+  "background:rgba(8,8,8,.62);color:#fff;font-size:22px;font-weight:700;backdrop-filter:blur(12px);box-shadow:0 3px 14px rgba(0,0,0,.28);";
 
 const detailsPanel = document.createElement("div");
 detailsPanel.style.cssText =
@@ -14260,9 +14288,9 @@ detailsToggle.onclick = () => {
   const expanded = detailsPanel.style.display !== "none";
   detailsPanel.style.display = expanded ? "none" : "block";
   if (!expanded) refreshFirstMessageTicketState?.();
-  detailsToggle.textContent = expanded
-    ? "⌄  View details"
-    : "⌃  Hide details";
+  detailsToggle.textContent = expanded ? "ⓘ" : "ⓘ";
+  detailsToggle.setAttribute("aria-label", expanded ? "View profile details" : "Hide profile details");
+  detailsToggle.title = expanded ? "View profile details" : "Hide profile details";
   detailsToggle.setAttribute("aria-expanded", String(!expanded));
 };
 
@@ -14743,6 +14771,7 @@ superLike.onclick=async()=>{
         const touch=event.changedTouches[0];
         const dx=touch.clientX-startX;
         const dy=touch.clientY-startY;
+        if (Math.abs(dx)>=90) suppressPhotoTapUntil=Date.now()+500;
         if (Math.abs(dy)>=90 && Math.abs(dy)>Math.abs(dx)) {
           if (dy < 0 && !superLike.disabled) superLike.click();
           return;

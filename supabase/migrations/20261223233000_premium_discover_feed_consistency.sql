@@ -71,6 +71,38 @@ $new$;
     raise exception 'Expected first-role-only filter was not found in matchmaking_eligible_candidate_ids_v2';
   end if;
   execute v_updated;
+
+  -- Match the selected city against both the profile's chosen city and the
+  -- current city/state fields populated by Nearby location updates.
+  select pg_catalog.pg_get_functiondef(p.oid)
+    into v_definition
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.proname = 'discover_profiles_secure'
+    and p.pronargs = 4;
+
+  v_old := $old$
+      nullif(btrim(coalesce(p_city, '')), '') is null
+      or regexp_replace(lower(coalesce(p.city, '')), '[^a-z0-9]+', ' ', 'g')
+         like '%' || regexp_replace(lower(btrim(p_city)), '[^a-z0-9]+', ' ', 'g') || '%'
+$old$;
+
+  v_new := $new$
+      nullif(btrim(coalesce(p_city, '')), '') is null
+      or regexp_replace(lower(coalesce(p.city, '')), '[^a-z0-9]+', ' ', 'g')
+         like '%' || regexp_replace(lower(btrim(p_city)), '[^a-z0-9]+', ' ', 'g') || '%'
+      or regexp_replace(lower(coalesce(p.nearby_current_city, '')), '[^a-z0-9]+', ' ', 'g')
+         like '%' || regexp_replace(lower(btrim(p_city)), '[^a-z0-9]+', ' ', 'g') || '%'
+      or regexp_replace(lower(coalesce(p.nearby_current_state, '')), '[^a-z0-9]+', ' ', 'g')
+         like '%' || regexp_replace(lower(btrim(p_city)), '[^a-z0-9]+', ' ', 'g') || '%'
+$new$;
+
+  v_updated := pg_catalog.replace(v_definition, v_old, v_new);
+  if v_updated = v_definition then
+    raise exception 'Expected city filter was not found in discover_profiles_secure';
+  end if;
+  execute v_updated;
 end
 $migration$;
 

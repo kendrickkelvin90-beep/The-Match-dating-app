@@ -12673,6 +12673,24 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
   });
   loadPushNotificationPreferences(user.id);
   if (!(await enforceVerificationGracePeriod(user))) return;
+  // Re-check while the member remains signed in. Otherwise an already-open
+  // session could outlive the 14-day period without reaching the next renewal.
+  if (window.matchVerificationGraceInterval) clearInterval(window.matchVerificationGraceInterval);
+  window.matchVerificationGraceInterval = setInterval(async () => {
+    if (currentUser?.id !== user.id || window.matchVerificationGraceCheckRunning) return;
+    window.matchVerificationGraceCheckRunning = true;
+    try {
+      const stillAllowed = await enforceVerificationGracePeriod(user);
+      if (!stillAllowed && window.matchVerificationGraceInterval) {
+        clearInterval(window.matchVerificationGraceInterval);
+        window.matchVerificationGraceInterval = null;
+      }
+    } catch (graceMonitorError) {
+      console.warn("Verification grace-period check failed:", graceMonitorError);
+    } finally {
+      window.matchVerificationGraceCheckRunning = false;
+    }
+  }, 60000);
   subscribeToVoiceCalls(user);
   subscribeToIncomingMessages(user);
   startOnlinePresence(user).catch(error => {
@@ -22710,6 +22728,10 @@ ensureVoiceCallUI();
 
 db.auth.onAuthStateChange((event,session)=>{
 if (event === "SIGNED_OUT") {
+  if (window.matchVerificationGraceInterval) {
+    clearInterval(window.matchVerificationGraceInterval);
+    window.matchVerificationGraceInterval = null;
+  }
   if (window.matchModerationInterval) {
     clearInterval(window.matchModerationInterval);
     window.matchModerationInterval = null;

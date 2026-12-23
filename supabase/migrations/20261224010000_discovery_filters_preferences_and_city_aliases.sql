@@ -798,5 +798,4 @@ begin
     candidate_id
   limit greatest(1, least(coalesce(p_max_results, 100), 100));
 end;
-$function$
-
+$function$;

@@ -8539,9 +8539,17 @@ let loginMode=false,currentUser=null,approxLocation=null;
 // Retain rendered page DOM in memory for the active account.
 const matchPageMemoryCache = { userId: null, loaded: new Set(), pending: new Map() };
 function resetMatchPageMemoryCache(userId = null) {
+  const accountChanged = matchPageMemoryCache.userId && matchPageMemoryCache.userId !== userId;
   matchPageMemoryCache.userId = userId;
   matchPageMemoryCache.loaded.clear();
   matchPageMemoryCache.pending.clear();
+  if (accountChanged) {
+    // Do not let a later account briefly see the previous member's retained DOM.
+    ['profileList','nearbyMembersList','matchesList','conversationList','notificationsList'].forEach(id => {
+      document.getElementById(id)?.replaceChildren();
+    });
+    if (typeof memberNotificationsCache !== 'undefined') memberNotificationsCache = [];
+  }
 }
 function loadMatchPageOnce(key, loader) {
   const userId = currentUser?.id;

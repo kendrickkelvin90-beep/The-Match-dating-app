@@ -1218,3 +1218,71 @@ html body.light-theme .btn:disabled {
   color: #625b50 !important;
   opacity: .78 !important;
 }
+
+/* Light theme: force dynamically-created alerts and verification reminder
+   onto a readable light surface. The body class is applied by applyAppTheme().
+   These overrides intentionally do not affect Dark theme. */
+html body.light-theme .match-dialog-backdrop {
+  background: rgba(36, 28, 18, .42) !important;
+}
+html body.light-theme .match-dialog-backdrop .match-dialog-card {
+  background: #fffdf8 !important;
+  background-image: none !important;
+  color: #241c12 !important;
+  border: 1px solid #d8c49c !important;
+  box-shadow: 0 18px 55px rgba(36, 28, 18, .22) !important;
+}
+html body.light-theme .match-dialog-backdrop .match-dialog-card * {
+  color: #241c12 !important;
+  text-shadow: none !important;
+}
+html body.light-theme .match-dialog-backdrop .match-dialog-card .match-dialog-brand {
+  color: #80612c !important;
+}
+html body.light-theme .match-dialog-backdrop .match-dialog-card .match-dialog-message {
+  color: #554b3d !important;
+}
+html body.light-theme .match-dialog-backdrop .match-dialog-card .match-dialog-accept {
+  background: linear-gradient(135deg, #e6c77f, #c49b54) !important;
+  color: #241c12 !important;
+  border-color: #c49b54 !important;
+}
+html body.light-theme .match-dialog-backdrop .match-dialog-card .match-dialog-cancel {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+}
+
+/* The verification reminder is created dynamically with inline dark colours.
+   Match the stable z-index marker rather than depending on CSS whitespace
+   inside the serialized inline style attribute. */
+html body.light-theme > div[style*="12000"] {
+  background: rgba(36, 28, 18, .42) !important;
+}
+html body.light-theme > div[style*="12000"] > div {
+  background: #fffdf8 !important;
+  background-image: none !important;
+  color: #241c12 !important;
+  border: 1px solid #d8c49c !important;
+  box-shadow: 0 18px 55px rgba(36, 28, 18, .22) !important;
+}
+html body.light-theme > div[style*="12000"] > div * {
+  color: #241c12 !important;
+  text-shadow: none !important;
+}
+html body.light-theme > div[style*="12000"] > div h2 {
+  color: #241c12 !important;
+}
+html body.light-theme > div[style*="12000"] > div p {
+  color: #554b3d !important;
+}
+html body.light-theme > div[style*="12000"] > div button:first-of-type {
+  background: linear-gradient(135deg, #e6c77f, #c49b54) !important;
+  color: #241c12 !important;
+  border-color: #c49b54 !important;
+}
+html body.light-theme > div[style*="12000"] > div button + button {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border: 1px solid #d8c49c !important;
+}

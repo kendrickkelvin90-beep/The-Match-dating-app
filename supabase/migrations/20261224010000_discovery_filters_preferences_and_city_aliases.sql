@@ -256,9 +256,11 @@ set display_alias=excluded.display_alias,state_name=excluded.state_name,
 create table if not exists private.discover_preferences (
   user_id uuid primary key references auth.users(id) on delete cascade,
   preferences jsonb not null default '{}'::jsonb,
+  preferences_migrated boolean not null default false,
   show_online boolean not null default true,
   updated_at timestamptz not null default pg_catalog.now()
 );
+alter table private.discover_preferences add column if not exists preferences_migrated boolean not null default false;
 alter table private.discover_preferences enable row level security;
 revoke all on private.discover_preferences from public, anon, authenticated;
 drop policy if exists discover_preferences_owner_select on private.discover_preferences;
@@ -281,7 +283,7 @@ begin
   return pg_catalog.jsonb_build_object(
     'preferences',coalesce(v_row.preferences,'{}'::jsonb),
     'show_online',coalesce(v_row.show_online,true),
-    'has_saved',v_row.user_id is not null
+    'has_saved',coalesce(v_row.preferences_migrated,false)
   );
 end;
 $$;
@@ -292,10 +294,10 @@ as $$
 declare v_user uuid := auth.uid();
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='28000'; end if;
-  insert into private.discover_preferences(user_id,preferences,show_online,updated_at)
-  values(v_user,coalesce(p_preferences,'{}'::jsonb),coalesce(p_show_online,true),pg_catalog.now())
+  insert into private.discover_preferences(user_id,preferences,preferences_migrated,show_online,updated_at)
+  values(v_user,coalesce(p_preferences,'{}'::jsonb),true,coalesce(p_show_online,true),pg_catalog.now())
   on conflict(user_id) do update set preferences=excluded.preferences,
-    show_online=excluded.show_online,updated_at=pg_catalog.now();
+    preferences_migrated=true,show_online=excluded.show_online,updated_at=pg_catalog.now();
   return public.get_my_discover_preferences();
 end;
 $$;

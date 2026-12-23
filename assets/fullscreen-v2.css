@@ -1110,3 +1110,11 @@ html body.light-theme #matchTopToast button {
 html body.light-theme #matchTopToastBody {
   color: #6f695d !important;
 }
+
+html body.light-theme .status,
+html body.light-theme [role="status"],
+html body.light-theme [role="alert"],
+html body.light-theme .error-message,
+html body.light-theme .success-message {
+  color: #6f695d !important;
+}

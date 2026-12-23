@@ -13586,7 +13586,12 @@ if (!people.length && viewerPremium && savedPreferences.expandRange && (preferre
     });
     // Role filtering is enforced by the secure eligibility RPC and scoped to queer candidates.
   }
-  if (showMe !== "everyone") {
+  if (showMe === "men_and_women") {
+    people = people.filter(person => {
+      const gender = String(person.gender_identity || "").toLowerCase();
+      return (gender.includes("man") && !gender.includes("woman")) || gender.includes("woman");
+    });
+  } else if (showMe !== "everyone") {
     const expected = showMe === "nonbinary" ? "non-binary" : showMe;
     people = people.filter(person => String(person.gender_identity || "").toLowerCase().includes(expected));
   }

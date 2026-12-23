@@ -17118,8 +17118,7 @@ $("openNotifications").onclick = async () => {
   }
 
   show("notificationsPage");
-  await loadMemberNotifications();
-  await loadNotificationBadge();
+  void loadMatchPageOnce("notifications", () => Promise.all([loadMemberNotifications(), loadNotificationBadge()]));
 };
 
 $("refreshNotifications").onclick = async () => {

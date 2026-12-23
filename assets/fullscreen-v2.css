@@ -1286,3 +1286,15 @@ html body.light-theme > div[style*="12000"] > div button + button {
   color: #241c12 !important;
   border: 1px solid #d8c49c !important;
 }
+
+
+/* Discover swipe motion: stamps and the next-card loading shimmer. */
+#discover .tm-discover-swipe-stamp{position:absolute;z-index:12;top:22px;left:18px;padding:8px 15px;border:3px solid currentColor;border-radius:10px;font-size:clamp(24px,7vw,38px);font-weight:950;letter-spacing:2px;line-height:1;opacity:0;pointer-events:none;transform:rotate(-12deg) scale(.92);transition:opacity 90ms ease,transform 90ms ease;text-shadow:0 2px 12px rgba(0,0,0,.5);background:rgba(0,0,0,.16)}
+#discover .tm-discover-swipe-stamp.is-visible{opacity:1;transform:rotate(-12deg) scale(1)}
+#discover .tm-discover-swipe-stamp.is-like{color:#8ff0c2}
+#discover .tm-discover-swipe-stamp.is-pass{left:auto;right:18px;color:#ff9b9b;transform:rotate(12deg) scale(.92)}
+#discover .tm-discover-swipe-stamp.is-pass.is-visible{transform:rotate(12deg) scale(1)}
+#discover .tm-discover-next-skeleton{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:linear-gradient(145deg,#29251d,#121212)}
+#discover .tm-discover-next-skeleton::after{content:"";position:absolute;inset:-45%;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.10) 50%,transparent 62%);transform:translateX(-65%);animation:tmDiscoverSkeletonShimmer 1.35s ease-in-out infinite}
+@keyframes tmDiscoverSkeletonShimmer{to{transform:translateX(65%)}}
+@media(prefers-reduced-motion:reduce){#discover .tm-discover-swipe-stamp{transition:none}#discover .tm-discover-next-skeleton::after{animation:none;display:none}}

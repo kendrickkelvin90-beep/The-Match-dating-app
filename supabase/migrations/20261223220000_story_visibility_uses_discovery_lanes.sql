@@ -108,6 +108,29 @@ revoke all on function private.can_view_story_from_owner(uuid)
 grant execute on function private.can_view_story_from_owner(uuid)
   to authenticated;
 
+-- The notification-specific pair helper is also used outside an end-user RLS
+-- context. Patch its original reciprocal eligibility definition to use the
+-- same selected-lane helper as the Stories table and media policies.
+do $migration$
+declare
+  old_definition text;
+  new_definition text;
+begin
+  select pg_catalog.pg_get_functiondef(
+    'private.can_view_story_between(uuid,uuid)'::regprocedure
+  ) into old_definition;
+  new_definition := pg_catalog.replace(
+    old_definition,
+    'private.member_dating_community(viewer.id) is not null' || E'\n        and private.member_dating_community(owner.id) = private.member_dating_community(viewer.id)',
+    'private.member_story_lane_allowed(viewer.id, owner.id)'
+  );
+  if new_definition = old_definition then
+    raise exception 'Expected Story notification lane predicate was not found';
+  end if;
+  execute new_definition;
+end;
+$migration$;
+
 drop policy if exists "Members can view stories allowed by audience" on public.stories;
 create policy "Members can view stories allowed by audience"
 on public.stories

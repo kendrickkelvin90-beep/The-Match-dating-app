@@ -12416,7 +12416,13 @@ function deriveDatingLaneFromMember(orientation, legacyCommunity = "", genderIde
   const isTransWoman = ["trans woman", "transgender woman"].includes(identity);
   const wantsMen = ["men", "man"].includes(preference);
   const wantsWomen = ["women", "woman"].includes(preference);
+  const wantsBoth = [
+    "both", "both men and women", "men and women", "all genders",
+    "all", "everyone", "men, women", "women and men"
+  ].includes(preference);
 
+  // Trans members interested in more than one gender use the queer lane.
+  if ((isTransMan || isTransWoman) && wantsBoth) return "lgbtq";
   if (isTransMan && wantsWomen) return "straight";
   if (isTransMan && wantsMen) return "lgbtq";
   if (isTransWoman && wantsMen) return "straight";

@@ -21697,7 +21697,6 @@ function startVerificationBrightnessMonitor() {
         verificationDarkSince = 0;
         if (verificationLowLightStatus) verificationLowLightStatus.hidden = true;
         if (!verificationBrightnessManualOverride) setVerificationScreenBrightening(false);
-        verificationBrightnessManualOverride = false;
       }
     } catch (error) {
       console.warn("Could not measure verification preview brightness:", error);
@@ -21711,6 +21710,11 @@ if (verificationBrightenToggle) {
     setVerificationScreenBrightening(verificationBrightenToggle.checked);
   });
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && verificationCameraStream && !verificationCameraStage.hidden) {
+    requestVerificationWakeLock();
+  }
+});
 
 function resetVerificationFaceFit() {
   if (verificationDetectionTimer) clearInterval(verificationDetectionTimer);

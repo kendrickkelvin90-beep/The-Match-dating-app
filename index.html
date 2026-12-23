@@ -21647,7 +21647,12 @@ function setVerificationScreenBrightening(enabled) {
 async function requestVerificationWakeLock() {
   if (!("wakeLock" in navigator) || verificationWakeLock) return;
   try {
-    verificationWakeLock = await navigator.wakeLock.request("screen");
+    const lock = await navigator.wakeLock.request("screen");
+    if (!verificationCameraStream || verificationCameraStage.hidden) {
+      await lock.release();
+      return;
+    }
+    verificationWakeLock = lock;
     verificationWakeLock.addEventListener("release", () => {
       verificationWakeLock = null;
     }, { once: true });

@@ -21834,22 +21834,21 @@ async function captureVerificationSelfieNow() {
     const ey = Math.min(verificationCamera.videoHeight, geo.y + geo.height + marginY);
     const sw = Math.max(1, ex - sx);
     const sh = Math.max(1, ey - sy);
-    const upscale = Math.max(1, 720 / Math.min(sw, sh));
-    verificationCanvas.width = Math.round(sw * upscale);
-    verificationCanvas.height = Math.round(sh * upscale);
+    const shortSide = Math.min(sw, sh);
+    const outputScale = Math.max(720 / shortSide, Math.min(1, 1440 / shortSide));
+    verificationCanvas.width = Math.round(sw * outputScale);
+    verificationCanvas.height = Math.round(sh * outputScale);
     const ctx = verificationCanvas.getContext("2d", { alpha: false });
     ctx.save();
     ctx.drawImage(verificationCamera, sx, sy, sw, sh, 0, 0, verificationCanvas.width, verificationCanvas.height);
     ctx.restore();
-    const blob = await new Promise(resolve => verificationCanvas.toBlob(resolve, "image/jpeg", 0.88));
-    if (!blob) throw new Error("Image capture failed.");
-    if (blob.size > 5242880) {
-      const smaller = await new Promise(resolve => verificationCanvas.toBlob(resolve, "image/jpeg", 0.76));
-      if (!smaller || smaller.size > 5242880) throw new Error("The cropped image is too large. Please retake in better light.");
-      capturedVerificationFile = new File([smaller], "verification-selfie.jpg", { type: "image/jpeg" });
-    } else {
-      capturedVerificationFile = new File([blob], "verification-selfie.jpg", { type: "image/jpeg" });
+    let blob = null;
+    for (const quality of [0.88, 0.80, 0.72, 0.64, 0.56]) {
+      blob = await new Promise(resolve => verificationCanvas.toBlob(resolve, "image/jpeg", quality));
+      if (blob && blob.size <= 5242880) break;
     }
+    if (!blob || blob.size > 5242880) throw new Error("The cropped image is too large. Please retake in better light.");
+    capturedVerificationFile = new File([blob], "verification-selfie.jpg", { type: "image/jpeg" });
     if (verificationPreviewUrl) URL.revokeObjectURL(verificationPreviewUrl);
     verificationPreviewUrl = URL.createObjectURL(capturedVerificationFile);
     verificationPreview.src = verificationPreviewUrl;
@@ -21864,6 +21863,20 @@ async function captureVerificationSelfieNow() {
 }
 
 captureVerificationSelfie.onclick = captureVerificationSelfieNow;
+
+$("retakeVerificationSelfie").onclick = () => {
+  capturedVerificationFile = null;
+  verificationPreviewWrap.hidden = true;
+  if (verificationPreviewUrl) URL.revokeObjectURL(verificationPreviewUrl);
+  verificationPreviewUrl = null;
+  verificationPreview.removeAttribute("src");
+  startVerificationCamera.click();
+};
+$("closeVerificationCamera").onclick = () => {
+  stopVerificationCamera();
+  verificationCameraStatus.textContent = "Camera closed. Tap Start face scan to try again.";
+};
+$("backFromVerification").addEventListener("click", stopVerificationCamera);
 
 $("requestVerification").onclick = async () => {
   if (!currentUser) {

@@ -13120,21 +13120,30 @@ async function attachSharedDatingDetails(people) {
   if (!currentUser?.id || !Array.isArray(people) || !people.length) return people;
   const ids = people.map(person => person.id).filter(Boolean);
   if (!ids.length) return people;
-  const [
-    { data, error },
-    { data: scoreRows, error: scoreError },
-    { data: profileExtrasRows, error: profileExtrasError },
-    { data: compatibilityRows, error: compatibilityError }
-  ] = await Promise.all([
+
+  // Compatibility and shared-profile details are optional presentation data.
+  // A failure in one enrichment RPC must never block the secure Discover feed.
+  const enrichmentResults = await Promise.allSettled([
     db.rpc("get_shared_dating_details", { p_user_ids: ids.slice(0, 100) }),
     db.rpc("get_interest_match_scores", { p_user_ids: ids.slice(0, 100) }),
     db.rpc("get_shared_profile_extras", { p_user_ids: ids.slice(0, 100) }),
     db.rpc("get_dating_compatibility_scores", { p_user_ids: ids.slice(0, 100) })
   ]);
-  if (error) throw error;
-  if (scoreError) throw scoreError;
-  if (profileExtrasError) throw profileExtrasError;
-  if (compatibilityError) throw compatibilityError;
+  const readRows = (result, label) => {
+    if (result.status !== "fulfilled") {
+      console.warn("Discover optional enrichment failed:", label, result.reason);
+      return [];
+    }
+    if (result.value?.error) {
+      console.warn("Discover optional enrichment failed:", label, result.value.error);
+      return [];
+    }
+    return result.value?.data || [];
+  };
+  const data = readRows(enrichmentResults[0], "shared dating details");
+  const scoreRows = readRows(enrichmentResults[1], "interest match scores");
+  const profileExtrasRows = readRows(enrichmentResults[2], "shared profile extras");
+  const compatibilityRows = readRows(enrichmentResults[3], "dating compatibility scores");
   const byId = new Map((data || []).map(row => [row.user_id, row]));
   const scoreById = new Map((scoreRows || []).map(row => [row.user_id, row]));
   const profileExtrasById = new Map((profileExtrasRows || []).map(row => [row.user_id, row]));
@@ -13562,15 +13571,8 @@ if (!people.length && viewerPremium && (savedPreferences.expandRange ?? true) &&
     });
     // Role filtering is enforced by the secure eligibility RPC and scoped to queer candidates.
   }
-  if (showMe === "men_and_women") {
-    people = people.filter(person => {
-      const gender = String(person.gender_identity || "").toLowerCase();
-      return (gender.includes("man") && !gender.includes("woman")) || gender.includes("woman");
-    });
-  } else if (showMe !== "everyone") {
-    const expected = showMe === "nonbinary" ? "non-binary" : showMe;
-    people = people.filter(person => String(person.gender_identity || "").toLowerCase().includes(expected));
-  }
+   // Gender eligibility is already enforced by matchmaking_eligible_candidate_ids_v2.
+   // Keep the expanded-range path consistent with the primary secure query.
   if (viewerPremium && savedPreferences.verifiedOnly) people = people.filter(person => person.is_verified || ["basic","enhanced"].includes(person.verification_level));
   if (viewerPremium && savedPreferences.recentlyActive) people = people.filter(person => isUserOnline(person.id));
 

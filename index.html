@@ -21788,17 +21788,28 @@ startVerificationCamera.onclick = async () => {
     verificationCameraStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: "user" },
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-        aspectRatio: { ideal: 16 / 9 }
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        aspectRatio: { ideal: 16 / 9 },
+        resizeMode: { ideal: "none" },
+        zoom: { ideal: 1 }
       },
       audio: false
     });
+    const track = verificationCameraStream.getVideoTracks()[0];
+    // Where supported, explicitly request the camera's widest native field of view.
+    try {
+      const capabilities = track?.getCapabilities?.();
+      if (capabilities?.zoom && Number.isFinite(capabilities.zoom.min)) {
+        await track.applyConstraints({ advanced: [{ zoom: capabilities.zoom.min }] });
+      }
+    } catch (zoomError) {
+      console.warn("Could not set the camera's minimum zoom; using its native default:", zoomError);
+    }
     verificationCamera.srcObject = verificationCameraStream;
     verificationCameraStage.hidden = false;
     await verificationCamera.play();
     captureVerificationSelfie.disabled = false;
-    const track = verificationCameraStream.getVideoTracks()[0];
     const settings = track?.getSettings?.() || {};
     if (settings.width && settings.height) {
       verificationCameraStatus.textContent = "Camera ready (" + settings.width + " × " + settings.height + ").";
@@ -21877,6 +21888,26 @@ $("closeVerificationCamera").onclick = () => {
   verificationCameraStatus.textContent = "Camera closed. Tap Start face scan to try again.";
 };
 $("backFromVerification").addEventListener("click", stopVerificationCamera);
+
+// Also stop every camera track if navigation hides the verification page or the tab unloads.
+const verificationPageElement = $("verificationPage");
+if (verificationPageElement && typeof MutationObserver === "function") {
+  const verificationPageObserver = new MutationObserver(() => {
+    if (verificationPageElement.classList.contains("hidden")) stopVerificationCamera();
+  });
+  verificationPageObserver.observe(verificationPageElement, {
+    attributes: true,
+    attributeFilter: ["class"]
+  });
+}
+window.addEventListener("pagehide", stopVerificationCamera);
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && verificationCameraStage && !verificationCameraStage.hidden) {
+    stopVerificationCamera();
+    verificationCameraStatus.textContent = "Camera closed. Tap Start face scan to try again.";
+  }
+});
 
 $("requestVerification").onclick = async () => {
   if (!currentUser) {
@@ -28459,9 +28490,9 @@ body > main > .panel:not(.hidden) {
 #verificationPage .verification-preview-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:12px}
 #verificationPage .verification-camera-stage[hidden],#verificationPage [hidden]{display:none!important}
 #verificationPage .verification-camera-stage{position:fixed;inset:0;z-index:100020;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#050505;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px);box-sizing:border-box;color:#fff}
-#verificationPage .verification-camera-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#verificationPage .verification-camera-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;transform:scaleX(-1)}
 #verificationPage .verification-camera-shade{position:absolute;inset:0;background:transparent;pointer-events:none}
-#verificationPage .verification-face-guide{position:absolute;z-index:1;top:11vh;left:50%;transform:translateX(-50%);width:78vw;height:62vh;max-width:520px;border:3px solid #e4c47e;border-radius:50% / 43%;box-shadow:0 0 0 9999px rgba(0,0,0,.68),0 0 24px rgba(228,196,126,.24);pointer-events:none}
+#verificationPage .verification-face-guide{position:absolute;z-index:1;top:11vh;left:50%;transform:translateX(-50%);width:78vw;height:62vh;border:3px solid #e4c47e;border-radius:50% / 43%;box-shadow:0 0 0 9999px rgba(0,0,0,.68),0 0 24px rgba(228,196,126,.24);pointer-events:none}
 #verificationPage .verification-face-guide.is-fit{border-color:#36d477;box-shadow:0 0 0 9999px rgba(0,0,0,.68),0 0 28px rgba(54,212,119,.42)}
 #verificationPage .verification-camera-copy{position:absolute;z-index:2;top:calc(11vh + 62vh + 12px);left:18px;right:18px;margin:0 auto;max-width:340px;text-align:center;color:#fff;font-size:14px;line-height:1.45;font-weight:650}
 #verificationPage .verification-face-status{display:block;margin-top:5px;color:#f0d89f;font-weight:800}

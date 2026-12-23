@@ -9083,7 +9083,7 @@ function renderMemberNotifications() {
         if (type === "match" || category === "matches") {
           if (!(await markRead())) return;
           show("matches");
-          await loadMyMatches();
+          void loadMatchPageOnce("matches", loadMyMatches);
           return;
         }
         announceAndStay("This message notification has no conversation to open.");
@@ -9165,13 +9165,13 @@ function renderMemberNotifications() {
         if (!(await markRead())) return;
         if (notificationDestination === "matches") {
           show("matches");
-          loadMyMatches();
+          void loadMatchPageOnce("matches", loadMyMatches);
         } else if (notificationDestination === "likes") {
           show("likes");
           void loadMatchPageOnce("likes", loadLikesPage);
         } else if (notificationDestination === "messages") {
           show("messages");
-          loadMyConversations();
+          void loadMatchPageOnce("messages", loadMyConversations);
         } else {
           show(notificationDestination);
         }
@@ -11850,11 +11850,11 @@ function showTopNotification(title, body, type) {
       void loadMatchPageOnce("likes", loadLikesPage);
     } else if (type === "match") {
       show("matches");
-      loadMyMatches();
+      void loadMatchPageOnce("matches", loadMyMatches);
     
     } else if (type === "message") {
       show("messages");
-      loadMyConversations();
+      void loadMatchPageOnce("messages", loadMyConversations);
     } else if (type === "premium") {
       show("premium");
     }
@@ -18294,17 +18294,17 @@ if(countError)throw countError;
 
 $("refreshLikes").onclick=loadLikesPage;
   if ($("openMatches")) {
-  $("openMatches").onclick = async () => {
+  $("openMatches").onclick = () => {
     show("matches");
-    await loadMyMatches();
+    void loadMatchPageOnce("matches", loadMyMatches);
   };
   }
 
 
   if ($("openMessages")) {
-  $("openMessages").onclick = async () => {
+  $("openMessages").onclick = () => {
     show("messages");
-    await loadMyConversations();
+    void loadMatchPageOnce("messages", loadMyConversations);
   };
   }
 

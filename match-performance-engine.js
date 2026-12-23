@@ -89,10 +89,9 @@
    [['position','relative'],['inset','auto'],['display','block'],['flex','0 0 auto'],['width','100%'],['height','clamp(300px,52dvh,560px)'],['min-height','300px'],['max-height','560px'],['border-radius','0'],['overflow','hidden']].forEach(([p,v])=>set(photoBox,p,v));
    const photo=photoBox.querySelector('.discover-option3-image');
    [['position','absolute'],['inset','0'],['width','100%'],['height','100%'],['object-fit','contain'],['object-position','center'],['border-radius','0']].forEach(([p,v])=>set(photo,p,v));
-   // Move the existing information panel below the photo without recreating
-   // its buttons; all existing click handlers and entitlement checks remain.
-   [['position','relative'],['inset','auto'],['left','auto'],['right','auto'],['bottom','auto'],['z-index','2'],['display','flex'],['flex-direction','column'],['gap','8px'],['padding','18px 16px'],['background','#fffdf8'],['color','#241c12'],['pointer-events','auto'],['box-sizing','border-box'],['width','100%'],['text-shadow','none']].forEach(([p,v])=>set(overlay,p,v));
-   card.appendChild(overlay);
+   // Keep the existing profile information layered over the bottom of the photo.
+   // The action dock remains a sibling below the card, preserving its handlers.
+   [['position','absolute'],['inset','auto 0 0 0'],['left','0'],['right','0'],['bottom','0'],['z-index','6'],['display','flex'],['flex-direction','column'],['gap','5px'],['padding','82px 16px 16px'],['background','linear-gradient(180deg,transparent 0%,rgba(0,0,0,.24) 20%,rgba(0,0,0,.82) 62%,#050505 100%)'],['color','#fff'],['pointer-events','none'],['box-sizing','border-box'],['width','100%'],['text-shadow','none']].forEach(([p,v])=>set(overlay,p,v));
    const rewindControl=overlay.querySelector('.discover-rewind-control');
    if(rewindControl)photoBox.prepend(rewindControl);
    const applyEditorialTheme=()=>{
@@ -100,9 +99,9 @@
      const mediaBackdrop=dark?'#0d0b09':'#efe7d8';
      set(photoBox,'background',mediaBackdrop);
      set(photo,'background',mediaBackdrop);
-     set(overlay,'background',dark?'linear-gradient(155deg,#1c1a15,#11100d)':'#fffdf8');
-     set(overlay,'color',dark?'#f5f0e6':'#241c12');
-     set(overlay.querySelector('h2'),'color',dark?'#f8f3e8':'#241c12');
+     set(overlay,'background','linear-gradient(180deg,transparent 0%,rgba(0,0,0,.24) 20%,rgba(0,0,0,.82) 62%,#050505 100%)');
+     set(overlay,'color','#fff');
+     set(overlay.querySelector('h2'),'color','#fff');
      set(overlay.querySelector('.distance'),'color',dark?'#d8c39a':'#6f695d');
      details?.querySelectorAll('*').forEach(el=>set(el,'color',dark?'#f1e8d7':'#241c12'));
      details?.querySelectorAll('.small,.muted,.helper-text,.text-muted,small,[data-helper]').forEach(el=>set(el,'color',dark?'#c7bda9':'#6f695d'));
@@ -120,18 +119,18 @@
      });
    };
    const heading=overlay.querySelector('h2');
-   [['color','#241c12'],['font-size','clamp(25px,6vw,31px)'],['line-height','1.12'],['letter-spacing','-.55px'],['text-shadow','none'],['margin','0']].forEach(([p,v])=>set(heading,p,v));
+   [['color','#fff'],['font-size','clamp(25px,6vw,31px)'],['line-height','1.12'],['letter-spacing','-.55px'],['text-shadow','0 2px 14px rgba(0,0,0,.9)'],['margin','0']].forEach(([p,v])=>set(heading,p,v));
    const distance=overlay.querySelector('.distance');
-   [['color','#6f695d'],['font-size','14px'],['font-weight','650'],['text-shadow','none'],['margin','0 0 3px']].forEach(([p,v])=>set(distance,p,v));
+   [['color','#f0d79e'],['font-size','13px'],['font-weight','700'],['text-shadow','0 2px 10px rgba(0,0,0,.9)'],['margin','0 0 3px']].forEach(([p,v])=>set(distance,p,v));
    overlay.querySelectorAll('.discover-compatibility-badge,.discover-lifestyle-match-badge,.discover-interest-match-badge').forEach((el,i)=>{
      [['align-self','flex-start'],['max-width','100%'],['white-space','normal'],['background',i===0?'#f5ead2':'#f7f2e8'],['color','#79591f'],['border','1px solid rgba(180,140,65,.24)'],['box-shadow','none'],['text-shadow','none'],['margin','0 0 3px']].forEach(([p,v])=>set(el,p,v));
    });
    const explain=overlay.querySelector('.discover-compatibility-explain');
    [['align-self','flex-start'],['color','#6f695d'],['background','#f8f2e7'],['margin','0 0 4px']].forEach(([p,v])=>set(explain,p,v));
    const toggle=overlay.querySelector('button[aria-expanded]');
-   [['min-height','44px'],['margin','3px 0 0'],['border','1px solid rgba(177,137,62,.34)'],['border-radius','13px'],['background','#f7f1e5'],['color','#6e501d'],['box-shadow','none'],['backdrop-filter','none']].forEach(([p,v])=>set(toggle,p,v));
+   [['position','absolute'],['top','auto'],['right','16px'],['bottom','16px'],['z-index','12'],['width','42px'],['height','42px'],['min-height','42px'],['margin','0'],['padding','0'],['border','1px solid rgba(255,255,255,.58)'],['border-radius','50%'],['background','rgba(8,8,8,.62)'],['color','#fff'],['box-shadow','0 3px 14px rgba(0,0,0,.28)'],['backdrop-filter','blur(12px)'],['pointer-events','auto']].forEach(([p,v])=>set(toggle,p,v));
    const details=toggle?.nextElementSibling;
-   [['max-height','38svh'],['background','#f7f3eb'],['color','#302b22'],['backdrop-filter','none']].forEach(([p,v])=>set(details,p,v));
+   [['max-height','34svh'],['background','rgba(8,8,8,.78)'],['color','#f2eee5'],['backdrop-filter','blur(12px)'],['pointer-events','auto'],['position','relative'],['z-index','11']].forEach(([p,v])=>set(details,p,v));
    const actions=overlay.querySelector('.discover-floating-actions');
    if(actions){
      [['display','grid'],['grid-template-columns','repeat(3,minmax(0,1fr))'],['gap','9px'],['width','100%'],['margin','7px 0 0'],['padding','0']].forEach(([p,v])=>set(actions,p,v));

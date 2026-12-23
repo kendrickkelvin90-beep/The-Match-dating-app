@@ -391,7 +391,7 @@ $$;
 
 create or replace function private.enforce_discover_online_premium()
 returns boolean language plpgsql stable security definer set search_path = ''
-as $
+as $online_guard$
 declare
   v_online boolean := false;
   v_premium boolean := false;
@@ -412,7 +412,7 @@ begin
   end if;
   return true;
 end;
-$;
+$online_guard$;
 
 CREATE OR REPLACE FUNCTION public.discover_profiles_secure(p_max_distance_km double precision DEFAULT 20050, p_min_age integer DEFAULT 18, p_max_age integer DEFAULT 79, p_city text DEFAULT NULL::text)
  RETURNS TABLE(id uuid, display_name text, age smallint, gender_identity text, interested_in text, bio text, city text, is_verified boolean, sexual_roles text[], verification_level text, distance_km double precision)

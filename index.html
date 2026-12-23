@@ -7039,6 +7039,7 @@ body.light-theme #notificationsPage .notification-filter.active::before{filter:b
 <p class="status" id="discoverStatus" aria-live="polite"></p>
 
 <p class="small">Discover people, one swipe at a time.</p>
+<div id="discoverFilterSummary" class="small" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0" aria-live="polite"><span id="discoverFilterSummaryText">Your discovery filters</span><button type="button" id="clearDiscoverFilters" class="btn secondary" style="min-height:30px;padding:5px 10px">Clear</button></div>
 <div class="discover-premium-tools" style="display:flex;gap:9px;flex-wrap:wrap;margin:8px 0;align-items:center"><span id="dailyLikesStatus" class="small" aria-live="polite"></span></div><button class="btn secondary" id="refreshNearby" type="button">Refresh profiles</button>
 
     
@@ -7759,7 +7760,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <label for="straightLocation">City or area (optional)</label>
     <input id="straightLocation" type="text" maxlength="100" placeholder="e.g. Lagos, Ikeja or Abeokuta">
     <div class="discovery-distance-heading"><label for="straightDistance">Maximum distance</label><strong id="straightDistanceValue">50 km</strong></div>
-    <input id="straightDistance" class="discovery-range" type="range" min="1" max="50" step="1" value="50">
+    <input id="straightDistance" class="discovery-range" type="range" min="0" max="500" step="1" value="0">
     <label for="straightLookingFor">What kind of connection?</label>
     <select id="straightLookingFor"><option value="">No preference</option><option value="relationship">A relationship</option><option value="dating">Dating</option><option value="friendship">Friendship</option><option value="casual">Something casual</option><option value="exploring">Still figuring it out</option></select>
     <label class="discovery-toggle-row" for="straightPrioritiseSharedInterests"><span><strong>Prioritise shared interests</strong><small>Show people with hobbies in common nearer the top.</small></span><input id="straightPrioritiseSharedInterests" type="checkbox"></label>
@@ -7779,7 +7780,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <label for="discoveryLocation">Preferred city or area</label>
     <input id="discoveryLocation" type="text" placeholder="e.g. Lagos, Ikeja or Abeokuta" autocomplete="address-level2">
     <div class="discovery-distance-heading"><label for="discoveryDistance">Maximum distance</label><strong id="discoveryDistanceValue">50 km</strong></div>
-    <input id="discoveryDistance" class="discovery-range" type="range" min="1" max="500" step="1" value="50">
+    <input id="discoveryDistance" class="discovery-range" type="range" min="0" max="500" step="1" value="0">
     <div class="discovery-range-ends"><span>1 km</span><span>500 km</span></div>
     <p class="discovery-helper">Distance is used to find profiles within your selected search area. Your precise location is not displayed to other members.</p>
   </div>
@@ -7840,11 +7841,12 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <div class="discovery-card-heading"><span class="discovery-card-icon">⚙</span><div><h3>Discovery options</h3><p>Fine-tune the profiles shown in your Discover feed.</p></div></div>
     <label class="discovery-toggle-row" for="discoveryVerifiedOnly"><span><strong>Prioritise verified members</strong><small>Give verified profiles preference in your results.</small></span><input id="discoveryVerifiedOnly" type="checkbox"></label>
     <label class="discovery-toggle-row" for="discoveryRecentlyActive"><span><strong>Recently active</strong><small>Prioritise members who have been active lately.</small></span><input id="discoveryRecentlyActive" type="checkbox"></label>
+    <label class="discovery-toggle-row" for="discoveryOnlineNow"><span><strong>Online now <small>Premium</small></strong><small>Only show members active in the last five minutes.</small></span><input id="discoveryOnlineNow" type="checkbox"></label>
     <label class="discovery-toggle-row" for="discoveryExpandRange"><span><strong>Expand my preferences</strong><small>Broaden the search when there are few matching profiles.</small></span><input id="discoveryExpandRange" type="checkbox" checked></label>
   </div>
 
   <div class="discovery-save-card">
-    <p class="discovery-save-note">Your preferences are saved on this device and used by Discover.</p>
+    <p class="discovery-save-note">Your preferences are saved securely to your account and used by Discover.</p>
     <div class="discovery-save-actions"><button class="btn secondary" id="resetDiscoveryPreferences" type="button">Reset</button><button class="btn primary" id="saveDiscoveryPreferences" type="button">Save preferences</button></div>
     <p class="status" id="discoveryPreferencesStatus" role="status" aria-live="polite"></p>
   </div>
@@ -7879,6 +7881,8 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
       <input id="profilePauseToggle" type="checkbox"> Pause my profile
     </label>
     <p class="small" id="profilePauseStatus" role="status" aria-live="polite">Your existing matches and chats remain available while paused.</p>
+    <label for="showMeAsOnlineToggle" style="display:flex;align-items:center;gap:10px;margin:12px 0"><input id="showMeAsOnlineToggle" type="checkbox" checked> Show me as online</label>
+    <p class="small" id="showMeAsOnlineStatus" role="status" aria-live="polite">When enabled, eligible members may see you in Online now results.</p>
     <button class="btn secondary" id="settingsPrivacyProfile" type="button">Edit discovery profile</button>
   </template>
 
@@ -7970,6 +7974,18 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
         </div>
         <div class="admin-welcome-symbol" aria-hidden="true">✦</div>
       </div>
+      <section class="admin-feature-section" id="adminCityAliasTools" aria-labelledby="adminCityAliasHeading">
+        <div class="admin-section-heading"><div><p class="admin-eyebrow">DISCOVER LOCATION DATA</p><h3 id="adminCityAliasHeading">City alias maintenance</h3></div></div>
+        <p class="small">Add or correct a city/area alias without a code deployment. The unmatched report shows member counts only.</p>
+        <div class="discovery-two-column">
+          <div><label for="adminCityAliasInput">City or area alias</label><input id="adminCityAliasInput" type="text" maxlength="100" placeholder="e.g. Ikota"></div>
+          <div><label for="adminCityAliasStateInput">State</label><input id="adminCityAliasStateInput" type="text" maxlength="80" placeholder="e.g. Lagos"></div>
+        </div>
+        <button type="button" class="admin-refresh-button" id="adminSaveCityAlias">Save alias</button>
+        <button type="button" class="admin-refresh-button" id="adminRefreshUnmatchedCities">Refresh unmatched count</button>
+        <p class="small" id="adminCityAliasStatus" role="status" aria-live="polite"></p>
+        <p class="small">Members with city text not matched to an alias: <strong id="adminUnmatchedCityCount">—</strong></p>
+      </section>
 
       <div class="admin-section-heading">
         <div><p class="admin-eyebrow">KEY METRICS</p><h3>Platform snapshot</h3></div>
@@ -9592,10 +9608,44 @@ async function checkMatchAdmin() {
   if (card) {
     card.classList.toggle("hidden", !isMatchAdmin);
   }
+  if (isMatchAdmin) void refreshAdminUnmatchedCityCount();
 
   return isMatchAdmin;
 }
 
+
+async function refreshAdminUnmatchedCityCount() {
+  const countEl = $("adminUnmatchedCityCount");
+  const statusEl = $("adminCityAliasStatus");
+  if (!countEl || !isMatchAdmin) return;
+  countEl.textContent = "…";
+  const { data, error } = await db.rpc("admin_unmatched_discovery_city_count");
+  if (error) {
+    countEl.textContent = "Unavailable";
+    if (statusEl) statusEl.textContent = "Could not load unmatched city count: " + friendly(error);
+    return;
+  }
+  countEl.textContent = String(data ?? 0);
+}
+$("adminSaveCityAlias")?.addEventListener("click", async () => {
+  const alias = $("adminCityAliasInput")?.value.trim();
+  const stateName = $("adminCityAliasStateInput")?.value.trim();
+  const statusEl = $("adminCityAliasStatus");
+  if (!alias || !stateName) { statusEl.textContent = "Enter both an alias and its state."; return; }
+  const button = $("adminSaveCityAlias");
+  button.disabled = true;
+  statusEl.textContent = "Saving alias…";
+  try {
+    const { error } = await db.rpc("admin_upsert_discovery_city_alias", { p_alias: alias, p_state_name: stateName });
+    if (error) throw error;
+    statusEl.textContent = "Alias saved. Discover will use it on the next request.";
+    $("adminCityAliasInput").value = "";
+    await refreshAdminUnmatchedCityCount();
+  } catch (error) {
+    statusEl.textContent = "Could not save alias: " + friendly(error);
+  } finally { button.disabled = false; }
+});
+$("adminRefreshUnmatchedCities")?.addEventListener("click", refreshAdminUnmatchedCityCount);
 
 function renderAdminRetryState(container, message, retry) {
   if (!container) return;
@@ -13246,8 +13296,22 @@ function appendSharedDatingDetails(panel, details) {
   }
 }
 
+function renderDiscoverFilterSummary(preferences = {}) {
+  const parts = [];
+  if (preferences.location) parts.push(preferences.location);
+  const minAge = Number(preferences.minAge);
+  const maxAge = Number(preferences.maxAge);
+  if (Number.isFinite(minAge) && Number.isFinite(maxAge) && (minAge > 18 || maxAge < 79)) parts.push(minAge + " to " + maxAge);
+  if (Number(preferences.distance) > 0) parts.push("within " + Number(preferences.distance) + " km");
+  if (preferences.onlineNow) parts.push("Online now");
+  const text = $("discoverFilterSummaryText");
+  if (text) text.textContent = parts.length ? parts.join(" · ") : "Showing a broad range of eligible members";
+}
+
+let discoverLoadSequence = 0;
 async function loadNearby(){
   if(!currentUser)return;
+  const discoverRequestId = ++discoverLoadSequence;
 
   // Re-read the signed-in member's private community before every feed load.
   // This prevents a stale in-memory blank value from locking a valid account.
@@ -13257,6 +13321,7 @@ async function loadNearby(){
     console.warn("Could not refresh orientation-derived dating lane:", communityLoadError);
   }
 
+  if (discoverRequestId !== discoverLoadSequence) return;
   const list=$("profileList");
   list.replaceChildren();
 
@@ -13305,6 +13370,7 @@ async function loadNearby(){
       refreshDailyLikeCounter(),
       getCurrentAccountDiscoveryPreferences()
     ]);
+    if (discoverRequestId !== discoverLoadSequence) return;
     console.debug("[The Match][Discover] entitlement/preferences ready", Math.round(performance.now() - entitlementStartedAt), "ms");
     const greeting = $("greeting");
     greeting?.querySelector(".own-premium-badge")?.remove();
@@ -13325,14 +13391,15 @@ async function loadNearby(){
       ? { ...allSavedPreferences, ...(allSavedPreferences.straight || {}) }
       : allSavedPreferences;
     const preferredLocation = (savedPreferences.location || "").trim();
+    renderDiscoverFilterSummary(savedPreferences);
     // Discover is intentionally wide-ranging by default. A Premium member's
     // explicitly selected distance remains respected; Nearby stays separate at 50 km.
     // When a member selects a city/area, that regional selection is the
     // Discover boundary. Do not additionally clip it around the member's
     // current GPS point (which could hide the very city they selected).
-    const maxDistance = preferredLocation
-      ? 20050
-      : (Number(savedPreferences.distance) > 0 ? Math.min(Number(savedPreferences.distance), viewerPremium ? 500 : 50) : (viewerPremium ? 20050 : 50));
+    const maxDistance = Number(savedPreferences.distance) > 0
+      ? Math.min(Number(savedPreferences.distance), viewerPremium ? 500 : 50)
+      : 20050;
     const minAge = Math.max(18, Number(savedPreferences.minAge) || 18);
     const maxAge = Math.min(Number(savedPreferences.maxAge) || 79, viewerPremium ? 99 : 79);
     const showMe = transBiMode
@@ -13369,6 +13436,7 @@ const [
 ]);
 if (eligibilityError) throw eligibilityError;
 if (error) throw error;
+if (discoverRequestId !== discoverLoadSequence) return;
 console.debug("[The Match][Discover] secure candidate RPCs ready", Math.round(performance.now() - candidateFetchStartedAt), "ms");
 const eligibleIds = new Set((eligibleRows || []).map(row => row.user_id));
 
@@ -13406,6 +13474,7 @@ let people = (peopleData || []).filter(person => eligibleIds.has(person.id)).map
     if (ownLifestyleError) throw ownLifestyleError;
     if (verificationError) throw verificationError;
     let viewerLifestyleDetails = ownLifestyleDetails || {};
+    if (discoverRequestId !== discoverLoadSequence) return;
     people = applyLifestyleDiscoveryScores(enrichedPeople, viewerLifestyleDetails);
     people = filterDiscoverProfilesByInterestPreference(people, savedPreferences.interests);
     console.debug("[The Match][Discover] profile enrichment ready", Math.round(performance.now() - enrichmentStartedAt), "ms");
@@ -17620,7 +17689,12 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
         .update({ interested_in: interestedIn }).eq("id", currentUser.id);
       if (profilePreferenceError) throw profilePreferenceError;
       if ($("interest")) $("interest").value = interestedIn;
-      localStorage.setItem(getDiscoveryPreferencesStorageKey(), JSON.stringify(saved));
+      const { error: serverSaveError } = await db.rpc("save_my_discover_preferences", {
+        p_preferences: saved,
+        p_show_online: saved.showOnline !== false
+      });
+      if (serverSaveError) throw serverSaveError;
+      renderDiscoverFilterSummary(saved);
       status("discoverStatus", "Your preferences are saved. Updating your Discover feed…");
       show("discover");
       void Promise.allSettled([loadNearby(), loadStories()]).then(results => {
@@ -17660,6 +17734,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     verifiedOnly: premium && $("discoveryVerifiedOnly").checked,
     recentlyActive: premium && $("discoveryRecentlyActive").checked,
     expandRange: premium && $("discoveryExpandRange").checked,
+    onlineNow: premium && $("discoveryOnlineNow").checked,
     rolePreferences: Array.from(document.querySelectorAll('input[name="discoveryRolePreference"]:checked:not(:disabled)')).map(el=>el.value),
     datingLane: isTransgenderOrBisexualDiscoveryMember() ? $("transBiDatingLane").value : undefined
   };
@@ -17688,10 +17763,13 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
         }, { onConflict: "user_id" });
       if (onboardingSaveError) throw onboardingSaveError;
     }
-    localStorage.setItem(
-      getDiscoveryPreferencesStorageKey(),
-      JSON.stringify(preferences)
-    );
+    const currentSavedPreferences = await getCurrentAccountDiscoveryPreferences();
+    const { error: serverSaveError } = await db.rpc("save_my_discover_preferences", {
+      p_preferences: preferences,
+      p_show_online: currentSavedPreferences.showOnline !== false
+    });
+    if (serverSaveError) throw serverSaveError;
+    renderDiscoverFilterSummary(preferences);
     $("discoveryPreferencesStatus").textContent = "Preferences saved.";
     status("discoverStatus", "Your preferences are saved. Updating your Discover feed…");
     show("discover");
@@ -17708,6 +17786,25 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       "Could not save preferences on this device. Check your browser storage and try again.";
   }
 });
+  $("clearDiscoverFilters")?.addEventListener("click", async () => {
+    const button = $("clearDiscoverFilters");
+    if (button) button.disabled = true;
+    try {
+      const saved = await getCurrentAccountDiscoveryPreferences();
+      const cleared = isTransgenderOrBisexualDiscoveryMember() && saved.datingLane ? { datingLane: saved.datingLane } : {};
+      const { error } = await db.rpc("save_my_discover_preferences", {
+        p_preferences: cleared,
+        p_show_online: saved.showOnline !== false
+      });
+      if (error) throw error;
+      await loadDiscoveryPreferences();
+      renderDiscoverFilterSummary(cleared);
+      await loadNearby();
+    } catch (error) {
+      status("discoverStatus", "Could not clear discovery filters: " + friendly(error), true);
+    } finally { if (button) button.disabled = false; }
+  });
+
   function getDiscoveryPreferencesStorageKey() {
     if (!currentUser?.id) throw new Error("Please sign in before loading discovery preferences.");
     return "theMatchDiscoveryPreferences:" + currentUser.id;
@@ -17715,22 +17812,32 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
 
   async function getCurrentAccountDiscoveryPreferences() {
     const accountKey = getDiscoveryPreferencesStorageKey();
-    let raw = localStorage.getItem(accountKey);
+    const { data, error } = await db.rpc("get_my_discover_preferences");
+    if (error) throw error;
+    let preferences = data?.preferences && typeof data.preferences === "object" ? data.preferences : {};
 
-    // The previous release used one shared key. Migrate it only for a verified
-    // Match admin so the admin's existing Lagos settings are preserved without
-    // leaking them into another member's account.
-    if (raw === null) {
-      const legacyRaw = localStorage.getItem("theMatchDiscoveryPreferences");
-      if (legacyRaw && await checkMatchAdmin()) {
-        JSON.parse(legacyRaw); // Validate before moving the legacy value.
-        localStorage.setItem(accountKey, legacyRaw);
-        localStorage.removeItem("theMatchDiscoveryPreferences");
-        raw = legacyRaw;
+    // One-time import from the old device copy. The server is authoritative
+    // after the first successful migration.
+    if (!data?.has_saved) {
+      let legacyRaw = localStorage.getItem(accountKey);
+      if (legacyRaw === null) {
+        const sharedLegacy = localStorage.getItem("theMatchDiscoveryPreferences");
+        if (sharedLegacy && await checkMatchAdmin()) {
+          legacyRaw = sharedLegacy;
+          localStorage.removeItem("theMatchDiscoveryPreferences");
+        }
+      }
+      if (legacyRaw) {
+        const migrated = JSON.parse(legacyRaw);
+        const { error: migrationError } = await db.rpc("save_my_discover_preferences", {
+          p_preferences: migrated,
+          p_show_online: true
+        });
+        if (migrationError) throw migrationError;
+        preferences = migrated;
       }
     }
-
-    return raw ? JSON.parse(raw) : {};
+    return { ...preferences, showOnline: data?.show_online !== false };
   }
 
   async function loadDiscoveryPreferences() {
@@ -17788,8 +17895,8 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     }));
     const straightDistance = $("straightDistance");
     straightDistance.max = premium ? "500" : "50";
-    straightDistance.value = Math.min(Number(straightSaved.distance || (premium ? 500 : 50)), premium ? 500 : 50);
-    $("straightDistanceValue").textContent = straightDistance.value + " km";
+    straightDistance.value = Math.min(Number(straightSaved.distance ?? 0), premium ? 500 : 50);
+    $("straightDistanceValue").textContent = Number(straightDistance.value) > 0 ? straightDistance.value + " km" : "Any distance";
     $("straightAgeMin").max = premium ? "99" : "79";
     $("straightAgeMax").max = premium ? "99" : "79";
     $("straightAgeMin").value = straightSaved.minAge ?? 18;
@@ -17805,8 +17912,8 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
 
     const distance = $("discoveryDistance");
     distance.max = premium ? "500" : "50";
-    distance.value = Math.min(Number(saved.distance || (premium ? 500 : 50)), premium ? 500 : 50);
-    $("discoveryDistanceValue").textContent = distance.value + " km";
+    distance.value = Math.min(Number(saved.distance ?? 0), premium ? 500 : 50);
+    $("discoveryDistanceValue").textContent = Number(distance.value) > 0 ? distance.value + " km" : "Any distance";
     $("discoveryAgeMin").max = premium ? "99" : "79";
     $("discoveryAgeMax").max = premium ? "99" : "79";
     $("discoveryAgeMin").value = saved.minAge ?? 18;
@@ -17816,6 +17923,8 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     $("discoveryLookingFor").value = saved.lookingFor ?? "";
     $("discoveryInterests").value = saved.interests ?? "";
 
+    $("discoveryOnlineNow").checked = premium && !!saved.onlineNow;
+    $("discoveryOnlineNow").disabled = !premium;
     const premiumOnly = ["discoveryVerifiedOnly","discoveryRecentlyActive","discoveryExpandRange"];
     const premiumDefaults = { verifiedOnly: false, recentlyActive: false, expandRange: true };
     premiumOnly.forEach(id => {
@@ -17870,7 +17979,12 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     try {
       // Write an explicit empty object for this account. This also prevents an
       // obsolete shared-device preference key from being migrated back in.
-      localStorage.setItem(getDiscoveryPreferencesStorageKey(), JSON.stringify({}));
+      const currentSaved = await getCurrentAccountDiscoveryPreferences();
+      const { error: resetSaveError } = await db.rpc("save_my_discover_preferences", {
+        p_preferences: {},
+        p_show_online: currentSaved.showOnline !== false
+      });
+      if (resetSaveError) throw resetSaveError;
       await loadDiscoveryPreferences();
 
       // Clear the server-side legacy role filter before reporting success.
@@ -17907,6 +18021,12 @@ async function loadProfilePauseSetting() {
     if (error) throw error;
     if (!data) throw new Error("Your profile could not be found.");
     toggle.checked = data.profile_paused === true;
+    const onlineToggle = $("showMeAsOnlineToggle");
+    if (onlineToggle) {
+      const { data: onlineData, error: onlineError } = await db.rpc("get_my_discover_preferences");
+      if (onlineError) throw onlineError;
+      onlineToggle.checked = onlineData?.show_online !== false;
+    }
     const visibilitySelect = $("discoverVisibilitySelect");
     if (visibilitySelect) visibilitySelect.value = data.discover_visibility || "everyone";
     $("discoverVisibilityStatus").textContent = visibilitySelect?.value === "matches_only"
@@ -17987,6 +18107,26 @@ $("profilePauseToggle")?.addEventListener("change", async event => {
   } catch (error) {
     toggle.checked = previousPaused;
     statusEl.textContent = "Could not update your profile privacy: " + friendly(error);
+  } finally {
+    toggle.disabled = false;
+  }
+});
+
+$("showMeAsOnlineToggle")?.addEventListener("change", async event => {
+  const toggle = event.currentTarget;
+  const statusEl = $("showMeAsOnlineStatus");
+  const nextValue = toggle.checked;
+  toggle.disabled = true;
+  statusEl.textContent = "Saving your online visibility…";
+  try {
+    const { error } = await db.rpc("set_my_online_visibility", { p_show_online: nextValue });
+    if (error) throw error;
+    statusEl.textContent = nextValue
+      ? "Your online status is visible to eligible Online now searches."
+      : "Your online status is hidden from Online now searches.";
+  } catch (error) {
+    toggle.checked = !nextValue;
+    statusEl.textContent = "Could not update online visibility: " + friendly(error);
   } finally {
     toggle.disabled = false;
   }

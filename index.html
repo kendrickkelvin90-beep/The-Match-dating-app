@@ -13891,12 +13891,12 @@ const discoverPanel=document.getElementById("discover");
 if(discoverPanel){
   ["border","outline","border-radius","box-shadow"].forEach(property=>discoverPanel.style.setProperty(property,"0","important"));
   discoverPanel.style.setProperty("background","transparent","important");
-  discoverPanel.style.setProperty("padding","8px 0 10px","important");
+  discoverPanel.style.setProperty("padding","8px 12px 10px","important");
 }
 const card=document.createElement("div");
 card.className="member-card discover-option3-card";
 card.dataset.memberId = p.id;
-card.style.cssText="position:relative;z-index:2;display:block;width:100%;max-width:none;height:72vh;min-height:320px;max-height:720px;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:24px;background:#080808;box-shadow:none;touch-action:pan-y;overflow:hidden;will-change:transform,opacity;animation:none;transition:none;";
+card.style.cssText="position:relative;z-index:2;display:block;width:100%;max-width:none;height:max(520px, calc(100dvh - 330px));min-height:320px;max-height:720px;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:24px;background:#080808;box-shadow:none;touch-action:pan-y;overflow:hidden;will-change:transform,opacity;animation:none;transition:none;";
 
 
 

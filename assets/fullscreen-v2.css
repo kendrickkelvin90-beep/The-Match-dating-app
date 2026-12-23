@@ -920,8 +920,8 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
 
   html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-photo-progress,
   html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-photo-progress {
-    left: 12px !important;
-    right: 62px !important;
+    left: 62px !important;
+    right: 12px !important;
     top: 12px !important;
     gap: 4px !important;
     pointer-events: none !important;
@@ -945,7 +945,7 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
     position: absolute !important;
     inset: auto 0 0 0 !important;
     z-index: 6 !important;
-    padding: 82px 16px 16px !important;
+    padding: 82px 68px 16px 16px !important;
     gap: 4px !important;
     background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.82) 62%, #050505 100%) !important;
     color: #fff !important;
@@ -982,6 +982,20 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
   html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay > div[style*="display:none"],
   html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay > div[style*="display:none"] {
     pointer-events: auto !important;
+  }
+
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay > div[style*="display:none"],
+  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay > div[style*="display:none"] {
+    position: absolute !important;
+    left: 16px !important;
+    right: 16px !important;
+    bottom: 68px !important;
+    z-index: 13 !important;
+    max-height: 34svh !important;
+    overflow-y: auto !important;
+    pointer-events: auto !important;
+    border: 1px solid rgba(255,255,255,.16) !important;
+    border-radius: 14px !important;
   }
 
   html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) .discover-option3-overlay .discover-compatibility-badge,

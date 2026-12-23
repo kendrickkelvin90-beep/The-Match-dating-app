@@ -371,7 +371,11 @@ grant execute on function public.admin_unmatched_discovery_city_count() to authe
 create or replace function private.discovery_city_matches_alias(p_city text,p_alias text)
 returns boolean language sql immutable parallel safe set search_path = ''
 as $$
-  select case when private.normalize_discovery_city(p_city)='' or private.normalize_discovery_city(p_alias)='' then false
+  select case
+    when private.normalize_discovery_city(p_city)='' or private.normalize_discovery_city(p_alias)='' then false
+    when private.normalize_discovery_city(p_alias)='ph'
+      then pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' port harcourt ')>0
+        or pg_catalog.strpos(' '||private.normalize_discovery_city(p_city)||' ',' ph ')>0
     else exists (
       select 1 from private.discovery_city_state_aliases a
       where a.normalized_alias=private.normalize_discovery_city(p_alias)
@@ -384,6 +388,31 @@ as $$
     )
   end;
 $$;
+
+create or replace function private.enforce_discover_online_premium()
+returns boolean language plpgsql stable security definer set search_path = ''
+as $
+declare
+  v_online boolean := false;
+  v_premium boolean := false;
+begin
+  select coalesce((prefs.preferences ->> 'onlineNow')::boolean,false)
+    into v_online
+  from (select 1) seed
+  left join private.discover_preferences prefs on prefs.user_id=auth.uid();
+  if not v_online then return true; end if;
+  select (
+    exists(select 1 from public.premium_memberships pm
+      where pm.user_id=auth.uid() and pm.premium_until>pg_catalog.now())
+    or exists(select 1 from public.match_plus_memberships mp
+      where mp.user_id=auth.uid() and mp.tier in ('quarterly','annual') and mp.expires_at>pg_catalog.now())
+  ) into v_premium;
+  if not v_premium then
+    raise exception 'Online now requires an active Premium membership' using errcode='42501';
+  end if;
+  return true;
+end;
+$;
 
 CREATE OR REPLACE FUNCTION public.discover_profiles_secure(p_max_distance_km double precision DEFAULT 20050, p_min_age integer DEFAULT 18, p_max_age integer DEFAULT 79, p_city text DEFAULT NULL::text)
  RETURNS TABLE(id uuid, display_name text, age smallint, gender_identity text, interested_in text, bio text, city text, is_verified boolean, sexual_roles text[], verification_level text, distance_km double precision)
@@ -421,6 +450,7 @@ AS $function$
   left join private.profile_locations my_loc on my_loc.user_id = auth.uid()
   left join private.profile_locations other_loc on other_loc.user_id = p.id
   where auth.uid() is not null
+    and private.enforce_discover_online_premium()
     and p.id <> auth.uid() AND coalesce(p.moderation_status, 'active') <> 'pending_review'
     and public.is_match_profile_complete(auth.uid())
     and public.is_match_profile_complete(p.id)

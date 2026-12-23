@@ -14,6 +14,11 @@ as $function$
     case
       -- Explicit single-gender dating preferences for trans men and trans women
       -- take precedence over legacy orientation-derived assignments.
+      when normalized.gender_identity in ('trans man', 'transgender man', 'trans woman', 'transgender woman')
+        and normalized.interested_in in (
+          'both', 'both men and women', 'men and women', 'all genders',
+          'all', 'everyone', 'men, women', 'women and men'
+        ) then 'lgbtq'
       when normalized.gender_identity in ('trans man', 'transgender man')
         and normalized.interested_in in ('women', 'woman') then 'straight'
       when normalized.gender_identity in ('trans man', 'transgender man')

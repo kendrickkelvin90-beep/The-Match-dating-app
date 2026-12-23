@@ -395,3 +395,239 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #profile.pane
     margin-bottom: 12px !important;
   }
 }
+
+
+/* Notifications fullscreen — scoped only to the visible Notifications page.
+   TEMP TEST: remove the red outline after visual confirmation. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden),
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) {
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  margin-left: calc(-1 * 12px) !important;
+  margin-right: calc(-1 * 12px) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Flatten the nested hero and toolbar surfaces while keeping notification
+   cards and category pills visibly interactive. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-hero,
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-toolbar,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-hero,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-toolbar {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Full-width inner Notifications content and nested entries. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) > *,
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-categories,
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-list,
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) #notificationsList,
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-card,
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-empty,
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) #notificationsStatus,
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) #backFromNotifications,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) > *,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-categories,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-list,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) #notificationsList,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-card,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-empty,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) #notificationsStatus,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) #backFromNotifications {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Five category pills remain fully readable on a 360px viewport. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-categories,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-categories {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  align-items: stretch !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding-left: 1px !important;
+  padding-right: 1px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter span,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter span {
+  font-size: clamp(9px, 2.7vw, 11px) !important;
+  letter-spacing: -0.15px !important;
+  white-space: nowrap !important;
+}
+
+/* Dark-theme notification typography remains light and high contrast. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-hero h2 {
+  color: #f7f3e9 !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-hero p {
+  color: #c9c0b0 !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy strong {
+  color: #f8f4ec !important;
+  font-weight: 800 !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy p {
+  color: #ddd6ca !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy time {
+  color: #bdb4a5 !important;
+  font-size: 11px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-unread-dot {
+  display: block !important;
+  flex: 0 0 9px !important;
+}
+
+/* Light-theme title, helper text and notification-card contrast. */
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-hero h2 {
+  color: #241c12 !important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notifications-hero p {
+  color: #6f695d !important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy strong {
+  color: #241c12 !important;
+  font-weight: 800 !important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy p {
+  color: #554f45 !important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy time {
+  color: #777064 !important;
+  font-size: 11px !important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-unread-dot {
+  display: block !important;
+  flex: 0 0 9px !important;
+}
+
+
+/* Notifications refinement — single category icon, compact cards, balanced edges. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden),
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) {
+  margin-left: calc(-1 * 12px) !important;
+  margin-right: calc(-1 * 12px) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* The five icons are supplied by the existing ::before SVG rules.
+   Hide the old literal glyph text so only the new line icon remains. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter {
+  min-height: 64px !important;
+  height: 64px !important;
+  padding: 6px 1px !important;
+  gap: 3px !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+  justify-content: center !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter::before,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter::before {
+  content: "" !important;
+  display: block !important;
+  flex: 0 0 23px !important;
+  width: 23px !important;
+  height: 23px !important;
+  margin: 0 auto !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter span,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-filter span {
+  display: block !important;
+  font-size: clamp(9px, 2.7vw, 11px) !important;
+  line-height: 1.1 !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+/* Compact notification cards with a 48px icon; keep dot and chevron visible. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-card,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-card {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  gap: 9px !important;
+  padding: 9px 10px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-icon,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-icon {
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  height: 48px !important;
+  font-size: 23px !important;
+  border-radius: 12px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  gap: 2px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy strong,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy strong {
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy p,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy p {
+  margin: 2px 0 !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy time,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-copy time {
+  display: block !important;
+  margin-top: 2px !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-unread-dot,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-unread-dot {
+  display: block !important;
+  flex: 0 0 8px !important;
+  width: 8px !important;
+  height: 8px !important;
+}
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-chevron,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-chevron {
+  flex: 0 0 auto !important;
+}
+
+/* Action buttons such as Explore members: compact, normal-height controls. */
+html body:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-actions button,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notificationsPage.panel:not(.hidden) .notification-actions button {
+  min-height: 34px !important;
+  height: auto !important;
+  padding: 7px 12px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  border-radius: 9px !important;
+}

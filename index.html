@@ -7007,43 +7007,41 @@ body.light-theme #notificationsPage .notification-filter.active::before{filter:b
 
 
 <section class="panel hidden" id="verificationPage">
-  <h2>Get Verified 🛡️</h2>
-  <p class="small">A verified profile helps build trust on The Match.</p>
-  <div class="member-card">
-    <h3>How verification works</h3>
-    <p class="small">1. Choose a clear selfie of yourself.</p>
-    <p class="small">2. Submit it privately for review.</p>
-    <p class="small">3. Your request will remain pending until reviewed.</p>
-    <p class="small">Your verification selfie is for review and is not a public profile photo.</p>
-    
-<div class="verification-camera">
-  <video id="verificationCamera" autoplay playsinline muted
-    style="display:none;width:100%;max-width:320px;border-radius:12px;background:#111;">
-  </video>
-
-  <canvas id="verificationCanvas" style="display:none;"></canvas>
-
-  <button class="btn secondary" id="startVerificationCamera" type="button">
-    Open Camera
-  </button>
-
-  <button class="btn secondary" id="captureVerificationSelfie" type="button" disabled>
-    Take Selfie
-  </button>
-
-  <p class="small" id="verificationCameraStatus">
-    Open the camera to take your verification selfie.
-  </p>
-
-  <label for="verificationSelfie">Or choose a selfie from your phone</label>
-  <input id="verificationSelfie" type="file"
-    accept="image/jpeg,image/png,image/webp">
-</div>
-
-    <button class="btn primary" id="requestVerification" type="button">Submit for verification</button>
-    <p class="status" id="verificationStatus"></p>
+  <div class="verification-scan-shell">
+    <header class="verification-scan-heading">
+      <span class="verification-shield" aria-hidden="true">♢</span>
+      <div><h2>Profile verification</h2><p class="small">A verified profile helps build trust on The Match.</p></div>
+    </header>
+    <div class="verification-steps" aria-label="Verification steps">
+      <div class="verification-step is-current"><span>1</span><b>Scan</b></div>
+      <div class="verification-step"><span>2</span><b>Review</b></div>
+      <div class="verification-step"><span>3</span><b>Verified</b></div>
+    </div>
+    <div id="verificationState" class="verification-state" aria-live="polite"></div>
+    <div id="verificationForm" class="verification-form">
+      <p class="verification-instruction">Centre your face in the oval, in good light, no sunglasses or filters</p>
+      <button class="verification-primary" id="startVerificationCamera" type="button">Start face scan</button>
+      <div id="verificationPreviewWrap" class="verification-preview-wrap" hidden>
+        <img id="verificationPreview" alt="Preview of your captured face scan">
+        <div class="verification-preview-actions">
+          <button class="verification-secondary" id="retakeVerificationSelfie" type="button">Retake</button>
+          <button class="verification-primary" id="requestVerification" type="button">Submit for review</button>
+        </div>
+      </div>
+      <canvas id="verificationCanvas" hidden></canvas>
+      <p class="small" id="verificationCameraStatus" role="status" aria-live="polite"></p>
+      <p class="verification-privacy">Your face scan is used only to verify your profile. It is reviewed privately by The Match team and is never shown on your profile.</p>
+    </div>
+    <button class="btn secondary" id="backFromVerification" type="button">← Back to profile</button>
   </div>
-  <button class="btn secondary" id="backFromVerification" type="button">← Back to profile</button>
+  <div id="verificationCameraStage" class="verification-camera-stage" hidden>
+    <video id="verificationCamera" autoplay playsinline muted></video>
+    <div class="verification-camera-shade" aria-hidden="true"></div>
+    <div class="verification-face-guide" aria-hidden="true"></div>
+    <p class="verification-camera-copy">Centre your face in the oval, in good light, no sunglasses or filters</p>
+    <button class="verification-capture" id="captureVerificationSelfie" type="button" disabled>Capture</button>
+    <button class="verification-camera-close" id="closeVerificationCamera" type="button" aria-label="Close camera">×</button>
+  </div>
 </section>
 
   <section class="panel hidden" id="discover">
@@ -21543,61 +21541,54 @@ $("photoFiles").onchange=uploadSelectedPhotos;
 
 async function loadVerificationStatus() {
   if (!currentUser) return;
-
   const box = $("verificationStatus");
-  const button = $("openVerification");
-  const section = $("verificationSection");
-
+  const form = $("verificationForm");
+  const state = $("verificationState");
+  const profileButton = $("openVerification");
   try {
     const { data: profile, error: profileError } = await db
-      .from("profiles")
-      .select("is_verified, verification_level")
-      .eq("id", currentUser.id)
-      .maybeSingle();
-
+      .from("profiles").select("is_verified, verification_level")
+      .eq("id", currentUser.id).maybeSingle();
     if (profileError) throw profileError;
-
-    const level = profile?.verification_level ||
-      (profile?.is_verified ? "basic" : "none");
-
-    
-    if (level === "enhanced" || level === "basic" || profile?.is_verified) {
-      section.hidden = true;
-      button.textContent = "✓ Verified";
-      button.style.background = "#D4AF37";
-      button.style.color = "#111111";
-      section.querySelector("h2").textContent = "Profile verified ✓";
-      box.textContent = "Your selfie was reviewed and approved by the admin.";
-      return;
-    }
-
-
-    section.hidden = false;
-    button.textContent = "🛡️ Get Verified";
-    button.style.background = "";
-    button.style.color = "";
-    section.querySelector("h2").textContent =
-      "Profile verification 🛡️";
-
-    const { data, error } = await db
-      .from("verification_requests")
-      .select("status")
-      .eq("user_id", currentUser.id)
-      .order("created_at", { ascending: false })
-      .limit(1);
-
+    const level = profile?.verification_level || (profile?.is_verified ? "basic" : "none");
+    const { data, error } = await db.from("verification_requests")
+      .select("*").eq("user_id", currentUser.id)
+      .order("created_at", { ascending: false }).limit(1);
     if (error) throw error;
-
-    if (data?.length && data[0].status === "pending") {
-      box.textContent = "Your verification request is pending review.";
-    } else if (data?.length && data[0].status === "rejected") {
-      box.textContent =
-        "Your request was rejected. You can submit a new selfie.";
+    const latest = data?.[0] || null;
+    const approved = level === "enhanced" || level === "basic" || profile?.is_verified || latest?.status === "approved";
+    const pending = !approved && latest?.status === "pending";
+    const rejected = !approved && latest?.status === "rejected";
+    form.hidden = approved || pending;
+    state.hidden = !(approved || pending || rejected);
+    document.querySelectorAll("#verificationPage .verification-step").forEach((step, index) => {
+      step.classList.toggle("is-current", !approved && (pending ? index === 1 : index === 0));
+      step.classList.toggle("is-complete", approved || (pending && index === 0));
+    });
+    if (approved) {
+      state.innerHTML = '<div class="verification-approved-mark" aria-hidden="true">✓</div><h3>Verified</h3><p>Your profile has been verified by The Match team.</p>';
+      if (profileButton) { profileButton.textContent = "✓ Verified"; profileButton.setAttribute("aria-label", "Profile verified"); }
+      box.textContent = "Your profile is verified.";
+    } else if (pending) {
+      state.innerHTML = '<div class="verification-pending-mark" aria-hidden="true">◷</div><h3>Under review</h3><p>Your face scan has been submitted. The Match team will review it privately.</p>';
+      if (profileButton) profileButton.textContent = "Under review";
+      box.textContent = "Under review";
+    } else if (rejected) {
+      const reason = String(latest.rejection_reason || latest.admin_note || latest.review_note || "").trim();
+      state.innerHTML = '<div class="verification-rejected-mark" aria-hidden="true">!</div><h3>Scan not approved</h3><p></p>';
+      state.querySelector("p").textContent = reason ? "Reason: " + reason : "Your previous scan was not approved. You can start a new scan.";
+      if (profileButton) profileButton.textContent = "Try verification again";
+      box.textContent = "Your previous scan was not approved.";
     } else {
+      state.hidden = true;
+      if (profileButton) profileButton.textContent = "Get Verified";
       box.textContent = "You have not requested verification yet.";
     }
   } catch (error) {
     console.error("Verification status error:", error);
+    form.hidden = false;
+    state.hidden = false;
+    state.textContent = "Could not load verification status. Please try again.";
     box.textContent = "Could not load verification status. Please try again.";
   }
 }
@@ -21618,168 +21609,141 @@ const verificationCanvas = $("verificationCanvas");
 const startVerificationCamera = $("startVerificationCamera");
 const captureVerificationSelfie = $("captureVerificationSelfie");
 const verificationCameraStatus = $("verificationCameraStatus");
-const verificationSelfieInput = $("verificationSelfie");
-
+const verificationCameraStage = $("verificationCameraStage");
+const verificationPreviewWrap = $("verificationPreviewWrap");
+const verificationPreview = $("verificationPreview");
+const verificationForm = $("verificationForm");
+const verificationState = $("verificationState");
 let verificationCameraStream = null;
+let capturedVerificationFile = null;
+let verificationPreviewUrl = null;
+
+function stopVerificationCamera() {
+  if (verificationCameraStream) {
+    verificationCameraStream.getTracks().forEach(track => track.stop());
+    verificationCameraStream = null;
+  }
+  if (verificationCamera) verificationCamera.srcObject = null;
+  if (verificationCameraStage) verificationCameraStage.hidden = true;
+  if (captureVerificationSelfie) captureVerificationSelfie.disabled = true;
+}
 
 startVerificationCamera.onclick = async () => {
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
-      verificationCameraStatus.textContent =
-        "Camera unavailable. Open The Match using HTTPS in a supported browser.";
+      verificationCameraStatus.textContent = "Camera access is unavailable. Open The Match over a secure HTTPS connection in a supported browser.";
       return;
     }
-
-    if (verificationCameraStream) {
-      verificationCameraStream.getTracks().forEach(track => track.stop());
-    }
-
-    verificationCameraStatus.textContent = "Opening camera...";
-
+    stopVerificationCamera();
+    capturedVerificationFile = null;
+    verificationPreviewWrap.hidden = true;
+    verificationCameraStatus.textContent = "Requesting camera permission...";
     verificationCameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user" },
+      video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 1600 } },
       audio: false
     });
-
     verificationCamera.srcObject = verificationCameraStream;
-    verificationCamera.style.display = "block";
+    verificationCameraStage.hidden = false;
     await verificationCamera.play();
-
     captureVerificationSelfie.disabled = false;
-    verificationCameraStatus.textContent =
-      "Camera ready. Position your face and tap Take Selfie.";
+    verificationCameraStatus.textContent = "Camera ready. Centre your face in the oval.";
   } catch (error) {
-    verificationCameraStatus.textContent =
-      "Camera could not open. Allow camera permission and try again.";
+    stopVerificationCamera();
+    const denied = error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError" || error?.name === "SecurityError";
+    verificationCameraStatus.textContent = denied
+      ? "Camera permission was denied. Allow camera access for The Match in your browser or phone settings, then tap Start face scan again."
+      : "The camera could not be opened. Check that no other app is using it, then try again.";
     console.error("Verification camera error:", error);
   }
 };
 
 captureVerificationSelfie.onclick = async () => {
-  const box = verificationCameraStatus;
-
   try {
-    if (!verificationCameraStream ||
-        !verificationCamera.videoWidth ||
-        !verificationCamera.videoHeight) {
-      box.textContent = "Open the camera and wait for the preview first.";
+    if (!verificationCameraStream || !verificationCamera.videoWidth || !verificationCamera.videoHeight) {
+      verificationCameraStatus.textContent = "Wait for the camera preview, then capture your scan.";
       return;
     }
-
     const maxWidth = 900;
-    const scale = Math.min(
-      1,
-      maxWidth / verificationCamera.videoWidth
-    );
-
-    verificationCanvas.width =
-      Math.round(verificationCamera.videoWidth * scale);
-    verificationCanvas.height =
-      Math.round(verificationCamera.videoHeight * scale);
-
+    const scale = Math.min(1, maxWidth / verificationCamera.videoWidth);
+    verificationCanvas.width = Math.round(verificationCamera.videoWidth * scale);
+    verificationCanvas.height = Math.round(verificationCamera.videoHeight * scale);
     const ctx = verificationCanvas.getContext("2d");
-    ctx.drawImage(
-      verificationCamera,
-      0,
-      0,
-      verificationCanvas.width,
-      verificationCanvas.height
-    );
-
-    const blob = await new Promise(resolve =>
-      verificationCanvas.toBlob(resolve, "image/jpeg", 0.75)
-    );
-
+    ctx.drawImage(verificationCamera, 0, 0, verificationCanvas.width, verificationCanvas.height);
+    const blob = await new Promise(resolve => verificationCanvas.toBlob(resolve, "image/jpeg", 0.78));
     if (!blob) throw new Error("Image capture failed.");
-
-    const selfieFile = new File(
-      [blob],
-      "verification-selfie.jpg",
-      { type: "image/jpeg" }
-    );
-
-    const transfer = new DataTransfer();
-    transfer.items.add(selfieFile);
-    verificationSelfieInput.files = transfer.files;
-
-    verificationCameraStream.getTracks().forEach(track => track.stop());
-    verificationCameraStream = null;
-    verificationCamera.srcObject = null;
-    verificationCamera.style.display = "none";
-    captureVerificationSelfie.disabled = true;
-
-    box.textContent =
-      "Selfie captured and compressed. You can now submit for verification.";
+    capturedVerificationFile = new File([blob], "verification-selfie.jpg", { type: "image/jpeg" });
+    if (verificationPreviewUrl) URL.revokeObjectURL(verificationPreviewUrl);
+    verificationPreviewUrl = URL.createObjectURL(blob);
+    verificationPreview.src = verificationPreviewUrl;
+    stopVerificationCamera();
+    verificationPreviewWrap.hidden = false;
+    verificationCameraStatus.textContent = "Review your scan before submitting.";
   } catch (error) {
-    box.textContent = "Could not capture selfie. Please try again.";
+    verificationCameraStatus.textContent = "Could not capture the scan. Please try again.";
     console.error("Selfie capture error:", error);
   }
 };
 
-  $("requestVerification").onclick=async()=>{
-if(!currentUser){
-$("verificationStatus").textContent="Please sign in first.";
-return;
-}
-const input=$("verificationSelfie");
-const file=input.files&&input.files[0];
-const box=$("verificationStatus");
-const btn=$("requestVerification");
+$("retakeVerificationSelfie").onclick = () => {
+  capturedVerificationFile = null;
+  verificationPreviewWrap.hidden = true;
+  if (verificationPreviewUrl) URL.revokeObjectURL(verificationPreviewUrl);
+  verificationPreviewUrl = null;
+  verificationPreview.removeAttribute("src");
+  startVerificationCamera.click();
+};
+$("closeVerificationCamera").onclick = () => {
+  stopVerificationCamera();
+  verificationCameraStatus.textContent = "Camera closed. Tap Start face scan to try again.";
+};
+$("backFromVerification").addEventListener("click", stopVerificationCamera);
 
-if(!file){
-box.textContent="Please choose a selfie first.";
-return;
-}
-if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
-box.textContent="Choose a JPG, PNG or WebP image.";
-return;
-}
-if(file.size>5242880){
-box.textContent="Your selfie must be 5 MB or smaller.";
-return;
-}
-
-btn.disabled=true;
-box.textContent="Submitting your verification request...";
-
-let path="";
-try{
-const {data:previous,error:checkError}=await db
-.from("verification_requests")
-.select("status")
-.eq("user_id",currentUser.id)
-.eq("status","pending")
-.limit(1);
-
-if(checkError)throw checkError;
-if(previous&&previous.length){
-  box.textContent="Your request is already pending review.";
-  return;
-}
-
-path=await uploadMediaToB2("verification_selfies",file);
-
-const {error:insertError}=await db
-  .from("verification_requests")
-  .insert({
-    user_id:currentUser.id,
-    selfie_path:path,
-    status:"pending"
-  });
-
-if(insertError){
-  await deleteB2Upload("verification_selfies",path);
-  throw insertError;
-}
-
-input.value="";
-box.textContent="Request submitted! Your selfie is awaiting review.";
-
-}catch(e){
-box.textContent="Submission failed: "+friendly(e);
-}finally{
-btn.disabled=false;
-}
+$("requestVerification").onclick = async () => {
+  if (!currentUser) {
+    verificationCameraStatus.textContent = "Please sign in first.";
+    return;
+  }
+  const file = capturedVerificationFile;
+  const box = verificationCameraStatus;
+  const btn = $("requestVerification");
+  if (!file) {
+    box.textContent = "Start a face scan and capture your selfie before submitting.";
+    return;
+  }
+  if (file.type !== "image/jpeg" || file.size > 5242880) {
+    box.textContent = "The captured scan must be a JPEG of 5 MB or smaller. Please retake it.";
+    return;
+  }
+  btn.disabled = true;
+  box.textContent = "Submitting your verification request...";
+  let path = "";
+  try {
+    const { data: previous, error: checkError } = await db
+      .from("verification_requests").select("status")
+      .eq("user_id", currentUser.id).eq("status", "pending").limit(1);
+    if (checkError) throw checkError;
+    if (previous?.length) {
+      box.textContent = "Your request is already pending review.";
+      await loadVerificationStatus();
+      return;
+    }
+    path = await uploadMediaToB2("verification_selfies", file);
+    const { error: insertError } = await db.from("verification_requests").insert({
+      user_id: currentUser.id, selfie_path: path, status: "pending"
+    });
+    if (insertError) {
+      await deleteB2Upload("verification_selfies", path);
+      throw insertError;
+    }
+    capturedVerificationFile = null;
+    verificationPreviewWrap.hidden = true;
+    box.textContent = "Your face scan has been submitted and is under review.";
+    await loadVerificationStatus();
+  } catch (error) {
+    box.textContent = "Submission failed: " + friendly(error);
+  } finally {
+    btn.disabled = false;
+  }
 };
   if ($("editProfile")) {
   $("editProfile").onclick = () => show("profile");
@@ -28285,6 +28249,49 @@ body > main > .panel:not(.hidden) {
   margin: 0;
   box-sizing: border-box;
 }
+
+/* Camera-first profile verification */
+#verificationPage{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#verificationPage .verification-scan-shell{width:100%;box-sizing:border-box;padding:16px!important;margin:0!important;border:0!important;border-radius:0!important;background:var(--panel,#fff);color:var(--text,#211d16)}
+#verificationPage .verification-scan-heading{display:flex;align-items:center;gap:12px;margin:0 0 22px}
+#verificationPage .verification-shield{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;border:1.5px solid #b58a3c;border-radius:14px;color:#946b24;font-size:28px}
+#verificationPage .verification-scan-heading h2{margin:0;color:var(--text,#211d16);font-size:21px}
+#verificationPage .verification-scan-heading .small{margin:4px 0 0;color:var(--muted,#625b50)}
+#verificationPage .verification-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 24px}
+#verificationPage .verification-step{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 4px;border-bottom:2px solid #d9d4ca;color:#766e60;font-size:13px}
+#verificationPage .verification-step span{display:grid;place-items:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font-size:12px}
+#verificationPage .verification-step.is-current,#verificationPage .verification-step.is-complete{border-color:#a8792d;color:#815b1f}
+#verificationPage .verification-step.is-complete span{background:#a8792d;color:#fff;border-color:#a8792d}
+#verificationPage .verification-instruction{margin:0 0 16px;color:var(--text,#211d16);font-weight:650;line-height:1.55;text-align:center}
+#verificationPage .verification-primary{display:block;width:100%;min-height:52px;padding:13px 18px;border:0;border-radius:13px;background:linear-gradient(135deg,#e1bd72,#b88b43);color:#21180b;font-size:16px;font-weight:800;box-shadow:0 6px 16px rgba(115,78,23,.18)}
+#verificationPage .verification-primary:disabled{opacity:.55}
+#verificationPage .verification-secondary{min-height:52px;padding:12px 16px;border:1px solid #9c773e;border-radius:13px;background:transparent;color:var(--text,#211d16);font-weight:750}
+#verificationPage .verification-privacy{margin:18px 0 0;color:var(--muted,#625b50);font-size:13px;line-height:1.6}
+#verificationPage .verification-state{padding:20px 8px;text-align:center;color:var(--text,#211d16)}
+#verificationPage .verification-state h3{margin:10px 0 6px;font-size:21px}
+#verificationPage .verification-state p{margin:0;color:var(--muted,#625b50);line-height:1.55}
+#verificationPage .verification-approved-mark,#verificationPage .verification-pending-mark,#verificationPage .verification-rejected-mark{display:grid;place-items:center;width:58px;height:58px;margin:0 auto;border-radius:50%;font-size:30px;font-weight:800}
+#verificationPage .verification-approved-mark{background:#e6f2e8;color:#26743c}
+#verificationPage .verification-pending-mark{background:#f4ead5;color:#76521c}
+#verificationPage .verification-rejected-mark{background:#f8e6e4;color:#a33e35}
+#verificationPage .verification-preview-wrap{margin-top:16px}
+#verificationPage .verification-preview-wrap img{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:14px;background:#111}
+#verificationPage .verification-preview-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:12px}
+#verificationPage .verification-camera-stage[hidden],#verificationPage [hidden]{display:none!important}
+#verificationPage .verification-camera-stage{position:fixed;inset:0;z-index:100020;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#050505;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 24px);box-sizing:border-box;color:#fff}
+#verificationPage .verification-camera-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#verificationPage .verification-camera-shade{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+#verificationPage .verification-face-guide{position:relative;z-index:1;width:min(70vw,310px);height:min(48vh,410px);border:3px solid #e4c47e;border-radius:50% / 43%;box-shadow:0 0 0 9999px rgba(0,0,0,.48),0 0 24px rgba(228,196,126,.24)}
+#verificationPage .verification-camera-copy{position:relative;z-index:1;max-width:340px;margin:22px 0 18px;text-align:center;color:#fff;font-size:15px;line-height:1.5;font-weight:650}
+#verificationPage .verification-capture{position:relative;z-index:1;width:min(100%,340px);min-height:54px;border:0;border-radius:14px;background:linear-gradient(135deg,#e1bd72,#b88b43);color:#21180b;font-size:17px;font-weight:850}
+#verificationPage .verification-camera-close{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 12px);right:16px;width:44px;height:44px;border:1px solid rgba(255,255,255,.5);border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:30px}
+body.light-theme #verificationPage .verification-scan-shell{background:#fff!important;color:#211d16!important}
+body.light-theme #verificationPage .verification-scan-heading h2,body.light-theme #verificationPage .verification-instruction,body.light-theme #verificationPage .verification-secondary{color:#211d16!important}
+body.light-theme #verificationPage .verification-scan-heading .small,body.light-theme #verificationPage .verification-privacy,body.light-theme #verificationPage .verification-state p{color:#51483a!important}
+body:not(.light-theme) #verificationPage .verification-scan-shell{background:var(--panel,#121212);color:#f4efe5}
+body:not(.light-theme) #verificationPage .verification-scan-heading h2,body:not(.light-theme) #verificationPage .verification-instruction{color:#f4efe5}
+body:not(.light-theme) #verificationPage .verification-privacy,body:not(.light-theme) #verificationPage .verification-state p{color:#c1b9aa}
+
 </style>
 <link rel="stylesheet" href="/assets/fullscreen-v2.css?v=20261222b">
 

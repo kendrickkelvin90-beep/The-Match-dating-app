@@ -40,7 +40,7 @@ set search_path = ''
 as $$
   select pg_catalog.btrim(
     pg_catalog.regexp_replace(
-      pg_catalog.regexp_replace(pg_catalog.lower(pg_catalog.coalesce(p_value, '')), '[^a-z0-9]+', ' ', 'g'),
+      pg_catalog.regexp_replace(pg_catalog.lower(coalesce(p_value, '')), '[^a-z0-9]+', ' ', 'g'),
       '\\s+', ' ', 'g'
     )
   );
@@ -349,9 +349,9 @@ begin
   if not coalesce(public.is_match_admin(),false) then raise exception 'Admin access required' using errcode='42501'; end if;
   return query
   with city_rows as (
-    select id, private.normalize_discover_location(city) as normalized_city
+    select id, private.normalize_discover_location(pg_catalog.concat_ws(' ',city,nearby_current_city,nearby_current_state)) as normalized_city
     from public.profiles
-    where pg_catalog.nullif(pg_catalog.btrim(coalesce(city,'')),'') is not null
+    where nullif(pg_catalog.btrim(pg_catalog.concat_ws(' ',city,nearby_current_city,nearby_current_state)),'') is not null
   ), classified as (
     select c.id,
       exists (
@@ -361,9 +361,9 @@ begin
       ) as matched
     from city_rows c
   )
-  select (select count(*) from public.profiles),
+  select count(*),
          count(*) filter(where matched),
-         (select count(*) from public.profiles) - count(*) filter(where matched)
+         count(*) - count(*) filter(where matched)
   from classified;
 end;
 $$;

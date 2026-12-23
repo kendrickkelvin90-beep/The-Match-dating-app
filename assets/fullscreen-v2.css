@@ -650,11 +650,6 @@ html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #notification
     outline: none !important;
   }
 
-  /* TEMP TEST — remove the red outline after visual confirmation. */
-  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden),
-  html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) {
-    outline: 6px solid red !important; /* TEMP TEST */
-  }
 
   html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #profileList,
   html body.light-theme:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) #profileList {

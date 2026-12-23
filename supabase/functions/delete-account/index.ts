@@ -126,6 +126,61 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    // Keep administrator/audit identities intact; those accounts require a separate handover.
+    const [appAdmin, advertisingAdmin, adminActions, adminChatAudit, organiserEvents] = await Promise.all([
+      admin.from("app_admins").select("user_id").eq("user_id", userId).maybeSingle(),
+      admin.from("advertising_admins").select("user_id").eq("user_id", userId).maybeSingle(),
+      admin.from("admin_actions").select("id").eq("admin_id", userId).limit(1),
+      admin.from("admin_chat_review_audit").select("id").eq("admin_user_id", userId).limit(1),
+      admin.from("match_events").select("id").eq("organiser_id", userId),
+    ]);
+    for (const result of [appAdmin, advertisingAdmin, adminActions, adminChatAudit, organiserEvents]) {
+      if (result.error) {
+        console.error("Could not check account deletion safeguards:", result.error.message);
+        return response({ error: "Could not safely prepare this account reset. No account data was deleted." }, 500);
+      }
+    }
+    if (appAdmin.data || advertisingAdmin.data || adminActions.data?.length || adminChatAudit.data?.length) {
+      return response({
+        error: "This account has administrator or moderation-audit responsibilities. Transfer those responsibilities before closing the account."
+      }, 409);
+    }
+    if (organiserEvents.data?.length) {
+      const eventIds = organiserEvents.data.map((row: { id: string }) => row.id);
+      const { data: eventOrders, error: eventOrdersError } = await admin
+        .from("match_event_orders").select("id").in("event_id", eventIds).limit(1);
+      if (eventOrdersError) {
+        return response({ error: "Could not check event ticket obligations. No account data was deleted." }, 500);
+      }
+      if (eventOrders?.length) {
+        return response({
+          error: "This account organises an event with ticket orders. Close or transfer the event before resetting this account."
+        }, 409);
+      }
+    }
+
+    // Clear the member's own restricted-reference rows first so Auth deletion can
+    // cascade the rest of their private profile, matches, chats and notifications.
+    const restrictedCleanup = [
+      await admin.from("coin_purchase_requests").update({ reviewed_by: null }).eq("reviewed_by", userId),
+      await admin.from("match_event_promotion_payments").update({ reviewed_by: null }).eq("reviewed_by", userId),
+      await admin.from("match_events").update({ reviewed_by: null }).eq("reviewed_by", userId),
+      await admin.from("match_event_tickets").update({ checked_in_by: null }).eq("checked_in_by", userId),
+      await admin.from("match_event_tickets").delete().eq("owner_id", userId),
+      await admin.from("match_event_orders").delete().eq("buyer_id", userId),
+      await admin.from("match_event_inquiries").delete().eq("sender_id", userId),
+      await admin.from("member_gifts").delete().or("sender_id.eq." + userId + ",recipient_id.eq." + userId),
+      await admin.from("member_promotional_flags").delete().or("member_id.eq." + userId + ",flagged_by.eq." + userId + ",reviewed_by.eq." + userId),
+      await admin.from("admin_actions").delete().eq("member_id", userId),
+    ];
+    const restrictedCleanupError = restrictedCleanup.find((result) => result.error)?.error;
+    if (restrictedCleanupError) {
+      console.error("Account reset could not clear restricted member records:", restrictedCleanupError.message);
+      return response({
+        error: "The account was not deleted because some linked records could not be safely cleared. Please contact support."
+      }, 500);
+    }
+
     const [photos, stories, selfies, profile, chatMediaSent, eventAssets, events] = await Promise.all([
       admin.from("profile_photos").select("storage_path").eq("user_id", userId),
       admin.from("stories").select("media_url").eq("user_id", userId),

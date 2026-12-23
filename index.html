@@ -17925,8 +17925,8 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
 
     $("discoveryOnlineNow").checked = premium && !!saved.onlineNow;
     $("discoveryOnlineNow").disabled = !premium;
-    const premiumOnly = ["discoveryVerifiedOnly","discoveryRecentlyActive","discoveryExpandRange"];
-    const premiumDefaults = { verifiedOnly: false, recentlyActive: false, expandRange: true };
+    const premiumOnly = ["discoveryVerifiedOnly","discoveryRecentlyActive","discoveryExpandRange","discoveryOnlineNow"];
+    const premiumDefaults = { verifiedOnly: false, recentlyActive: false, expandRange: true, onlineNow: false };
     premiumOnly.forEach(id => {
       const input = $(id);
       const label = input?.closest("label");

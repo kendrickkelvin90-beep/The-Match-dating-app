@@ -12416,17 +12416,7 @@ async function maybeShowPremiumPromotion() {
   }
 
   try {
-    const { data: membership, error } = await db
-      .from("premium_memberships")
-      .select("premium_until")
-      .eq("user_id", currentUser.id)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    const isPremium = !!membership &&
-      !!membership.premium_until &&
-      new Date(membership.premium_until).getTime() > Date.now();
+    const isPremium = await matchIsPremium(currentUser.id);
 
     if (isPremium) return;
 
@@ -12737,14 +12727,7 @@ function showFeaturePromoSequence() {
 
     if (promo.key === "premium") {
       try {
-        const { data: membership, error } = await db
-          .from("premium_memberships")
-          .select("premium_until")
-          .eq("user_id", userId)
-          .maybeSingle();
-        if (error) throw error;
-        const activePremium = !!membership?.premium_until &&
-          new Date(membership.premium_until).getTime() > Date.now();
+        const activePremium = await matchIsPremium(userId);
         if (activePremium) {
           displayNext();
           return;
@@ -12841,7 +12824,7 @@ function startMatchLitePromotionSchedule() {
   const write=v=>localStorage.setItem(key,JSON.stringify(v));
   const tick=async(forceStage=0)=>{
     if(!currentUser||currentUser.id!==userId||document.visibilityState!=="visible"||currentPage!=="discover")return;
-    try{const tier=await matchPlusTier(userId);if(await matchIsPremium(userId)||await matchIsLite(userId)||tier==="quarterly"||tier==="annual"){clearInterval(window.matchLitePromoTimer);window.matchLitePromoTimer=null;return;}}
+    try{const tier=await matchPlusTier(userId);if(await matchIsPremium(userId)||await matchIsLite(userId)||tier==="plus"||tier==="quarterly"||tier==="annual"){clearInterval(window.matchLitePromoTimer);window.matchLitePromoTimer=null;return;}}
     catch(e){console.warn("Lite offer eligibility check failed:",e);return;}
     const state=read(); state.activeMs=(state.activeMs||0)+15000;
     let stage=0;
@@ -16542,14 +16525,7 @@ if (story.user_id === currentUser.id) {
           if (!current || current.user_id === currentUser.id) return;
           storyReplyButton.disabled = true;
           try {
-            const { data: membership, error: membershipError } = await db
-              .from("premium_memberships")
-              .select("premium_until")
-              .eq("user_id", currentUser.id)
-              .maybeSingle();
-            if (membershipError) throw membershipError;
-            const isPremium = !!membership &&
-              new Date(membership.premium_until).getTime() > Date.now();
+            const isPremium = await matchIsPremium(currentUser.id);
 
             if (!isPremium) {
               const premiumOverlay = document.createElement("div");
@@ -17580,44 +17556,33 @@ $("storyMediaFile").onchange = async () => {
   };
 
   try {
-    const { data: membership, error: membershipError } = await db
-      .from("premium_memberships")
-      .select("premium_until")
-      .eq("user_id", currentUser.id)
-      .maybeSingle();
-
-    if (membershipError) throw membershipError;
-
-    // Quarterly and Annual are coin memberships, not rows in premium_memberships.
     const coinTier = await matchPlusTier(currentUser.id);
-    const legacyPremiumActive = !!membership?.premium_until &&
-      new Date(membership.premium_until).getTime() > Date.now();
-    const hasUnlimitedStories = legacyPremiumActive ||
-      coinTier === "quarterly" || coinTier === "annual";
+    const hasUnlimitedStories = await matchIsPremium(currentUser.id);
     const isMatchPlus = coinTier === "plus";
 
     if (!hasUnlimitedStories) {
-      // Match Plus allows up to 3 Stories per Lagos day, but one Story per upload.
-      // The database trigger enforces the daily counter atomically.
-      if (files.length > 1) {
+      // Match Plus may upload up to 3 individual Story items per Lagos day.
+      // The database trigger atomically enforces the daily allowance.
+      if (isMatchPlus && files.length > 3) {
         input.value = "";
-        if (isMatchPlus) {
-          status(
-            "storiesStatus",
-            "Match Plus includes up to 3 Stories daily. Please upload one Story at a time.",
-            true
-          );
-        } else {
-          status(
-            "storiesStatus",
-            "Free members can upload only one photo or video every 24 hours. Subscribe to Premium to upload multiple Stories.",
-            true
-          );
-          showStoryPremiumPrompt(
-            "Multiple Stories are Premium",
-            "Free members can upload one photo or video every 24 hours. Match Quarterly and Match Annual include unlimited Stories and let you upload multiple items together."
-          );
-        }
+        status(
+          "storiesStatus",
+          "Match Plus includes up to 3 Stories daily. Choose no more than 3 items.",
+          true
+        );
+        return;
+      }
+      if (!isMatchPlus && files.length > 1) {
+        input.value = "";
+        status(
+          "storiesStatus",
+          "Free members can upload one photo or video every 24 hours. Match Plus includes up to 3 Stories daily; Quarterly and Annual include unlimited Stories.",
+          true
+        );
+        showStoryPremiumPrompt(
+          "Unlock more Stories",
+          "Free members can upload one photo or video every 24 hours. Match Plus includes up to 3 Stories daily, while Match Quarterly and Match Annual include unlimited Stories."
+        );
         return;
       }
 
@@ -18270,7 +18235,13 @@ async function matchIsPremium(userId = currentUser?.id) {
   const { data, error } = await db.from("premium_memberships")
     .select("premium_until").eq("user_id", userId).maybeSingle();
   if (error) throw error;
-  return !!data?.premium_until && new Date(data.premium_until).getTime() > Date.now();
+  const legacyPremiumActive = !!data?.premium_until &&
+    new Date(data.premium_until).getTime() > Date.now();
+  if (legacyPremiumActive) return true;
+  const tier = await matchPlusTier(userId);
+  // Quarterly and Annual include the full Premium-level feature set.
+  // Match Plus has a narrower entitlement set and is checked feature by feature.
+  return tier === "quarterly" || tier === "annual";
 }
 
 async function matchPlusTier(userId = currentUser?.id) {
@@ -18349,10 +18320,10 @@ async function refreshDailyLikeCounter() {
       currentDailyLikesUsed = 0;
       target.style.display = "";
       const [isPremium, isLite, tier] = await Promise.all([matchIsPremium(), matchIsLite(), matchPlusTier()]);
-      target.textContent = isPremium ? "Unlimited swipes · Premium"
+      target.textContent = tier === "annual" ? "Unlimited swipes · Match Annual"
+        : tier === "quarterly" ? "Unlimited swipes · Match Quarterly"
         : isLite ? "Unlimited swipes · The Match Lite"
-        : tier === "annual" ? "Unlimited swipes · Match Annual"
-        : "Unlimited swipes · Match Quarterly";
+        : "Unlimited swipes · Premium";
       return;
     }
     const { data: count, error } = await db.rpc("get_my_daily_swipe_count");
@@ -18405,6 +18376,26 @@ $("profileBoostBtn")?.addEventListener("click", async () => {
   try {
     if (!currentUser?.id) return;
     button.disabled = true;
+
+    const tier = await matchPlusTier(currentUser.id);
+    const hasMembershipBoost = await matchIsPremium(currentUser.id);
+    if (hasMembershipBoost) {
+      const { data, error } = await db.rpc("activate_my_profile_boost");
+      if (error) throw error;
+      const end = data?.ends_at ? new Date(data.ends_at) : new Date(Date.now() + 30 * 60 * 1000);
+      const cooldown = tier === "annual" ? "24 hours"
+        : tier === "quarterly" ? "7 days" : "24 hours";
+      status(
+        "profileHomeStatus",
+        "Your membership Profile Boost is active for 30 minutes, until " +
+          end.toLocaleString("en-NG") + ". Your next membership Boost is available after " +
+          cooldown + "."
+      );
+      await loadNearby();
+      window.dispatchEvent(new Event("match:profile-boost-updated"));
+      return;
+    }
+
     const { data: ownedBoosts, error: inventoryError } = await db.from("coin_store_inventory")
       .select("item_code,quantity")
       .eq("user_id", currentUser.id)
@@ -18419,7 +18410,12 @@ $("profileBoostBtn")?.addEventListener("click", async () => {
     if (!purchasedCode) {
       document.querySelector('#bottomNavigation [data-page="coinWalletPage"]')?.click();
       window.setTimeout(() => document.querySelector('#coinWalletPage [data-cw-tab="store"]')?.click(), 350);
-      status("profileHomeStatus", "Purchase a Profile Boost in the Coin Store before activating it.");
+      status(
+        "profileHomeStatus",
+        tier === "plus"
+          ? "Profile Boost is not included in Match Plus. Purchase one in the Coin Store."
+          : "Purchase a Profile Boost in the Coin Store before activating it."
+      );
       return;
     }
 
@@ -20011,102 +20007,73 @@ $("messageMemberButton").onclick = async () => {
 
     if (matchError) throw matchError;
 
-    if (!isMatch) {
-      const { data: membership, error: membershipError } = await db
-        .from("premium_memberships")
-        .select("premium_until")
-        .eq("user_id", currentUser.id)
-        .maybeSingle();
+    if (!isMatch && !(await matchIsPremium(currentUser.id))) {
+      const overlay = document.createElement("div");
+      overlay.style.cssText =
+        "position:fixed;inset:0;z-index:100000;" +
+        "display:flex;align-items:center;justify-content:center;" +
+        "padding:22px;background:rgba(0,0,0,.8);";
 
-      if (membershipError) throw membershipError;
+      const card = document.createElement("div");
+      card.style.cssText =
+        "position:relative;width:100%;max-width:380px;" +
+        "padding:26px 22px 22px;border-radius:24px;" +
+        "background:linear-gradient(160deg,#211b12,#101010 70%);" +
+        "border:1px solid #66502d;color:#fff;" +
+        "box-shadow:0 20px 70px rgba(0,0,.65);";
 
-      const isPremium = !!membership &&
-        !!membership.premium_until &&
-        new Date(membership.premium_until).getTime() > Date.now();
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "✕";
+      close.setAttribute("aria-label", "Close Premium prompt");
+      close.style.cssText =
+        "position:absolute;right:14px;top:14px;width:36px;height:36px;" +
+        "border:1px solid #51483b;border-radius:50%;" +
+        "background:#29251e;color:white;font-size:18px;";
+      close.onclick = () => overlay.remove();
 
-          if (!isMatch) {
-      const { data: membership, error: membershipError } = await db
-        .from("premium_memberships")
-        .select("premium_until")
-        .eq("user_id", currentUser.id)
-        .maybeSingle();
+      const icon = document.createElement("div");
+      icon.textContent = "♛";
+      icon.style.cssText = "font-size:38px;color:#d8b36a;margin-bottom:10px;";
 
-      if (membershipError) throw membershipError;
+      const title = document.createElement("h2");
+      title.textContent = "Unlock more connections";
+      title.style.cssText =
+        "font-size:24px;line-height:1.25;margin:0 35px 12px 0;" +
+        "color:#f0d49b;";
 
-      const isPremium = !!membership &&
-        !!membership.premium_until &&
-        new Date(membership.premium_until).getTime() > Date.now();
+      const message = document.createElement("p");
+      message.textContent =
+        "You haven't matched with this member yet. " +
+        "Match Quarterly and Match Annual include Premium messaging before a mutual match.";
+      message.style.cssText =
+        "font-size:15px;line-height:1.6;color:#d1cbc1;margin:0 0 22px;";
 
-      if (!isPremium) {
-        const overlay = document.createElement("div");
-        overlay.style.cssText =
-          "position:fixed;inset:0;z-index:100000;" +
-          "display:flex;align-items:center;justify-content:center;" +
-          "padding:22px;background:rgba(0,0,0,.8);";
+      const upgrade = document.createElement("button");
+      upgrade.type = "button";
+      upgrade.textContent = "Explore Membership";
+      upgrade.style.cssText =
+        "width:100%;padding:14px;border:0;border-radius:13px;" +
+        "background:linear-gradient(90deg,#b58b45,#f0d18a);" +
+        "color:#17120a;font-weight:800;font-size:16px;";
+      upgrade.onclick = () => {
+        overlay.remove();
+        show("premium");
+      };
 
-        const card = document.createElement("div");
-        card.style.cssText =
-          "position:relative;width:100%;max-width:380px;" +
-          "padding:26px 22px 22px;border-radius:24px;" +
-          "background:linear-gradient(160deg,#211b12,#101010 70%);" +
-          "border:1px solid #66502d;color:#fff;" +
-          "box-shadow:0 20px 70px rgba(0,0,0,.65);";
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.textContent = "Cancel";
+      cancel.style.cssText =
+        "width:100%;padding:13px;margin-top:10px;" +
+        "border:1px solid #51483b;border-radius:13px;" +
+        "background:transparent;color:#eee;font-size:15px;";
+      cancel.onclick = () => overlay.remove();
 
-        const close = document.createElement("button");
-        close.type = "button";
-        close.textContent = "✕";
-        close.setAttribute("aria-label", "Close Premium prompt");
-        close.style.cssText =
-          "position:absolute;right:14px;top:14px;width:36px;height:36px;" +
-          "border:1px solid #51483b;border-radius:50%;" +
-          "background:#29251e;color:white;font-size:18px;";
-        close.onclick = () => overlay.remove();
-
-        const icon = document.createElement("div");
-        icon.textContent = "♛";
-        icon.style.cssText =
-          "font-size:38px;color:#d8b36a;margin-bottom:10px;";
-
-        const title = document.createElement("h2");
-        title.textContent = "Unlock more connections";
-        title.style.cssText =
-          "font-size:24px;line-height:1.25;margin:0 35px 12px 0;" +
-          "color:#f0d49b;";
-
-        const message = document.createElement("p");
-        message.textContent =
-          "You haven't matched with this member yet. " +
-          "Premium lets you message members before a mutual match.";
-        message.style.cssText =
-          "font-size:15px;line-height:1.6;color:#d1cbc1;margin:0 0 22px;";
-
-        const upgrade = document.createElement("button");
-        upgrade.type = "button";
-        upgrade.textContent = "Explore Premium";
-        upgrade.style.cssText =
-          "width:100%;padding:14px;border:0;border-radius:13px;" +
-          "background:linear-gradient(90deg,#b58b45,#f0d18a);" +
-          "color:#17120a;font-weight:800;font-size:16px;";
-        upgrade.onclick = () => {
-          overlay.remove();
-          show("premium");
-        };
-
-        const cancel = document.createElement("button");
-        cancel.type = "button";
-        cancel.textContent = "Cancel";
-        cancel.style.cssText =
-          "width:100%;padding:13px;margin-top:10px;" +
-          "border:1px solid #51483b;border-radius:13px;" +
-          "background:transparent;color:#eee;font-size:15px;";
-        cancel.onclick = () => overlay.remove();
-
-        card.append(close, icon, title, message, upgrade, cancel);
-        overlay.appendChild(card);
-        document.body.appendChild(overlay);
-        return;
-      }
-          }
+      card.append(close, icon, title, message, upgrade, cancel);
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+      return;
     }
 
     const memberName = $("memberProfileName")

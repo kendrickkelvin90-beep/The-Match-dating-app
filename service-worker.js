@@ -36,10 +36,9 @@ try {
           type: data.type || "activity",
           related_user_id: senderId
         },
-        // Group message alerts by sender and prevent repeat sound/vibration on updates.
-        tag: isMessage && senderId
-          ? "match-message-" + senderId
-          : (data.notification_id || undefined),
+        // Use a unique message ID so retries replace only that message's alert.
+        // Sender grouping is handled by native Android/OneSignal where supported.
+        tag: data.notification_id || undefined,
         renotify: false
       });
     });

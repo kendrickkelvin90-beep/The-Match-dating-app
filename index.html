@@ -21183,7 +21183,7 @@ function getChatMediaSignedUrl(media, consumeViewOnce = false) {
     });
 }
 
-function openChatMediaViewer(url, media, onClose) {
+function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
   document.getElementById("chatMediaFullViewer")?.remove();
   const overlay = document.createElement("div");
   overlay.id = "chatMediaFullViewer";
@@ -21257,9 +21257,11 @@ function openChatMediaViewer(url, media, onClose) {
   const previousOverflow = document.body.style.overflow;
   document.body.style.overflow = "hidden";
   let closed = false;
+  let autoCloseTimer = null;
   const closeViewer = () => {
     if (closed) return;
     closed = true;
+    if (autoCloseTimer) clearTimeout(autoCloseTimer);
     if (mediaElement.tagName === "VIDEO") {
       mediaElement.pause();
       mediaElement.removeAttribute("src");
@@ -21273,6 +21275,7 @@ function openChatMediaViewer(url, media, onClose) {
   const onKeyDown = event => { if (event.key === "Escape") closeViewer(); };
   close.onclick = closeViewer;
   window.addEventListener("keydown", onKeyDown);
+  if (autoCloseMs > 0) autoCloseTimer = setTimeout(closeViewer, autoCloseMs);
   if (media.media_type === "video") {
     mediaElement.play().catch(() => {});
   } else {
@@ -21449,7 +21452,7 @@ for (const media of mediaRows || []) {
           used.textContent = "Already opened";
           Object.assign(used.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px"});
           frame.append(used,metadata);
-        });
+        },media.media_type === "image" ? 10000 : 0);
       } catch (error) {
         console.error("Opening View Once chat media failed:",error);
         openOnce.disabled = false;

@@ -17670,12 +17670,14 @@ $("storyMediaFile").onchange = async () => {
   
   const audienceAnswer = await new Promise(resolve => {
     const overlay = document.createElement("div");
+    overlay.className = "story-audience-overlay";
     overlay.style.cssText =
       "position:fixed;inset:0;z-index:100000;" +
       "background:rgba(0,0,0,.82);display:flex;" +
       "align-items:center;justify-content:center;padding:20px;";
 
     const card = document.createElement("div");
+    card.className = "story-audience-card";
     card.style.cssText =
       "position:relative;width:100%;max-width:390px;" +
       "padding:26px 20px 20px;border-radius:24px;" +
@@ -17708,6 +17710,7 @@ $("storyMediaFile").onchange = async () => {
     function makeChoice(icon, titleText, detail, value) {
       const button = document.createElement("button");
       button.type = "button";
+      button.className = "story-audience-choice";
       button.style.cssText =
         "display:flex;align-items:center;gap:13px;width:100%;" +
         "padding:15px 13px;margin:0 0 10px;border-radius:15px;" +

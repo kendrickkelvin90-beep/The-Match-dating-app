@@ -16525,7 +16525,9 @@ if (story.user_id === currentUser.id) {
           if (!current || current.user_id === currentUser.id) return;
           storyReplyButton.disabled = true;
           try {
-            const isPremium = await matchIsPremium(currentUser.id);
+            // Story replies remain on the legacy Premium-only permission until
+            // their server-side message policy is explicitly included in coin tiers.
+            const isPremium = await matchHasLegacyPremium(currentUser.id);
 
             if (!isPremium) {
               const premiumOverlay = document.createElement("div");
@@ -18230,14 +18232,17 @@ $("enablePushNotifications").addEventListener("click", async () => {
 });
 
   
-async function matchIsPremium(userId = currentUser?.id) {
+async function matchHasLegacyPremium(userId = currentUser?.id) {
   if (!userId) return false;
   const { data, error } = await db.from("premium_memberships")
     .select("premium_until").eq("user_id", userId).maybeSingle();
   if (error) throw error;
-  const legacyPremiumActive = !!data?.premium_until &&
-    new Date(data.premium_until).getTime() > Date.now();
-  if (legacyPremiumActive) return true;
+  return !!data?.premium_until && new Date(data.premium_until).getTime() > Date.now();
+}
+
+async function matchIsPremium(userId = currentUser?.id) {
+  if (!userId) return false;
+  if (await matchHasLegacyPremium(userId)) return true;
   const tier = await matchPlusTier(userId);
   // Quarterly and Annual include the full Premium-level feature set.
   // Match Plus has a narrower entitlement set and is checked feature by feature.
@@ -20007,7 +20012,7 @@ $("messageMemberButton").onclick = async () => {
 
     if (matchError) throw matchError;
 
-    if (!isMatch && !(await matchIsPremium(currentUser.id))) {
+    if (!isMatch && !(await matchHasLegacyPremium(currentUser.id))) {
       const overlay = document.createElement("div");
       overlay.style.cssText =
         "position:fixed;inset:0;z-index:100000;" +
@@ -20020,7 +20025,7 @@ $("messageMemberButton").onclick = async () => {
         "padding:26px 22px 22px;border-radius:24px;" +
         "background:linear-gradient(160deg,#211b12,#101010 70%);" +
         "border:1px solid #66502d;color:#fff;" +
-        "box-shadow:0 20px 70px rgba(0,0,.65);";
+        "box-shadow:0 20px 70px rgba(0,0,0,.65);";
 
       const close = document.createElement("button");
       close.type = "button";

@@ -18364,7 +18364,13 @@ $("rewindSwipeBtn")?.addEventListener("click", async () => {
     button.disabled = true;
     const { data, error } = await db.rpc("rewind_my_last_swipe");
     if (error) throw error;
-    status("discoverStatus", data?.action === "like" ? "Your previous like was undone." : "Your previous pass was undone.");
+    const rewindMessage = data?.action === "like"
+      ? "Your previous like was undone."
+      : "Your previous pass was undone.";
+    const rewindAllowance = data?.rewinds_remaining == null
+      ? "Your membership includes unlimited Rewinds."
+      : data.rewinds_remaining + " Rewinds remaining today.";
+    status("discoverStatus", rewindMessage + " " + rewindAllowance);
     await refreshDailyLikeCounter();
     await loadNearby();
   } catch (error) {

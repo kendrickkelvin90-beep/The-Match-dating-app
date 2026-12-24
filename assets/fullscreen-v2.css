@@ -1556,3 +1556,151 @@ html body:not(.light-theme) #chatPage #chatMessages .chat-media-standalone {
     transition: none !important;
   }
 }
+
+
+/* POPUPS_LIGHT_V1 — CSS-only light-theme corrections.
+   The app's actual light-theme state is body.light-theme. Keep all rules scoped
+   to it so dark-theme popup surfaces and text remain unchanged. */
+
+/* Story audience chooser: dynamically-created direct body child (z-index 100000). */
+html body.light-theme > div[style*="z-index:100000"] > div {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border-color: #d8c49c !important;
+  box-shadow: 0 18px 54px rgba(45, 34, 18, .22) !important;
+}
+html body.light-theme > div[style*="z-index:100000"] > div > h2 {
+  color: #241c12 !important;
+}
+html body.light-theme > div[style*="z-index:100000"] > div > p {
+  color: #6f695d !important;
+}
+html body.light-theme > div[style*="z-index:100000"] > div > button[aria-label="Close story audience selector"] {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  background: #f5efe3 !important;
+  color: #241c12 !important;
+  border: 1px solid #d8c49c !important;
+}
+html body.light-theme > div[style*="z-index:100000"] > div > button:not([aria-label="Close story audience selector"]) {
+  background: #fffaf0 !important;
+  color: #241c12 !important;
+  border: 1px solid #d8c49c !important;
+}
+html body.light-theme > div[style*="z-index:100000"] > div > button:not([aria-label="Close story audience selector"]) strong {
+  color: #241c12 !important;
+}
+html body.light-theme > div[style*="z-index:100000"] > div > button:not([aria-label="Close story audience selector"]) small {
+  color: #6f695d !important;
+}
+
+/* Chat media preview: clean light surface, no grey/gradient stage behind media. */
+html body.light-theme #chatMediaPreview {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+}
+html body.light-theme #chatMediaPreview .chat-media-preview-header {
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border: 0 !important;
+}
+html body.light-theme #chatMediaPreview .chat-media-preview-header strong {
+  color: #241c12 !important;
+}
+html body.light-theme #chatMediaPreviewStage {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html body.light-theme #chatMediaPreviewStage img,
+html body.light-theme #chatMediaPreviewStage video {
+  background: transparent !important;
+  background-image: none !important;
+}
+html body.light-theme #chatMediaPreview #chatMediaPreviewClose {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  border: 1px solid #d8c49c !important;
+  border-radius: 50% !important;
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  box-shadow: 0 2px 8px rgba(36, 28, 18, .12) !important;
+}
+html body.light-theme #chatMediaPreviewStage video::-webkit-media-controls-mute-button,
+html body.light-theme #chatMediaPreviewStage video::-webkit-media-controls-volume-slider {
+  background-color: #fffdf8 !important;
+  border: 1px solid #d8c49c !important;
+  border-radius: 999px !important;
+}
+html body.light-theme #chatMediaCaption {
+  min-height: 48px !important;
+  font-size: 16px !important;
+  line-height: 1.45 !important;
+  background: #fffdf8 !important;
+  color: #241c12 !important;
+  border: 1px solid #d8c49c !important;
+}
+html body.light-theme #chatMediaCaption::placeholder {
+  color: #6f695d !important;
+  opacity: 1 !important;
+}
+
+/* Keep the View Once switch at the left; let its text use the remaining row width. */
+html body.light-theme #chatMediaPreview .chat-media-preview-once {
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  column-gap: 12px !important;
+  row-gap: 3px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  background: #fffaf0 !important;
+  border: 1px solid #d8c49c !important;
+  color: #241c12 !important;
+}
+html body.light-theme #chatMediaPreview #chatViewOncePreview {
+  grid-column: 1 !important;
+  grid-row: 1 / span 2 !important;
+  margin: 0 !important;
+}
+html body.light-theme #chatMediaPreview .chat-media-preview-once strong {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  color: #241c12 !important;
+  font-size: 14px !important;
+}
+html body.light-theme #chatMediaPreview .chat-media-preview-once span {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  color: #6f695d !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+html body.light-theme #chatMediaPreview #chatMediaPreviewSend {
+  min-height: 52px !important;
+  height: 52px !important;
+  background: linear-gradient(135deg, #e6c77f, #c49b54) !important;
+  color: #241c12 !important;
+  border: 1px solid #c49b54 !important;
+}
+@media (max-width: 600px) {
+  html body.light-theme #chatMediaPreview #chatMediaPreviewSend {
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}

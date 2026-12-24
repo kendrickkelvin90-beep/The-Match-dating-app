@@ -32,7 +32,7 @@ try {
           url: data.action_url || "/",
           notification_id: data.notification_id || "",
           type: data.type || "activity",
-          related_user_id: senderId
+          related_user_id: data.related_user_id || ""
         },
         // Use a unique message ID so retries replace only that message's alert.
         // Sender grouping is handled by native Android/OneSignal where supported.

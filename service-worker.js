@@ -24,8 +24,6 @@ try {
       const data = payload?.data || {};
       const title = data.title || "The Match";
       const body = data.body || "You have a new notification.";
-      const isMessage = data.type === "message";
-      const senderId = typeof data.related_user_id === "string" ? data.related_user_id : "";
       return self.registration.showNotification(title, {
         body,
         icon: "/icons/notification-icon-192.png",

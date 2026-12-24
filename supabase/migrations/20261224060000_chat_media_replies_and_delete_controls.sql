@@ -26,7 +26,53 @@ create index if not exists messages_reply_to_media_id_idx
 
 alter table public.chat_media
   add column if not exists deleted_at timestamptz,
-  add column if not exists deleted_by uuid references auth.users(id);
+  add column if not exists deleted_by uuid references auth.users(id),
+  add column if not exists reply_to_message_id uuid references public.messages(id) on delete set null,
+  add column if not exists reply_to_media_id uuid references public.chat_media(id) on delete set null;
+
+create or replace function public.validate_chat_media_reply()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_message public.messages%rowtype;
+  v_media public.chat_media%rowtype;
+begin
+  if new.reply_to_message_id is not null and new.reply_to_media_id is not null then
+    raise exception 'A media item can reply to only one message or media item';
+  end if;
+
+  if new.reply_to_message_id is not null then
+    select * into v_message from public.messages where id = new.reply_to_message_id;
+    if not found or v_message.unsent_at is not null or not (
+      (v_message.sender_id = new.sender_id and v_message.receiver_id = new.receiver_id)
+      or (v_message.sender_id = new.receiver_id and v_message.receiver_id = new.sender_id)
+    ) then
+      raise exception 'The reply target is not available in this conversation';
+    end if;
+  elsif new.reply_to_media_id is not null then
+    if new.reply_to_media_id = new.id then
+      raise exception 'A media item cannot reply to itself';
+    end if;
+    select * into v_media from public.chat_media where id = new.reply_to_media_id;
+    if not found or v_media.deleted_at is not null or not (
+      (v_media.sender_id = new.sender_id and v_media.receiver_id = new.receiver_id)
+      or (v_media.sender_id = new.receiver_id and v_media.receiver_id = new.sender_id)
+    ) then
+      raise exception 'The media reply target is not available in this conversation';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists validate_chat_media_reply on public.chat_media;
+create trigger validate_chat_media_reply
+before insert or update of reply_to_message_id, reply_to_media_id, sender_id, receiver_id
+on public.chat_media
+for each row execute function public.validate_chat_media_reply();
 
 create table if not exists public.chat_media_hidden_for (
   media_id uuid not null references public.chat_media(id) on delete cascade,

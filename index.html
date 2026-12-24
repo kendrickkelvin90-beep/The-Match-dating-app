@@ -20212,11 +20212,18 @@ const conversations = await Promise.all(
 
     // The inbox only needs the newest message for its preview. Do not
     // download up to 1,000 historical messages for every conversation.
-    const [latestResult, unreadResult] = await Promise.all([
+    const [latestResult, latestMediaResult, unreadResult] = await Promise.all([
       db
         .from("messages")
         .select("id,sender_id,receiver_id,body,created_at,read_at")
         .or(conversationFilter)
+        .order("created_at", { ascending: false })
+        .limit(1),
+      db
+        .from("chat_media")
+        .select("id,sender_id,receiver_id,media_type,view_once,created_at")
+        .or(conversationFilter)
+        .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .limit(1),
       db
@@ -20228,11 +20235,22 @@ const conversations = await Promise.all(
     ]);
 
     if (latestResult.error) throw latestResult.error;
+    if (latestMediaResult.error) throw latestMediaResult.error;
     if (unreadResult.error) throw unreadResult.error;
+
+    const latestMessage = (latestResult.data || [])[0] || null;
+    const latestMedia = (latestMediaResult.data || [])[0] || null;
+    const latest = latestMedia &&
+      (!latestMessage || new Date(latestMedia.created_at).getTime() >
+        new Date(latestMessage.created_at).getTime())
+      ? { ...latestMedia, preview_kind: "media" }
+      : latestMessage
+        ? { ...latestMessage, preview_kind: "message" }
+        : null;
 
     return {
       profile: p,
-      latest: (latestResult.data || [])[0] || null,
+      latest,
       unreadCount: unreadResult.count || 0
     };
   })
@@ -20326,13 +20344,20 @@ const firstPhotoByUser = new Map();
       preview.dataset.messagePreview = "true";
       const latestBody = conversation.latest?.body || "";
       const isGiftPreview = /^\[\[MATCH_GIFT:[0-9a-f-]{36}\]\]$/i.test(latestBody);
+      const latestIsMine = conversation.latest?.sender_id === me;
+      const latestIsMedia = conversation.latest?.preview_kind === "media";
+      const mediaLabel = conversation.latest?.media_type === "video" ? "video" : "photo";
       preview.textContent = conversation.latest
         ? (
-            isGiftPreview
-              ? (conversation.latest.sender_id === me ? "You sent a gift 🎁" : "Sent you a gift 🎁")
-              : (conversation.latest.sender_id === me
-                  ? "You: " + (latestBody || "New message")
-                  : (latestBody || "New message"))
+            latestIsMedia
+              ? (conversation.latest.view_once
+                  ? (latestIsMine ? "You sent a View Once " : "View Once ") + mediaLabel
+                  : (latestIsMine ? "You: " : "") + (mediaLabel === "video" ? "Video" : "Photo"))
+              : isGiftPreview
+                ? (latestIsMine ? "You sent a gift 🎁" : "Sent you a gift 🎁")
+                : (latestIsMine
+                    ? "You: " + (latestBody || "New message")
+                    : (latestBody || "New message"))
           )
         : "No messages yet";
 

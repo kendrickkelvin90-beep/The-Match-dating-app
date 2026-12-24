@@ -4724,6 +4724,87 @@ textarea.match-dialog-input{min-height:112px;resize:vertical}
   z-index:5!important;
 }
 
+
+/* Match Moment — full-screen, theme-aware celebration */
+#matchCelebrationPage:not(.hidden){
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100vw!important;height:100dvh!important;min-height:100svh!important;
+  margin:0!important;padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 22px)!important;
+  overflow:auto!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;
+  color:#fff8ed!important;text-align:center!important;
+  background:radial-gradient(ellipse at 50% 38%,rgba(151,44,72,.28),transparent 56%),linear-gradient(145deg,#481323 0%,#1b080e 54%,#050506 100%)!important;
+  isolation:isolate!important;
+}
+#matchCelebrationPage:not(.hidden)::before,#matchCelebrationPage:not(.hidden)::after{
+  content:"";position:absolute;inset:-12%;z-index:-1;pointer-events:none;
+  background-image:radial-gradient(circle,rgba(247,210,143,.65) 1px,transparent 2px),radial-gradient(circle,rgba(255,230,199,.45) 1px,transparent 2px);
+  background-size:83px 97px,127px 139px;background-position:8px 12px,43px 61px;
+  opacity:.32;animation:matchMomentDrift 13s linear infinite;
+}
+#matchCelebrationPage:not(.hidden)::after{opacity:.18;transform:rotate(13deg);animation-duration:19s}
+#matchCelebrationPage .match-moment-close{
+  position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:16px;z-index:5;
+  width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;
+  border:1px solid rgba(245,218,169,.55);background:rgba(10,5,8,.34);
+  color:#fff5e8;font-size:28px;line-height:1;display:grid;place-items:center;
+}
+#matchCelebrationPage .match-moment-shell{width:min(100%,460px);min-height:0;margin:auto;padding:40px 0 12px;gap:0}
+#matchCelebrationPage .match-moment-brand{margin:0 0 22px;color:#f1d49a;letter-spacing:4px}
+#matchCelebrationPage .match-moment-brand-mark{font-size:34px}
+#matchCelebrationPage .match-moment-heading{margin:0 0 24px}
+#matchCelebrationPage .match-moment-eyebrow{color:#e9c88e;font-size:11px;letter-spacing:3px}
+#matchCelebrationPage .match-moment-heading h1{font-size:clamp(40px,10vw,58px);line-height:1.04;color:#fff7e9}
+#matchCelebrationPage .match-moment-heading h1 span{background:linear-gradient(100deg,#fff0c6,#d5a64f 55%,#ffe6a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#matchCelebrationPage .match-moment-heading>p:last-child{margin:12px 0 0;color:#f3e5d8;font-size:16px}
+#matchCelebrationPage .match-moment-pair{min-height:160px;margin:0 auto 28px;padding:0;gap:16px;align-items:flex-start}
+#matchCelebrationPage .match-moment-card{flex:0 0 120px;width:120px;min-width:120px;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
+#matchCelebrationPage .match-moment-card-left{margin:0;transform:none;animation:matchMomentFromLeft .85s cubic-bezier(.2,.8,.2,1) both}
+#matchCelebrationPage .match-moment-card-right{margin:0;transform:none;animation:matchMomentFromRight .85s cubic-bezier(.2,.8,.2,1) both}
+#matchCelebrationPage .match-moment-card img{width:120px;height:120px;border:3px solid #e4bd70;border-radius:50%;object-fit:cover;box-shadow:0 0 0 5px rgba(225,185,103,.12),0 10px 30px rgba(0,0,0,.32)}
+#matchCelebrationPage .match-moment-name{min-height:0;margin-top:10px;padding:0 2px;background:transparent;color:#fff8ed;font-size:14px;font-weight:800;text-align:center}
+#matchCelebrationPage .match-moment-heart{top:60px;width:44px;height:44px;font-size:23px;border:2px solid #f5d99d;box-shadow:0 0 0 5px rgba(37,10,17,.85),0 0 28px rgba(236,187,93,.55);animation:matchMomentHeartPulse 1.15s ease-in-out .65s infinite}
+#matchCelebrationPage .match-moment-spark{color:#ffe4a8}
+#matchCelebrationPage .match-moment-actions{gap:12px;margin-top:4px}
+#matchCelebrationPage #matchChemistryStarter{display:none!important}
+#matchCelebrationPage #matchSendMessage,#matchCelebrationPage #matchContinueDiscover{width:100%;min-height:56px;border-radius:999px;font-size:16px;font-weight:850}
+#matchCelebrationPage #matchSendMessage{background:linear-gradient(110deg,#f6dfa3,#d2a34c 58%,#f0d18c);border:1px solid #f8e4b8;color:#24170a;box-shadow:0 10px 28px rgba(195,145,55,.22)}
+#matchCelebrationPage #matchContinueDiscover{background:rgba(255,255,255,.07);border:1px solid rgba(245,218,169,.48);color:#fff4df}
+#matchCelebrationPage .match-moment-actions .status{color:#f3e4cb}
+#matchCelebrationPage .match-moment-footer{display:none!important}
+body.light-theme #matchCelebrationPage:not(.hidden){
+  color:#34220d!important;
+  background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.76),transparent 56%),linear-gradient(145deg,#fff8e9 0%,#f5e4bd 54%,#d9b56c 100%)!important;
+}
+body.light-theme #matchCelebrationPage:not(.hidden)::before,body.light-theme #matchCelebrationPage:not(.hidden)::after{
+  background-image:radial-gradient(circle,rgba(151,105,33,.34) 1px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.8) 1px,transparent 2px);opacity:.35
+}
+body.light-theme #matchCelebrationPage .match-moment-close{background:rgba(255,255,255,.58);border-color:rgba(117,83,29,.35);color:#3d2a12}
+body.light-theme #matchCelebrationPage .match-moment-brand,body.light-theme #matchCelebrationPage .match-moment-eyebrow{color:#79531d}
+body.light-theme #matchCelebrationPage .match-moment-heading h1{color:#35220c}
+body.light-theme #matchCelebrationPage .match-moment-heading>p:last-child{color:#5d4525}
+body.light-theme #matchCelebrationPage .match-moment-name{color:#34220d}
+body.light-theme #matchCelebrationPage .match-moment-heart{color:#fff8e8;box-shadow:0 0 0 5px rgba(250,239,216,.92),0 0 26px rgba(161,112,31,.34)}
+body.light-theme #matchCelebrationPage #matchContinueDiscover{background:rgba(255,255,255,.45);border-color:rgba(105,75,27,.4);color:#3d2a12}
+body.light-theme #matchCelebrationPage .match-moment-actions .status{color:#5d4525}
+@keyframes matchMomentFromLeft{from{opacity:0;transform:translateX(-75px) scale(.88)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes matchMomentFromRight{from{opacity:0;transform:translateX(75px) scale(.88)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes matchMomentHeartPulse{0%,100%{scale:1}50%{scale:1.14}}
+@keyframes matchMomentDrift{from{background-position:8px 12px,43px 61px}to{background-position:8px 240px,43px 320px}}
+@media(prefers-reduced-motion:reduce){
+ #matchCelebrationPage:not(.hidden)::before,#matchCelebrationPage:not(.hidden)::after,
+ #matchCelebrationPage .match-moment-card-left,#matchCelebrationPage .match-moment-card-right,
+ #matchCelebrationPage .match-moment-heart{animation:none!important;transition:none!important}
+}
+@media(max-height:650px){
+ #matchCelebrationPage .match-moment-brand{margin-bottom:10px}
+ #matchCelebrationPage .match-moment-heading{margin-bottom:12px}
+ #matchCelebrationPage .match-moment-pair{min-height:145px;margin-bottom:14px}
+ #matchCelebrationPage .match-moment-card,#matchCelebrationPage .match-moment-card img{width:104px;height:104px;flex-basis:104px;min-width:104px}
+ #matchCelebrationPage .match-moment-heart{top:52px}
+ #matchCelebrationPage .match-moment-shell{padding-top:30px}
+}
+
 </style>
   <script src="/firebase-messaging-config.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -7711,6 +7792,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   <button class="btn secondary" id="backFromMatches" type="button">Back to Discover</button>
 </section>
  <section class="panel hidden" id="matchCelebrationPage" aria-label="Match celebration">
+  <button class="match-moment-close" type="button" aria-label="Close match celebration" onclick="document.getElementById('matchContinueDiscover').click()">×</button>
   <div class="match-moment-shell">
     <div class="match-moment-brand"><span class="match-moment-brand-mark">♡</span><span>THE MATCH</span></div>
     <div class="match-moment-heading">
@@ -7733,8 +7815,8 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     </div>
     <div class="match-moment-actions">
       <button class="btn secondary" id="matchChemistryStarter" type="button">✦ Find a conversation starter</button>
-      <button class="btn primary" id="matchSendMessage" type="button"> <span aria-hidden="true">♡</span> Send a Message</button>
-      <button class="btn secondary" id="matchContinueDiscover" type="button">Continue Discovering <span aria-hidden="true">→</span></button>
+      <button class="btn primary" id="matchSendMessage" type="button"> <span aria-hidden="true">♡</span> Send a message</button>
+      <button class="btn secondary" id="matchContinueDiscover" type="button">Keep exploring <span aria-hidden="true">→</span></button>
       <p class="status" id="matchCelebrationStatus" role="status" aria-live="polite"></p>
     </div>
     <div class="match-moment-footer"><span>✦</span> Here's to a beautiful connection <span>✦</span></div>
@@ -15113,6 +15195,7 @@ like.onclick=async()=>{
       };
 
       show("matchCelebrationPage");
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(110);
       status("matchCelebrationStatus","It's a mutual match! ❤️");
       showMatchNotification("It's a Match!","You both liked each other.","match");
       return;
@@ -19020,6 +19103,7 @@ if(countError)throw countError;
             };
 
             show("matchCelebrationPage");
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(110);
             status("matchCelebrationStatus","It's a mutual match! ❤️");
             showMatchNotification(
               "It's a Match!",

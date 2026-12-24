@@ -295,10 +295,9 @@ async function sendFirebasePush(
               notification: {
                 icon: "https://match.beyondthebinarymedia.online/icons/notification-icon-192.png",
                 badge: "https://match.beyondthebinarymedia.online/icons/notification-badge-96.png",
-                // Keep a sender-specific notification group on supported web-push clients.
-                tag: type === "message" && typeof relatedUserId === "string" && relatedUserId
-                  ? "match-message-" + relatedUserId
-                  : (notificationId || undefined),
+                // A stable per-message tag makes a retried delivery replace itself,
+                // without collapsing distinct messages from the same sender.
+                tag: notificationId || undefined,
                 renotify: false,
               },
             },
@@ -451,6 +450,10 @@ Deno.serve(async (req: Request) => {
               type,
               related_user_id: notification?.related_user_id ?? null,
             },
+            // Group Android message alerts by sender while keeping each message idempotent.
+            android_group: type === "message" && typeof notification?.related_user_id === "string"
+              ? "match-message-" + notification.related_user_id
+              : undefined,
             idempotency_key: notificationId || undefined,
           }),
         });

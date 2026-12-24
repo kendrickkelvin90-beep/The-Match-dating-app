@@ -13,6 +13,30 @@ insert into public.profiles(id)
 select id from auth.users
 on conflict(id) do nothing;
 
+-- Minimal membership and interaction helpers used by the current Super Like RPC.
+-- Production definitions are supplied by the membership migrations; this disposable
+-- test database models only the entitlement decision needed by this integration test.
+create or replace function public.is_match_premium(p_user_id uuid)
+returns boolean
+language sql
+stable
+as $
+  select exists (
+    select 1 from public.match_plus_memberships m
+    where m.user_id = p_user_id
+      and m.tier in ('quarterly', 'annual')
+      and m.expires_at > now()
+  );
+$;
+
+create or replace function public.member_can_interact_with_discover_profile(p_member_id uuid)
+returns boolean
+language sql
+stable
+as $
+  select public.can_interact_with_member(p_member_id);
+$;
+
 -- Disposable message/ticket fixture for Profile Boost first-message tests.
 -- The profiles table is created by super-like-setup.sql before this file runs.
 create table if not exists public.messages (

@@ -276,9 +276,11 @@ async function sendFirebasePush(
         body: JSON.stringify({
           message: {
             token,
+            // Keep the sender/event title separate from the actual message preview.
+            // For chat notifications, title is the sender display name and body is the message text.
             notification: {
-              title: "The Match",
-              body: title && body ? title + " — " + body : (body || title || "You have a new notification."),
+              title: title || "The Match",
+              body: body || "You have a new notification.",
             },
             data: {
               notification_id: notificationId || "",
@@ -431,10 +433,9 @@ Deno.serve(async (req: Request) => {
             app_id: ONESIGNAL_APP_ID,
             target_channel: "push",
             include_aliases: { external_id: [userId] },
-            // Keep the app identity as the notification title; show the actual event/message as the preview.
-            headings: { en: "The Match" },
-            subtitle: { en: title },
-            contents: { en: body },
+            // Match the Firebase payload: sender/event title first, actual preview as body.
+            headings: { en: title || "The Match" },
+            contents: { en: body || "You have a new notification." },
             // Explicit web-push branding: Chrome uses this image for the notification icon.
             chrome_web_icon: `https://match.beyondthebinarymedia.online/icons/notification-icon-192.png`,
             // Android web-push uses the badge in the notification shade.

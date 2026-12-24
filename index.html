@@ -21158,6 +21158,179 @@ bubble.appendChild(reactionBar);
 insertBubbleInTimeOrder(bubble, message.created_at);
       });
     }
+
+function getChatMediaSignedUrl(media, consumeViewOnce = false) {
+  if (consumeViewOnce) {
+    return db.functions.invoke("open-view-once-chat-media", {
+      body: { media_id: media.id }
+    }).then(({ data, error }) => {
+      if (error) throw error;
+      if (!data?.signedUrl) {
+        throw new Error(data?.error || "This View Once media could not be opened.");
+      }
+      return data.signedUrl;
+    });
+  }
+  if (media.storage_path?.startsWith("b2://")) {
+    return resolveB2MediaUrl("chat_media", media.storage_path);
+  }
+  return db.storage.from("chat-media")
+    .createSignedUrl(media.storage_path, 60)
+    .then(({ data, error }) => {
+      if (error) throw error;
+      if (!data?.signedUrl) throw new Error("A secure media link could not be created.");
+      return data.signedUrl;
+    });
+}
+
+function openChatMediaViewer(url, media, onClose) {
+  document.getElementById("chatMediaFullViewer")?.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "chatMediaFullViewer";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", media.media_type === "video" ? "Video viewer" : "Photo viewer");
+  Object.assign(overlay.style, {
+    position:"fixed", inset:"0", zIndex:"10080", display:"flex",
+    flexDirection:"column", background:"#000", color:"#fff",
+    padding:"max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))",
+    boxSizing:"border-box"
+  });
+  const toolbar = document.createElement("div");
+  Object.assign(toolbar.style,{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px",minHeight:"48px",flex:"0 0 auto"});
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "✕";
+  close.setAttribute("aria-label","Close media");
+  Object.assign(close.style,{width:"42px",height:"42px",border:"1px solid #555",borderRadius:"50%",background:"#171717",color:"#fff",fontSize:"22px"});
+  toolbar.appendChild(close);
+  let saveButton = null;
+  if (media.media_type === "image" && !media.view_once) {
+    saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.textContent = "↓ Save photo";
+    Object.assign(saveButton.style,{minHeight:"40px",padding:"8px 14px",border:"1px solid #b8954b",borderRadius:"22px",background:"#c6a15b",color:"#17120a",fontWeight:"700"});
+    saveButton.onclick = async () => {
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving…";
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("The photo could not be downloaded.");
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = "the-match-photo";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        saveButton.textContent = "Saved";
+      } catch (error) {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save unavailable";
+        status("chatPageStatus", "Could not save photo: " + (error.message || friendly(error)), true);
+      }
+    };
+    toolbar.appendChild(saveButton);
+  }
+  const stage = document.createElement("div");
+  Object.assign(stage.style,{flex:"1 1 auto",minHeight:"0",width:"100%",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",touchAction:"none"});
+  let mediaElement;
+  if (media.media_type === "video") {
+    mediaElement = document.createElement("video");
+    mediaElement.controls = true;
+    mediaElement.playsInline = true;
+    mediaElement.preload = "auto";
+    mediaElement.autoplay = true;
+    Object.assign(mediaElement.style,{display:"block",width:"100%",height:"100%",maxWidth:"100%",maxHeight:"100%",objectFit:"contain",background:"#000"});
+  } else {
+    mediaElement = document.createElement("img");
+    mediaElement.alt = "Shared photo";
+    Object.assign(mediaElement.style,{display:"block",maxWidth:"100%",maxHeight:"100%",width:"auto",height:"auto",objectFit:"contain",transform:"scale(1)",transformOrigin:"center center",touchAction:"none",userSelect:"none"});
+    mediaElement.draggable = false;
+  }
+  mediaElement.src = url;
+  stage.appendChild(mediaElement);
+  overlay.append(toolbar,stage);
+  document.body.appendChild(overlay);
+  const previousOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  let closed = false;
+  const closeViewer = () => {
+    if (closed) return;
+    closed = true;
+    if (mediaElement.tagName === "VIDEO") {
+      mediaElement.pause();
+      mediaElement.removeAttribute("src");
+      mediaElement.load();
+    }
+    overlay.remove();
+    document.body.style.overflow = previousOverflow;
+    window.removeEventListener("keydown", onKeyDown);
+    if (typeof onClose === "function") onClose();
+  };
+  const onKeyDown = event => { if (event.key === "Escape") closeViewer(); };
+  close.onclick = closeViewer;
+  window.addEventListener("keydown", onKeyDown);
+  if (media.media_type === "video") {
+    mediaElement.play().catch(() => {});
+  } else {
+    let scale = 1;
+    let lastTapAt = 0;
+    const activePointers = new Map();
+    let pinchStartDistance = 0;
+    let pinchStartScale = 1;
+    let swipeStart = null;
+    const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+    const applyScale = next => {
+      scale = Math.max(1,Math.min(4,next));
+      mediaElement.style.transform = "scale(" + scale + ")";
+    };
+    mediaElement.addEventListener("pointerdown", event => {
+      mediaElement.setPointerCapture?.(event.pointerId);
+      activePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if (activePointers.size === 2) {
+        const points = [...activePointers.values()];
+        pinchStartDistance = distance(points[0],points[1]);
+        pinchStartScale = scale;
+        swipeStart = null;
+      } else if (activePointers.size === 1) {
+        swipeStart = {x:event.clientX,y:event.clientY};
+      }
+    });
+    mediaElement.addEventListener("pointermove", event => {
+      if (!activePointers.has(event.pointerId)) return;
+      activePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if (activePointers.size === 2 && pinchStartDistance > 0) {
+        const points = [...activePointers.values()];
+        applyScale(pinchStartScale * distance(points[0],points[1]) / pinchStartDistance);
+      }
+    });
+    const endPointer = event => {
+      const start = swipeStart;
+      activePointers.delete(event.pointerId);
+      if (activePointers.size < 2) pinchStartDistance = 0;
+      if (activePointers.size === 0 && start && scale <= 1.05 &&
+          event.clientY - start.y > 110 &&
+          Math.abs(event.clientX - start.x) < 90) closeViewer();
+      if (activePointers.size === 0) swipeStart = null;
+    };
+    mediaElement.addEventListener("pointerup",endPointer);
+    mediaElement.addEventListener("pointercancel",endPointer);
+    mediaElement.addEventListener("dblclick",event => {
+      event.preventDefault();
+      applyScale(scale > 1 ? 1 : 2.5);
+    });
+    mediaElement.addEventListener("click",() => {
+      const now = Date.now();
+      if (now - lastTapAt < 280) applyScale(scale > 1 ? 1 : 2.5);
+      lastTapAt = now;
+    });
+  }
+  close.focus({preventScroll:true});
+}
+
 chatDiagnostic("loading-media");
 // Display private photo and video attachments in the conversation.
 const { data: mediaRows, error: mediaError } = await db
@@ -21172,214 +21345,170 @@ const { data: mediaRows, error: mediaError } = await db
 if (mediaError) throw mediaError;
 
 for (const media of mediaRows || []) {
-  if (chat.querySelector('[data-media-id="' + media.id + '"]')) {
-    continue;
-  }
-
+  if (chat.querySelector('[data-media-id="' + media.id + '"]')) continue;
   chat.querySelectorAll("[data-empty-message]").forEach(node => node.remove());
-
   const mine = media.sender_id === me;
   const bubble = document.createElement("div");
   bubble.dataset.mediaId = media.id;
-  bubble.className = mine ? "chat-bubble sent" : "chat-bubble received";
-
-  Object.assign(bubble.style, {
-    maxWidth: "82%",
-    width: "fit-content",
-    padding: "10px 14px",
-    margin: "8px 0",
-    borderRadius: "16px",
-    background: mine ? "#6d28d9" : "#29212a",
-    color: "#fff",
-    alignSelf: mine ? "flex-end" : "flex-start",
-    overflowWrap: "anywhere"
+  bubble.dataset.createdAt = media.created_at;
+  bubble.className = mine ? "chat-bubble sent chat-media-standalone" : "chat-bubble received chat-media-standalone";
+  Object.assign(bubble.style,{
+    display:"flex",flexDirection:"column",alignSelf:mine?"flex-end":"flex-start",
+    width:"fit-content",maxWidth:"75vw",padding:"0",margin:"7px 0",
+    border:"0",borderRadius:"0",background:"transparent",boxShadow:"none",
+    color:"inherit",overflow:"visible"
   });
+  const frame = document.createElement("div");
+  frame.className = "chat-media-frame";
+  Object.assign(frame.style,{
+    position:"relative",width:"min(75vw,340px)",maxWidth:"75vw",
+    minHeight:"116px",maxHeight:"42vh",overflow:"hidden",
+    borderRadius:"16px",background:"linear-gradient(110deg,#252525 8%,#3a3a3a 18%,#252525 33%)",
+    backgroundSize:"200% 100%",animation:"chatMediaShimmer 1.35s linear infinite",
+    display:"flex",alignItems:"center",justifyContent:"center"
+  });
+  const metadata = document.createElement("div");
+  metadata.className = "chat-media-meta-overlay";
+  Object.assign(metadata.style,{
+    position:"absolute",right:"8px",bottom:"8px",zIndex:"3",
+    display:"inline-flex",alignItems:"center",gap:"5px",
+    padding:"4px 7px",borderRadius:"12px",
+    background:"rgba(0,0,0,.62)",color:"#fff",
+    fontSize:"10px",lineHeight:"1.2",pointerEvents:"none",
+    backdropFilter:"blur(8px)"
+  });
+  const timeLabel = document.createElement("span");
+  timeLabel.textContent = new Date(media.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  metadata.appendChild(timeLabel);
+  if (mine) {
+    const delivery = document.createElement("span");
+    delivery.textContent = media.view_once && media.opened_at ? "✓ Opened" : "✓ Sent";
+    delivery.setAttribute("aria-label",media.view_once && media.opened_at ? "Opened" : "Sent");
+    metadata.appendChild(delivery);
+  }
+  frame.appendChild(metadata);
+  bubble.appendChild(frame);
+  insertBubbleInTimeOrder(bubble,media.created_at);
 
-  const title = document.createElement("div");
-  title.textContent =
-    (media.media_type === "image" ? "📷 Photo" : "🎥 Video") +
-    (media.view_once ? " · View Once" : "");
-  title.style.marginBottom = "8px";
-  bubble.appendChild(title);
+  const showRetry = (message, retry) => {
+    frame.replaceChildren();
+    frame.style.animation = "none";
+    frame.style.background = "#171717";
+    const retryPanel = document.createElement("div");
+    Object.assign(retryPanel.style,{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:"8px",padding:"16px",color:"#fff",textAlign:"center"});
+    const errorText = document.createElement("span");
+    errorText.textContent = message || "Media could not be loaded.";
+    const retryButton = document.createElement("button");
+    retryButton.type = "button";
+    retryButton.textContent = "Retry";
+    Object.assign(retryButton.style,{border:"1px solid #c6a15b",borderRadius:"18px",padding:"7px 15px",background:"#c6a15b",color:"#17120a",fontWeight:"700"});
+    retryButton.onclick = () => { retryButton.disabled = true; retryButton.textContent = "Retrying…"; retry(); };
+    retryPanel.append(errorText,retryButton);
+    frame.appendChild(retryPanel);
+    frame.appendChild(metadata);
+  };
 
   if (media.view_once && !mine && media.opened_at) {
+    frame.style.animation = "none";
+    frame.style.background = "#171717";
     const used = document.createElement("div");
     used.textContent = "Already opened";
-    bubble.appendChild(used);
-  } else {
-    const openButton = document.createElement("button");
-    openButton.type = "button";
-    openButton.textContent = media.view_once
-      ? (mine ? "Preview media" : "Open once")
-      : (media.media_type === "image" ? "View photo" : "Play video");
-
-    Object.assign(openButton.style, {
-      border: "0",
-      borderRadius: "10px",
-      padding: "9px 12px",
-      background: "#fff",
-      color: "#24152c",
-      fontWeight: "600"
-    });
-
-        
-    openButton.onclick = async () => {
-      openButton.disabled = true;
-      openButton.textContent = "Opening...";
-
+    Object.assign(used.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px"});
+    frame.appendChild(used);
+  } else if (media.view_once && !mine) {
+    frame.style.animation = "none";
+    frame.style.background = "#171717";
+    const openOnce = document.createElement("button");
+    openOnce.type = "button";
+    openOnce.textContent = "◉  Open once";
+    Object.assign(openOnce.style,{border:"1px solid #c6a15b",borderRadius:"22px",padding:"12px 18px",background:"#201b11",color:"#f5e3bd",fontWeight:"700"});
+    frame.appendChild(openOnce);
+    openOnce.onclick = async () => {
+      openOnce.disabled = true;
+      openOnce.textContent = "Opening…";
       try {
-        let signed;
-        if (media.view_once && !mine) {
-          // The private bucket blocks receiver reads after the atomic claim.
-          // A server endpoint signs first, claims once, and returns the URL
-          // only to the single caller that successfully opens the media.
-          const { data: opened, error: openError } = await db.functions.invoke(
-            "open-view-once-chat-media",
-            { body: { media_id: media.id } }
-          );
-
-          if (openError) throw openError;
-          if (!opened?.signedUrl) {
-            throw new Error(opened?.error || "This View Once media could not be opened.");
-          }
-          signed = { signedUrl: opened.signedUrl };
-        } else if (media.storage_path?.startsWith("b2://")) {
-          signed = { signedUrl: await resolveB2MediaUrl("chat_media", media.storage_path) };
-        } else {
-          const { data, error: signedError } = await db.storage
-            .from("chat-media")
-            .createSignedUrl(media.storage_path, 60);
-          if (signedError) throw signedError;
-          signed = data;
-        }
-
-        const isOnce = media.view_once && !mine;
-        const isImage = media.media_type === "image";
-        const element = document.createElement(isImage ? "img" : "video");
-
-        element.src = signed.signedUrl;
-        element.style.maxWidth = "100%";
-        element.style.maxHeight = "360px";
-        element.style.borderRadius = "10px";
-
-        if (isImage) {
-          element.alt = "Shared photo";
-        } else {
-          element.controls = true;
-          element.playsInline = true;
-          element.preload = "auto";
-        }
-
-        if (!isOnce) {
-          openButton.replaceWith(element);
-          return;
-        }
-
+        const signedUrl = await getChatMediaSignedUrl(media,true);
         media.opened_at = new Date().toISOString();
-
-        const session = document.createElement("div");
-        session.style.marginTop = "6px";
-        session.appendChild(element);
-
-        const actions = document.createElement("div");
-        actions.style.display = "flex";
-        actions.style.gap = "8px";
-        actions.style.marginTop = "8px";
-        actions.style.flexWrap = "wrap";
-
-        const closeButton = document.createElement("button");
-        closeButton.textContent = "Close viewing";
-        closeButton.style.padding = "8px 12px";
-        closeButton.style.borderRadius = "8px";
-
-        const replayButton = document.createElement("button");
-        replayButton.textContent = "Replay video";
-        replayButton.style.padding = "8px 12px";
-        replayButton.style.borderRadius = "8px";
-        replayButton.style.display = "none";
-
-        let finished = false;
-        let photoTimer = null;
-
-        const finishViewOnce = () => {
-          if (finished) return;
-          finished = true;
-
-          if (photoTimer) clearTimeout(photoTimer);
-
-          element.pause?.();
-          element.removeAttribute("src");
-          element.load?.();
-
+        metadata.querySelector("span[aria-label]")?.remove();
+        openChatMediaViewer(signedUrl,media,() => {
+          frame.replaceChildren();
+          frame.style.background = "#171717";
           const used = document.createElement("div");
           used.textContent = "Already opened";
-          used.style.padding = "12px 0";
-          session.replaceWith(used);
-        };
-
-        closeButton.onclick = finishViewOnce;
-
-        if (isImage) {
-          session.appendChild(actions);
-          actions.appendChild(closeButton);
-          photoTimer = setTimeout(finishViewOnce, 10000);
-        } else {
-          replayButton.onclick = async () => {
-            if (finished) return;
-
-            replayButton.style.display = "none";
-
-            try {
-              element.currentTime = 0;
-              await element.play();
-            } catch (err) {
-              console.error("Video replay failed:", err);
-              replayButton.style.display = "inline-block";
-            }
-          };
-
-          element.addEventListener("ended", () => {
-            if (!finished) {
-              replayButton.style.display = "inline-block";
-            }
-          });
-
-          actions.appendChild(replayButton);
-          actions.appendChild(closeButton);
-          session.appendChild(actions);
-        }
-
-        openButton.replaceWith(session);
-      } catch (err) {
-        console.error("Opening chat media failed:", err);
-        openButton.disabled = false;
-        openButton.textContent = "Try again";
-
-        status(
-          "chatPageStatus",
-          "Could not open media: " + (err.message || friendly(err)),
-          true
-        );
+          Object.assign(used.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px"});
+          frame.append(used,metadata);
+        });
+      } catch (error) {
+        console.error("Opening View Once chat media failed:",error);
+        openOnce.disabled = false;
+        openOnce.textContent = "Retry";
+        status("chatPageStatus","Could not open media: "+(error.message||friendly(error)),true);
       }
     };
-
-
-    bubble.appendChild(openButton);
-  }
-
-  const timestamp = document.createElement("small");
-  timestamp.textContent = new Date(media.created_at).toLocaleTimeString(
-    [],
-    { hour: "2-digit", minute: "2-digit" }
-  );
-  timestamp.style.display = "block";
-  timestamp.style.color = "#d8c9a7";
-  timestamp.style.marginTop = "5px";
-  timestamp.style.textAlign = "right";
-  bubble.appendChild(timestamp);
-
-  insertBubbleInTimeOrder(bubble, media.created_at);
+  } else {
+    const isImage = media.media_type === "image";
+    const previewMedia = document.createElement(isImage?"img":"video");
+    previewMedia.className = "chat-media-inline";
+    if (isImage) {
+      previewMedia.alt = "Shared photo";
+      previewMedia.loading = "lazy";
+      previewMedia.decoding = "async";
+      previewMedia.draggable = false;
+    } else {
+      previewMedia.muted = true;
+      previewMedia.playsInline = true;
+      previewMedia.preload = "metadata";
+      previewMedia.controls = false;
+    }
+    Object.assign(previewMedia.style,{
+      display:"block",width:"100%",maxWidth:"100%",maxHeight:"42vh",
+      minHeight:"116px",objectFit:"cover",borderRadius:"16px",
+      opacity:"0",transition:"opacity .18s ease",cursor:"zoom-in"
+    });
+    const loading = document.createElement("div");
+    loading.textContent = "Loading…";
+    Object.assign(loading.style,{position:"absolute",inset:"0",display:"grid",placeItems:"center",color:"#ddd",fontSize:"12px",pointerEvents:"none"});
+    frame.append(previewMedia,loading,metadata);
+    let signedUrl = null;
+    const loadInlineMedia = async () => {
+      try {
+        signedUrl = await getChatMediaSignedUrl(media,false);
+        previewMedia.onload = () => { previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111"; };
+        previewMedia.onloadeddata = () => { previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111"; };
+        previewMedia.onerror = () => showRetry("Media failed to load.",loadInlineMedia);
+        previewMedia.src = signedUrl;
+        if (!isImage) {
+          previewMedia.addEventListener("loadedmetadata",() => { previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111"; },{once:true});
         }
+        if (previewMedia.complete || previewMedia.readyState >= 2) {
+          previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111";
+        }
+      } catch (error) {
+        console.error("Chat media preview failed:",error);
+        showRetry("Could not load media.",loadInlineMedia);
+      }
+    };
+    previewMedia.addEventListener("click",() => {
+      if (!signedUrl) return;
+      openChatMediaViewer(signedUrl,media);
+    });
+    previewMedia.tabIndex = 0;
+    previewMedia.setAttribute("role","button");
+    previewMedia.setAttribute("aria-label",isImage?"Open photo full screen":"Play video full screen");
+    previewMedia.addEventListener("keydown",event => {
+      if ((event.key==="Enter"||event.key===" ")&&signedUrl) {
+        event.preventDefault(); openChatMediaViewer(signedUrl,media);
+      }
+    });
+    if (!isImage) {
+      const playMark = document.createElement("div");
+      playMark.textContent = "▶";
+      Object.assign(playMark.style,{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",zIndex:"2",width:"46px",height:"46px",display:"grid",placeItems:"center",borderRadius:"50%",background:"rgba(0,0,0,.58)",color:"#fff",pointerEvents:"none",fontSize:"18px"});
+      frame.appendChild(playMark);
+    }
+    loadInlineMedia();
+  }
+}
 chatDiagnostic("loading-gifts");
 // Load gift rows independently of the catalogue relationship. This avoids
 // an embedded PostgREST relationship/RLS join preventing either participant
@@ -22927,7 +23056,8 @@ if (uploadProgress) uploadProgress.classList.remove("active");
 
     mediaInput.value = "";
     previewToggle.checked = false;
-    $("chatViewOnce").checked = false;
+    const legacyViewOnceToggle = $("chatViewOnce");
+    if (legacyViewOnceToggle) legacyViewOnceToggle.checked = false;
     if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
     $("chatMediaPreviewStage").replaceChildren();
 
@@ -22944,8 +23074,9 @@ if (uploadProgress) uploadProgress.classList.remove("active");
     if (previewStatus) {
       previewStatus.textContent = saved
         ? "Media was sent, but the caption could not be sent. Please send it as a separate message."
-        : "Could not send: " + (error?.message || friendly(error));
+        : "Could not send: " + (error?.message || friendly(error)) + " Tap Retry send to try again.";
     }
+    if (!saved) previewButton.dataset.retrySend = "true";
     if (saved) {
       preview?.classList.add("hidden");
       if (chatMediaPreviewUrl) { URL.revokeObjectURL(chatMediaPreviewUrl); chatMediaPreviewUrl = null; }
@@ -22975,10 +23106,10 @@ if (uploadProgress) uploadProgress.classList.remove("active");
 
   } finally {
     previewButton.disabled = false;
-    previewButton.textContent = "➤ Send media";
+    previewButton.textContent = previewButton.dataset.retrySend === "true" ? "↻ Retry send" : "➤ Send media";
     preview?.removeAttribute("aria-busy");
     uploadProgress?.classList.remove("active");
-    if (previewStatus && !preview.classList.contains("hidden")) previewStatus.textContent = "";
+    if (previewStatus && preview?.classList.contains("hidden")) previewStatus.textContent = "";
   }
 };
 

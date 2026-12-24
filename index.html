@@ -21266,6 +21266,13 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
   let closed = false;
   let autoCloseTimer = null;
   let autoCloseInterval = null;
+  let viewOnceHistoryEntry = false;
+  let handlingViewOnceBack = false;
+  const onViewOncePopState = () => {
+    handlingViewOnceBack = true;
+    viewOnceHistoryEntry = false;
+    closeViewer();
+  };
   const closeViewer = () => {
     if (closed) return;
     closed = true;
@@ -21279,6 +21286,11 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
     overlay.remove();
     document.body.style.overflow = previousOverflow;
     window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("popstate", onViewOncePopState);
+    if (viewOnceHistoryEntry && !handlingViewOnceBack) {
+      viewOnceHistoryEntry = false;
+      history.back();
+    }
     if (typeof onClose === "function") onClose();
   };
   const onKeyDown = event => { if (event.key === "Escape") closeViewer(); };
@@ -21294,15 +21306,10 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
     autoCloseInterval = setInterval(updateCountdown, 200);
     autoCloseTimer = setTimeout(closeViewer, autoCloseMs);
   } else if (media.view_once && media.media_type === "video") {
-    // The recipient may replay the video freely while this one viewing session remains open.
-    // Closing the viewer (X, Escape, or browser/Android back) consumes the one-time view.
-    const closeOnBack = () => closeViewer();
-    window.addEventListener("popstate", closeOnBack, { once: true });
-    const backState = { chatMediaViewOnce: true };
-    history.pushState(backState, "");
-    const originalClose = closeViewer;
-    const removeBackHandler = () => window.removeEventListener("popstate", closeOnBack);
-    overlay.addEventListener("remove", removeBackHandler, { once: true });
+    // Replay is allowed until this viewer closes; Android/browser Back ends the one-time session.
+    history.pushState({ chatMediaViewOnce: true }, "");
+    viewOnceHistoryEntry = true;
+    window.addEventListener("popstate", onViewOncePopState, { once: true });
   }
   if (media.media_type === "video") {
     mediaElement.play().catch(() => {});

@@ -21505,9 +21505,6 @@ async function loadChatMessages(options = {}){
     chat.appendChild(bubble);
   }
   }
-  const wasNearBottom =
-    chat.scrollHeight - chat.scrollTop - chat.clientHeight < 100 ||
-    chat.children.length === 0;
   Object.assign(chat.style,{
     display:"flex",
     flexDirection:"column",

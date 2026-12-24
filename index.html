@@ -16734,7 +16734,7 @@ reactionsInfo.onclick = async event => {
     closeButton.onclick = () => panel.remove();
     panel.appendChild(closeButton);
 
-    reactions.forEach(reaction => {
+    (reactions || []).forEach(reaction => {
       const personButton = document.createElement("button");
       personButton.type = "button";
       personButton.textContent =

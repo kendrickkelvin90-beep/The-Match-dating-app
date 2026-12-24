@@ -20798,6 +20798,7 @@ function openChemistryStarter(userId, userName) {
   panel.querySelector("button")?.focus();
 }
 
+window.matchOpenChatFromNotification = (userId, userName) => openChat(userId, userName);
 async function openChat(userId, userName){
   if(!currentUser || !userId || userId === currentUser.id){
     status("messagesStatus","Unable to open this conversation.",true);

@@ -12591,6 +12591,20 @@ async function checkMatchNotifications() {
       showMessageText = privacy?.show_message_text !== false;
     }
 
+    const referencedMediaIds = [...new Set(unseenMessages.map(message => message.reply_to_media_id).filter(Boolean))];
+    let viewOnceMediaIds = new Set();
+    if (referencedMediaIds.length) {
+      const { data: referencedMedia, error: referencedMediaError } = await db
+        .from("chat_media")
+        .select("id,view_once")
+        .in("id", referencedMediaIds);
+      if (referencedMediaError) {
+        console.warn("Could not verify View Once reply metadata:", referencedMediaError);
+      } else {
+        viewOnceMediaIds = new Set((referencedMedia || []).filter(media => media.view_once).map(media => media.id));
+      }
+    }
+
     for (const message of unseenMessages) {
       const justSentWithMedia = message.reply_to_media_id && newMedia.some(media =>
         media.id === message.reply_to_media_id &&
@@ -12600,8 +12614,7 @@ async function checkMatchNotifications() {
       if (justSentWithMedia) continue;
       if (document.visibilityState === "hidden" || activeChatUserId !== message.sender_id) {
         const senderName = senderNames.get(message.sender_id) || "A member";
-        const isViewOnceCaption = message.reply_to_media_id &&
-          newMedia.some(media => media.id === message.reply_to_media_id && media.view_once);
+        const isViewOnceCaption = message.reply_to_media_id && viewOnceMediaIds.has(message.reply_to_media_id);
         const preview = !showMessageText
           ? "New message from " + senderName
           : isViewOnceCaption

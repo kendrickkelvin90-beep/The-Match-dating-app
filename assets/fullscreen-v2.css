@@ -1706,3 +1706,33 @@ html body.light-theme #chatMediaPreview #chatMediaPreviewSend {
     bottom: calc(12px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* Story membership prompt — readable surfaces in Light Theme. */
+html body.light-theme .match-story-premium-overlay {
+  background: rgba(36, 28, 18, .28) !important;
+  -webkit-backdrop-filter: blur(3px) !important;
+  backdrop-filter: blur(3px) !important;
+}
+html body.light-theme .match-story-premium-card {
+  background: #fffdf8 !important;
+  border: 1px solid #d8c59e !important;
+  color: #241c12 !important;
+  box-shadow: 0 20px 60px rgba(45, 34, 17, .22) !important;
+}
+html body.light-theme .match-story-premium-card h2 {
+  color: #241c12 !important;
+}
+html body.light-theme .match-story-premium-card p {
+  color: #6f695d !important;
+}
+html body.light-theme .match-story-premium-close {
+  background: #f5f0e5 !important;
+  border: 1px solid #d8cdb7 !important;
+  color: #342b1f !important;
+}
+html body.light-theme .match-story-premium-later {
+  background: #fffdf8 !important;
+  border: 1px solid #d8cdb7 !important;
+  color: #514638 !important;
+}

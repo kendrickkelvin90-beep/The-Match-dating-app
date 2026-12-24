@@ -113,7 +113,14 @@ self.addEventListener("notificationclick", (event) => {
         return;
       }
     }
-    if (self.clients.openWindow) await self.clients.openWindow(target);
+    if (self.clients.openWindow) {
+      const openUrl = new URL(target);
+      const relatedUserId = event.notification?.data?.related_user_id;
+      if (typeof relatedUserId === "string" && relatedUserId) {
+        openUrl.searchParams.set("matchChat", relatedUserId);
+      }
+      await self.clients.openWindow(openUrl.toString());
+    }
   })());
 });
 

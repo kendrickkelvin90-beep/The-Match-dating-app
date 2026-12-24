@@ -1360,3 +1360,144 @@ html body.light-theme #chatPage #chatPageStatus:not(:empty) *,
 html body.light-theme #chatMediaPreview #chatMediaPreviewStatus:not(:empty) * {
   color: #241c12 !important;
 }
+
+
+/* Standalone chat photo/video messages — shared by Light and Dark themes. */
+#chatPage #chatMessages .chat-media-standalone,
+html body.light-theme #chatPage #chatMessages .chat-media-standalone,
+html body:not(.light-theme) #chatPage #chatMessages .chat-media-standalone {
+  display:flex!important;
+  width:fit-content!important;
+  max-width:75vw!important;
+  padding:0!important;
+  margin:7px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+#chatPage #chatMessages .chat-media-standalone::before,
+#chatPage #chatMessages .chat-media-standalone::after {
+  content:none!important;
+  display:none!important;
+}
+#chatPage #chatMessages .chat-media-frame {
+  width:min(75vw,340px)!important;
+  max-width:75vw!important;
+  border:0!important;
+  border-radius:16px!important;
+  box-shadow:none!important;
+  isolation:isolate;
+}
+#chatPage #chatMessages .chat-media-frame img,
+#chatPage #chatMessages .chat-media-frame video {
+  border:0!important;
+  border-radius:16px!important;
+  box-shadow:none!important;
+}
+#chatPage #chatMessages .chat-media-meta-overlay {
+  color:#fff!important;
+  background:rgba(0,0,0,.66)!important;
+  border:0!important;
+  border-radius:12px!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.7);
+}
+@keyframes chatMediaShimmer {
+  0% { background-position:200% 0; }
+  100% { background-position:-200% 0; }
+}
+html body.light-theme #chatPage #chatMessages .chat-media-standalone,
+html body:not(.light-theme) #chatPage #chatMessages .chat-media-standalone {
+  color:inherit!important;
+}
+
+/* Keep Send/Retry visible on short mobile screens while the media preview scrolls. */
+@media (max-width: 600px) {
+  html body #chatMediaPreview:not(.hidden) {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    gap: 8px !important;
+    padding-top: max(8px, env(safe-area-inset-top)) !important;
+    padding-right: 12px !important;
+    padding-bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+    padding-left: 12px !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  html body #chatMediaPreview #chatMediaPreviewStage {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: clamp(120px, 28dvh, 230px) !important;
+    min-height: 120px !important;
+    max-height: 32dvh !important;
+  }
+  html body #chatMediaPreview #chatMediaPreviewSend {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+    z-index: 10003 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-height: 52px !important;
+    margin: 0 !important;
+    box-shadow: 0 6px 24px rgba(0,0,0,.32) !important;
+    touch-action: manipulation !important;
+  }
+  html body #chatMediaPreview #chatMediaPreviewStatus {
+    flex: 0 0 auto !important;
+    margin: 2px 0 8px !important;
+    padding-bottom: 4px !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+@supports not (height: 1dvh) {
+  @media (max-width: 600px) {
+    html body #chatMediaPreview #chatMediaPreviewStage {
+      height: clamp(120px, 28vh, 230px) !important;
+      max-height: 32vh !important;
+    }
+  }
+}
+
+
+/* WhatsApp-style chat reply preview and right-swipe gesture */
+#chatPage #chatReplyPreview:not(.hidden) {
+  display: flex !important;
+  width: calc(100% - 16px);
+  min-height: 52px;
+  max-height: 76px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+#chatPage #chatReplyPreviewText {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#chatPage #chatReplyCancel {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 25px !important;
+  line-height: 1 !important;
+}
+#chatPage #chatMessages .chat-bubble {
+  touch-action: pan-y;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#chatItemActionSheet button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}

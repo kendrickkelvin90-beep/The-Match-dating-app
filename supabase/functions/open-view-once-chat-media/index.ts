@@ -2,7 +2,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { S3Client, GetObjectCommand } from "npm:@aws-sdk/client-s3";
 import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner";
 
-const allowedOrigins = new Set(["https://match.beyondthebinarymedia.online"]);
+const allowedOrigins = new Set([
+  "https://match.beyondthebinarymedia.online",
+  "https://chat-media.the-match-a9g.pages.dev",
+]);
 
 function corsHeaders(req: Request) {
   const origin = req.headers.get("Origin") || "";

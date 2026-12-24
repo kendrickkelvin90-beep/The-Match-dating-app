@@ -7794,7 +7794,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   <label class="chat-media-preview-once" for="chatViewOncePreview">
     <input type="checkbox" id="chatViewOncePreview">
     <strong>View Once</strong>
-    <span>Disappears after they open it</span>
+    <span id="chatViewOnceHint">Photo disappears 5 seconds after they open it</span>
   </label>
   <div id="chatMediaUploadProgress" role="progressbar" aria-label="Uploading media"><span></span></div>
   <button type="button" id="chatMediaPreviewSend"
@@ -7834,7 +7834,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
 
     
 
-<div id="chatReplyPreview" class="hidden" role="status" style="margin:6px 8px;padding:9px 12px;border-left:3px solid #d2ad68;border-radius:8px;background:#211c15;color:#f5e3bd;font-size:12px;"><span id="chatReplyPreviewText"></span><button id="chatReplyCancel" type="button" aria-label="Cancel reply" style="float:right;background:transparent;border:0;color:#f5e3bd;font-size:18px;">×</button></div>
+<div id="chatReplyPreview" class="hidden" role="status" style="display:none;flex:0 0 auto;align-items:center;gap:10px;margin:6px 8px;padding:9px 10px 9px 12px;border-left:3px solid #d2ad68;border-radius:8px;background:#211c15;color:#f5e3bd;font-size:12px;box-sizing:border-box;"><span id="chatReplyPreviewText" style="flex:1;min-width:0;overflow:hidden;"></span><button id="chatReplyCancel" type="button" aria-label="Cancel reply" title="Cancel reply" style="flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;background:transparent;border:0;border-radius:50%;color:#f5e3bd;font-size:25px;line-height:1;cursor:pointer;">×</button></div>
 <div id="chatComposer">
   <button id="chatEmojiToggle" type="button" aria-label="Choose emoji">☺</button>
 
@@ -8727,6 +8727,252 @@ Object.defineProperty(window,"currentUser",{configurable:true,get:()=>currentUse
 let discoveryLocationEnabled=false;
 let activeChatUserId = null;
 let activeReplyToMessage = null;
+let chatKeyboardLayoutActive = false;
+let chatKeyboardLayoutFrame = 0;
+
+function updateChatKeyboardLayout() {
+  if (!chatKeyboardLayoutActive) return;
+  const viewport = window.visualViewport;
+  const visibleHeight = Math.max(240, Math.round(viewport?.height || window.innerHeight));
+  const messagesPage = $("messages");
+  const conversation = $("activeConversation");
+  const messageList = $("chatMessages");
+  if (!messagesPage || !conversation || !messageList) return;
+  messagesPage.style.setProperty("display", "flex", "important");
+  messagesPage.style.setProperty("flex-direction", "column", "important");
+  messagesPage.style.setProperty("box-sizing", "border-box", "important");
+  messagesPage.style.setProperty("height", visibleHeight + "px", "important");
+  messagesPage.style.setProperty("min-height", "0", "important");
+  messagesPage.style.setProperty("max-height", visibleHeight + "px", "important");
+  messagesPage.style.setProperty("overflow", "hidden", "important");
+  conversation.style.setProperty("display", "flex", "important");
+  conversation.style.setProperty("flex", "1 1 0%", "important");
+  conversation.style.setProperty("min-height", "0", "important");
+  conversation.style.setProperty("overflow", "hidden", "important");
+  messageList.style.setProperty("flex", "1 1 0%", "important");
+  messageList.style.setProperty("min-height", "0", "important");
+  messageList.style.setProperty("max-height", "none", "important");
+  messageList.style.setProperty("overflow-y", "auto", "important");
+  if (chatKeyboardLayoutFrame) cancelAnimationFrame(chatKeyboardLayoutFrame);
+  chatKeyboardLayoutFrame = requestAnimationFrame(() => {
+    chatKeyboardLayoutFrame = 0;
+    const input = $("chatMessageInput");
+    if (input && document.activeElement === input) {
+      const rect = input.getBoundingClientRect();
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      if (rect.bottom > bottom - 8) {
+        input.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    }
+  });
+}
+
+function clearChatKeyboardLayout() {
+  chatKeyboardLayoutActive = false;
+  if (chatKeyboardLayoutFrame) cancelAnimationFrame(chatKeyboardLayoutFrame);
+  chatKeyboardLayoutFrame = 0;
+  const messagesPage = $("messages");
+  const conversation = $("activeConversation");
+  const messageList = $("chatMessages");
+  if (messagesPage) {
+    ["display","flex-direction","box-sizing","height","min-height","max-height","overflow"].forEach(prop => messagesPage.style.removeProperty(prop));
+  }
+  if (conversation) {
+    conversation.style.setProperty("display", "flex");
+    conversation.style.setProperty("flex", "1 1 auto");
+    conversation.style.setProperty("min-height", "0");
+    conversation.style.setProperty("overflow", "hidden");
+  }
+  if (messageList) {
+    messageList.style.setProperty("display", "flex");
+    messageList.style.setProperty("flex", "1 1 auto");
+    messageList.style.setProperty("min-height", "120px");
+    messageList.style.setProperty("height", "auto");
+    messageList.style.setProperty("max-height", "none");
+    messageList.style.setProperty("flex-direction", "column");
+    messageList.style.setProperty("overflow-y", "auto");
+  }
+}
+
+if (!window.__matchChatKeyboardLayoutBound) {
+  window.__matchChatKeyboardLayoutBound = true;
+  const scheduleChatKeyboardLayout = () => {
+    if (!chatKeyboardLayoutActive) return;
+    if (chatKeyboardLayoutFrame) cancelAnimationFrame(chatKeyboardLayoutFrame);
+    chatKeyboardLayoutFrame = requestAnimationFrame(updateChatKeyboardLayout);
+  };
+  window.visualViewport?.addEventListener("resize", scheduleChatKeyboardLayout, { passive: true });
+  window.visualViewport?.addEventListener("scroll", scheduleChatKeyboardLayout, { passive: true });
+  window.addEventListener("resize", scheduleChatKeyboardLayout, { passive: true });
+  document.addEventListener("focusin", event => {
+    if (event.target?.id === "chatMessageInput") {
+      chatKeyboardLayoutActive = true;
+      scheduleChatKeyboardLayout();
+    }
+  });
+  document.addEventListener("focusout", event => {
+    if (event.target?.id === "chatMessageInput") {
+      setTimeout(() => {
+        if (document.activeElement?.id !== "chatMessageInput") clearChatKeyboardLayout();
+      }, 220);
+    }
+  });
+}
+
+function setChatReplyTarget(target) {
+  if (!target || (!target.id && !target.mediaId)) return;
+  const preview = $("chatReplyPreview");
+  const previewText = $("chatReplyPreviewText");
+  const input = $("chatMessageInput");
+  const senderLabel = target.sender_id === currentUser?.id ? "your message" : "their message";
+  const excerpt = String(target.body || (target.media_type === "video" ? "Video" : target.media_type === "image" ? "Photo" : "Message")).replace(/\s+/g, " ").slice(0, 140);
+  activeReplyToMessage = { id: target.id || null, mediaId: target.mediaId || null, body: excerpt, sender_id: target.sender_id || null, media_type: target.media_type || null };
+  if (previewText) {
+    previewText.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = "Replying to " + senderLabel;
+    heading.style.cssText = "display:block;font-size:11px;color:#d8b66f;margin-bottom:3px;";
+    const excerptNode = document.createElement("span");
+    excerptNode.textContent = excerpt || "Message";
+    excerptNode.style.cssText = "display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+    previewText.append(heading, excerptNode);
+  }
+  if (preview) {
+    preview.classList.remove("hidden");
+    preview.style.display = "flex";
+    preview.style.alignItems = "center";
+    preview.style.gap = "10px";
+  }
+  if (input) {
+    input.focus({ preventScroll: true });
+    setTimeout(() => input.focus({ preventScroll: true }), 80);
+  }
+}
+
+function cancelChatReply() {
+  activeReplyToMessage = null;
+  const preview = $("chatReplyPreview");
+  if (preview) { preview.classList.add("hidden"); preview.style.display = ""; }
+  $("chatReplyPreviewText")?.replaceChildren();
+}
+
+function attachChatSwipeReply(bubble, target) {
+  if (!bubble || bubble.dataset.replySwipeReady === "true") return;
+  bubble.dataset.replySwipeReady = "true";
+  // Preserve native vertical scrolling while horizontal movement replies.
+  bubble.style.touchAction = "pan-y";
+  let start = null;
+  let tracking = false;
+  const reset = () => {
+    start = null;
+    tracking = false;
+    bubble.style.transition = "transform 150ms ease-out";
+    bubble.style.transform = "";
+    window.setTimeout(() => { if (bubble.isConnected) bubble.style.transition = ""; }, 170);
+  };
+  bubble.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.target.closest("button,a,input,textarea")) return;
+    start = { x:event.clientX, y:event.clientY, pointerId:event.pointerId };
+    tracking = false;
+  }, { passive:true });
+  bubble.addEventListener("pointermove", event => {
+    if (!start || start.pointerId !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!tracking && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+      start = null;
+      return;
+    }
+    if (dx <= 0 || dx < 8 || Math.abs(dx) <= Math.abs(dy) * 1.15) return;
+    tracking = true;
+    bubble.style.transition = "none";
+    bubble.style.transform = "translate3d(" + Math.min(dx, 54) + "px,0,0)";
+  }, { passive:true });
+  bubble.addEventListener("pointerup", event => {
+    if (!start || start.pointerId !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const shouldReply = dx >= 54 && dx > Math.abs(dy) * 1.2;
+    reset();
+    if (shouldReply) {
+      setChatReplyTarget(target);
+      bubble.animate?.(
+        [{ transform:"translate3d(0,0,0)" }, { transform:"translate3d(14px,0,0)" }, { transform:"translate3d(0,0,0)" }],
+        { duration:210, easing:"cubic-bezier(.2,.8,.2,1)" }
+      );
+    }
+  }, { passive:true });
+  bubble.addEventListener("pointercancel", reset, { passive:true });
+}
+function showChatActionMenu(item) {
+  document.getElementById("chatItemActionSheet")?.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "chatItemActionSheet";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Chat item actions");
+  Object.assign(overlay.style, { position:"fixed", inset:"0", zIndex:"10120", display:"flex", alignItems:"flex-end", justifyContent:"center", background:"rgba(0,0,0,.58)", padding:"14px", paddingBottom:"max(14px,env(safe-area-inset-bottom))", boxSizing:"border-box" });
+  const sheet = document.createElement("div");
+  Object.assign(sheet.style, { width:"min(100%,480px)", padding:"12px", borderRadius:"20px", background:"#171513", border:"1px solid #6f572f", boxShadow:"0 16px 48px rgba(0,0,0,.4)", color:"#f5e8ce" });
+  const heading = document.createElement("div");
+  heading.textContent = item.kind === "media" ? (item.media?.media_type === "video" ? "Video options" : "Photo options") : "Message options";
+  heading.style.cssText = "font-weight:800;padding:7px 9px 12px;color:#e3c27f;";
+  sheet.appendChild(heading);
+  const addAction = (label, callback, danger = false) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.textContent = label;
+    Object.assign(button.style, { display:"block", width:"100%", minHeight:"48px", margin:"4px 0", padding:"10px 13px", textAlign:"left", borderRadius:"12px", border:"1px solid "+(danger?"#704141":"#39332a"), background:danger?"#2a1717":"#211e19", color:danger?"#ffb8b8":"#f5e8ce", fontSize:"15px", fontWeight:"650" });
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try { await callback(); }
+      catch (error) { console.error("Chat action failed:", error); status("chatPageStatus", error?.message || "Could not complete that action.", true); }
+      finally { overlay.remove(); }
+    });
+    sheet.appendChild(button);
+  };
+  overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
+  if (item.kind === "media" ? !item.media?.deleted_at : !item.message?.unsent_at) {
+    addAction("Reply", async () => setChatReplyTarget(item.kind === "media"
+      ? { mediaId:item.id, sender_id:item.media?.sender_id, media_type:item.media?.media_type, body:item.media?.media_type==="video"?"Video":"Photo" }
+      : { id:item.id, sender_id:item.message?.sender_id, body:item.message?.body }));
+  }
+  if (item.kind === "message" && !item.message?.unsent_at) {
+    addAction("Copy message", async () => { await navigator.clipboard.writeText(String(item.message?.body || "")); status("chatPageStatus", "Message copied."); });
+  }
+  addAction("Delete for me", async () => {
+    if (!await matchConfirm("Delete this " + (item.kind==="media"?"media":"message") + " from your chat only?")) return;
+    const { error } = item.kind === "media"
+      ? await db.rpc("hide_chat_media_for_me", { p_media_id:item.id })
+      : await db.rpc("hide_chat_message_for_me", { p_message_id:item.id });
+    if (error) throw error;
+    item.bubble?.remove();
+    status("chatPageStatus", "Deleted from your chat.");
+  }, true);
+  const itemCreatedAt = item.kind === "media" ? item.media?.created_at : item.message?.created_at;
+  const withinUnsendWindow = itemCreatedAt && Date.now() - new Date(itemCreatedAt).getTime() <= 15 * 60 * 1000;
+  if (item.mine && withinUnsendWindow) {
+    addAction("Delete for everyone", async () => {
+      if (!await matchConfirm("Delete this " + (item.kind==="media"?"media":"message") + " for everyone? This cannot be undone.")) return;
+      if (item.kind === "media") {
+        const { data, error } = await db.functions.invoke("delete-chat-media", { body:{ media_id:item.id } });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+      } else {
+        const { error } = await db.rpc("unsend_chat_message", { p_message_id:item.id });
+        if (error) throw error;
+      }
+      await loadChatMessages();
+      status("chatPageStatus", "Deleted for everyone.");
+    }, true);
+  }
+  const cancel = document.createElement("button");
+  cancel.type = "button"; cancel.textContent = "Cancel";
+  Object.assign(cancel.style, { width:"100%", minHeight:"46px", marginTop:"8px", border:"0", borderRadius:"12px", background:"#302a20", color:"#e5d2aa", fontWeight:"700" });
+  cancel.onclick = () => overlay.remove();
+  sheet.appendChild(cancel); overlay.appendChild(sheet); document.body.appendChild(overlay);
+}
+
   let chatLoadRequestId = 0;
 let chatRefreshTimer = null;
   let chatRefreshInProgress = false;
@@ -19966,11 +20212,18 @@ const conversations = await Promise.all(
 
     // The inbox only needs the newest message for its preview. Do not
     // download up to 1,000 historical messages for every conversation.
-    const [latestResult, unreadResult] = await Promise.all([
+    const [latestResult, latestMediaResult, unreadResult] = await Promise.all([
       db
         .from("messages")
         .select("id,sender_id,receiver_id,body,created_at,read_at")
         .or(conversationFilter)
+        .order("created_at", { ascending: false })
+        .limit(1),
+      db
+        .from("chat_media")
+        .select("id,sender_id,receiver_id,media_type,view_once,created_at")
+        .or(conversationFilter)
+        .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .limit(1),
       db
@@ -19982,11 +20235,22 @@ const conversations = await Promise.all(
     ]);
 
     if (latestResult.error) throw latestResult.error;
+    if (latestMediaResult.error) throw latestMediaResult.error;
     if (unreadResult.error) throw unreadResult.error;
+
+    const latestMessage = (latestResult.data || [])[0] || null;
+    const latestMedia = (latestMediaResult.data || [])[0] || null;
+    const latest = latestMedia &&
+      (!latestMessage || new Date(latestMedia.created_at).getTime() >
+        new Date(latestMessage.created_at).getTime())
+      ? { ...latestMedia, preview_kind: "media" }
+      : latestMessage
+        ? { ...latestMessage, preview_kind: "message" }
+        : null;
 
     return {
       profile: p,
-      latest: (latestResult.data || [])[0] || null,
+      latest,
       unreadCount: unreadResult.count || 0
     };
   })
@@ -20080,13 +20344,20 @@ const firstPhotoByUser = new Map();
       preview.dataset.messagePreview = "true";
       const latestBody = conversation.latest?.body || "";
       const isGiftPreview = /^\[\[MATCH_GIFT:[0-9a-f-]{36}\]\]$/i.test(latestBody);
+      const latestIsMine = conversation.latest?.sender_id === me;
+      const latestIsMedia = conversation.latest?.preview_kind === "media";
+      const mediaLabel = conversation.latest?.media_type === "video" ? "video" : "photo";
       preview.textContent = conversation.latest
         ? (
-            isGiftPreview
-              ? (conversation.latest.sender_id === me ? "You sent a gift 🎁" : "Sent you a gift 🎁")
-              : (conversation.latest.sender_id === me
-                  ? "You: " + (latestBody || "New message")
-                  : (latestBody || "New message"))
+            latestIsMedia
+              ? (conversation.latest.view_once
+                  ? (latestIsMine ? "You sent a View Once " : "View Once ") + mediaLabel
+                  : (latestIsMine ? "You: " : "") + (mediaLabel === "video" ? "Video" : "Photo"))
+              : isGiftPreview
+                ? (latestIsMine ? "You sent a gift 🎁" : "Sent you a gift 🎁")
+                : (latestIsMine
+                    ? "You: " + (latestBody || "New message")
+                    : (latestBody || "New message"))
           )
         : "No messages yet";
 
@@ -20250,11 +20521,7 @@ function refreshMessagesAfterReconnect() {
 
 window.addEventListener("online", refreshMessagesAfterReconnect);
 
-$("chatReplyCancel")?.addEventListener("click", () => {
-  activeReplyToMessage = null;
-  $("chatReplyPreview")?.classList.add("hidden");
-  $("chatReplyPreviewText")?.replaceChildren();
-});
+$("chatReplyCancel")?.addEventListener("click", cancelChatReply);
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
@@ -20798,7 +21065,7 @@ async function loadChatMessages(options = {}){
 
     // Load complete conversation history in pages, separately by direction.
     // This avoids the previous hard cap of 100 messages per thread.
-    const messageFields = "id,sender_id,receiver_id,body,reply_to_message_id,created_at,delivered_at,read_at,unsent_at";
+    const messageFields = "id,sender_id,receiver_id,body,reply_to_message_id,reply_to_media_id,created_at,delivered_at,read_at,unsent_at";
     const historyPageSize = 500;
     async function fetchAllDirection(sender, receiver) {
       const rows = [];
@@ -20991,6 +21258,11 @@ Promise.all(
           quote.textContent = repliedMessage ? "↪ " + (repliedMessage.sender_id === me ? "You: " : "Them: ") + (repliedMessage.body || "Message") : "↪ Replied to a message";
           quote.style.cssText = "padding:6px 8px;margin-bottom:7px;border-left:3px solid #d2ad68;background:#171717;border-radius:6px;color:#f2d89f;font-size:11px;";
           bubble.appendChild(quote);
+        } else if (message.reply_to_media_id) {
+          const quote = document.createElement("div");
+          quote.textContent = "↪ Replied to a " + (message.body?.toLowerCase().includes("video") ? "media item" : "photo/video");
+          quote.style.cssText = "padding:6px 8px;margin-bottom:7px;border-left:3px solid #d2ad68;background:#171717;border-radius:6px;color:#f2d89f;font-size:11px;";
+          bubble.appendChild(quote);
         }
         const body = document.createElement("div");
         body.textContent = message.body;
@@ -21068,55 +21340,7 @@ cursor: "pointer",
 lineHeight: "1"
 });
 
-optionsButton.onclick = async () => {
-const choices = mine
-? "Choose an option:\n1. Copy message\n2. Delete for me\n3. Unsend for everyone\n4. Reply"
-: "Choose an option:\n1. Copy message\n2. Delete for me\n4. Reply";
-
-const choice = await matchPrompt(choices);
-if (!choice) return;
-
-try {
-  if (choice === "1") {
-    await navigator.clipboard.writeText(message.body);
-    status("chatPageStatus", "Message copied.");
-  } else if (choice === "2") {
-    if (!await matchConfirm("Delete this message from your chat?")) return;
-
-    const { error } = await db.rpc("hide_chat_message_for_me", {
-      p_message_id: message.id
-    });
-    if (error) throw error;
-
-    bubble.remove();
-    status("chatPageStatus", "Message deleted from your chat.");
-  } else if (choice === "4") {
-    if (message.unsent_at) return;
-    activeReplyToMessage = { id: message.id, body: String(message.body || "").slice(0, 180), sender_id: message.sender_id };
-    const preview = $("chatReplyPreview");
-    const previewText = $("chatReplyPreviewText");
-    if (previewText) previewText.textContent = "Replying to " + (mine ? "your message: " : "their message: ") + activeReplyToMessage.body;
-    preview?.classList.remove("hidden");
-    $("chatMessageInput")?.focus();
-  } else if (choice === "3" && mine) {
-    if (!await matchConfirm("Unsend this message for everyone? This cannot be undone.")) return;
-
-    const { error } = await db.rpc("unsend_chat_message", {
-      p_message_id: message.id
-    });
-    if (error) throw error;
-
-    await loadChatMessages();
-    status("chatPageStatus", "Message unsent for everyone.");
-  } else {
-    status("chatPageStatus", "Please choose a valid option.", true);
-  }
-} catch (err) {
-  console.error("Message action failed:", err);
-  status("chatPageStatus", err.message || "Could not complete that action.", true);
-}
-
-};
+optionsButton.onclick = () => showChatActionMenu({ kind:"message", id:message.id, mine, bubble, message });
 
 metaRow.appendChild(optionsButton);
 
@@ -21155,14 +21379,226 @@ reactionBar.appendChild(addReaction);
 bubble.appendChild(reactionBar);
 }
 
+attachChatSwipeReply(bubble, { id:message.id, sender_id:message.sender_id, body:message.body });
 insertBubbleInTimeOrder(bubble, message.created_at);
       });
     }
+
+function getChatMediaSignedUrl(media, consumeViewOnce = false) {
+  if (consumeViewOnce) {
+    return db.functions.invoke("open-view-once-chat-media", {
+      body: { media_id: media.id }
+    }).then(({ data, error }) => {
+      if (error) throw error;
+      if (!data?.signedUrl) {
+        throw new Error(data?.error || "This View Once media could not be opened.");
+      }
+      return data.signedUrl;
+    });
+  }
+  if (media.storage_path?.startsWith("b2://")) {
+    return resolveB2MediaUrl("chat_media", media.storage_path);
+  }
+  return db.storage.from("chat-media")
+    .createSignedUrl(media.storage_path, 60)
+    .then(({ data, error }) => {
+      if (error) throw error;
+      if (!data?.signedUrl) throw new Error("A secure media link could not be created.");
+      return data.signedUrl;
+    });
+}
+
+function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
+  document.getElementById("chatMediaFullViewer")?.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "chatMediaFullViewer";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", media.media_type === "video" ? "Video viewer" : "Photo viewer");
+  Object.assign(overlay.style, {
+    position:"fixed", inset:"0", zIndex:"10080", display:"flex",
+    flexDirection:"column", background:"#000", color:"#fff",
+    padding:"max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))",
+    boxSizing:"border-box"
+  });
+  const toolbar = document.createElement("div");
+  Object.assign(toolbar.style,{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px",minHeight:"48px",flex:"0 0 auto"});
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "✕";
+  close.setAttribute("aria-label","Close media");
+  Object.assign(close.style,{width:"42px",height:"42px",border:"1px solid #555",borderRadius:"50%",background:"#171717",color:"#fff",fontSize:"22px"});
+  toolbar.appendChild(close);
+  let countdownLabel = null;
+  if (autoCloseMs > 0) {
+    countdownLabel = document.createElement("span");
+    countdownLabel.textContent = "Closes in " + Math.ceil(autoCloseMs / 1000) + "s";
+    Object.assign(countdownLabel.style,{marginLeft:"auto",color:"#f5e3bd",fontSize:"13px",fontWeight:"700"});
+    toolbar.appendChild(countdownLabel);
+  }
+  let saveButton = null;
+  if (media.media_type === "image" && !media.view_once) {
+    saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.textContent = "↓ Save photo";
+    Object.assign(saveButton.style,{minHeight:"40px",padding:"8px 14px",border:"1px solid #b8954b",borderRadius:"22px",background:"#c6a15b",color:"#17120a",fontWeight:"700"});
+    saveButton.onclick = async () => {
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving…";
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("The photo could not be downloaded.");
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = "the-match-photo";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        saveButton.textContent = "Saved";
+      } catch (error) {
+        saveButton.disabled = false;
+        saveButton.textContent = "Open photo to save";
+        saveButton.onclick = () => window.open(url,"_blank","noopener");
+      }
+    };
+    toolbar.appendChild(saveButton);
+  }
+  const stage = document.createElement("div");
+  Object.assign(stage.style,{flex:"1 1 auto",minHeight:"0",width:"100%",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",touchAction:"none"});
+  let mediaElement;
+  if (media.media_type === "video") {
+    mediaElement = document.createElement("video");
+    mediaElement.controls = true;
+    mediaElement.playsInline = true;
+    mediaElement.preload = "auto";
+    mediaElement.autoplay = true;
+    Object.assign(mediaElement.style,{display:"block",width:"100%",height:"100%",maxWidth:"100%",maxHeight:"100%",objectFit:"contain",background:"#000"});
+  } else {
+    mediaElement = document.createElement("img");
+    mediaElement.alt = "Shared photo";
+    Object.assign(mediaElement.style,{display:"block",maxWidth:"100%",maxHeight:"100%",width:"auto",height:"auto",objectFit:"contain",transform:"scale(1)",transformOrigin:"center center",touchAction:"none",userSelect:"none"});
+    mediaElement.draggable = false;
+  }
+  mediaElement.src = url;
+  stage.appendChild(mediaElement);
+  overlay.append(toolbar,stage);
+  document.body.appendChild(overlay);
+  const previousOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  let closed = false;
+  let autoCloseTimer = null;
+  let autoCloseInterval = null;
+  let viewOnceHistoryEntry = false;
+  let handlingViewOnceBack = false;
+  const onViewOncePopState = event => {
+    // Intercept Android/browser Back before the app-wide back handler can leave the chat.
+    event.stopImmediatePropagation();
+    handlingViewOnceBack = true;
+    viewOnceHistoryEntry = false;
+    closeViewer();
+  };
+  const closeViewer = () => {
+    if (closed) return;
+    closed = true;
+    if (autoCloseTimer) clearTimeout(autoCloseTimer);
+    if (autoCloseInterval) clearInterval(autoCloseInterval);
+    if (mediaElement.tagName === "VIDEO") {
+      mediaElement.pause();
+      mediaElement.removeAttribute("src");
+      mediaElement.load();
+    }
+    overlay.remove();
+    document.body.style.overflow = previousOverflow;
+    window.removeEventListener("keydown", onKeyDown);
+    if (viewOnceHistoryEntry && !handlingViewOnceBack) {
+      // X closes the viewer and consumes its temporary history entry without leaving chat.
+      viewOnceHistoryEntry = false;
+      history.back();
+    } else {
+      window.removeEventListener("popstate", onViewOncePopState);
+    }
+    if (typeof onClose === "function") onClose();
+  };
+  const onKeyDown = event => { if (event.key === "Escape") closeViewer(); };
+  close.onclick = closeViewer;
+  window.addEventListener("keydown", onKeyDown);
+  if (autoCloseMs > 0) {
+    const startedAt = Date.now();
+    const updateCountdown = () => {
+      const remaining = Math.max(0, Math.ceil((autoCloseMs - (Date.now() - startedAt)) / 1000));
+      if (countdownLabel) countdownLabel.textContent = "Closes in " + remaining + "s";
+    };
+    updateCountdown();
+    autoCloseInterval = setInterval(updateCountdown, 200);
+    autoCloseTimer = setTimeout(closeViewer, autoCloseMs);
+  } else if (media.view_once && media.media_type === "video") {
+    // Replay is allowed until this viewer closes; Android/browser Back ends the one-time session.
+    history.pushState({ chatMediaViewOnce: true }, "");
+    viewOnceHistoryEntry = true;
+    window.addEventListener("popstate", onViewOncePopState, { once: true, capture: true });
+  }
+  if (media.media_type === "video") {
+    mediaElement.play().catch(() => {});
+  } else {
+    let scale = 1;
+    let lastTapAt = 0;
+    const activePointers = new Map();
+    let pinchStartDistance = 0;
+    let pinchStartScale = 1;
+    let swipeStart = null;
+    const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+    const applyScale = next => {
+      scale = Math.max(1,Math.min(4,next));
+      mediaElement.style.transform = "scale(" + scale + ")";
+    };
+    mediaElement.addEventListener("pointerdown", event => {
+      mediaElement.setPointerCapture?.(event.pointerId);
+      activePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if (activePointers.size === 2) {
+        const points = [...activePointers.values()];
+        pinchStartDistance = distance(points[0],points[1]);
+        pinchStartScale = scale;
+        swipeStart = null;
+      } else if (activePointers.size === 1) {
+        swipeStart = {x:event.clientX,y:event.clientY};
+      }
+    });
+    mediaElement.addEventListener("pointermove", event => {
+      if (!activePointers.has(event.pointerId)) return;
+      activePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if (activePointers.size === 2 && pinchStartDistance > 0) {
+        const points = [...activePointers.values()];
+        applyScale(pinchStartScale * distance(points[0],points[1]) / pinchStartDistance);
+      }
+    });
+    const endPointer = event => {
+      const start = swipeStart;
+      activePointers.delete(event.pointerId);
+      if (activePointers.size < 2) pinchStartDistance = 0;
+      if (activePointers.size === 0 && start && scale <= 1.05 &&
+          event.clientY - start.y > 110 &&
+          Math.abs(event.clientX - start.x) < 90) closeViewer();
+      if (activePointers.size === 0) swipeStart = null;
+    };
+    mediaElement.addEventListener("pointerup",endPointer);
+    mediaElement.addEventListener("pointercancel",endPointer);
+    mediaElement.addEventListener("click",() => {
+      const now = Date.now();
+      if (now - lastTapAt < 280) applyScale(scale > 1 ? 1 : 2.5);
+      lastTapAt = now;
+    });
+  }
+  close.focus({preventScroll:true});
+}
+
 chatDiagnostic("loading-media");
 // Display private photo and video attachments in the conversation.
 const { data: mediaRows, error: mediaError } = await db
   .from("chat_media")
-  .select("id,sender_id,receiver_id,storage_path,media_type,view_once,opened_at,created_at")
+  .select("id,sender_id,receiver_id,storage_path,media_type,view_once,opened_at,created_at,deleted_at,deleted_by,reply_to_message_id,reply_to_media_id")
   .or(
     "and(sender_id.eq." + me + ",receiver_id.eq." + them + "),and(sender_id.eq." + them + ",receiver_id.eq." + me + ")"
   )
@@ -21171,215 +21607,249 @@ const { data: mediaRows, error: mediaError } = await db
 
 if (mediaError) throw mediaError;
 
+let hiddenMediaRows = [];
+const mediaIdsForVisibility = (mediaRows || []).map(media => media.id);
+if (mediaIdsForVisibility.length) {
+  const { data: hiddenRows, error: hiddenMediaError } = await db.from("chat_media_hidden_for")
+    .select("media_id").eq("user_id", me).in("media_id", mediaIdsForVisibility);
+  if (hiddenMediaError) console.warn("Hidden-media metadata unavailable:", hiddenMediaError);
+  else hiddenMediaRows = hiddenRows || [];
+}
+const hiddenMediaIds = new Set(hiddenMediaRows.map(row => row.media_id));
+
 for (const media of mediaRows || []) {
-  if (chat.querySelector('[data-media-id="' + media.id + '"]')) {
-    continue;
-  }
-
+  if (hiddenMediaIds.has(media.id)) continue;
+  if (chat.querySelector('[data-media-id="' + media.id + '"]')) continue;
   chat.querySelectorAll("[data-empty-message]").forEach(node => node.remove());
-
   const mine = media.sender_id === me;
   const bubble = document.createElement("div");
   bubble.dataset.mediaId = media.id;
-  bubble.className = mine ? "chat-bubble sent" : "chat-bubble received";
-
-  Object.assign(bubble.style, {
-    maxWidth: "82%",
-    width: "fit-content",
-    padding: "10px 14px",
-    margin: "8px 0",
-    borderRadius: "16px",
-    background: mine ? "#6d28d9" : "#29212a",
-    color: "#fff",
-    alignSelf: mine ? "flex-end" : "flex-start",
-    overflowWrap: "anywhere"
+  bubble.dataset.createdAt = media.created_at;
+  bubble.className = mine ? "chat-bubble sent chat-media-standalone" : "chat-bubble received chat-media-standalone";
+  Object.assign(bubble.style,{
+    display:"flex",flexDirection:"column",alignSelf:mine?"flex-end":"flex-start",
+    width:"fit-content",maxWidth:"75vw",padding:"0",margin:"7px 0",
+    border:"0",borderRadius:"0",background:"transparent",boxShadow:"none",
+    color:"inherit",overflow:"visible",position:"relative"
   });
+  const frame = document.createElement("div");
+  frame.className = "chat-media-frame";
+  Object.assign(frame.style,{
+    position:"relative",width:"min(75vw,340px)",maxWidth:"75vw",
+    minHeight:"116px",maxHeight:"42vh",overflow:"hidden",
+    borderRadius:"16px",background:"linear-gradient(110deg,#252525 8%,#3a3a3a 18%,#252525 33%)",
+    backgroundSize:"200% 100%",animation:"chatMediaShimmer 1.35s linear infinite",
+    display:"flex",alignItems:"center",justifyContent:"center"
+  });
+  const metadata = document.createElement("div");
+  metadata.className = "chat-media-meta-overlay";
+  Object.assign(metadata.style,{
+    position:"absolute",right:"8px",bottom:"8px",zIndex:"3",
+    display:"inline-flex",alignItems:"center",gap:"5px",
+    padding:"4px 7px",borderRadius:"12px",
+    background:"rgba(0,0,0,.62)",color:"#fff",
+    fontSize:"10px",lineHeight:"1.2",pointerEvents:"none",
+    backdropFilter:"blur(8px)"
+  });
+  const timeLabel = document.createElement("span");
+  timeLabel.textContent = new Date(media.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  metadata.appendChild(timeLabel);
+  if (mine) {
+    const delivery = document.createElement("span");
+    delivery.textContent = media.view_once ? (media.opened_at ? "✓ Opened" : "✓ View Once sent") : "✓ Sent";
+    delivery.setAttribute("aria-label",media.view_once && media.opened_at ? "Opened" : "Sent");
+    metadata.appendChild(delivery);
+  }
+  if (media.reply_to_message_id || media.reply_to_media_id) {
+    const mediaQuote = document.createElement("div");
+    const repliedMessage = media.reply_to_message_id ? (data || []).find(item => item.id === media.reply_to_message_id) : null;
+    const repliedMedia = media.reply_to_media_id ? (mediaRows || []).find(item => item.id === media.reply_to_media_id) : null;
+    const repliedText = repliedMessage
+      ? (repliedMessage.sender_id === me ? "You: " : "Them: ") + (repliedMessage.body || "Message")
+      : repliedMedia
+        ? (repliedMedia.sender_id === me ? "You: " : "Them: ") + (repliedMedia.media_type === "video" ? "Video" : "Photo")
+        : "Photo or video";
+    mediaQuote.textContent = "↪ " + String(repliedText).slice(0, 100);
+    mediaQuote.style.cssText = "max-width: min(75vw,340px);padding:7px 10px;margin:0 0 4px;border-left:3px solid #d2ad68;background:#171717;border-radius:7px;color:#f2d89f;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+    bubble.appendChild(mediaQuote);
+  }
+  frame.appendChild(metadata);
+  const mediaOptionsButton = document.createElement("button");
+  mediaOptionsButton.type = "button";
+  mediaOptionsButton.textContent = "⋮";
+  mediaOptionsButton.setAttribute("aria-label", "Media options");
+  mediaOptionsButton.title = "Media options";
+  Object.assign(mediaOptionsButton.style, {
+    position:"absolute",top:"7px",right:"7px",zIndex:"5",width:"32px",height:"32px",
+    display:"grid",placeItems:"center",border:"1px solid rgba(230,198,133,.8)",
+    borderRadius:"50%",background:"rgba(15,13,10,.82)",color:"#f5e3bd",
+    fontSize:"21px",lineHeight:"1",cursor:"pointer"
+  });
+  mediaOptionsButton.addEventListener("click", event => {
+    event.stopPropagation();
+    showChatActionMenu({ kind:"media", id:media.id, mine, bubble, media });
+  });
+  bubble.append(frame,mediaOptionsButton);
+  attachChatSwipeReply(bubble, { mediaId:media.id, sender_id:media.sender_id, media_type:media.media_type, body:media.media_type==="video"?"Video":"Photo" });
+  insertBubbleInTimeOrder(bubble,media.created_at);
 
-  const title = document.createElement("div");
-  title.textContent =
-    (media.media_type === "image" ? "📷 Photo" : "🎥 Video") +
-    (media.view_once ? " · View Once" : "");
-  title.style.marginBottom = "8px";
-  bubble.appendChild(title);
+  const showRetry = (message, retry, mediaElement, loadingNode) => {
+    frame.replaceChildren();
+    frame.style.animation = "none";
+    frame.style.background = "#171717";
+    if (mediaElement) {
+      mediaElement.style.display = "none";
+      frame.appendChild(mediaElement);
+    }
+    const retryPanel = document.createElement("div");
+    Object.assign(retryPanel.style,{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:"8px",padding:"16px",color:"#fff",textAlign:"center"});
+    const errorText = document.createElement("span");
+    errorText.textContent = message || "Media could not be loaded.";
+    const retryButton = document.createElement("button");
+    retryButton.type = "button";
+    retryButton.textContent = "Retry";
+    Object.assign(retryButton.style,{border:"1px solid #c6a15b",borderRadius:"18px",padding:"7px 15px",background:"#c6a15b",color:"#17120a",fontWeight:"700"});
+    retryButton.onclick = () => {
+      retryButton.disabled = true;
+      retryButton.textContent = "Retrying…";
+      frame.replaceChildren();
+      if (mediaElement) {
+        mediaElement.style.display = "block";
+        mediaElement.style.opacity = "0";
+        frame.appendChild(mediaElement);
+      }
+      if (loadingNode) frame.appendChild(loadingNode);
+      frame.appendChild(metadata);
+      retry();
+    };
+    retryPanel.append(errorText,retryButton);
+    frame.appendChild(retryPanel);
+    frame.appendChild(metadata);
+  };
 
-  if (media.view_once && !mine && media.opened_at) {
+  if (media.deleted_at) {
+    frame.style.animation = "none";
+    frame.style.background = "#171717";
+    const deleted = document.createElement("div");
+    deleted.textContent = "This media was deleted.";
+    Object.assign(deleted.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px",fontStyle:"italic"});
+    frame.appendChild(deleted);
+    mediaOptionsButton.disabled = true;
+    mediaOptionsButton.style.opacity = ".35";
+  } else if (media.view_once && mine) {
+    frame.style.animation = "none";
+    frame.style.background = "#171717";
+    const sentOnce = document.createElement("div");
+    sentOnce.textContent = media.media_type === "video" ? "◉  View Once video sent" : "◉  View Once photo sent";
+    Object.assign(sentOnce.style,{padding:"20px",color:"#f5e3bd",fontSize:"13px",fontWeight:"700",textAlign:"center"});
+    frame.appendChild(sentOnce);
+  } else if (media.view_once && media.opened_at) {
+    frame.style.animation = "none";
+    frame.style.background = "#171717";
     const used = document.createElement("div");
     used.textContent = "Already opened";
-    bubble.appendChild(used);
-  } else {
-    const openButton = document.createElement("button");
-    openButton.type = "button";
-    openButton.textContent = media.view_once
-      ? (mine ? "Preview media" : "Open once")
-      : (media.media_type === "image" ? "View photo" : "Play video");
-
-    Object.assign(openButton.style, {
-      border: "0",
-      borderRadius: "10px",
-      padding: "9px 12px",
-      background: "#fff",
-      color: "#24152c",
-      fontWeight: "600"
-    });
-
-        
-    openButton.onclick = async () => {
-      openButton.disabled = true;
-      openButton.textContent = "Opening...";
-
+    Object.assign(used.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px"});
+    frame.appendChild(used);
+  } else if (media.view_once) {
+    frame.style.animation = "none";
+    frame.style.background = "#171717";
+    const openOnce = document.createElement("button");
+    openOnce.type = "button";
+    openOnce.textContent = "◉  Open once";
+    Object.assign(openOnce.style,{border:"1px solid #c6a15b",borderRadius:"22px",padding:"12px 18px",background:"#201b11",color:"#f5e3bd",fontWeight:"700"});
+    frame.appendChild(openOnce);
+    openOnce.onclick = async () => {
+      openOnce.disabled = true;
+      openOnce.textContent = "Opening…";
       try {
-        let signed;
-        if (media.view_once && !mine) {
-          // The private bucket blocks receiver reads after the atomic claim.
-          // A server endpoint signs first, claims once, and returns the URL
-          // only to the single caller that successfully opens the media.
-          const { data: opened, error: openError } = await db.functions.invoke(
-            "open-view-once-chat-media",
-            { body: { media_id: media.id } }
-          );
-
-          if (openError) throw openError;
-          if (!opened?.signedUrl) {
-            throw new Error(opened?.error || "This View Once media could not be opened.");
-          }
-          signed = { signedUrl: opened.signedUrl };
-        } else if (media.storage_path?.startsWith("b2://")) {
-          signed = { signedUrl: await resolveB2MediaUrl("chat_media", media.storage_path) };
-        } else {
-          const { data, error: signedError } = await db.storage
-            .from("chat-media")
-            .createSignedUrl(media.storage_path, 60);
-          if (signedError) throw signedError;
-          signed = data;
-        }
-
-        const isOnce = media.view_once && !mine;
-        const isImage = media.media_type === "image";
-        const element = document.createElement(isImage ? "img" : "video");
-
-        element.src = signed.signedUrl;
-        element.style.maxWidth = "100%";
-        element.style.maxHeight = "360px";
-        element.style.borderRadius = "10px";
-
-        if (isImage) {
-          element.alt = "Shared photo";
-        } else {
-          element.controls = true;
-          element.playsInline = true;
-          element.preload = "auto";
-        }
-
-        if (!isOnce) {
-          openButton.replaceWith(element);
-          return;
-        }
-
+        const signedUrl = await getChatMediaSignedUrl(media,true);
         media.opened_at = new Date().toISOString();
-
-        const session = document.createElement("div");
-        session.style.marginTop = "6px";
-        session.appendChild(element);
-
-        const actions = document.createElement("div");
-        actions.style.display = "flex";
-        actions.style.gap = "8px";
-        actions.style.marginTop = "8px";
-        actions.style.flexWrap = "wrap";
-
-        const closeButton = document.createElement("button");
-        closeButton.textContent = "Close viewing";
-        closeButton.style.padding = "8px 12px";
-        closeButton.style.borderRadius = "8px";
-
-        const replayButton = document.createElement("button");
-        replayButton.textContent = "Replay video";
-        replayButton.style.padding = "8px 12px";
-        replayButton.style.borderRadius = "8px";
-        replayButton.style.display = "none";
-
-        let finished = false;
-        let photoTimer = null;
-
-        const finishViewOnce = () => {
-          if (finished) return;
-          finished = true;
-
-          if (photoTimer) clearTimeout(photoTimer);
-
-          element.pause?.();
-          element.removeAttribute("src");
-          element.load?.();
-
+        metadata.querySelector("span[aria-label]")?.remove();
+        openChatMediaViewer(signedUrl,media,() => {
+          frame.replaceChildren();
+          frame.style.background = "#171717";
           const used = document.createElement("div");
           used.textContent = "Already opened";
-          used.style.padding = "12px 0";
-          session.replaceWith(used);
-        };
-
-        closeButton.onclick = finishViewOnce;
-
-        if (isImage) {
-          session.appendChild(actions);
-          actions.appendChild(closeButton);
-          photoTimer = setTimeout(finishViewOnce, 10000);
-        } else {
-          replayButton.onclick = async () => {
-            if (finished) return;
-
-            replayButton.style.display = "none";
-
-            try {
-              element.currentTime = 0;
-              await element.play();
-            } catch (err) {
-              console.error("Video replay failed:", err);
-              replayButton.style.display = "inline-block";
-            }
-          };
-
-          element.addEventListener("ended", () => {
-            if (!finished) {
-              replayButton.style.display = "inline-block";
-            }
-          });
-
-          actions.appendChild(replayButton);
-          actions.appendChild(closeButton);
-          session.appendChild(actions);
-        }
-
-        openButton.replaceWith(session);
-      } catch (err) {
-        console.error("Opening chat media failed:", err);
-        openButton.disabled = false;
-        openButton.textContent = "Try again";
-
-        status(
-          "chatPageStatus",
-          "Could not open media: " + (err.message || friendly(err)),
-          true
-        );
+          Object.assign(used.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px"});
+          frame.append(used,metadata,mediaOptionsButton);
+        },media.media_type === "image" ? 5000 : 0);
+      } catch (error) {
+        console.error("Opening View Once chat media failed:",error);
+        openOnce.disabled = false;
+        openOnce.textContent = "Retry";
+        status("chatPageStatus","Could not open media: "+(error.message||friendly(error)),true);
       }
     };
-
-
-    bubble.appendChild(openButton);
-  }
-
-  const timestamp = document.createElement("small");
-  timestamp.textContent = new Date(media.created_at).toLocaleTimeString(
-    [],
-    { hour: "2-digit", minute: "2-digit" }
-  );
-  timestamp.style.display = "block";
-  timestamp.style.color = "#d8c9a7";
-  timestamp.style.marginTop = "5px";
-  timestamp.style.textAlign = "right";
-  bubble.appendChild(timestamp);
-
-  insertBubbleInTimeOrder(bubble, media.created_at);
+  } else {
+    const isImage = media.media_type === "image";
+    const previewMedia = document.createElement(isImage?"img":"video");
+    previewMedia.className = "chat-media-inline";
+    if (isImage) {
+      previewMedia.alt = "Shared photo";
+      previewMedia.loading = "lazy";
+      previewMedia.decoding = "async";
+      previewMedia.draggable = false;
+    } else {
+      previewMedia.muted = true;
+      previewMedia.playsInline = true;
+      previewMedia.preload = "metadata";
+      previewMedia.controls = false;
+    }
+    Object.assign(previewMedia.style,{
+      display:"block",width:"100%",maxWidth:"100%",maxHeight:"42vh",
+      minHeight:"116px",objectFit:"cover",borderRadius:"16px",
+      opacity:"0",transition:"opacity .18s ease",cursor:"zoom-in"
+    });
+    const loading = document.createElement("div");
+    loading.textContent = "Loading…";
+    Object.assign(loading.style,{position:"absolute",inset:"0",display:"grid",placeItems:"center",color:"#ddd",fontSize:"12px",pointerEvents:"none"});
+    frame.append(previewMedia,loading,metadata);
+    let signedUrl = null;
+    const loadInlineMedia = async () => {
+      try {
+        signedUrl = await getChatMediaSignedUrl(media,false);
+        previewMedia.onload = () => { previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111"; };
+        previewMedia.onloadeddata = () => { previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111"; };
+        previewMedia.onerror = () => showRetry("Media failed to load.",loadInlineMedia,previewMedia,loading);
+        previewMedia.src = signedUrl;
+        if (!isImage) {
+          previewMedia.addEventListener("loadedmetadata",() => { previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111"; },{once:true});
         }
+        if (previewMedia.complete || previewMedia.readyState >= 2) {
+          previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111";
+        }
+      } catch (error) {
+        console.error("Chat media preview failed:",error);
+        showRetry("Could not load media.",loadInlineMedia,previewMedia,loading);
+      }
+    };
+    const openInlineViewer = async () => {
+      if (!signedUrl) return;
+      try {
+        signedUrl = await getChatMediaSignedUrl(media,false);
+        openChatMediaViewer(signedUrl,media);
+      } catch (error) {
+        status("chatPageStatus","Could not open media: "+(error.message||friendly(error)),true);
+      }
+    };
+    previewMedia.addEventListener("click",openInlineViewer);
+    previewMedia.tabIndex = 0;
+    previewMedia.setAttribute("role","button");
+    previewMedia.setAttribute("aria-label",isImage?"Open photo full screen":"Play video full screen");
+    previewMedia.addEventListener("keydown",event => {
+      if ((event.key==="Enter"||event.key===" ")&&signedUrl) {
+        event.preventDefault(); openInlineViewer();
+      }
+    });
+    if (!isImage) {
+      const playMark = document.createElement("div");
+      playMark.textContent = "▶";
+      Object.assign(playMark.style,{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",zIndex:"2",width:"46px",height:"46px",display:"grid",placeItems:"center",borderRadius:"50%",background:"rgba(0,0,0,.58)",color:"#fff",pointerEvents:"none",fontSize:"18px"});
+      frame.appendChild(playMark);
+    }
+    loadInlineMedia();
+  }
+}
 chatDiagnostic("loading-gifts");
 // Load gift rows independently of the catalogue relationship. This avoids
 // an embedded PostgREST relationship/RLS join preventing either participant
@@ -21791,7 +22261,8 @@ if (body) {
     sender_id: senderId,
     receiver_id: receiverId,
     body: body,
-    reply_to_message_id: activeReplyToMessage?.id || null
+    reply_to_message_id: activeReplyToMessage?.id || null,
+    reply_to_media_id: activeReplyToMessage?.mediaId || null
   });
 
   if (error) throw error;
@@ -21817,7 +22288,9 @@ if (file) {
       receiver_id: receiverId,
       storage_path: storagePath,
       media_type: mediaType,
-      view_once: viewOnce
+      view_once: viewOnce,
+      reply_to_message_id: activeReplyToMessage?.id || null,
+      reply_to_media_id: activeReplyToMessage?.mediaId || null
     });
 
   if (saveError) {
@@ -21834,9 +22307,7 @@ if (messageCounter) {
   messageCounter.textContent = "0/500";
   messageCounter.hidden = true;
 }
-activeReplyToMessage = null;
-$("chatReplyPreview")?.classList.add("hidden");
-$("chatReplyPreviewText")?.replaceChildren();
+cancelChatReply();
 sendChatTyping(false);
 if (chatTypingStopTimer) clearTimeout(chatTypingStopTimer);
 chatTypingStopTimer = null;
@@ -22782,6 +23253,11 @@ media.playsInline = true;
 
 stage.appendChild(media);
 $("chatViewOncePreview").checked = false;
+if ($("chatViewOnceHint")) {
+  $("chatViewOnceHint").textContent = isImage
+    ? "Photo disappears 5 seconds after opening"
+    : "Video stays open until you leave; replay is allowed";
+}
 if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
 if ($("chatMediaPreviewStatus")) $("chatMediaPreviewStatus").textContent = "";
 preview.classList.remove("hidden");
@@ -22902,7 +23378,9 @@ if (uploadProgress) uploadProgress.classList.remove("active");
         receiver_id: receiverId,
         storage_path: storagePath,
         media_type: mediaType,
-        view_once: viewOnce
+        view_once: viewOnce,
+        reply_to_message_id: activeReplyToMessage?.id || null,
+        reply_to_media_id: activeReplyToMessage?.mediaId || null
       });
 
     if (saveError) throw saveError;
@@ -22912,7 +23390,9 @@ if (uploadProgress) uploadProgress.classList.remove("active");
       const { error: captionError } = await db.from("messages").insert({
         sender_id: senderId,
         receiver_id: receiverId,
-        body: mediaCaption
+        body: mediaCaption,
+        reply_to_message_id: activeReplyToMessage?.id || null,
+        reply_to_media_id: activeReplyToMessage?.mediaId || null
       });
       if (captionError) throw captionError;
     }
@@ -22927,7 +23407,9 @@ if (uploadProgress) uploadProgress.classList.remove("active");
 
     mediaInput.value = "";
     previewToggle.checked = false;
-    $("chatViewOnce").checked = false;
+    cancelChatReply();
+    const legacyViewOnceToggle = $("chatViewOnce");
+    if (legacyViewOnceToggle) legacyViewOnceToggle.checked = false;
     if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
     $("chatMediaPreviewStage").replaceChildren();
 
@@ -22935,7 +23417,9 @@ if (uploadProgress) uploadProgress.classList.remove("active");
 
     status(
       "chatPageStatus",
-      mediaType === "image" ? "Photo sent." : "Video sent."
+      viewOnce
+        ? (mediaType === "image" ? "View Once photo sent." : "View Once video sent.")
+        : (mediaType === "image" ? "Photo sent." : "Video sent.")
     );
 
   } catch (error) {
@@ -22944,8 +23428,9 @@ if (uploadProgress) uploadProgress.classList.remove("active");
     if (previewStatus) {
       previewStatus.textContent = saved
         ? "Media was sent, but the caption could not be sent. Please send it as a separate message."
-        : "Could not send: " + (error?.message || friendly(error));
+        : "Could not send: " + (error?.message || friendly(error)) + " Tap Retry send to try again.";
     }
+    if (!saved) previewButton.dataset.retrySend = "true";
     if (saved) {
       preview?.classList.add("hidden");
       if (chatMediaPreviewUrl) { URL.revokeObjectURL(chatMediaPreviewUrl); chatMediaPreviewUrl = null; }
@@ -22975,10 +23460,10 @@ if (uploadProgress) uploadProgress.classList.remove("active");
 
   } finally {
     previewButton.disabled = false;
-    previewButton.textContent = "➤ Send media";
+    previewButton.textContent = previewButton.dataset.retrySend === "true" ? "↻ Retry send" : "➤ Send media";
     preview?.removeAttribute("aria-busy");
     uploadProgress?.classList.remove("active");
-    if (previewStatus && !preview.classList.contains("hidden")) previewStatus.textContent = "";
+    if (previewStatus && preview?.classList.contains("hidden")) previewStatus.textContent = "";
   }
 };
 

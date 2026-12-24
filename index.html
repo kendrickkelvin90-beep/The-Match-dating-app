@@ -8156,7 +8156,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
       <label for="pushPrefLikes" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefLikes" type="checkbox" checked disabled><span>New likes</span></label>
       <label for="pushPrefMessages" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMessages" type="checkbox" checked disabled><span>New messages</span></label>
       <label for="pushPrefMessageText" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMessageText" type="checkbox" checked disabled><span>Show message text in notifications</span></label>
-      <label for="matchNotificationSoundToggle" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="matchNotificationSoundToggle" type="checkbox" checked><span>Notification sound (in-app alerts)</span></label>
+      <label for="matchNotificationSoundToggle" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="matchNotificationSoundToggle" type="checkbox" checked><span>Notification sound</span></label>
       <label for="pushPrefStories" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefStories" type="checkbox" checked disabled><span>New Stories</span></label>
       <label for="pushPrefEvents" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefEvents" type="checkbox" checked disabled><span>New events</span></label>
       <label for="pushPrefProfileViews" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefProfileViews" type="checkbox" checked disabled><span>Profile views</span></label>
@@ -17960,6 +17960,7 @@ const PUSH_PREFERENCE_CONTROLS = {
   like_notifications: "pushPrefLikes",
   message_notifications: "pushPrefMessages",
   show_message_text: "pushPrefMessageText",
+  notification_sound: "matchNotificationSoundToggle",
   story_notifications: "pushPrefStories",
   event_notifications: "pushPrefEvents",
   profile_view_notifications: "pushPrefProfileViews",
@@ -17991,7 +17992,7 @@ async function loadPushNotificationPreferences(userId = currentUser?.id) {
   pushPreferencesLoading = true;
   try {
     const { data, error } = await db.from("member_push_notification_preferences")
-      .select("match_notifications,like_notifications,message_notifications,show_message_text,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications")
+      .select("match_notifications,like_notifications,message_notifications,show_message_text,notification_sound,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications")
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw error;
@@ -18005,6 +18006,10 @@ async function loadPushNotificationPreferences(userId = currentUser?.id) {
         control.disabled = false;
       }
     }
+    localStorage.setItem(
+      "matchNotificationSoundEnabled_" + userId,
+      preferences.notification_sound ? "true" : "false"
+    );
     if (statusEl) statusEl.textContent = "Your choices apply to push alerts on all your signed-in devices.";
   } catch (error) {
     console.warn("Push notification preferences could not be loaded:", error);

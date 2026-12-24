@@ -4,6 +4,9 @@ const ONESIGNAL_APP_ID = "c5deb192-536d-4498-ba4b-b973d50d5ba6";
 const ONESIGNAL_API_URL = "https://api.onesignal.com/notifications";
 const RESEND_API_URL = "https://api.resend.com/emails";
 const APP_URL = "https://match.beyondthebinarymedia.online/";
+const NOTIFICATION_ICON_PATH = "/icons/notification-icon-192.png";
+const NOTIFICATION_BADGE_PATH = "/icons/notification-badge-96.png";
+const SELF_ACTION_NOTIFICATION_TYPES = new Set(["message", "story_uploaded", "profile_viewed", "like", "match"]);
 const EMAIL_FROM = "The Match <noreply@beyondthebinarymedia.online>";
 const ACCOUNT_EMAIL_TYPES = new Set([
   "verification_rejected",
@@ -34,16 +37,22 @@ function getServiceRoleJwt(req: Request): string | null {
   }
 }
 
-function getSafeNotificationUrl(value: unknown): string {
+function getSafeNotificationPath(value: unknown): string {
   if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) {
-    return APP_URL;
+    return "/";
   }
   try {
     const destination = new URL(value, APP_URL);
-    return destination.origin === new URL(APP_URL).origin ? destination.toString() : APP_URL;
+    return destination.origin === new URL(APP_URL).origin
+      ? destination.pathname + destination.search + destination.hash
+      : "/";
   } catch {
-    return APP_URL;
+    return "/";
   }
+}
+
+function getSafeNotificationUrl(value: unknown): string {
+  return new URL(getSafeNotificationPath(value), APP_URL).toString();
 }
 
 function escapeHtml(value: string): string {
@@ -289,7 +298,7 @@ async function sendFirebasePush(
   notificationId: string,
   type: string,
   relatedUserId: unknown,
-  notificationUrl: string,
+  notificationPath: string,
   notificationSoundEnabled: boolean,
 ): Promise<{ sent: number; failed: number }> {
   const rawServiceAccount = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
@@ -349,10 +358,6 @@ async function sendFirebasePush(
             token,
             // Keep the sender/event title separate from the actual message preview.
             // For chat notifications, title is the sender display name and body is the message text.
-            notification: {
-              title: title || "The Match",
-              body: body || "You have a new notification.",
-            },
             android: {
               priority: "HIGH",
               notification: {
@@ -368,20 +373,9 @@ async function sendFirebasePush(
               notification_id: notificationId || "",
               type: type || "activity",
               related_user_id: typeof relatedUserId === "string" ? relatedUserId : "",
-              action_url: notificationUrl,
+              action_url: notificationPath,
               title,
               body,
-            },
-            webpush: {
-              fcm_options: { link: notificationUrl },
-              notification: {
-                icon: "https://match.beyondthebinarymedia.online/icons/notification-icon-192.png",
-                badge: "https://match.beyondthebinarymedia.online/icons/notification-badge-96.png",
-                // A stable per-message tag makes a retried delivery replace itself,
-                // without collapsing distinct messages from the same sender.
-                tag: notificationId || undefined,
-                renotify: false,
-              },
             },
           },
         }),
@@ -426,9 +420,8 @@ function pushPreferenceColumn(type: string): PushPreferenceColumn | null {
   if (type === "story_uploaded") return "story_notifications";
   if (type === "event_published") return "event_notifications";
   if (type === "profile_viewed") return "profile_view_notifications";
-  if (type === "new_member_suggestion") return "discovery_notifications";
-  if (type === "promotional_campaign") return "promotion_notifications";
   if (type === "new_member_suggestion" || type === "member_welcome_back") return "discovery_notifications";
+  if (type === "promotional_campaign") return "promotion_notifications";
   if ([
     "profile_completion_reminder",
     "verification_approved",
@@ -475,6 +468,7 @@ Deno.serve(async (req: Request) => {
     const body = String(notification?.body ?? "You have a new notification.").slice(0, 500);
     const notificationId = String(notification?.id ?? "");
     const type = String(notification?.type ?? "activity").slice(0, 80);
+    const notificationPath = getSafeNotificationPath(notification?.action_url);
     const notificationUrl = getSafeNotificationUrl(notification?.action_url);
 
     if (type === "message") {
@@ -490,6 +484,30 @@ Deno.serve(async (req: Request) => {
       if (suppress) {
         return reply({ success: true, message_notification_suppressed: true });
       }
+    }
+
+    if (
+      SELF_ACTION_NOTIFICATION_TYPES.has(type) &&
+      notification?.related_user_id === userId
+    ) {
+      if (notificationId) {
+        const supabaseUrl = Deno.env.get("SUPABASE_URL");
+        if (!supabaseUrl) throw new Error("SUPABASE_URL is not configured.");
+        const deleteUrl = new URL("/rest/v1/notifications", supabaseUrl);
+        deleteUrl.searchParams.set("id", "eq." + notificationId);
+        const deleteResponse = await fetch(deleteUrl, {
+          method: "DELETE",
+          headers: {
+            "apikey": serviceRoleJwt,
+            "Authorization": "Bearer " + serviceRoleJwt,
+            "Prefer": "return=minimal",
+          },
+        });
+        if (!deleteResponse.ok) {
+          throw new Error("Could not suppress a self-action notification (" + deleteResponse.status + ").");
+        }
+      }
+      return reply({ success: true, self_action_notification_suppressed: true });
     }
 
     const failures: string[] = [];
@@ -511,7 +529,7 @@ Deno.serve(async (req: Request) => {
         try {
           const delivery = await sendFirebasePush(
             userId, title, body, notificationId, type,
-            notification?.related_user_id ?? null, notificationUrl,
+            notification?.related_user_id ?? null, notificationPath,
             pushPreferences?.notification_sound !== false,
           );
           firebaseSent = delivery.sent;
@@ -539,9 +557,9 @@ Deno.serve(async (req: Request) => {
             headings: { en: title || "The Match" },
             contents: { en: body || "You have a new notification." },
             // Explicit web-push branding: Chrome uses this image for the notification icon.
-            chrome_web_icon: `https://match.beyondthebinarymedia.online/icons/notification-icon-192.png`,
-            // Android web-push uses the badge in the notification shade.
-            chrome_web_badge: `https://match.beyondthebinarymedia.online/icons/notification-badge-96.png`,
+            chrome_web_icon: new URL(NOTIFICATION_ICON_PATH, APP_URL).toString(),
+            // OneSignal requires direct image URLs; keep these origin-qualified.
+            chrome_web_badge: new URL(NOTIFICATION_BADGE_PATH, APP_URL).toString(),
             url: notificationUrl,
             data: {
               notification_id: notificationId,

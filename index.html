@@ -8768,25 +8768,52 @@ function cancelChatReply() {
 function attachChatSwipeReply(bubble, target) {
   if (!bubble || bubble.dataset.replySwipeReady === "true") return;
   bubble.dataset.replySwipeReady = "true";
+  // Preserve native vertical scrolling while horizontal movement replies.
   bubble.style.touchAction = "pan-y";
   let start = null;
+  let tracking = false;
+  const reset = () => {
+    start = null;
+    tracking = false;
+    bubble.style.transition = "transform 150ms ease-out";
+    bubble.style.transform = "";
+    window.setTimeout(() => { if (bubble.isConnected) bubble.style.transition = ""; }, 170);
+  };
   bubble.addEventListener("pointerdown", event => {
-    if (event.target.closest("button,a,input,textarea")) return;
-    start = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-  }, { passive: true });
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.target.closest("button,a,input,textarea,video")) return;
+    start = { x:event.clientX, y:event.clientY, pointerId:event.pointerId };
+    tracking = false;
+  }, { passive:true });
+  bubble.addEventListener("pointermove", event => {
+    if (!start || start.pointerId !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!tracking && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+      start = null;
+      return;
+    }
+    if (dx <= 0 || dx < 8 || Math.abs(dx) <= Math.abs(dy) * 1.15) return;
+    tracking = true;
+    bubble.style.transition = "none";
+    bubble.style.transform = "translate3d(" + Math.min(dx, 54) + "px,0,0)";
+  }, { passive:true });
   bubble.addEventListener("pointerup", event => {
     if (!start || start.pointerId !== event.pointerId) return;
-    const dx = event.clientX - start.x, dy = event.clientY - start.y;
-    start = null;
-    if (dx >= 68 && dx > Math.abs(dy) * 1.25) {
-      event.preventDefault();
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const shouldReply = dx >= 54 && dx > Math.abs(dy) * 1.2;
+    reset();
+    if (shouldReply) {
       setChatReplyTarget(target);
-      bubble.animate?.([{ transform: "translateX(0)" }, { transform: "translateX(12px)" }, { transform: "translateX(0)" }], { duration: 190, easing: "ease-out" });
+      bubble.animate?.(
+        [{ transform:"translate3d(0,0,0)" }, { transform:"translate3d(14px,0,0)" }, { transform:"translate3d(0,0,0)" }],
+        { duration:210, easing:"cubic-bezier(.2,.8,.2,1)" }
+      );
     }
-  }, { passive: false });
-  bubble.addEventListener("pointercancel", () => { start = null; }, { passive: true });
+  }, { passive:true });
+  bubble.addEventListener("pointercancel", reset, { passive:true });
 }
-
 function showChatActionMenu(item) {
   document.getElementById("chatItemActionSheet")?.remove();
   const overlay = document.createElement("div");
@@ -22145,7 +22172,9 @@ if (file) {
       receiver_id: receiverId,
       storage_path: storagePath,
       media_type: mediaType,
-      view_once: viewOnce
+      view_once: viewOnce,
+      reply_to_message_id: activeReplyToMessage?.id || null,
+      reply_to_media_id: activeReplyToMessage?.mediaId || null
     });
 
   if (saveError) {

@@ -28,8 +28,8 @@ async function startNativePush() {
       let attempts = 0;
       const openExactChat = () => {
         attempts += 1;
-        if (typeof globalThis.openChat === "function") {
-          void globalThis.openChat(senderId, senderName);
+        if (typeof globalThis.matchOpenChatFromNotification === "function") {
+          void globalThis.matchOpenChatFromNotification(senderId, senderName);
           return;
         }
         if (attempts < 30) window.setTimeout(openExactChat, 250);

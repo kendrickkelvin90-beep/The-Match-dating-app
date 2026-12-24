@@ -17215,6 +17215,10 @@ viewersInfo.onclick = async event => {
           }
           storyTimer = setTimeout(advanceStory, storyRemaining);
         };
+        const storyVideoForControls = mediaArea.querySelector("video");
+        storyVideoForControls?.addEventListener("tm-native-video-pause", pauseStory);
+        storyVideoForControls?.addEventListener("tm-native-video-play", resumeStory);
+
         // The invisible Previous/Next tap zones cover most of the Story screen.
         // They must still support press-and-hold pause; only visible controls are excluded.
         let storyHoldPointerId = null;

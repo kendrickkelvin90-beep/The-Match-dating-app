@@ -9238,6 +9238,15 @@ function isUserOnlineWithConsent(userId) {
     )
   );
 }
+async function updateCurrentOnlinePresenceVisibility(showOnline) {
+  if (!onlinePresenceChannel || !currentUser?.id) return;
+  const { error } = await onlinePresenceChannel.track({
+    user_id: currentUser.id,
+    online_at: new Date().toISOString(),
+    show_online: showOnline === true
+  });
+  if (error) throw error;
+}
 
 
 function updateChatOnlineStatus(userId) {
@@ -18794,6 +18803,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       localStorage.setItem(accountKey, JSON.stringify(localFallbackPreferences));
       lastLoadedDiscoverPreferences = { ...localFallbackPreferences };
       hideOnlineNowControls();
+      try { await updateCurrentOnlinePresenceVisibility(false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
       return { fallback: true };
     }
     const { error } = await db.rpc("save_my_discover_preferences", { p_preferences: preferences, p_show_online: showOnline !== false });
@@ -18803,22 +18813,30 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       localStorage.setItem(accountKey, JSON.stringify(localFallbackPreferences));
       lastLoadedDiscoverPreferences = { ...localFallbackPreferences };
       hideOnlineNowControls();
+      try { await updateCurrentOnlinePresenceVisibility(false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
       return { fallback: true };
     }
     discoverServerPreferencesAvailable = true;
     lastLoadedDiscoverPreferences = { ...preferences };
+    try { await updateCurrentOnlinePresenceVisibility(showOnline !== false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
     return { fallback: false };
   }
   async function saveMyOnlineVisibility(showOnline) {
-    if (discoverServerPreferencesAvailable === false) { hideOnlineNowControls(); return { fallback: true }; }
+    if (discoverServerPreferencesAvailable === false) {
+      hideOnlineNowControls();
+      try { await updateCurrentOnlinePresenceVisibility(false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
+      return { fallback: true };
+    }
     const { error } = await db.rpc("set_my_online_visibility", { p_show_online: showOnline });
     if (error) {
       if (!isMissingDiscoverRpc(error)) throw error;
       discoverServerPreferencesAvailable = false;
       localStorage.setItem(getDiscoveryPreferencesStorageKey(), JSON.stringify({ ...lastLoadedDiscoverPreferences, onlineNow: false }));
       hideOnlineNowControls();
+      try { await updateCurrentOnlinePresenceVisibility(false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
       return { fallback: true };
     }
+    try { await updateCurrentOnlinePresenceVisibility(showOnline); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
     return { fallback: false };
   }
 

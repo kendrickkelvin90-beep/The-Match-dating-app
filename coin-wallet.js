@@ -155,13 +155,16 @@
       const boostControl=(item.code==="profile_boost_24h"||item.code==="profile_boost_3")&&count>0
         ? '<div class="cw-badge-state"><span>Ready to use</span><button type="button" class="cw-button primary" data-cw-boost-activate="'+item.code+'">'+(item.code==="profile_boost_3"?'Use 3-boost pack':'Activate 24-hour boost')+'</button></div>'
         : '';
+      const priorityControl=(item.code==="priority_7d"||item.code==="priority_30d")&&count>0
+        ? '<div class="cw-badge-state"><span>Ready to activate</span><button type="button" class="cw-button primary" data-cw-priority-activate="'+item.code+'">Activate '+(item.code==="priority_7d"?"7-day":"30-day")+' visibility</button></div>'
+        : '';
       const effectControl=item.code==="animated_effect"&&count>0
         ? '<div class="cw-badge-state" style="display:block"><label for="cwProfileEffect">Choose your profile effect</label><select id="cwProfileEffect" class="cw-effect-select"><option value="sparkle" '+(activeEffect==="sparkle"?"selected":"")+'>✨ Sparkle</option><option value="glow" '+(activeEffect==="glow"?"selected":"")+'>✧ Soft glow</option><option value="hearts" '+(activeEffect==="hearts"?"selected":"")+'>♡ Floating hearts</option><option value="shimmer" '+(activeEffect==="shimmer"?"selected":"")+'>✦ Shimmer</option></select><button type="button" class="cw-button primary" data-cw-effect-toggle="'+(activeEffect?"off":"on")+'">'+(activeEffect?"Deactivate effect":"Activate effect")+'</button><p class="cw-muted">'+(activeEffect?"Your selected effect is active on supported Discover and profile views.":"Permanent unlock · Choose any style and change it whenever you like.")+'</p></div>'
         : '';
       const purchaseControl=item.code==="animated_effect"&&count>0
         ? '<button class="cw-button" type="button" disabled>Permanent unlock owned</button>'
         : '<button class="cw-button primary" data-cw-store-item="'+item.code+'">Buy '+item.name+'</button>';
-      return '<article class="cw-card"><h3>'+item.name+'</h3><div class="cw-price">'+item.cost+' coins</div><p class="cw-muted">In your inventory: <strong>'+count+'</strong></p>'+purchaseControl+badgeControl+boostControl+effectControl+'</article>';
+      return '<article class="cw-card"><h3>'+item.name+'</h3><div class="cw-price">'+item.cost+' coins</div><p class="cw-muted">In your inventory: <strong>'+count+'</strong></p>'+purchaseControl+badgeControl+boostControl+priorityControl+effectControl+'</article>';
     }).join("");
   }
   const packageMath = window.MatchCoinPackageMath;
@@ -237,6 +240,28 @@
         const end=data?.ends_at?new Date(data.ends_at):new Date(Date.now()+24*60*60*1000);
         status("Your purchased Profile Boost is active until "+end.toLocaleString()+". No membership cooldown or extra coin charge was applied.");
       }catch(e){status(e.message||"Could not activate your purchased Profile Boost.");boostButton.disabled=false;}
+      return;
+    }
+    const priorityButton=event.target.closest("[data-cw-priority-activate]");
+    if(priorityButton){
+      const itemCode=priorityButton.dataset.cwPriorityActivate;
+      priorityButton.disabled=true;
+      let confirmed=false;
+      try{
+        const duration=itemCode==="priority_30d"?"30 days":"7 days";
+        confirmed=await window.matchConfirm(
+          "Activate your purchased "+duration+" Priority Visibility now? The remaining duration will extend if you already have active Priority Visibility.",
+          "Activate Priority Visibility"
+        );
+      }catch(e){status(e.message||"Could not open Priority Visibility confirmation.");}
+      if(!confirmed){priorityButton.disabled=false;return;}
+      try{
+        const {data,error}=await client.rpc("activate_my_priority_visibility",{p_item_code:itemCode});
+        if(error)throw error;
+        await refresh();
+        const end=data?.expires_at?new Date(data.expires_at):null;
+        status("Priority Visibility is active"+(end?" until "+end.toLocaleString():"")+".");
+      }catch(e){status(e.message||"Could not activate Priority Visibility.");priorityButton.disabled=false;}
       return;
     }
     const packageButton=event.target.closest("[data-cw-package]");

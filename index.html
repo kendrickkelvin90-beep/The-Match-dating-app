@@ -21293,6 +21293,16 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
     updateCountdown();
     autoCloseInterval = setInterval(updateCountdown, 200);
     autoCloseTimer = setTimeout(closeViewer, autoCloseMs);
+  } else if (media.view_once && media.media_type === "video") {
+    // The recipient may replay the video freely while this one viewing session remains open.
+    // Closing the viewer (X, Escape, or browser/Android back) consumes the one-time view.
+    const closeOnBack = () => closeViewer();
+    window.addEventListener("popstate", closeOnBack, { once: true });
+    const backState = { chatMediaViewOnce: true };
+    history.pushState(backState, "");
+    const originalClose = closeViewer;
+    const removeBackHandler = () => window.removeEventListener("popstate", closeOnBack);
+    overlay.addEventListener("remove", removeBackHandler, { once: true });
   }
   if (media.media_type === "video") {
     mediaElement.play().catch(() => {});
@@ -21477,7 +21487,7 @@ for (const media of mediaRows || []) {
           used.textContent = "Already opened";
           Object.assign(used.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px"});
           frame.append(used,metadata);
-        },5000);
+        },media.media_type === "image" ? 5000 : 0);
       } catch (error) {
         console.error("Opening View Once chat media failed:",error);
         openOnce.disabled = false;

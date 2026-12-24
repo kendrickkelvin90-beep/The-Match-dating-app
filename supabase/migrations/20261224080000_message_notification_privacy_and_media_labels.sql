@@ -80,7 +80,7 @@ begin
   v_body := case
     when not v_show_text then 'New message from ' || coalesce(v_name, 'A member')
     when v_view_once_reply then 'New message'
-    else left(coalesce(new.body, 'New message'), 100)
+    else left(regexp_replace(btrim(coalesce(new.body, 'New message')), '[[:space:]]+', ' ', 'g'), 100)
   end;
 
   insert into public.notifications (

@@ -7794,7 +7794,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   <label class="chat-media-preview-once" for="chatViewOncePreview">
     <input type="checkbox" id="chatViewOncePreview">
     <strong>View Once</strong>
-    <span>Disappears 5 seconds after they open it</span>
+    <span id="chatViewOnceHint">Photo disappears 5 seconds after they open it</span>
   </label>
   <div id="chatMediaUploadProgress" role="progressbar" aria-label="Uploading media"><span></span></div>
   <button type="button" id="chatMediaPreviewSend"
@@ -22978,6 +22978,11 @@ media.playsInline = true;
 
 stage.appendChild(media);
 $("chatViewOncePreview").checked = false;
+if ($("chatViewOnceHint")) {
+  $("chatViewOnceHint").textContent = isImage
+    ? "Photo disappears 5 seconds after opening"
+    : "Video stays open until you leave; replay is allowed";
+}
 if ($("chatMediaCaption")) $("chatMediaCaption").value = "";
 if ($("chatMediaPreviewStatus")) $("chatMediaPreviewStatus").textContent = "";
 preview.classList.remove("hidden");

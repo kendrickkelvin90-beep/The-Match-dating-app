@@ -46,7 +46,7 @@ try {
   console.warn("Firebase background messaging is unavailable in this browser:", error);
 }
 
-const CACHE_NAME = "the-match-shell-v62";
+const CACHE_NAME = "the-match-shell-v63";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/coin-package-math.js"];
 
 async function addDesignAssets(response) {

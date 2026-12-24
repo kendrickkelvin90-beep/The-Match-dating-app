@@ -21503,19 +21503,15 @@ for (const gift of chatGifts || []) {
       }
       const moveToLatest = () => {
         if (!isCurrentChatLoad() || (jumpToLatest && memberMovedAwayFromLatest)) return;
+        const previousScrollBehavior = chat.style.scrollBehavior;
         chat.style.scrollBehavior = "auto";
         chat.scrollTop = chat.scrollHeight;
-      };
-      const restoreSmoothScrolling = () => {
-        if (isCurrentChatLoad()) chat.style.scrollBehavior = "smooth";
+        chat.style.scrollBehavior = previousScrollBehavior || "smooth";
       };
       moveToLatest();
       requestAnimationFrame(() => {
         moveToLatest();
-        requestAnimationFrame(() => {
-          moveToLatest();
-          restoreSmoothScrolling();
-        });
+        requestAnimationFrame(moveToLatest);
       });
       if (jumpToLatest) {
         // Keep the newest message visible while the newly mounted chat finishes

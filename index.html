@@ -12245,6 +12245,7 @@ let notificationSoundContext = null;
 let knownReceivedLikes = new Set();
   let knownReceivedLikeCount = 0;
 let knownReceivedMessageIds = new Set();
+let knownReceivedMediaIds = new Set();
 
 function isMatchNotificationSoundEnabled() {
   const userId = currentUser?.id || "guest";
@@ -12516,12 +12517,17 @@ async function checkMatchNotifications() {
     await updateAccountCounts();
     await loadNotificationBadge();
 
-        const [likesResult, messagesResult] = await Promise.all([
+        const [likesResult, messagesResult, mediaResult] = await Promise.all([
       db.rpc("get_my_incoming_like_count"),
-
       db.from("messages")
-        .select("id,sender_id,receiver_id,body,created_at")
+        .select("id,sender_id,receiver_id,body,created_at,reply_to_media_id")
         .eq("receiver_id", me)
+        .order("created_at", { ascending: false })
+        .limit(50),
+      db.from("chat_media")
+        .select("id,sender_id,receiver_id,media_type,view_once,created_at")
+        .eq("receiver_id", me)
+        .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .limit(50)
     ]);
@@ -12530,16 +12536,17 @@ async function checkMatchNotifications() {
 
     if (likesResult.error) throw likesResult.error;
     if (messagesResult.error) throw messagesResult.error;
+    if (mediaResult.error) throw mediaResult.error;
 
         const likeCount = likesResult.data || 0;
     const newMessages = messagesResult.data || [];
+    const newMedia = mediaResult.data || [];
 
     if (!notificationBaselineReady) {
       knownReceivedLikeCount = likeCount;
 
-      knownReceivedMessageIds = new Set(
-        newMessages.map(item => item.id)
-      );
+      knownReceivedMessageIds = new Set(newMessages.map(item => item.id));
+      knownReceivedMediaIds = new Set(newMedia.map(item => item.id));
 
       notificationBaselineReady = true;
       return;
@@ -12555,57 +12562,64 @@ async function checkMatchNotifications() {
 
     knownReceivedLikeCount = likeCount;
 
-    const unseenMessages = newMessages.filter(message =>
-      !knownReceivedMessageIds.has(message.id)
-    );
-    const senderIds = [...new Set(unseenMessages.map(message => message.sender_id).filter(Boolean))];
+    const unseenMessages = newMessages.filter(message => !knownReceivedMessageIds.has(message.id));
+    const unseenMedia = newMedia.filter(media => !knownReceivedMediaIds.has(media.id));
+    const senderIds = [...new Set([
+      ...unseenMessages.map(item => item.sender_id),
+      ...unseenMedia.map(item => item.sender_id)
+    ].filter(Boolean))];
     let senderNames = new Map();
     if (senderIds.length) {
       const { data: senderProfiles, error: senderProfilesError } = await db
-        .from("profiles")
-        .select("id,display_name")
-        .in("id", senderIds);
+        .from("profiles").select("id,display_name").in("id", senderIds);
       if (senderProfilesError) {
         console.warn("Could not resolve message notification sender names:", senderProfilesError);
       } else {
         senderNames = new Map((senderProfiles || []).map(profile => [
-          profile.id,
-          (profile.display_name || "").trim()
+          profile.id, (profile.display_name || "").trim()
         ]));
       }
     }
+    let showMessageText = true;
+    if (unseenMessages.length || unseenMedia.length) {
+      const { data: privacy, error: privacyError } = await db
+        .from("member_push_notification_preferences")
+        .select("show_message_text")
+        .eq("user_id", me)
+        .maybeSingle();
+      if (privacyError) console.warn("Could not load message notification privacy preference:", privacyError);
+      showMessageText = privacy?.show_message_text !== false;
+    }
 
     for (const message of unseenMessages) {
-      if (
-        document.visibilityState === "hidden" ||
-        activeChatUserId !== message.sender_id
-      ) {
+      if (document.visibilityState === "hidden" || activeChatUserId !== message.sender_id) {
         const senderName = senderNames.get(message.sender_id) || "A member";
-        const { data: messagePrivacyPreference, error: messagePrivacyError } = await db
-          .from("member_push_notification_preferences")
-          .select("show_message_text")
-          .eq("user_id", me)
-          .maybeSingle();
-        if (messagePrivacyError) {
-          console.warn("Could not load message notification privacy preference:", messagePrivacyError);
-        }
-        const showMessageText = messagePrivacyPreference?.show_message_text !== false;
-        const messagePreview = showMessageText
-          ? String(message.body || "You received a message").replace(/ {2,}/g, " ").trim().slice(0, 100)
-          : "New message from " + senderName;
-        showMatchNotification(
-          senderName,
-          messagePreview || "You received a message",
-          "message",
-          message.sender_id
-        );
+        const isViewOnceCaption = message.reply_to_media_id &&
+          newMedia.some(media => media.id === message.reply_to_media_id && media.view_once);
+        const preview = !showMessageText
+          ? "New message from " + senderName
+          : isViewOnceCaption
+            ? "New message"
+            : String(message.body || "You received a message").replace(/ {2,}/g, " ").trim().slice(0, 100);
+        showMatchNotification(senderName, preview || "You received a message", "message", message.sender_id);
       }
     }
 
-    knownReceivedMessageIds = new Set([
-      ...knownReceivedMessageIds,
-      ...newMessages.map(item => item.id)
-    ]);
+    for (const media of unseenMedia) {
+      if (document.visibilityState === "hidden" || activeChatUserId !== media.sender_id) {
+        const senderName = senderNames.get(media.sender_id) || "A member";
+        const preview = !showMessageText
+          ? "New message from " + senderName
+          : media.view_once
+            ? "New message"
+            : media.media_type === "video" ? "Video" : "Photo";
+        showMatchNotification(senderName, preview, "message", media.sender_id);
+      }
+    }
+
+    knownReceivedMessageIds = new Set([...knownReceivedMessageIds, ...newMessages.map(item => item.id)]);
+    knownReceivedMediaIds = new Set([...knownReceivedMediaIds, ...newMedia.map(item => item.id)]);
+
   } catch (error) {
     console.warn("Notification check failed:", error);
   } finally {

@@ -24,12 +24,23 @@ try {
       const data = payload?.data || {};
       const title = data.title || "The Match";
       const body = data.body || "You have a new notification.";
+      const isMessage = data.type === "message";
+      const senderId = typeof data.related_user_id === "string" ? data.related_user_id : "";
       return self.registration.showNotification(title, {
         body,
         icon: "/icons/notification-icon-192.png",
         badge: "/icons/notification-badge-96.png",
-        data: { url: data.action_url || "/", notification_id: data.notification_id || "" },
-        tag: data.notification_id || undefined
+        data: {
+          url: data.action_url || "/",
+          notification_id: data.notification_id || "",
+          type: data.type || "activity",
+          related_user_id: senderId
+        },
+        // Group message alerts by sender and prevent repeat sound/vibration on updates.
+        tag: isMessage && senderId
+          ? "match-message-" + senderId
+          : (data.notification_id || undefined),
+        renotify: false
       });
     });
   }
@@ -38,7 +49,7 @@ try {
   console.warn("Firebase background messaging is unavailable in this browser:", error);
 }
 
-const CACHE_NAME = "the-match-shell-v56";
+const CACHE_NAME = "the-match-shell-v57";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/coin-package-math.js"];
 
 async function addDesignAssets(response) {

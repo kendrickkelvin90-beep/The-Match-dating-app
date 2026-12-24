@@ -16701,10 +16701,30 @@ reactionsInfo.onclick = async event => {
       p.display_name || "The Match member"
     ]));
 
+    const { data: reactionPhotos, error: reactionPhotosError } = await db
+      .from("profile_photos")
+      .select("user_id,storage_path")
+      .in("user_id", ids)
+      .eq("position", 0);
+    if (reactionPhotosError) {
+      console.warn("Could not load reaction panel profile photos:", reactionPhotosError.message);
+    }
+    const reactionPhotoEntries = await Promise.all(
+      (reactionPhotos || []).map(async photo => {
+        try {
+          return [photo.user_id, await resolveProfilePhotoUrl(photo.storage_path)];
+        } catch (photoError) {
+          console.warn("Reaction panel profile photo could not be resolved:", photoError);
+          return [photo.user_id, null];
+        }
+      })
+    );
+    const reactionPhotoMap = new Map(reactionPhotoEntries);
+
     const panel = document.createElement("div");
+    panel.className = "tm-story-reactions-sheet";
     panel.style.cssText =
-      "position:fixed;inset:0;z-index:100001;background:#111;" +
-      "color:white;padding:24px 16px;overflow:auto;";
+      "position:fixed;inset:0;z-index:100001;padding:24px 16px;overflow:auto;";
 
     const title = document.createElement("h2");
     title.textContent = "Viewers & reactions";
@@ -16712,45 +16732,78 @@ reactionsInfo.onclick = async event => {
 
     const viewersHeading = document.createElement("h3");
     viewersHeading.textContent = "Viewers (" + viewerIds.length + ")";
-    viewersHeading.style.cssText = "margin:18px 0 8px;color:#C9A24B;font-size:14px";
+    viewersHeading.className = "tm-story-reaction-section-title";
     panel.appendChild(viewersHeading);
     viewerIds.forEach(viewerId => {
       const person = document.createElement("div");
-      person.textContent = (names.get(viewerId) || "The Match member") + " · viewed";
-      person.style.cssText = "padding:10px 2px;border-bottom:1px solid #ffffff1c;color:#fff;font-size:14px";
+      person.className = "tm-story-reaction-person is-viewer";
+      const photoUrl = reactionPhotoMap.get(viewerId);
+      if (photoUrl) {
+        const avatar = document.createElement("img");
+        avatar.src = photoUrl;
+        avatar.alt = "";
+        avatar.className = "tm-story-reaction-avatar";
+        person.appendChild(avatar);
+      } else {
+        const avatar = document.createElement("span");
+        avatar.className = "tm-story-reaction-avatar tm-story-reaction-avatar-fallback";
+        avatar.textContent = (names.get(viewerId) || "M").trim().charAt(0).toUpperCase();
+        person.appendChild(avatar);
+      }
+      const name = document.createElement("span");
+      name.className = "tm-story-reaction-name";
+      name.textContent = names.get(viewerId) || "The Match member";
+      person.appendChild(name);
+      const viewed = document.createElement("small");
+      viewed.className = "tm-story-reaction-detail";
+      viewed.textContent = "Viewed";
+      person.appendChild(viewed);
       panel.appendChild(person);
     });
+
     const reactionsHeading = document.createElement("h3");
     reactionsHeading.textContent = "Reactions (" + (reactions || []).length + ")";
-    reactionsHeading.style.cssText = "margin:18px 0 8px;color:#C9A24B;font-size:14px";
+    reactionsHeading.className = "tm-story-reaction-section-title";
     panel.appendChild(reactionsHeading);
 
     const closeButton = document.createElement("button");
     closeButton.type = "button";
     closeButton.textContent = "Close";
-    closeButton.style.cssText =
-      "padding:10px 16px;border:0;border-radius:12px;" +
-      "background:#8b5cf6;color:white;";
+    closeButton.className = "tm-story-reaction-close";
     closeButton.onclick = () => panel.remove();
     panel.appendChild(closeButton);
 
     (reactions || []).forEach(reaction => {
       const personButton = document.createElement("button");
       personButton.type = "button";
-      personButton.textContent =
-        (names.get(reaction.user_id) || "The Match member") +
-        "  " + reaction.reaction;
-      personButton.style.cssText =
-        "display:block;width:100%;text-align:left;margin-top:12px;" +
-        "padding:14px;border:1px solid #444;border-radius:12px;" +
-        "background:#222;color:white;font-size:16px;";
+      personButton.className = "tm-story-reaction-person tm-story-reaction-entry";
+      const photoUrl = reactionPhotoMap.get(reaction.user_id);
+      if (photoUrl) {
+        const avatar = document.createElement("img");
+        avatar.src = photoUrl;
+        avatar.alt = "";
+        avatar.className = "tm-story-reaction-avatar";
+        personButton.appendChild(avatar);
+      } else {
+        const avatar = document.createElement("span");
+        avatar.className = "tm-story-reaction-avatar tm-story-reaction-avatar-fallback";
+        avatar.textContent = (names.get(reaction.user_id) || "M").trim().charAt(0).toUpperCase();
+        personButton.appendChild(avatar);
+      }
+      const name = document.createElement("span");
+      name.className = "tm-story-reaction-name";
+      name.textContent = names.get(reaction.user_id) || "The Match member";
+      personButton.appendChild(name);
+      const emoji = document.createElement("span");
+      emoji.className = "tm-story-reaction-emoji";
+      emoji.textContent = reaction.reaction || "❤️";
+      personButton.appendChild(emoji);
 
       personButton.onclick = () => {
         panel.remove();
         closeStory();
         openMemberProfile(reaction.user_id);
       };
-
       panel.appendChild(personButton);
     });
 

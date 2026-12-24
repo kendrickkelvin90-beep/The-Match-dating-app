@@ -14282,22 +14282,29 @@ if (discoverMemberIds.length) {
   const [
     { data: premiumRows, error: premiumRowsError },
     { data: activeBadgeRows, error: activeBadgeError },
-    { data: boostedRows, error: boostedError }
+    { data: boostedRows, error: boostedError },
+    { data: priorityRows, error: priorityError }
   ] = await Promise.all([
     db.rpc("get_active_premium_member_ids", { p_user_ids: discoverMemberIds }),
     db.rpc("get_active_profile_badge_ids", { p_user_ids: discoverMemberIds }),
-    db.rpc("get_active_discover_boost_ids", { p_user_ids: discoverMemberIds })
+    db.rpc("get_active_discover_boost_ids", { p_user_ids: discoverMemberIds }),
+    db.rpc("get_active_discover_priority_ids", { p_user_ids: discoverMemberIds })
   ]);
   if (premiumRowsError) throw premiumRowsError;
   if (activeBadgeError) throw activeBadgeError;
   if (boostedError) throw boostedError;
+  if (priorityError) throw priorityError;
   const premiumSet = new Set((premiumRows || []).map(row => row.user_id));
   people = people.map(person => ({ ...person, is_premium: premiumSet.has(person.id) }));
   const activeBadgeSet = new Set((activeBadgeRows || []).map(row => row.user_id));
   people = people.map(person => ({ ...person, has_special_badge: activeBadgeSet.has(person.id) }));
   const boostedSet = new Set(boostedRows || []);
-  console.debug("[The Match][Discover] premium/badge/boost metadata ready", Math.round(performance.now() - badgeAndBoostStartedAt), "ms");
-  people.sort((a,b) => Number(boostedSet.has(b.id)) - Number(boostedSet.has(a.id)));
+  const prioritySet = new Set(priorityRows || []);
+  console.debug("[The Match][Discover] premium/badge/boost/priority metadata ready", Math.round(performance.now() - badgeAndBoostStartedAt), "ms");
+  people.sort((a,b) =>
+    Number(boostedSet.has(b.id)) - Number(boostedSet.has(a.id)) ||
+    Number(prioritySet.has(b.id)) - Number(prioritySet.has(a.id))
+  );
 }
 
 if (!people.length && !discoverEventCards.length) {

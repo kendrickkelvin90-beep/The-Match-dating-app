@@ -16525,9 +16525,7 @@ if (story.user_id === currentUser.id) {
           if (!current || current.user_id === currentUser.id) return;
           storyReplyButton.disabled = true;
           try {
-            // Story replies remain on the legacy Premium-only permission until
-            // their server-side message policy is explicitly included in coin tiers.
-            const isPremium = await matchHasLegacyPremium(currentUser.id);
+            const isPremium = await matchIsPremium(currentUser.id);
 
             if (!isPremium) {
               const premiumOverlay = document.createElement("div");
@@ -20012,7 +20010,7 @@ $("messageMemberButton").onclick = async () => {
 
     if (matchError) throw matchError;
 
-    if (!isMatch && !(await matchHasLegacyPremium(currentUser.id))) {
+    if (!isMatch && !(await matchIsPremium(currentUser.id))) {
       const overlay = document.createElement("div");
       overlay.style.cssText =
         "position:fixed;inset:0;z-index:100000;" +

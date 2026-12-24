@@ -21611,6 +21611,11 @@ if (file) {
 
 input.value = "";
 input.style.height = "auto";
+const messageCounter = $("chatMessageCounter");
+if (messageCounter) {
+  messageCounter.textContent = "0/500";
+  messageCounter.hidden = true;
+}
 activeReplyToMessage = null;
 $("chatReplyPreview")?.classList.add("hidden");
 $("chatReplyPreviewText")?.replaceChildren();

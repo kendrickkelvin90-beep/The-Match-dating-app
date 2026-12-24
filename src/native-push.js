@@ -24,6 +24,23 @@ async function startNativePush() {
         console.warn("Could not sync native notification identity:", error);
       }
     });
+    OneSignal.Notifications.addEventListener("click", event => {
+      const data = event?.notification?.additionalData || {};
+      const senderId = typeof data.related_user_id === "string" ? data.related_user_id : "";
+      if (!senderId) return;
+      const senderName = typeof event?.notification?.title === "string" ? event.notification.title : "Chat";
+      window.location.hash = "#messages";
+      let attempts = 0;
+      const openExactChat = () => {
+        attempts += 1;
+        if (typeof globalThis.openChat === "function") {
+          void globalThis.openChat(senderId, senderName);
+          return;
+        }
+        if (attempts < 30) window.setTimeout(openExactChat, 250);
+      };
+      openExactChat();
+    });
     const permissionButton = document.getElementById("enablePushNotifications");
     permissionButton?.addEventListener("click", async () => {
       try {

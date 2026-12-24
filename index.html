@@ -16649,7 +16649,7 @@ viewersInfo.style.cssText =
   "position:absolute;bottom:12px;left:12px;z-index:10;" +
   "padding:10px 14px;border:1px solid #c9a45e;border-radius:24px;" +
   "background:rgba(10,10,10,.85);color:#fff;font-size:14px;" +
-  "font-weight:700;text-shadow:none;cursor:pointer;";
+  "font-weight:700;text-shadow:none;cursor:pointer;touch-action:manipulation;pointer-events:auto;";
         const reactionsInfo = document.createElement("button");
 reactionsInfo.type = "button";
 reactionsInfo.textContent = "View all reactions";
@@ -17196,6 +17196,28 @@ viewersInfo.onclick = async event => {
               mediaArea.appendChild(media);
 
               if (current.media_type === "video") {
+                // A separate, minimal video timeline tracks the actual media time.
+                // The segmented bar above remains the Story-to-Story progress indicator.
+                const videoProgressTrack = document.createElement("div");
+                videoProgressTrack.setAttribute("aria-label", "Video progress");
+                videoProgressTrack.style.cssText =
+                  "position:absolute;top:calc(env(safe-area-inset-top,0px) + 15px);left:10px;right:10px;" +
+                  "height:2px;z-index:16;overflow:hidden;border-radius:3px;" +
+                  "background:rgba(255,255,255,.24);pointer-events:none;";
+                const videoProgressFill = document.createElement("span");
+                videoProgressFill.style.cssText =
+                  "display:block;width:0;height:100%;border-radius:3px;background:#fff;";
+                videoProgressTrack.appendChild(videoProgressFill);
+                mediaArea.appendChild(videoProgressTrack);
+                const updateVideoProgress = () => {
+                  const duration = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : 0;
+                  const fraction = duration ? Math.min(1, Math.max(0, media.currentTime / duration)) : 0;
+                  videoProgressFill.style.width = (fraction * 100) + "%";
+                };
+                ["loadedmetadata", "durationchange", "timeupdate", "seeking", "seeked"].forEach(type =>
+                  media.addEventListener(type, updateVideoProgress)
+                );
+                updateVideoProgress();
                 if (storyPaused) media.pause();
                 else media.play().catch(() => {});
               }
@@ -29987,8 +30009,8 @@ html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatMessages {
   input.addEventListener("input",schedule);
 })();
 </script>
-  <script defer src="/assets/native-feel.js?v=1"></script>
-<script defer src="/assets/story-viewer.js?v=1"></script>
+  <script defer src="/assets/native-feel.js?v=2"></script>
+<script defer src="/assets/story-viewer.js?v=2"></script>
 </body></html>
 
 

@@ -13,6 +13,9 @@
   function installPlayer(video) {
     if (!(video instanceof HTMLVideoElement) || wired.has(video)) return;
     if (video.id === "verificationCamera" || video.classList.contains("chat-media-inline")) return;
+    // Story playback has its own gesture controls and a dedicated video timeline.
+    // Do not inject the generic player overlay (play/pause and speaker buttons) into Stories.
+    if (video.closest(".tm-story-viewer")) return;
     if (video.closest("#chatMediaPreviewStage") && video.dataset.nativePlayerPreview === "skip") return;
     wired.add(video);
 

@@ -34,13 +34,7 @@
       media.setAttribute("controlslist","nodownload noremoteplayback");
       media.disablePictureInPicture=true;
       media.muted=true;
-      if(!media.parentElement.querySelector(".tm-story-mute")){
-        const mute=document.createElement("button");mute.type="button";mute.className="tm-story-mute";
-        mute.textContent="🔇";mute.setAttribute("aria-label","Unmute story");
-        mute.style.cssText="position:absolute;right:16px;top:calc(82px + env(safe-area-inset-top,0px));z-index:32;width:40px;height:40px;border:1px solid #ffffff55;border-radius:50%;background:#0008;color:white;font-size:18px";
-        mute.addEventListener("click",e=>{e.stopPropagation();media.muted=!media.muted;mute.textContent=media.muted?"🔇":"🔊";mute.setAttribute("aria-label",media.muted?"Unmute story":"Mute story");});
-        media.parentElement.appendChild(mute);
-      }
+      // Keep Story video muted for reliable autoplay; no speaker control is shown.
     }
   };
   const apply = viewer => {

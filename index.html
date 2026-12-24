@@ -12587,18 +12587,24 @@ async function checkMatchNotifications() {
         .select("show_message_text")
         .eq("user_id", me)
         .maybeSingle();
-      if (privacyError) console.warn("Could not load message notification privacy preference:", privacyError);
-      showMessageText = privacy?.show_message_text !== false;
+      if (privacyError) {
+        console.warn("Could not load message notification privacy preference:", privacyError);
+        showMessageText = false; // Fail closed: do not expose message text if privacy cannot be verified.
+      } else {
+        showMessageText = privacy?.show_message_text !== false;
+      }
     }
 
     const referencedMediaIds = [...new Set(unseenMessages.map(message => message.reply_to_media_id).filter(Boolean))];
     let viewOnceMediaIds = new Set();
+    let replyMediaMetadataVerified = true;
     if (referencedMediaIds.length) {
       const { data: referencedMedia, error: referencedMediaError } = await db
         .from("chat_media")
         .select("id,view_once")
         .in("id", referencedMediaIds);
       if (referencedMediaError) {
+        replyMediaMetadataVerified = false;
         console.warn("Could not verify View Once reply metadata:", referencedMediaError);
       } else {
         viewOnceMediaIds = new Set((referencedMedia || []).filter(media => media.view_once).map(media => media.id));
@@ -12614,7 +12620,8 @@ async function checkMatchNotifications() {
       if (justSentWithMedia) continue;
       if (document.visibilityState === "hidden" || activeChatUserId !== message.sender_id) {
         const senderName = senderNames.get(message.sender_id) || "A member";
-        const isViewOnceCaption = message.reply_to_media_id && viewOnceMediaIds.has(message.reply_to_media_id);
+        const isViewOnceCaption = message.reply_to_media_id &&
+          (!replyMediaMetadataVerified || viewOnceMediaIds.has(message.reply_to_media_id));
         const preview = !showMessageText
           ? "New message from " + senderName
           : isViewOnceCaption

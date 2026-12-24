@@ -127,3 +127,46 @@ body>.tm-story-reactions-sheet{
 }
 
 .tm-story-viewer .tm-story-caption{max-height:22vh!important;overflow-y:auto!important;overscroll-behavior:contain}
+
+
+/* Story viewer refinements: one timeline, optional sound, readable viewer sheets. */
+.tm-story-viewer .tm-story-progress{display:none!important}
+.tm-story-volume-control{
+  position:absolute;top:calc(env(safe-area-inset-top,0px) + 72px);right:14px;z-index:48;
+  display:flex;align-items:center;gap:9px;padding:7px 10px;
+  border:1px solid rgba(255,255,255,.24);border-radius:24px;
+  background:rgba(10,10,10,.78);backdrop-filter:blur(12px);
+}
+.tm-story-volume-button{
+  display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;
+  padding:0;border:0;border-radius:50%;background:transparent;color:#fff;
+}
+.tm-story-volume-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tm-story-volume-button.is-muted .tm-story-volume-wave{display:none}
+.tm-story-volume-slider{display:block!important;width:88px!important;height:4px!important;margin:0!important;padding:0!important;accent-color:#fff;touch-action:pan-x}
+.tm-story-viewers-sheet,.tm-story-reactions-sheet{color:#f7f5f0!important;background:#151515!important}
+.tm-story-viewers-sheet :is(h1,h2,h3,h4,p,span,strong,small,label,button,li),
+.tm-story-reactions-sheet :is(h1,h2,h3,h4,p,span,strong,small,label,button,li){color:inherit}
+.tm-story-viewers-sheet :is(p,span,small),.tm-story-reactions-sheet :is(p,span,small){color:#d0cbc2!important}
+.tm-story-viewers-sheet button,.tm-story-reactions-sheet button{color:#f7f5f0!important}
+html:has(body.light-theme) body .tm-story-viewers-sheet,
+html:has(body.light-theme) body .tm-story-reactions-sheet,
+html:has(body.light-theme) body>.tm-story-viewers-sheet,
+html:has(body.light-theme) body>.tm-story-reactions-sheet{
+  color:#242923!important;background:#fffdf8!important;border-color:#d8c9aa!important;
+  box-shadow:0 -14px 40px rgba(40,34,24,.18)!important;
+}
+html:has(body.light-theme) body .tm-story-viewers-sheet :is(h1,h2,h3,h4,p,span,strong,small,label,button,li),
+html:has(body.light-theme) body .tm-story-reactions-sheet :is(h1,h2,h3,h4,p,span,strong,small,label,button,li),
+html:has(body.light-theme) body>.tm-story-viewers-sheet :is(h1,h2,h3,h4,p,span,strong,small,label,button,li),
+html:has(body.light-theme) body>.tm-story-reactions-sheet :is(h1,h2,h3,h4,p,span,strong,small,label,button,li){
+  color:#242923!important;text-shadow:none!important;opacity:1!important;
+}
+html:has(body.light-theme) body .tm-story-viewers-sheet :is(small,.muted,.text-muted),
+html:has(body.light-theme) body .tm-story-reactions-sheet :is(small,.muted,.text-muted),
+html:has(body.light-theme) body>.tm-story-viewers-sheet :is(small,.muted,.text-muted),
+html:has(body.light-theme) body>.tm-story-reactions-sheet :is(small,.muted,.text-muted){color:#5b625b!important}
+html:has(body.light-theme) body .tm-story-viewers-sheet button,
+html:has(body.light-theme) body .tm-story-reactions-sheet button,
+html:has(body.light-theme) body>.tm-story-viewers-sheet button,
+html:has(body.light-theme) body>.tm-story-reactions-sheet button{color:#242923!important}

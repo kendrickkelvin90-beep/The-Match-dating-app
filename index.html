@@ -14609,9 +14609,14 @@ if (!people.length && !discoverEventCards.length) {
         console.warn("Could not check Super Like inventory; keeping the action locked.", inventoryError);
       }
 
-      // Super Likes are purchased and consumed from the Coin Store for every tier.
-      // The server enforces inventory consumption and the five-pack unit balance.
-      const hasSuperLikeAccess = hasSuperLikeInventory;
+      // Quarterly, Annual and legacy Premium include the Super Like entitlement.
+      // Other tiers use individual Super Likes purchased from the Coin Store.
+      let hasSuperLikeAccess = hasSuperLikeInventory;
+      try {
+        if (await matchIsPremium(currentUser.id)) hasSuperLikeAccess = true;
+      } catch (premiumError) {
+        console.warn("Could not verify Premium Super Like access; purchased inventory remains available.", premiumError);
+      }
       
 
 const discoverPanel=document.getElementById("discover");

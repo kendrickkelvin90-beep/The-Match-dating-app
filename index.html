@@ -21204,6 +21204,13 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
   close.setAttribute("aria-label","Close media");
   Object.assign(close.style,{width:"42px",height:"42px",border:"1px solid #555",borderRadius:"50%",background:"#171717",color:"#fff",fontSize:"22px"});
   toolbar.appendChild(close);
+  let countdownLabel = null;
+  if (autoCloseMs > 0) {
+    countdownLabel = document.createElement("span");
+    countdownLabel.textContent = "Closes in " + Math.ceil(autoCloseMs / 1000) + "s";
+    Object.assign(countdownLabel.style,{marginLeft:"auto",color:"#f5e3bd",fontSize:"13px",fontWeight:"700"});
+    toolbar.appendChild(countdownLabel);
+  }
   let saveButton = null;
   if (media.media_type === "image" && !media.view_once) {
     saveButton = document.createElement("button");
@@ -21258,10 +21265,12 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
   document.body.style.overflow = "hidden";
   let closed = false;
   let autoCloseTimer = null;
+  let autoCloseInterval = null;
   const closeViewer = () => {
     if (closed) return;
     closed = true;
     if (autoCloseTimer) clearTimeout(autoCloseTimer);
+    if (autoCloseInterval) clearInterval(autoCloseInterval);
     if (mediaElement.tagName === "VIDEO") {
       mediaElement.pause();
       mediaElement.removeAttribute("src");
@@ -21275,7 +21284,16 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
   const onKeyDown = event => { if (event.key === "Escape") closeViewer(); };
   close.onclick = closeViewer;
   window.addEventListener("keydown", onKeyDown);
-  if (autoCloseMs > 0) autoCloseTimer = setTimeout(closeViewer, autoCloseMs);
+  if (autoCloseMs > 0) {
+    const startedAt = Date.now();
+    const updateCountdown = () => {
+      const remaining = Math.max(0, Math.ceil((autoCloseMs - (Date.now() - startedAt)) / 1000));
+      if (countdownLabel) countdownLabel.textContent = "Closes in " + remaining + "s";
+    };
+    updateCountdown();
+    autoCloseInterval = setInterval(updateCountdown, 200);
+    autoCloseTimer = setTimeout(closeViewer, autoCloseMs);
+  }
   if (media.media_type === "video") {
     mediaElement.play().catch(() => {});
   } else {
@@ -21381,7 +21399,7 @@ for (const media of mediaRows || []) {
   metadata.appendChild(timeLabel);
   if (mine) {
     const delivery = document.createElement("span");
-    delivery.textContent = media.view_once && media.opened_at ? "✓ Opened" : "✓ Sent";
+    delivery.textContent = media.view_once ? (media.opened_at ? "✓ Opened" : "✓ View Once sent") : "✓ Sent";
     delivery.setAttribute("aria-label",media.view_once && media.opened_at ? "Opened" : "Sent");
     metadata.appendChild(delivery);
   }
@@ -21423,14 +21441,21 @@ for (const media of mediaRows || []) {
     frame.appendChild(metadata);
   };
 
-  if (media.view_once && !mine && media.opened_at) {
+  if (media.view_once && mine) {
+    frame.style.animation = "none";
+    frame.style.background = "#171717";
+    const sentOnce = document.createElement("div");
+    sentOnce.textContent = media.media_type === "video" ? "◉  View Once video sent" : "◉  View Once photo sent";
+    Object.assign(sentOnce.style,{padding:"20px",color:"#f5e3bd",fontSize:"13px",fontWeight:"700",textAlign:"center"});
+    frame.appendChild(sentOnce);
+  } else if (media.view_once && media.opened_at) {
     frame.style.animation = "none";
     frame.style.background = "#171717";
     const used = document.createElement("div");
     used.textContent = "Already opened";
     Object.assign(used.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px"});
     frame.appendChild(used);
-  } else if (media.view_once && !mine) {
+  } else if (media.view_once) {
     frame.style.animation = "none";
     frame.style.background = "#171717";
     const openOnce = document.createElement("button");
@@ -21452,7 +21477,7 @@ for (const media of mediaRows || []) {
           used.textContent = "Already opened";
           Object.assign(used.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px"});
           frame.append(used,metadata);
-        },media.media_type === "image" ? 10000 : 0);
+        },5000);
       } catch (error) {
         console.error("Opening View Once chat media failed:",error);
         openOnce.disabled = false;
@@ -23086,7 +23111,9 @@ if (uploadProgress) uploadProgress.classList.remove("active");
 
     status(
       "chatPageStatus",
-      mediaType === "image" ? "Photo sent." : "Video sent."
+      viewOnce
+        ? (mediaType === "image" ? "View Once photo sent." : "View Once video sent.")
+        : (mediaType === "image" ? "Photo sent." : "Video sent.")
     );
 
   } catch (error) {

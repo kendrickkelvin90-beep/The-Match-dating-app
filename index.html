@@ -8790,6 +8790,9 @@ function showChatActionMenu(item) {
   document.getElementById("chatItemActionSheet")?.remove();
   const overlay = document.createElement("div");
   overlay.id = "chatItemActionSheet";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Chat item actions");
   Object.assign(overlay.style, { position:"fixed", inset:"0", zIndex:"10120", display:"flex", alignItems:"flex-end", justifyContent:"center", background:"rgba(0,0,0,.58)", padding:"14px", paddingBottom:"max(14px,env(safe-area-inset-bottom))", boxSizing:"border-box" });
   const sheet = document.createElement("div");
   Object.assign(sheet.style, { width:"min(100%,480px)", padding:"12px", borderRadius:"20px", background:"#171513", border:"1px solid #6f572f", boxShadow:"0 16px 48px rgba(0,0,0,.4)", color:"#f5e8ce" });
@@ -8825,7 +8828,9 @@ function showChatActionMenu(item) {
     item.bubble?.remove();
     status("chatPageStatus", "Deleted from your chat.");
   }, true);
-  if (item.mine) {
+  const itemCreatedAt = item.kind === "media" ? item.media?.created_at : item.message?.created_at;
+  const withinUnsendWindow = itemCreatedAt && Date.now() - new Date(itemCreatedAt).getTime() <= 15 * 60 * 1000;
+  if (item.mine && withinUnsendWindow) {
     addAction("Delete for everyone", async () => {
       if (!await matchConfirm("Delete this " + (item.kind==="media"?"media":"message") + " for everyone? This cannot be undone.")) return;
       if (item.kind === "media") {

@@ -3,7 +3,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { S3Client, PutObjectCommand, DeleteObjectCommand, GetBucketCorsCommand, PutBucketCorsCommand } from "npm:@aws-sdk/client-s3";
 import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner";
 
-const allowedOrigins = new Set(["https://match.beyondthebinarymedia.online"]);
+const allowedOrigins = new Set([
+  "https://match.beyondthebinarymedia.online",
+  "https://chat-media.the-match-a9g.pages.dev",
+]);
 const categories = new Set(["stories", "chat_media", "verification_selfies", "event_posters"]);
 const maxBytes = 25 * 1024 * 1024;
 const referenceTables: Record<string, { table: string; column: string }> = {

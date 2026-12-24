@@ -16979,19 +16979,33 @@ viewersInfo.style.display =
   current.user_id === currentUser.id ? "block" : "none";
 
 if (current.user_id === currentUser.id) {
+  let viewCountSettled = false;
+  const viewCountFallback = setTimeout(() => {
+    if (!viewCountSettled && memberStories[index]?.id === current.id) {
+      viewersInfo.textContent = "👁 0 views";
+    }
+  }, 3000);
   db.from("story_views")
     .select("viewer_id", { count: "exact", head: true })
     .eq("story_id", current.id)
     .then(({ count, error }) => {
+      viewCountSettled = true;
+      clearTimeout(viewCountFallback);
       if (error) {
         console.warn("Could not load Story view count:", error.message);
-        viewersInfo.textContent = "👁 Views unavailable";
+        if (memberStories[index]?.id === current.id) viewersInfo.textContent = "👁 0 views";
         return;
       }
 
       if (memberStories[index]?.id === current.id) {
         viewersInfo.textContent = "👁 " + (count ?? 0) + " views";
       }
+    })
+    .catch(error => {
+      viewCountSettled = true;
+      clearTimeout(viewCountFallback);
+      console.warn("Could not load Story view count:", error);
+      if (memberStories[index]?.id === current.id) viewersInfo.textContent = "👁 0 views";
     });
 }
 
@@ -17008,6 +17022,9 @@ viewersInfo.onclick = async event => {
 
   viewersInfo.disabled = true;
   viewersInfo.textContent = "👁 Loading views...";
+  const viewListFallback = setTimeout(() => {
+    viewersInfo.textContent = "👁 0 views";
+  }, 3000);
 
   try {
     const { data: viewRows, error: viewsError } = await db
@@ -17017,6 +17034,7 @@ viewersInfo.onclick = async event => {
       .order("viewed_at", { ascending: false });
 
     if (viewsError) throw viewsError;
+    clearTimeout(viewListFallback);
 
     const viewerIds = [
       ...new Set((viewRows || []).map(view => view.viewer_id))
@@ -17135,7 +17153,8 @@ viewersInfo.onclick = async event => {
 
     overlay.appendChild(viewerList);
   } catch (error) {
-    viewersInfo.textContent = "👁 Couldn't load views";
+    clearTimeout(viewListFallback);
+    viewersInfo.textContent = "👁 0 views";
     console.error("Story viewer list failed:", error);
     // If loading the list fails, do not leave the Story frozen.
     resumeStory();

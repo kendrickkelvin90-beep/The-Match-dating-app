@@ -14,18 +14,14 @@
     const applyFit=()=>{
       const w=media.videoWidth||media.naturalWidth||0, h=media.videoHeight||media.naturalHeight||0;
       if(!w||!h)return;
-      const portrait=h>=w;
-      media.style.objectFit=portrait?"cover":"contain";
-      if(!portrait){
-        const area=media.parentElement;
-        if(area && !area.querySelector(".tm-story-blur-backdrop")){
-          const back=media.cloneNode(false);
-          back.removeAttribute("controls");back.removeAttribute("id");
-          back.className="tm-story-blur-backdrop";back.muted=true;back.autoplay=true;back.loop=true;back.removeAttribute("src");
-          back.src=media.currentSrc||media.src;if(back.tagName==="VIDEO")back.play().catch(()=>{});
-          area.insertBefore(back,media);
-        }
-      }
+      // Use one crisp, full-height media layer for both portrait and landscape stories.
+      // Landscape media may crop at the sides rather than filling unused space with a blurred duplicate.
+      media.classList.add("tm-story-media-main");
+      media.style.objectFit="cover";
+      media.style.width="100%";
+      media.style.height="100%";
+      media.style.maxWidth="none";
+      media.style.maxHeight="none";
     };
     media.addEventListener(media.tagName==="VIDEO"?"loadedmetadata":"load",applyFit,{once:true});
     if(media.complete || media.readyState>=1) applyFit();

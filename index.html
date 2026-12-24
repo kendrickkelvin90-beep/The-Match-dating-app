@@ -14748,6 +14748,18 @@ if (isNewHere) {
         photoCount.textContent="No photos";
       }
 
+      // Preload the next photo for this visible profile; retain the existing
+      // next-profile first-photo preload below.
+      const preloadDiscoverPhoto = url => {
+        if (!url) return;
+        const preloadImage = new Image();
+        preloadImage.decoding = "async";
+        preloadImage.src = url;
+      };
+      if (photoUrls.length > 1) {
+        preloadDiscoverPhoto(photoUrls[(photoIndex + 1) % photoUrls.length]);
+      }
+
       // Quietly preload the next profile's first photo while this card is visible.
       const nextPerson = discoverFeed[personIndex + 1];
       if (nextPerson && !nextPerson.__matchEvent) {
@@ -14779,10 +14791,31 @@ if (isNewHere) {
       const showPhotoAt = (nextIndex) => {
         if (!photoUrls.length) return;
         photoIndex = (nextIndex + photoUrls.length) % photoUrls.length;
-        photo.src = photoUrls[photoIndex];
+        const nextPhotoUrl = photoUrls[photoIndex];
+        const reducedPhotoMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+        if (reducedPhotoMotion) {
+          photo.src = nextPhotoUrl;
+          photo.style.opacity = "1";
+        } else {
+          photo.style.opacity = "0";
+          requestAnimationFrame(() => {
+            photo.src = nextPhotoUrl;
+            const revealPhoto = () => requestAnimationFrame(() => {
+              photo.style.opacity = "1";
+            });
+            if (photo.complete && photo.naturalWidth > 0) revealPhoto();
+            else {
+              photo.addEventListener("load", revealPhoto, { once: true });
+              photo.addEventListener("error", revealPhoto, { once: true });
+            }
+          });
+        }
         photoCount.textContent =
           (photoIndex + 1) + " of " + photoUrls.length + " photos";
         updatePhotoProgress();
+        if (photoUrls.length > 1) {
+          preloadDiscoverPhoto(photoUrls[(photoIndex + 1) % photoUrls.length]);
+        }
       };
       updatePhotoProgress();
 

@@ -117,6 +117,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/coin-wallet/super-like-setup.sql
       - name: Apply Discover Super Like migration to disposable database
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261105170000_discover_super_likes.sql
+      - name: Apply corrected Super Like entitlement and five-pack migration to disposable database
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261224150253_restore_premium_super_like_and_fix_five_pack_units.sql
       - name: Apply Profile Boost first-message ticket migration to disposable database
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261105180000_profile_boost_first_message_tickets.sql
       - name: Apply member feedback and Consistency Stars migration to disposable database

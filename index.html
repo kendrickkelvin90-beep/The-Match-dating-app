@@ -21447,7 +21447,7 @@ chatDiagnostic("loading-media");
 // Display private photo and video attachments in the conversation.
 const { data: mediaRows, error: mediaError } = await db
   .from("chat_media")
-  .select("id,sender_id,receiver_id,storage_path,media_type,view_once,opened_at,created_at,deleted_at,deleted_by")
+  .select("id,sender_id,receiver_id,storage_path,media_type,view_once,opened_at,created_at,deleted_at,deleted_by,reply_to_message_id,reply_to_media_id")
   .or(
     "and(sender_id.eq." + me + ",receiver_id.eq." + them + "),and(sender_id.eq." + them + ",receiver_id.eq." + me + ")"
   )
@@ -21508,6 +21508,15 @@ for (const media of mediaRows || []) {
     delivery.textContent = media.view_once ? (media.opened_at ? "✓ Opened" : "✓ View Once sent") : "✓ Sent";
     delivery.setAttribute("aria-label",media.view_once && media.opened_at ? "Opened" : "Sent");
     metadata.appendChild(delivery);
+  }
+  if (media.reply_to_message_id || media.reply_to_media_id) {
+    const mediaQuote = document.createElement("div");
+    const repliedText = media.reply_to_message_id
+      ? (data || []).find(item => item.id === media.reply_to_message_id)?.body || "Message"
+      : "Photo or video";
+    mediaQuote.textContent = "↪ " + String(repliedText).slice(0, 100);
+    mediaQuote.style.cssText = "max-width: min(75vw,340px);padding:7px 10px;margin:0 0 4px;border-left:3px solid #d2ad68;background:#171717;border-radius:7px;color:#f2d89f;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+    bubble.appendChild(mediaQuote);
   }
   frame.appendChild(metadata);
   const mediaOptionsButton = document.createElement("button");

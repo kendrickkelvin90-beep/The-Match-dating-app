@@ -8774,9 +8774,24 @@ function clearChatKeyboardLayout() {
   const messagesPage = $("messages");
   const conversation = $("activeConversation");
   const messageList = $("chatMessages");
-  [messagesPage, conversation, messageList].filter(Boolean).forEach(node => {
-    ["display","flex-direction","box-sizing","height","min-height","max-height","overflow","flex","overflow-y"].forEach(prop => node.style.removeProperty(prop));
-  });
+  if (messagesPage) {
+    ["display","flex-direction","box-sizing","height","min-height","max-height","overflow"].forEach(prop => messagesPage.style.removeProperty(prop));
+  }
+  if (conversation) {
+    conversation.style.setProperty("display", "flex");
+    conversation.style.setProperty("flex", "1 1 auto");
+    conversation.style.setProperty("min-height", "0");
+    conversation.style.setProperty("overflow", "hidden");
+  }
+  if (messageList) {
+    messageList.style.setProperty("display", "flex");
+    messageList.style.setProperty("flex", "1 1 auto");
+    messageList.style.setProperty("min-height", "120px");
+    messageList.style.setProperty("height", "auto");
+    messageList.style.setProperty("max-height", "none");
+    messageList.style.setProperty("flex-direction", "column");
+    messageList.style.setProperty("overflow-y", "auto");
+  }
 }
 
 if (!window.__matchChatKeyboardLayoutBound) {

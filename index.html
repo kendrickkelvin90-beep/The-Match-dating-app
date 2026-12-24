@@ -14609,14 +14609,9 @@ if (!people.length && !discoverEventCards.length) {
         console.warn("Could not check Super Like inventory; keeping the action locked.", inventoryError);
       }
 
-      // Premium members may send Super Likes without spending coin inventory.
-      // The database RPC independently enforces this entitlement.
-      let hasSuperLikeAccess = hasSuperLikeInventory;
-      try {
-        if (await matchIsPremium(currentUser.id)) hasSuperLikeAccess = true;
-      } catch (premiumError) {
-        console.warn("Could not verify Premium Super Like access; coin inventory remains the fallback.", premiumError);
-      }
+      // Super Likes are purchased and consumed from the Coin Store for every tier.
+      // The server enforces inventory consumption and the five-pack unit balance.
+      const hasSuperLikeAccess = hasSuperLikeInventory;
       
 
 const discoverPanel=document.getElementById("discover");

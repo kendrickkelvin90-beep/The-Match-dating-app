@@ -7676,7 +7676,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
 
 
 
-  <textarea id="chatMessageInput" maxlength="500" enterkeyhint="send"
+  <textarea id="chatMessageInput" maxlength="500" enterkeyhint="send" spellcheck="true" autocorrect="on" autocapitalize="sentences"
     placeholder="Message..." rows="1"></textarea>
   <span id="chatMessageCounter" aria-live="polite" hidden>0/500</span>
 
@@ -28764,58 +28764,153 @@ body:not(.light-theme) #verificationPage .verification-privacy,body:not(.light-t
 <link rel="stylesheet" href="/assets/fullscreen-v2.css?v=20261224a">
 
 
-<style id="tm-chat-input-mobile-polish-v1">
-#chatPage #chatMessageCounter {
-  flex:0 0 auto;
-  align-self:center;
-  color:#b9aa8b;
-  font-size:10px;
-  line-height:1;
-  white-space:nowrap;
+<style id="tm-chat-composer-redesign-v2">
+/* Composer-only redesign. Do not alter chatPage or message-list geometry. */
+#chatPage #chatComposer {
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:flex-end!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:8px 9px!important;
+  border:1px solid #353539!important;
+  border-radius:22px!important;
+  background:#111113!important;
 }
-#chatPage #chatMessageCounter[hidden] { display:none!important; }
-#chatPage:not(.hidden) {
-  height:var(--tm-chat-visual-height,100dvh)!important;
-  min-height:var(--tm-chat-visual-height,100dvh)!important;
-  max-height:var(--tm-chat-visual-height,100dvh)!important;
-  top:var(--tm-chat-visual-top,0px)!important;
-  bottom:auto!important;
+#chatPage #chatComposer #chatEmojiToggle,
+#chatPage #chatComposer #chatMediaButton {
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 36px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:transparent!important;
+  color:#e0c17c!important;
+  box-shadow:none!important;
+  font-size:22px!important;
+  line-height:1!important;
+}
+#chatPage #chatComposer #chatMessageInput {
+  box-sizing:border-box!important;
+  display:block!important;
+  flex:1 1 0!important;
+  width:0!important;
+  min-width:0!important;
+  min-height:42px!important;
+  max-height:120px!important;
+  margin:0!important;
+  padding:10px 11px!important;
+  border:0!important;
+  border-radius:13px!important;
+  outline:none!important;
+  background:transparent!important;
+  color:#f5f3ee!important;
+  font-size:16px!important;
+  line-height:1.35!important;
+  resize:none!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#chatPage #chatComposer #chatMessageInput::placeholder {
+  color:#a5a1a0!important;
+  opacity:1!important;
+}
+#chatPage #chatComposer #chatMessageCounter {
+  align-self:flex-end!important;
+  flex:0 0 auto!important;
+  padding:0 1px 7px!important;
+  color:#c4b48d!important;
+  font-size:10px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+#chatPage #chatComposer #chatMessageCounter[hidden] {display:none!important}
+#chatPage #chatComposer #sendChatMessage {
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 44px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:44px!important;
+  min-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,#e5c77f,#b98c42)!important;
+  color:#21180b!important;
+  box-shadow:none!important;
+  font-size:21px!important;
+  line-height:1!important;
+}
+#chatPage #chatComposer #sendChatMessage:disabled {
+  opacity:.55!important;
+}
+body.light-theme #chatPage #chatComposer {
+  background:#fffdf8!important;
+  border:1px solid #e3d6b8!important;
+}
+body.light-theme #chatPage #chatComposer #chatMessageInput {
+  background:transparent!important;
+  color:#241c12!important;
+}
+body.light-theme #chatPage #chatComposer #chatMessageInput::placeholder {
+  color:#8a7f6e!important;
+}
+body.light-theme #chatPage #chatComposer #chatEmojiToggle,
+body.light-theme #chatPage #chatComposer #chatMediaButton {
+  background:transparent!important;
+  color:#80612c!important;
+}
+body.light-theme #chatPage #chatComposer #chatMessageCounter {
+  color:#806c49!important;
 }
 @media(max-width:390px) {
-  #chatPage #chatMessageCounter { font-size:9px; }
+  #chatPage #chatComposer {gap:5px!important;padding:6px 7px!important}
+  #chatPage #chatComposer #chatEmojiToggle,
+  #chatPage #chatComposer #chatMediaButton {
+    flex-basis:36px!important;width:36px!important;min-width:36px!important;
+  }
 }
 </style>
-<script id="tm-chat-visual-viewport-v1">
+<script id="tm-chat-composer-viewport-v2">
 (function(){
-  const page=document.getElementById("chatPage");
   const input=document.getElementById("chatMessageInput");
   const messages=document.getElementById("chatMessages");
-  if(!page || !input || page.dataset.visualViewportReady==="true") return;
-  page.dataset.visualViewportReady="true";
+  const page=document.getElementById("chatPage");
+  if(!input || !messages || !page || page.dataset.composerViewportReady==="true") return;
+  page.dataset.composerViewportReady="true";
   const viewport=window.visualViewport;
   let frame=0;
-  const keepLatestVisible=()=>{
-    if(!messages || document.activeElement!==input || page.classList.contains("hidden")) return;
+  const keepNewestVisible=()=>{
+    if(document.activeElement!==input || page.classList.contains("hidden")) return;
     messages.scrollTop=messages.scrollHeight;
   };
-  const syncViewport=()=>{
+  const schedule=()=>{
     if(frame) cancelAnimationFrame(frame);
     frame=requestAnimationFrame(()=>{
       frame=0;
-      if(page.classList.contains("hidden")) return;
-      const height=viewport?.height || window.innerHeight;
-      const top=viewport?.offsetTop || 0;
-      page.style.setProperty("--tm-chat-visual-height",Math.max(240,Math.round(height))+"px");
-      page.style.setProperty("--tm-chat-visual-top",Math.round(top)+"px");
-      keepLatestVisible();
+      keepNewestVisible();
     });
   };
-  viewport?.addEventListener("resize",syncViewport,{passive:true});
-  viewport?.addEventListener("scroll",syncViewport,{passive:true});
-  window.addEventListener("resize",syncViewport,{passive:true});
-  input.addEventListener("focus",()=>{syncViewport();setTimeout(keepLatestVisible,80);});
-  input.addEventListener("blur",syncViewport);
-  syncViewport();
+  viewport?.addEventListener("resize",schedule,{passive:true});
+  viewport?.addEventListener("scroll",schedule,{passive:true});
+  window.addEventListener("resize",schedule,{passive:true});
+  input.addEventListener("focus",schedule);
+  input.addEventListener("input",schedule);
 })();
 </script>
 </body></html>

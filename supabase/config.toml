@@ -8,3 +8,7 @@ verify_jwt = false
 # independently authenticates owner-only create/disable actions.
 [functions.share-profile]
 verify_jwt = false
+
+# Chat media deletion is member-only and independently validates the caller JWT.
+[functions.delete-chat-media]
+verify_jwt = true

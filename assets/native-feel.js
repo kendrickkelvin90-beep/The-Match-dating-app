@@ -45,6 +45,7 @@
     let touchStartY = null;
 
     const isStory = video.style.position === "absolute" && video.parentElement === host;
+    loading.hidden = true;
     const setPlayingUI = () => {
       centre.textContent = video.paused ? "▶" : "Ⅱ";
       centre.setAttribute("aria-label", video.paused ? "Play video" : "Pause video");
@@ -57,6 +58,7 @@
     const updateProgress = () => {
       const duration = Number.isFinite(video.duration) ? video.duration : 0;
       seek.value = duration > 0 ? String(Math.round(video.currentTime / duration * 1000)) : "0";
+      seek.style.setProperty("--tm-video-progress", duration > 0 ? (video.currentTime / duration * 100) + "%" : "0%");
       time.textContent = formatTime(video.currentTime) + " / " + formatTime(duration);
     };
     const togglePlay = () => {

@@ -90,12 +90,12 @@ $premium$;
 
 select set_config('request.jwt.claim.sub','55555555-5555-4555-8555-555555555555',true);
 select public.test_expect_error(
-  $select public.send_super_like('22222222-2222-4222-8222-222222222222','super-like-no-stock')$,
+  $select$select public.send_super_like('22222222-2222-4222-8222-222222222222','super-like-no-stock')$select$,
   'NO_SUPER_LIKES'
 );
 select set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',true);
 select public.test_expect_error(
-  $select public.send_super_like('44444444-4444-4444-8444-444444444444','super-like-self')$,
+  $select$select public.send_super_like('44444444-4444-4444-8444-444444444444','super-like-self')$select$,
   'Choose another member'
 );
 rollback;

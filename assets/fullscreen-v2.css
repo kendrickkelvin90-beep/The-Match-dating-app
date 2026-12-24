@@ -1360,3 +1360,54 @@ html body.light-theme #chatPage #chatPageStatus:not(:empty) *,
 html body.light-theme #chatMediaPreview #chatMediaPreviewStatus:not(:empty) * {
   color: #241c12 !important;
 }
+
+
+/* Standalone chat photo/video messages — shared by Light and Dark themes. */
+#chatPage #chatMessages .chat-media-standalone,
+html body.light-theme #chatPage #chatMessages .chat-media-standalone,
+html body:not(.light-theme) #chatPage #chatMessages .chat-media-standalone {
+  display:flex!important;
+  width:fit-content!important;
+  max-width:75vw!important;
+  padding:0!important;
+  margin:7px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+#chatPage #chatMessages .chat-media-standalone::before,
+#chatPage #chatMessages .chat-media-standalone::after {
+  content:none!important;
+  display:none!important;
+}
+#chatPage #chatMessages .chat-media-frame {
+  width:min(75vw,340px)!important;
+  max-width:75vw!important;
+  border:0!important;
+  border-radius:16px!important;
+  box-shadow:none!important;
+  isolation:isolate;
+}
+#chatPage #chatMessages .chat-media-frame img,
+#chatPage #chatMessages .chat-media-frame video {
+  border:0!important;
+  border-radius:16px!important;
+  box-shadow:none!important;
+}
+#chatPage #chatMessages .chat-media-meta-overlay {
+  color:#fff!important;
+  background:rgba(0,0,0,.66)!important;
+  border:0!important;
+  border-radius:12px!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.7);
+}
+@keyframes chatMediaShimmer {
+  0% { background-position:200% 0; }
+  100% { background-position:-200% 0; }
+}
+html body.light-theme #chatPage #chatMessages .chat-media-standalone,
+html body:not(.light-theme) #chatPage #chatMessages .chat-media-standalone {
+  color:inherit!important;
+}

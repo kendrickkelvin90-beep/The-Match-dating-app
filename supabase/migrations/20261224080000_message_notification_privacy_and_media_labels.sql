@@ -35,10 +35,11 @@ begin
   from public.profiles
   where id = new.sender_id;
 
-  select coalesce(p.show_message_text, true)
-    into v_show_text
-  from public.member_push_notification_preferences p
-  where p.user_id = new.receiver_id;
+  select coalesce((
+    select p.show_message_text
+    from public.member_push_notification_preferences p
+    where p.user_id = new.receiver_id
+  ), true) into v_show_text;
 
   if new.reply_to_media_id is not null then
     select coalesce(cm.view_once, false),
@@ -121,10 +122,11 @@ begin
   from public.profiles
   where id = new.sender_id;
 
-  select coalesce(p.show_message_text, true)
-    into v_show_text
-  from public.member_push_notification_preferences p
-  where p.user_id = new.receiver_id;
+  select coalesce((
+    select p.show_message_text
+    from public.member_push_notification_preferences p
+    where p.user_id = new.receiver_id
+  ), true) into v_show_text;
 
   select exists (
     select 1
@@ -148,6 +150,7 @@ begin
     when not v_show_text then 'New message from ' || coalesce(v_name, 'A member')
     when coalesce(new.view_once, false) then 'New message'
     when new.media_type = 'video' then 'Video'
+    when new.media_type in ('audio', 'voice', 'voice_note') then 'Voice note'
     else 'Photo'
   end;
 

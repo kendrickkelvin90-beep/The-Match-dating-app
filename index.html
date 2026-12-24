@@ -21228,8 +21228,8 @@ function openChatMediaViewer(url, media, onClose) {
         saveButton.textContent = "Saved";
       } catch (error) {
         saveButton.disabled = false;
-        saveButton.textContent = "Save unavailable";
-        status("chatPageStatus", "Could not save photo: " + (error.message || friendly(error)), true);
+        saveButton.textContent = "Open photo to save";
+        saveButton.onclick = () => window.open(url,"_blank","noopener");
       }
     };
     toolbar.appendChild(saveButton);
@@ -21386,10 +21386,14 @@ for (const media of mediaRows || []) {
   bubble.appendChild(frame);
   insertBubbleInTimeOrder(bubble,media.created_at);
 
-  const showRetry = (message, retry) => {
+  const showRetry = (message, retry, mediaElement, loadingNode) => {
     frame.replaceChildren();
     frame.style.animation = "none";
     frame.style.background = "#171717";
+    if (mediaElement) {
+      mediaElement.style.display = "none";
+      frame.appendChild(mediaElement);
+    }
     const retryPanel = document.createElement("div");
     Object.assign(retryPanel.style,{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:"8px",padding:"16px",color:"#fff",textAlign:"center"});
     const errorText = document.createElement("span");
@@ -21398,7 +21402,19 @@ for (const media of mediaRows || []) {
     retryButton.type = "button";
     retryButton.textContent = "Retry";
     Object.assign(retryButton.style,{border:"1px solid #c6a15b",borderRadius:"18px",padding:"7px 15px",background:"#c6a15b",color:"#17120a",fontWeight:"700"});
-    retryButton.onclick = () => { retryButton.disabled = true; retryButton.textContent = "Retrying…"; retry(); };
+    retryButton.onclick = () => {
+      retryButton.disabled = true;
+      retryButton.textContent = "Retrying…";
+      frame.replaceChildren();
+      if (mediaElement) {
+        mediaElement.style.display = "block";
+        mediaElement.style.opacity = "0";
+        frame.appendChild(mediaElement);
+      }
+      if (loadingNode) frame.appendChild(loadingNode);
+      frame.appendChild(metadata);
+      retry();
+    };
     retryPanel.append(errorText,retryButton);
     frame.appendChild(retryPanel);
     frame.appendChild(metadata);
@@ -21471,7 +21487,7 @@ for (const media of mediaRows || []) {
         signedUrl = await getChatMediaSignedUrl(media,false);
         previewMedia.onload = () => { previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111"; };
         previewMedia.onloadeddata = () => { previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111"; };
-        previewMedia.onerror = () => showRetry("Media failed to load.",loadInlineMedia);
+        previewMedia.onerror = () => showRetry("Media failed to load.",loadInlineMedia,previewMedia,loading);
         previewMedia.src = signedUrl;
         if (!isImage) {
           previewMedia.addEventListener("loadedmetadata",() => { previewMedia.style.opacity="1"; loading.remove(); frame.style.animation="none"; frame.style.background="#111"; },{once:true});
@@ -21481,7 +21497,7 @@ for (const media of mediaRows || []) {
         }
       } catch (error) {
         console.error("Chat media preview failed:",error);
-        showRetry("Could not load media.",loadInlineMedia);
+        showRetry("Could not load media.",loadInlineMedia,previewMedia,loading);
       }
     };
     const openInlineViewer = async () => {

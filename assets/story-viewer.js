@@ -92,6 +92,7 @@
   };
   const scan=()=>{
     document.querySelectorAll(".tm-story-viewer").forEach(apply);
+    document.querySelectorAll(".tm-story-viewer [data-story-viewers=\"true\"]").forEach(list=>list.classList.add("tm-story-viewers-sheet"));
     document.querySelectorAll("body>div").forEach(panel=>{
       const heading=panel.querySelector("h2");
       if(heading && /^Viewers & reactions/.test(heading.textContent))panel.classList.add("tm-story-reactions-sheet");

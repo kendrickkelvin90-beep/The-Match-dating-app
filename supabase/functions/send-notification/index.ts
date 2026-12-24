@@ -290,6 +290,7 @@ async function sendFirebasePush(
   type: string,
   relatedUserId: unknown,
   notificationUrl: string,
+  notificationSoundEnabled: boolean,
 ): Promise<{ sent: number; failed: number }> {
   const rawServiceAccount = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
   if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
@@ -351,6 +352,17 @@ async function sendFirebasePush(
             notification: {
               title: title || "The Match",
               body: body || "You have a new notification.",
+            },
+            android: {
+              priority: "HIGH",
+              notification: {
+                channel_id: type === "message"
+                  ? (notificationSoundEnabled ? "match_messages" : "match_messages_silent")
+                  : (type === "match" || type === "like")
+                    ? (notificationSoundEnabled ? "match_matches" : "match_matches_silent")
+                    : "match_general",
+                tag: notificationId || undefined,
+              },
             },
             data: {
               notification_id: notificationId || "",
@@ -500,6 +512,7 @@ Deno.serve(async (req: Request) => {
           const delivery = await sendFirebasePush(
             userId, title, body, notificationId, type,
             notification?.related_user_id ?? null, notificationUrl,
+            pushPreferences?.notification_sound !== false,
           );
           firebaseSent = delivery.sent;
           firebaseFailed = delivery.failed;

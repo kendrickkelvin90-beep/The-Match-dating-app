@@ -222,49 +222,47 @@ async function shouldSuppressMessageNotification(
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   if (!supabaseUrl) throw new Error("SUPABASE_URL is not configured.");
 
-  // Fail closed when a message notification has no trustworthy sender identity.
-  if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(senderId) ||
-    senderId === recipientId
-  ) {
-    return true;
-  }
-
+  const validSender = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(senderId)
+    && senderId !== recipientId;
   const headers = {
     "apikey": serviceRoleJwt,
     "Authorization": `Bearer ${serviceRoleJwt}`,
   };
 
-  const moderationUrl = new URL("/rest/v1/member_moderation", supabaseUrl);
-  moderationUrl.searchParams.set("user_id", `eq.${senderId}`);
-  moderationUrl.searchParams.set("select", "status,expires_at");
-  moderationUrl.searchParams.set("limit", "1");
-  const moderationResponse = await fetch(moderationUrl, { headers });
-  if (!moderationResponse.ok) {
-    throw new Error("Could not verify message sender moderation status (" + moderationResponse.status + ").");
-  }
-  const moderationRows = await moderationResponse.json();
-  const moderation = moderationRows?.[0];
-  const isBanned = moderation?.status === "banned";
-  const isCurrentlySuspended = moderation?.status === "suspended" &&
-    typeof moderation?.expires_at === "string" &&
-    Date.parse(moderation.expires_at) > Date.now();
+  let suppressed = !validSender;
+  if (validSender) {
+    const moderationUrl = new URL("/rest/v1/member_moderation", supabaseUrl);
+    moderationUrl.searchParams.set("user_id", `eq.${senderId}`);
+    moderationUrl.searchParams.set("select", "status,expires_at");
+    moderationUrl.searchParams.set("limit", "1");
+    const moderationResponse = await fetch(moderationUrl, { headers });
+    if (!moderationResponse.ok) {
+      throw new Error("Could not verify message sender moderation status (" + moderationResponse.status + ").");
+    }
+    const moderationRows = await moderationResponse.json();
+    const moderation = moderationRows?.[0];
+    const isBanned = moderation?.status === "banned";
+    const isCurrentlySuspended = moderation?.status === "suspended" &&
+      typeof moderation?.expires_at === "string" &&
+      Date.parse(moderation.expires_at) > Date.now();
 
-  const blocksUrl = new URL("/rest/v1/member_blocks", supabaseUrl);
-  blocksUrl.searchParams.set(
-    "or",
-    `(and(blocker_id.eq.${senderId},blocked_id.eq.${recipientId}),and(blocker_id.eq.${recipientId},blocked_id.eq.${senderId}))`,
-  );
-  blocksUrl.searchParams.set("select", "blocker_id");
-  blocksUrl.searchParams.set("limit", "1");
-  const blocksResponse = await fetch(blocksUrl, { headers });
-  if (!blocksResponse.ok) {
-    throw new Error("Could not verify message block status (" + blocksResponse.status + ").");
+    const blocksUrl = new URL("/rest/v1/member_blocks", supabaseUrl);
+    blocksUrl.searchParams.set(
+      "or",
+      `(and(blocker_id.eq.${senderId},blocked_id.eq.${recipientId}),and(blocker_id.eq.${recipientId},blocked_id.eq.${senderId}))`,
+    );
+    blocksUrl.searchParams.set("select", "blocker_id");
+    blocksUrl.searchParams.set("limit", "1");
+    const blocksResponse = await fetch(blocksUrl, { headers });
+    if (!blocksResponse.ok) {
+      throw new Error("Could not verify message block status (" + blocksResponse.status + ").");
+    }
+    const blockRows = await blocksResponse.json();
+    const isBlocked = Array.isArray(blockRows) && blockRows.length > 0;
+    suppressed = isBanned || isCurrentlySuspended || isBlocked;
   }
-  const blockRows = await blocksResponse.json();
-  const isBlocked = Array.isArray(blockRows) && blockRows.length > 0;
 
-  if (!isBanned && !isCurrentlySuspended && !isBlocked) return false;
+  if (!suppressed) return false;
 
   // Remove only the newly inserted notification row so it cannot appear in-app
   // or be delivered as a phone push. No table or policy definition is changed.

@@ -303,3 +303,8 @@ html:has(body.light-theme) body>.tm-story-reactions-sheet .tm-story-reaction-sec
   background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.12) 55%,rgba(0,0,0,.48) 100%)!important;
   border-radius:0!important;box-shadow:none!important;
 }
+
+
+/* Preserve owner/viewer role visibility when the inline story renderer hides controls. */
+.tm-story-viewer .tm-story-reactions[style*="display: none"]{display:none!important}
+.tm-story-viewer .tm-story-reply[style*="display: none"]{display:none!important}

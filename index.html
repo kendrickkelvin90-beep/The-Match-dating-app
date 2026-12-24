@@ -16525,99 +16525,72 @@ if (story.user_id === currentUser.id) {
           reactionBar.appendChild(reactionButton);
         });
 
-        const storyReplyButton = document.createElement("button");
-        storyReplyButton.type = "button";
-        storyReplyButton.textContent = "Reply...";
+        const storyReplyButton = document.createElement("div");
+        storyReplyButton.className = "tm-story-reply";
         storyReplyButton.setAttribute("aria-label", "Reply to this Story");
         storyReplyButton.style.cssText =
-          "position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));" +
-          "transform:translateX(-50%);z-index:22;padding:12px 22px;min-height:46px;white-space:nowrap;" +
-          "border:1px solid rgba(231,199,127,.65);border-radius:24px;" +
-          "background:linear-gradient(110deg,#a97a2e,#e6c77f);color:#17120a;" +
-          "font-size:13px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.3);";
+          "position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));" +
+          "z-index:22;display:none;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;" +
+          "padding:5px 6px 5px 14px;border:1px solid rgba(255,255,255,.24);border-radius:26px;" +
+          "background:rgba(24,24,24,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);";
+        const storyReplyInput = document.createElement("input");
+        storyReplyInput.type = "text";
+        storyReplyInput.maxLength = 2000;
+        storyReplyInput.placeholder = "Reply to " + name + "...";
+        storyReplyInput.setAttribute("aria-label", "Write a reply to this Story");
+        storyReplyInput.autocomplete = "off";
+        storyReplyInput.style.cssText =
+          "flex:1;min-width:0;height:36px;padding:0;border:0;outline:0;background:transparent;" +
+          "color:#fff;font-size:14px;";
+        const storyReplySend = document.createElement("button");
+        storyReplySend.type = "button";
+        storyReplySend.textContent = "Send";
+        storyReplySend.style.cssText =
+          "flex:0 0 auto;min-width:58px;height:36px;padding:0 14px;border:0;border-radius:20px;" +
+          "background:linear-gradient(110deg,#b98b35,#e3c477);color:#17120a;font-weight:800;";
+        ["pointerdown","touchstart","touchmove","touchend","click"].forEach(type => {
+          storyReplyButton.addEventListener(type, event => event.stopPropagation(), {passive:true});
+        });
+        storyReplyInput.addEventListener("keydown", event => {
+          event.stopPropagation();
+          if (event.key === "Enter") {
+            event.preventDefault();
+            storyReplySend.click();
+          }
+        });
+        storyReplyButton.append(storyReplyInput, storyReplySend);
 
-        storyReplyButton.onclick = async event => {
+        storyReplySend.onclick = async event => {
           event.stopPropagation();
           const current = memberStories[index];
           if (!current || current.user_id === currentUser.id) return;
-          storyReplyButton.disabled = true;
+          const trimmedBody = storyReplyInput.value.trim();
+          if (!trimmedBody) return;
+          if (trimmedBody.length > 2000) {
+            alert("Messages can contain up to 2,000 characters.");
+            return;
+          }
+          storyReplySend.disabled = true;
           try {
+            // Recheck entitlement at send time; fail closed if the lookup fails.
             const isPremium = await matchIsPremium(currentUser.id);
-
             if (!isPremium) {
-              const premiumOverlay = document.createElement("div");
-              premiumOverlay.style.cssText =
-                "position:fixed;inset:0;z-index:100002;display:flex;" +
-                "align-items:center;justify-content:center;padding:22px;" +
-                "background:rgba(0,0,0,.8);";
-              const card = document.createElement("div");
-              card.style.cssText =
-                "position:relative;width:100%;max-width:360px;padding:26px 22px 22px;" +
-                "border:1px solid #806335;border-radius:22px;" +
-                "background:linear-gradient(155deg,#241e13,#0c0b09 72%);color:#fff;";
-              const close = document.createElement("button");
-              close.type = "button";
-              close.textContent = "✕";
-              close.setAttribute("aria-label", "Close Premium reminder");
-              close.style.cssText =
-                "position:absolute;right:13px;top:13px;width:34px;height:34px;" +
-                "border:1px solid #594a31;border-radius:50%;background:#211d16;color:#fff;";
-              close.onclick = () => premiumOverlay.remove();
-              const crown = document.createElement("div");
-              crown.textContent = "♛";
-              crown.style.cssText = "font-size:36px;color:#e3c477;margin-bottom:8px;";
-              const title = document.createElement("h2");
-              title.textContent = "Unlock Story replies";
-              title.style.cssText = "margin:0 30px 8px 0;color:#f0d49b;font-size:23px;";
-              const message = document.createElement("p");
-              message.textContent =
-                "Sending a message directly from a Story is a Premium feature. " +
-                "You can still message your existing matches from Chat.";
-              message.style.cssText = "color:#d0c8ba;line-height:1.55;font-size:14px;";
-              const upgrade = document.createElement("button");
-              upgrade.type = "button";
-              upgrade.textContent = "Explore Premium";
-              upgrade.style.cssText =
-                "width:100%;padding:13px;border:0;border-radius:12px;" +
-                "background:linear-gradient(110deg,#b98b35,#e3c477);" +
-                "color:#17120a;font-weight:800;";
-              upgrade.onclick = () => {
-                premiumOverlay.remove();
-                closeStory();
-                show("premium");
-              };
-              const later = document.createElement("button");
-              later.type = "button";
-              later.textContent = "Maybe later";
-              later.style.cssText =
-                "width:100%;padding:12px;margin-top:9px;border:1px solid #594a31;" +
-                "border-radius:12px;background:transparent;color:#eee;";
-              later.onclick = () => premiumOverlay.remove();
-              card.append(close,crown,title,message,upgrade,later);
-              premiumOverlay.appendChild(card);
-              document.body.appendChild(premiumOverlay);
-              return;
-            }
-
-            const body = await matchPrompt("Write a message to " + name + ":", "", { multiline: true, maxLength: 2000, title: "Reply to Story", placeholder: "Write your message..." });
-            if (body === null) return;
-            const trimmedBody = body.trim();
-            if (!trimmedBody) return;
-            if (trimmedBody.length > 2000) {
-              alert("Messages can contain up to 2,000 characters.");
+              storyReplyButton.style.display = "none";
               return;
             }
             const { error: sendError } = await db.from("messages").insert({
               sender_id: currentUser.id,
               receiver_id: current.user_id,
-              body: trimmedBody
+              body: trimmedBody,
+              story_id: current.id
             });
             if (sendError) throw sendError;
-            alert("Your message was sent.");
+            storyReplyInput.value = "";
+            storyReplyInput.placeholder = "Reply sent";
           } catch (error) {
             alert("Could not send your Story reply: " + friendly(error));
           } finally {
-            storyReplyButton.disabled = false;
+            storyReplySend.disabled = false;
           }
         };
 
@@ -16946,14 +16919,29 @@ reactionsInfo.onclick = async event => {
           storyAvatar.src = profilePhoto || storyAvatarFallback();
           storyProfileButton.setAttribute("aria-label","View " + storyOwnerName + "'s profile");
           discardStoryButton.style.display = current.user_id === currentUser.id ? "block" : "none";
-          storyReplyButton.style.display =
-            current.user_id === currentUser.id ? "none" : "block";
-          
-reactionBar.style.display =
-  current.user_id === currentUser.id ? "none" : "flex";
-   reactionsInfo.style.display =
-  current.user_id === currentUser.id ? "block" : "none";       
-reactionStatus.textContent = "";
+          const isOwnStory = current.user_id === currentUser.id;
+          storyReplyButton.style.display = "none";
+          storyReplyInput.value = "";
+          storyReplyInput.placeholder = "Reply to " + storyOwnerName + "...";
+          viewersInfo.style.display = isOwnStory ? "block" : "none";
+          reactionsInfo.style.display = isOwnStory ? "block" : "none";
+          viewersInfo.textContent = isOwnStory ? "👁 Loading views..." : "";
+          reactionBar.style.display = isOwnStory ? "none" : "flex";
+          reactionStatus.textContent = "";
+
+          // Only active Premium subscribers see the text-reply field.
+          // Free members retain emoji reactions, with no reply affordance.
+          if (!isOwnStory) {
+            try {
+              const canReply = await matchIsPremium(currentUser.id);
+              if (memberStories[index]?.id === current.id && canReply) {
+                storyReplyButton.style.display = "flex";
+              }
+            } catch (premiumCheckError) {
+              console.warn("Story reply entitlement could not be verified:", premiumCheckError);
+              storyReplyButton.style.display = "none";
+            }
+          }
 
 if(current.user_id!==currentUser.id){
             const {error:viewError}=await db

@@ -24,10 +24,20 @@ try {
       const data = payload?.data || {};
       const title = data.title || "The Match";
       const body = data.body || "You have a new notification.";
+      const sameOriginAsset = (value) => {
+        if (typeof value !== "string" || !value) return undefined;
+        try {
+          const url = new URL(value, self.location.origin);
+          return url.origin === self.location.origin ? url.href : undefined;
+        } catch {
+          return undefined;
+        }
+      };
       return self.registration.showNotification(title, {
         body,
-        icon: "/icons/notification-icon-192.png",
-        badge: "/icons/notification-badge-96.png",
+        icon: sameOriginAsset("/icons/notification-icon-192.png"),
+        badge: sameOriginAsset("/icons/notification-badge-96.png"),
+        image: sameOriginAsset(data.image),
         data: {
           url: data.action_url || "/",
           notification_id: data.notification_id || "",
@@ -46,8 +56,8 @@ try {
   console.warn("Firebase background messaging is unavailable in this browser:", error);
 }
 
-const CACHE_NAME = "the-match-shell-v70";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/coin-package-math.js"];
+const CACHE_NAME = "the-match-shell-v71";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/icons/notification-icon-192.png", "/icons/notification-badge-96.png", "/coin-package-math.js"];
 
 async function addDesignAssets(response) {
   if (!response || !response.ok) return response;

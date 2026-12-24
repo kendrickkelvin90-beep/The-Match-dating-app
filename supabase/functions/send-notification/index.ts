@@ -295,6 +295,11 @@ async function sendFirebasePush(
               notification: {
                 icon: "https://match.beyondthebinarymedia.online/icons/notification-icon-192.png",
                 badge: "https://match.beyondthebinarymedia.online/icons/notification-badge-96.png",
+                // Keep a sender-specific notification group on supported web-push clients.
+                tag: type === "message" && typeof relatedUserId === "string" && relatedUserId
+                  ? "match-message-" + relatedUserId
+                  : (notificationId || undefined),
+                renotify: false,
               },
             },
           },

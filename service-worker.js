@@ -101,6 +101,14 @@ self.addEventListener("notificationclick", (event) => {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {
         await client.focus();
         if ("navigate" in client) await client.navigate(target);
+        const relatedUserId = event.notification?.data?.related_user_id;
+        if (typeof relatedUserId === "string" && relatedUserId) {
+          client.postMessage({
+            type: "MATCH_OPEN_CHAT",
+            related_user_id: relatedUserId,
+            sender_name: event.notification?.title || "Chat"
+          });
+        }
         return;
       }
     }

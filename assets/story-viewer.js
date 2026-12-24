@@ -29,6 +29,11 @@
     };
     media.addEventListener(media.tagName==="VIDEO"?"loadedmetadata":"load",applyFit,{once:true});
     if(media.complete || media.readyState>=1) applyFit();
+    if(media.tagName!=="VIDEO"){
+      const viewer=media.closest(".tm-story-viewer");
+      const volumeControl=viewer?.querySelector(".tm-story-volume-control");
+      if(volumeControl)volumeControl.hidden=true;
+    }
     if(media.tagName==="VIDEO"){
       media.controls=false;media.playsInline=true;media.setAttribute("playsinline","");
       media.setAttribute("controlslist","nodownload noremoteplayback");
@@ -37,35 +42,60 @@
       media.volume=1;
       // Autoplay starts muted; viewers can enable sound and adjust volume themselves.
       const viewer=media.closest(".tm-story-viewer");
-      if(viewer && !viewer.querySelector(".tm-story-volume-control")){
-        const control=document.createElement("div");
-        control.className="tm-story-volume-control";
-        control.innerHTML='<button type="button" class="tm-story-volume-button" aria-label="Unmute Story" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z"/><path class="tm-story-volume-wave" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></button><input class="tm-story-volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Story volume" />';
-        const button=control.querySelector("button");
+      if(viewer){
+        let control=viewer.querySelector(".tm-story-volume-control");
+        if(!control){
+          control=document.createElement("div");
+          control.className="tm-story-volume-control";
+          control.innerHTML='<button type="button" class="tm-story-volume-button" aria-label="Unmute Story" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z"/><path class="tm-story-volume-wave" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></button><input class="tm-story-volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Story volume" />';
+          const button=control.querySelector("button");
+          const slider=control.querySelector("input");
+          const activeVideo=()=>viewer.querySelector("video:not(.tm-story-blur-backdrop)");
+          const update=()=>{
+            const active=activeVideo();if(!active)return;
+            const audible=!active.muted && active.volume>0;
+            button.setAttribute("aria-label",audible?"Mute Story":"Unmute Story");
+            button.setAttribute("aria-pressed",String(audible));
+            button.classList.toggle("is-muted",!audible);
+            slider.value=String(active.volume);
+          };
+          button.addEventListener("click",event=>{
+            event.stopPropagation();
+            const active=activeVideo();if(!active)return;
+            if(active.muted || active.volume===0){active.muted=false;if(active.volume===0)active.volume=0.7;}
+            else active.muted=true;
+            update();
+          });
+          slider.addEventListener("input",event=>{
+            event.stopPropagation();
+            const active=activeVideo();if(!active)return;
+            active.volume=Number(slider.value);
+            active.muted=active.volume===0;
+            update();
+          });
+          control.addEventListener("click",event=>event.stopPropagation());
+          viewer.appendChild(control);
+        }
+        control.hidden=false;
+        if(!media.dataset.storyVolumeWired){
+          media.dataset.storyVolumeWired="1";
+          media.addEventListener("volumechange",()=>{
+            const slider=control.querySelector("input");
+            const button=control.querySelector("button");
+            if(viewer.querySelector("video:not(.tm-story-blur-backdrop)")!==media)return;
+            const audible=!media.muted && media.volume>0;
+            button.setAttribute("aria-label",audible?"Mute Story":"Unmute Story");
+            button.setAttribute("aria-pressed",String(audible));
+            button.classList.toggle("is-muted",!audible);
+            slider.value=String(media.volume);
+          });
+        }
         const slider=control.querySelector("input");
-        const update=()=>{
-          const audible=!media.muted && media.volume>0;
-          button.setAttribute("aria-label",audible?"Mute Story":"Unmute Story");
-          button.setAttribute("aria-pressed",String(audible));
-          button.classList.toggle("is-muted",!audible);
-          slider.value=String(media.volume);
-        };
-        button.addEventListener("click",event=>{
-          event.stopPropagation();
-          if(media.muted || media.volume===0){media.muted=false;if(media.volume===0)media.volume=0.7;}
-          else media.muted=true;
-          update();
-        });
-        slider.addEventListener("input",event=>{
-          event.stopPropagation();
-          media.volume=Number(slider.value);
-          media.muted=media.volume===0;
-          update();
-        });
-        control.addEventListener("click",event=>event.stopPropagation());
-        viewer.appendChild(control);
-        media.addEventListener("volumechange",update);
-        update();
+        const button=control.querySelector("button");
+        button.setAttribute("aria-label","Unmute Story");
+        button.setAttribute("aria-pressed","false");
+        button.classList.add("is-muted");
+        slider.value="1";
       }
     }
   };

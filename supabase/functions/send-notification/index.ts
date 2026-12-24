@@ -137,7 +137,7 @@ async function getMemberPushPreferences(userId: string, serviceRoleJwt: string) 
   if (!supabaseUrl) throw new Error("SUPABASE_URL is not configured.");
   const preferencesUrl = new URL("/rest/v1/member_push_notification_preferences", supabaseUrl);
   preferencesUrl.searchParams.set("user_id", `eq.${userId}`);
-  preferencesUrl.searchParams.set("select", "match_notifications,like_notifications,message_notifications,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications");
+  preferencesUrl.searchParams.set("select", "match_notifications,like_notifications,message_notifications,show_message_text,notification_sound,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications");
   const response = await fetch(preferencesUrl, {
     headers: {
       "apikey": serviceRoleJwt,
@@ -153,6 +153,8 @@ async function getMemberPushPreferences(userId: string, serviceRoleJwt: string) 
     match_notifications: true,
     like_notifications: true,
     message_notifications: true,
+    show_message_text: true,
+    notification_sound: true,
     story_notifications: true,
     event_notifications: true,
     profile_view_notifications: true,
@@ -537,6 +539,13 @@ Deno.serve(async (req: Request) => {
             android_group: type === "message" && typeof notification?.related_user_id === "string"
               ? "match-message-" + notification.related_user_id
               : undefined,
+            // Native Android channels are created by the Capacitor shell.
+            // The silent variants respect the member's saved sound preference.
+            existing_android_channel_id: type === "message"
+              ? (pushPreferences?.notification_sound === false ? "match_messages_silent" : "match_messages")
+              : (type === "match" || type === "like")
+                ? (pushPreferences?.notification_sound === false ? "match_matches_silent" : "match_matches")
+                : "match_general",
             idempotency_key: notificationId || undefined,
           }),
         });

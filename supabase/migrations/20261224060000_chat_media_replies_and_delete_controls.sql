@@ -35,7 +35,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_message public.messages%rowtype;
   v_media public.chat_media%rowtype;
@@ -66,7 +66,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists validate_chat_media_reply on public.chat_media;
 create trigger validate_chat_media_reply

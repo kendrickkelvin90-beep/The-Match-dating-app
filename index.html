@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="stylesheet" href="/assets/story-viewer.css?v=4">
+<link rel="stylesheet" href="/assets/story-viewer.css?v=5">
 <meta name="google-site-verification" content="wIoEHZO0Njsv0qLKtEH6NogDh64XGzFtpD4k5Tj4viQ" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -17242,7 +17242,10 @@ viewersInfo.onclick = async event => {
                 height: "100%",
                 maxWidth: "100vw",
                 maxHeight: "100dvh",
-                objectFit: "contain",
+                objectFit: "cover",
+                objectPosition: "center center",
+                maxWidth: "none",
+                maxHeight: "none",
                 borderRadius: "0",
                 background: "#000"
               });
@@ -17250,12 +17253,27 @@ viewersInfo.onclick = async event => {
               mediaArea.appendChild(media);
 
               if (current.media_type === "video") {
-                // Try audible autoplay first. Browsers that block it fall back to muted playback.
-                media.play().catch(() => {
-                  media.muted = true;
-                  const fallbackSoundControl = overlay.querySelector(".tm-story-volume-control");
-                  if (fallbackSoundControl) fallbackSoundControl.hidden = false;
-                  media.play().catch(() => {});
+                // Start at full volume with sound. Never silently switch the Story to muted playback.
+                // If the browser blocks audible autoplay, keep the video unmuted and expose the sound control.
+                media.muted = false;
+                media.volume = 1;
+                media.autoplay = true;
+                media.preload = "auto";
+                media.play().catch(error => {
+                  media.dataset.storyAutoplayBlocked = "1";
+                  console.info("Audible Story autoplay was blocked by browser policy:", error?.name || error);
+                  const revealSoundControl = () => {
+                    const soundControl = overlay.querySelector(".tm-story-volume-control");
+                    if (soundControl) soundControl.hidden = false;
+                  };
+                  revealSoundControl();
+                  const soundObserver = new MutationObserver(() => {
+                    if (overlay.querySelector(".tm-story-volume-control")) {
+                      revealSoundControl();
+                      soundObserver.disconnect();
+                    }
+                  });
+                  soundObserver.observe(overlay, { childList: true, subtree: true });
                 });
                 // A separate, minimal video timeline tracks the actual media time.
                 // The segmented bar above remains the Story-to-Story progress indicator.
@@ -30071,7 +30089,7 @@ html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatMessages {
 })();
 </script>
   <script defer src="/assets/native-feel.js?v=2"></script>
-<script defer src="/assets/story-viewer.js?v=5"></script>
+<script defer src="/assets/story-viewer.js?v=6"></script>
 </body></html>
 
 

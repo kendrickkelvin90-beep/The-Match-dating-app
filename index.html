@@ -24194,6 +24194,12 @@ show("reset");
 
       if (allowed) {
         await showProfile(user, true);
+        const pendingChatId = new URLSearchParams(window.location.search).get("matchChat");
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pendingChatId || "") && pendingChatId !== user.id) {
+          await openChat(pendingChatId, "Chat");
+          const cleanUrl = window.location.pathname + window.location.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
       }
     } else {
       currentUser = null;

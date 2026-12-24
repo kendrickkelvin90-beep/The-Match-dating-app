@@ -21622,7 +21622,7 @@ for (const media of mediaRows || []) {
           const used = document.createElement("div");
           used.textContent = "Already opened";
           Object.assign(used.style,{padding:"20px",color:"#c8c8c8",fontSize:"13px"});
-          frame.append(used,metadata);
+          frame.append(used,metadata,mediaOptionsButton);
         },media.media_type === "image" ? 5000 : 0);
       } catch (error) {
         console.error("Opening View Once chat media failed:",error);

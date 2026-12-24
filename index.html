@@ -12581,7 +12581,7 @@ async function checkMatchNotifications() {
       ) {
         const senderName = senderNames.get(message.sender_id) || "A member";
         const messagePreview = String(message.body || "You received a message")
-          .replace(/\\s+/g, " ")
+          .replace(/ {2,}/g, " ")
           .trim()
           .slice(0, 100);
         showMatchNotification(

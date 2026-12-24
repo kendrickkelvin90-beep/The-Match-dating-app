@@ -20818,6 +20818,16 @@ function openChemistryStarter(userId, userName) {
 }
 
 window.matchOpenChatFromNotification = (userId, userName) => openChat(userId, userName);
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", event => {
+    if (event.data?.type === "MATCH_OPEN_CHAT" && event.data.related_user_id) {
+      window.matchOpenChatFromNotification(
+        event.data.related_user_id,
+        event.data.sender_name || "Chat"
+      );
+    }
+  });
+}
 async function openChat(userId, userName){
   if(!currentUser || !userId || userId === currentUser.id){
     status("messagesStatus","Unable to open this conversation.",true);

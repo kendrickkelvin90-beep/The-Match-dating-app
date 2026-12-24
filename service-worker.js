@@ -100,7 +100,6 @@ self.addEventListener("notificationclick", (event) => {
     for (const client of windows) {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {
         await client.focus();
-        if ("navigate" in client) await client.navigate(target);
         const relatedUserId = event.notification?.data?.related_user_id;
         if (typeof relatedUserId === "string" && relatedUserId) {
           client.postMessage({
@@ -108,6 +107,8 @@ self.addEventListener("notificationclick", (event) => {
             related_user_id: relatedUserId,
             sender_name: event.notification?.title || "Chat"
           });
+        } else if ("navigate" in client) {
+          await client.navigate(target);
         }
         return;
       }

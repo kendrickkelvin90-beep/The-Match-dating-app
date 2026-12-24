@@ -6474,6 +6474,151 @@ body.light-theme #discover #createStoryButton > span:last-child {
 body.light-theme #notificationsPage .notification-filter::before{filter:brightness(.78) sepia(.25)}
 body.light-theme #notificationsPage .notification-filter.active::before{filter:brightness(.55) sepia(.35)}
 </style>
+
+<style id="tm-chat-composer-force-override-v3">
+/* TEMP TEST: high-specificity composer overrides, intentionally last in the head. */
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer {
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:flex-end!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:8px 0!important;
+  padding:8px 9px!important;
+  border:1px solid #353539!important;
+  border-radius:14px!important;
+  background:#111113!important;
+  box-shadow:none!important;
+  outline:4px solid #ff2525!important;
+  outline-offset:2px!important;
+  position:relative!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer::after {
+  content:"TEMP TEST"!important;
+  position:absolute!important;
+  top:-17px!important;
+  right:8px!important;
+  padding:2px 6px!important;
+  border-radius:4px!important;
+  background:#ff2525!important;
+  color:#fff!important;
+  font:700 10px/1.2 Arial,sans-serif!important;
+  letter-spacing:.04em!important;
+  z-index:20!important;
+  pointer-events:none!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatEmojiToggle,
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMediaButton {
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 36px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:36px!important;
+  min-width:36px!important;
+  max-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  max-height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:transparent!important;
+  color:#e0c17c!important;
+  box-shadow:none!important;
+  font-size:21px!important;
+  line-height:1!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageInput {
+  box-sizing:border-box!important;
+  display:block!important;
+  flex:1 1 0%!important;
+  width:0!important;
+  min-width:0!important;
+  min-height:42px!important;
+  max-height:120px!important;
+  margin:0!important;
+  padding:10px 11px!important;
+  border:0!important;
+  border-radius:10px!important;
+  outline:0!important;
+  background:transparent!important;
+  color:#f5f3ee!important;
+  box-shadow:none!important;
+  font-size:16px!important;
+  line-height:1.35!important;
+  resize:none!important;
+  overflow-y:auto!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageInput::placeholder {
+  color:#a5a1a0!important;
+  opacity:1!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageCounter {
+  flex:0 0 auto!important;
+  align-self:flex-end!important;
+  margin:0!important;
+  padding:0 1px 7px!important;
+  color:#c4b48d!important;
+  font-size:10px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageCounter[hidden] {
+  display:none!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer #sendChatMessage {
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 44px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:44px!important;
+  min-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,#e5c77f,#b98c42)!important;
+  color:#21180b!important;
+  box-shadow:none!important;
+  font-size:21px!important;
+  line-height:1!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatComposer #sendChatMessage:disabled {
+  opacity:.55!important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer {
+  background:#fffdf8!important;
+  border:1px solid #e3d6b8!important;
+  border-radius:14px!important;
+  box-shadow:none!important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageInput {
+  background:transparent!important;
+  color:#241c12!important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageInput::placeholder {
+  color:#8a7f6e!important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatEmojiToggle,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMediaButton {
+  background:transparent!important;
+  color:#80612c!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageCounter {
+  color:#806c49!important;
+}
+</style>
+
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>

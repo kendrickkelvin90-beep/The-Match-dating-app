@@ -133,8 +133,8 @@
         const registration = await navigator.serviceWorker.ready;
         await registration.showNotification(title, {
           body,
-          icon: "/icons/file_00000000194481f48390cd96271ae5c9.png",
-          badge: "/icons/file_00000000194481f48390cd96271ae5c9.png",
+          icon: "/icons/notification-icon-192.png",
+          badge: "/icons/notification-badge-96.png",
           data: payload?.data || {},
           tag: payload?.data?.notification_id || undefined
         });

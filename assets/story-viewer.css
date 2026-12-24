@@ -229,3 +229,12 @@ html:has(body.light-theme) body>.tm-story-reactions-sheet .tm-story-reaction-ava
 html:has(body.light-theme) body>.tm-story-reactions-sheet .tm-story-reaction-section-title{
   color:#80612c!important;
 }
+
+/* Story sound controls stay tucked away until a volume interaction is detected. */
+.tm-story-viewer .tm-story-volume-control[hidden]{display:none!important}
+.tm-story-viewer .tm-story-volume-button{
+  color:#fff!important;background:transparent!important;text-shadow:none!important;
+  -webkit-appearance:none!important;appearance:none!important;line-height:1!important;
+}
+.tm-story-viewer .tm-story-volume-button svg,
+.tm-story-viewer .tm-story-volume-button svg path{color:#fff!important;stroke:#fff!important;opacity:1!important}

@@ -12644,7 +12644,7 @@ async function checkMatchNotifications() {
           ? "New message from " + senderName
           : isViewOnceCaption
             ? "New message"
-            : String(message.body || "You received a message").replace(/ {2,}/g, " ").trim().slice(0, 100);
+            : String(message.body || "You received a message").replace(/\s+/g, " ").trim().slice(0, 100);
         showMatchNotification(senderName, preview || "You received a message", "message", message.sender_id);
       }
     }

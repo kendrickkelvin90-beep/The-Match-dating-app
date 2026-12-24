@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="stylesheet" href="/assets/story-viewer.css?v=1">
 <meta name="google-site-verification" content="wIoEHZO0Njsv0qLKtEH6NogDh64XGzFtpD4k5Tj4viQ" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -16526,7 +16527,7 @@ if (story.user_id === currentUser.id) {
 
         const storyReplyButton = document.createElement("button");
         storyReplyButton.type = "button";
-        storyReplyButton.textContent = "Reply to Story";
+        storyReplyButton.textContent = "Reply...";
         storyReplyButton.setAttribute("aria-label", "Reply to this Story");
         storyReplyButton.style.cssText =
           "position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));" +
@@ -16674,12 +16675,19 @@ reactionsInfo.onclick = async event => {
 
     if (error) throw error;
 
-    if (!reactions || reactions.length === 0) {
-      alert("Nobody has reacted to this Story yet.");
+    const { data: viewRows, error: viewRowsError } = await db
+      .from("story_views")
+      .select("viewer_id,viewed_at")
+      .eq("story_id", current.id)
+      .order("viewed_at", { ascending: false });
+    if (viewRowsError) throw viewRowsError;
+    const viewerIds = [...new Set((viewRows || []).map(row => row.viewer_id))];
+    if ((!reactions || reactions.length === 0) && viewerIds.length === 0) {
+      alert("No views or reactions yet.");
       return;
     }
 
-    const ids = [...new Set(reactions.map(r => r.user_id))];
+    const ids = [...new Set([...(reactions || []).map(r => r.user_id), ...viewerIds])];
 
     const { data: profiles, error: profilesError } = await db
       .from("profiles")
@@ -16699,8 +16707,23 @@ reactionsInfo.onclick = async event => {
       "color:white;padding:24px 16px;overflow:auto;";
 
     const title = document.createElement("h2");
-    title.textContent = "Story reactions (" + reactions.length + ")";
+    title.textContent = "Viewers & reactions";
     panel.appendChild(title);
+
+    const viewersHeading = document.createElement("h3");
+    viewersHeading.textContent = "Viewers (" + viewerIds.length + ")";
+    viewersHeading.style.cssText = "margin:18px 0 8px;color:#C9A24B;font-size:14px";
+    panel.appendChild(viewersHeading);
+    viewerIds.forEach(viewerId => {
+      const person = document.createElement("div");
+      person.textContent = (names.get(viewerId) || "The Match member") + " · viewed";
+      person.style.cssText = "padding:10px 2px;border-bottom:1px solid #ffffff1c;color:#fff;font-size:14px";
+      panel.appendChild(person);
+    });
+    const reactionsHeading = document.createElement("h3");
+    reactionsHeading.textContent = "Reactions (" + (reactions || []).length + ")";
+    reactionsHeading.style.cssText = "margin:18px 0 8px;color:#C9A24B;font-size:14px";
+    panel.appendChild(reactionsHeading);
 
     const closeButton = document.createElement("button");
     closeButton.type = "button";
@@ -17090,6 +17113,20 @@ viewersInfo.onclick = async event => {
   }
 
   if(!overlay.isConnected)return;
+  const nextStory = memberStories[index + 1];
+  if (nextStory?.media_url) {
+    void (async () => {
+      try {
+        let nextUrl = "";
+        if (nextStory.media_url.startsWith("b2://")) nextUrl = await resolveB2MediaUrl("stories", nextStory.media_url);
+        else { const { data, error } = await db.storage.from("story-media").createSignedUrl(nextStory.media_url, 300); if (error) throw error; nextUrl = data?.signedUrl || ""; }
+        if (!nextUrl) return;
+        const preload = document.createElement(nextStory.media_type === "video" ? "video" : "img");
+        if (nextStory.media_type === "video") preload.preload = "auto";
+        preload.src = nextUrl;
+      } catch (preloadError) { console.debug("Next Story preload skipped:", preloadError); }
+    })();
+  }
   if(!storyUrl){
     mediaArea.textContent="Could not load this Story media.";
   }else{
@@ -29950,6 +29987,7 @@ html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatMessages {
 })();
 </script>
   <script defer src="/assets/native-feel.js?v=1"></script>
+<script defer src="/assets/story-viewer.js?v=1"></script>
 </body></html>
 
 

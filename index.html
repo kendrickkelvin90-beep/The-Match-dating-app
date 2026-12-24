@@ -21268,7 +21268,9 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
   let autoCloseInterval = null;
   let viewOnceHistoryEntry = false;
   let handlingViewOnceBack = false;
-  const onViewOncePopState = () => {
+  const onViewOncePopState = event => {
+    // Intercept Android/browser Back before the app-wide back handler can leave the chat.
+    event.stopImmediatePropagation();
     handlingViewOnceBack = true;
     viewOnceHistoryEntry = false;
     closeViewer();
@@ -21286,10 +21288,12 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
     overlay.remove();
     document.body.style.overflow = previousOverflow;
     window.removeEventListener("keydown", onKeyDown);
-    window.removeEventListener("popstate", onViewOncePopState);
     if (viewOnceHistoryEntry && !handlingViewOnceBack) {
+      // X closes the viewer and consumes its temporary history entry without leaving chat.
       viewOnceHistoryEntry = false;
       history.back();
+    } else {
+      window.removeEventListener("popstate", onViewOncePopState);
     }
     if (typeof onClose === "function") onClose();
   };
@@ -21309,7 +21313,7 @@ function openChatMediaViewer(url, media, onClose, autoCloseMs = 0) {
     // Replay is allowed until this viewer closes; Android/browser Back ends the one-time session.
     history.pushState({ chatMediaViewOnce: true }, "");
     viewOnceHistoryEntry = true;
-    window.addEventListener("popstate", onViewOncePopState, { once: true });
+    window.addEventListener("popstate", onViewOncePopState, { once: true, capture: true });
   }
   if (media.media_type === "video") {
     mediaElement.play().catch(() => {});

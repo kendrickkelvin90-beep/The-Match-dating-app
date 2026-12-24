@@ -8155,6 +8155,8 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
       <label for="pushPrefMatches" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMatches" type="checkbox" checked disabled><span>New matches</span></label>
       <label for="pushPrefLikes" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefLikes" type="checkbox" checked disabled><span>New likes</span></label>
       <label for="pushPrefMessages" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMessages" type="checkbox" checked disabled><span>New messages</span></label>
+      <label for="pushPrefMessageText" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMessageText" type="checkbox" checked disabled><span>Show message text in notifications</span></label>
+      <label for="matchNotificationSoundToggle" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="matchNotificationSoundToggle" type="checkbox" checked><span>Notification sound</span></label>
       <label for="pushPrefStories" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefStories" type="checkbox" checked disabled><span>New Stories</span></label>
       <label for="pushPrefEvents" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefEvents" type="checkbox" checked disabled><span>New events</span></label>
       <label for="pushPrefProfileViews" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefProfileViews" type="checkbox" checked disabled><span>Profile views</span></label>
@@ -12243,8 +12245,15 @@ let notificationSoundContext = null;
 let knownReceivedLikes = new Set();
   let knownReceivedLikeCount = 0;
 let knownReceivedMessageIds = new Set();
+let knownReceivedMediaIds = new Set();
+
+function isMatchNotificationSoundEnabled() {
+  const userId = currentUser?.id || "guest";
+  return localStorage.getItem("matchNotificationSoundEnabled_" + userId) !== "false";
+}
 
 function playMatchSound(type) {
+  if (!isMatchNotificationSoundEnabled()) return;
   try {
     const AudioContextClass =
       window.AudioContext || window.webkitAudioContext;
@@ -12306,7 +12315,7 @@ async function requestMatchNotificationPermission() {
 }
 
 
-function showTopNotification(title, body, type) {
+function showTopNotification(title, body, type, relatedUserId = null) {
   let toast = document.getElementById("matchTopToast");
 
   if (!toast) {
@@ -12371,8 +12380,12 @@ function showTopNotification(title, body, type) {
       void loadMatchPageOnce("matches", loadMyMatches);
     
     } else if (type === "message") {
-      show("messages");
-      void loadMatchPageOnce("messages", loadMyConversations);
+      if (relatedUserId && relatedUserId !== currentUser?.id) {
+        void openChat(relatedUserId, title);
+      } else {
+        show("messages");
+        void loadMatchPageOnce("messages", loadMyConversations);
+      }
     } else if (type === "premium") {
       show("premium");
     }
@@ -12427,9 +12440,9 @@ async function maybeShowPremiumPromotion() {
   }
 }
 
-function showMatchNotification(title, body, type) {
+function showMatchNotification(title, body, type, relatedUserId = null) {
   playMatchSound(type);
-  showTopNotification(title, body, type);
+  showTopNotification(title, body, type, relatedUserId);
 
   // OneSignal delivers system push through the installed PWA service worker.
   // Avoid a second browser-created Notification, which can show a generic
@@ -12504,12 +12517,17 @@ async function checkMatchNotifications() {
     await updateAccountCounts();
     await loadNotificationBadge();
 
-        const [likesResult, messagesResult] = await Promise.all([
+        const [likesResult, messagesResult, mediaResult] = await Promise.all([
       db.rpc("get_my_incoming_like_count"),
-
       db.from("messages")
-        .select("id,sender_id,receiver_id,body,created_at")
+        .select("id,sender_id,receiver_id,body,created_at,reply_to_media_id")
         .eq("receiver_id", me)
+        .order("created_at", { ascending: false })
+        .limit(50),
+      db.from("chat_media")
+        .select("id,sender_id,receiver_id,media_type,view_once,created_at")
+        .eq("receiver_id", me)
+        .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .limit(50)
     ]);
@@ -12518,16 +12536,17 @@ async function checkMatchNotifications() {
 
     if (likesResult.error) throw likesResult.error;
     if (messagesResult.error) throw messagesResult.error;
+    if (mediaResult.error) throw mediaResult.error;
 
         const likeCount = likesResult.data || 0;
     const newMessages = messagesResult.data || [];
+    const newMedia = mediaResult.data || [];
 
     if (!notificationBaselineReady) {
       knownReceivedLikeCount = likeCount;
 
-      knownReceivedMessageIds = new Set(
-        newMessages.map(item => item.id)
-      );
+      knownReceivedMessageIds = new Set(newMessages.map(item => item.id));
+      knownReceivedMediaIds = new Set(newMedia.map(item => item.id));
 
       notificationBaselineReady = true;
       return;
@@ -12543,25 +12562,109 @@ async function checkMatchNotifications() {
 
     knownReceivedLikeCount = likeCount;
 
-    for (const message of newMessages) {
-      if (!knownReceivedMessageIds.has(message.id)) {
-        if (
-          document.visibilityState === "hidden" ||
-          activeChatUserId !== message.sender_id
-        ) {
-          showMatchNotification(
-            "New message 💬",
-            (message.body || "You received a message").slice(0, 100),
-            "message"
-          );
+    const unseenMessages = newMessages.filter(message => !knownReceivedMessageIds.has(message.id));
+    const unseenMedia = newMedia.filter(media => !knownReceivedMediaIds.has(media.id));
+    const senderIds = [...new Set([
+      ...unseenMessages.map(item => item.sender_id),
+      ...unseenMedia.map(item => item.sender_id)
+    ].filter(Boolean))];
+    let senderNames = new Map();
+    if (senderIds.length) {
+      const { data: senderProfiles, error: senderProfilesError } = await db
+        .from("profiles").select("id,display_name").in("id", senderIds);
+      if (senderProfilesError) {
+        console.warn("Could not resolve message notification sender names:", senderProfilesError);
+      } else {
+        senderNames = new Map((senderProfiles || []).map(profile => [
+          profile.id, (profile.display_name || "").trim()
+        ]));
+      }
+    }
+    const eligibleNotificationSenders = new Set();
+    await Promise.all(senderIds.map(async senderId => {
+      try {
+        const { data: canInteract, error: eligibilityError } = await db.rpc(
+          "can_interact_with_member",
+          { target_user_id: senderId }
+        );
+        if (eligibilityError) {
+          console.warn("Could not verify message notification eligibility:", eligibilityError);
+          return; // Fail closed: no popup if block/moderation status cannot be checked.
         }
+        if (canInteract === true) eligibleNotificationSenders.add(senderId);
+      } catch (eligibilityError) {
+        console.warn("Could not verify message notification eligibility:", eligibilityError);
+      }
+    }));
+
+    let showMessageText = true;
+    if (unseenMessages.length || unseenMedia.length) {
+      const { data: privacy, error: privacyError } = await db
+        .from("member_push_notification_preferences")
+        .select("show_message_text")
+        .eq("user_id", me)
+        .maybeSingle();
+      if (privacyError) {
+        console.warn("Could not load message notification privacy preference:", privacyError);
+        showMessageText = false; // Fail closed: do not expose message text if privacy cannot be verified.
+      } else {
+        showMessageText = privacy?.show_message_text !== false;
       }
     }
 
-    knownReceivedMessageIds = new Set([
-      ...knownReceivedMessageIds,
-      ...newMessages.map(item => item.id)
-    ]);
+    const referencedMediaIds = [...new Set(unseenMessages.map(message => message.reply_to_media_id).filter(Boolean))];
+    let viewOnceMediaIds = new Set();
+    let replyMediaMetadataVerified = true;
+    if (referencedMediaIds.length) {
+      const { data: referencedMedia, error: referencedMediaError } = await db
+        .from("chat_media")
+        .select("id,view_once")
+        .in("id", referencedMediaIds);
+      if (referencedMediaError) {
+        replyMediaMetadataVerified = false;
+        console.warn("Could not verify View Once reply metadata:", referencedMediaError);
+      } else {
+        viewOnceMediaIds = new Set((referencedMedia || []).filter(media => media.view_once).map(media => media.id));
+      }
+    }
+
+    for (const message of unseenMessages) {
+      if (!eligibleNotificationSenders.has(message.sender_id)) continue;
+      const justSentWithMedia = message.reply_to_media_id && newMedia.some(media =>
+        media.id === message.reply_to_media_id &&
+        media.sender_id === message.sender_id &&
+        Math.abs(new Date(message.created_at).getTime() - new Date(media.created_at).getTime()) < 30000
+      );
+      if (justSentWithMedia) continue;
+      if (document.visibilityState === "hidden" || activeChatUserId !== message.sender_id) {
+        const senderName = senderNames.get(message.sender_id) || "A member";
+        const isViewOnceCaption = message.reply_to_media_id &&
+          (!replyMediaMetadataVerified || viewOnceMediaIds.has(message.reply_to_media_id));
+        const preview = !showMessageText
+          ? "New message from " + senderName
+          : isViewOnceCaption
+            ? "New message"
+            : String(message.body || "You received a message").replace(/\s+/g, " ").trim().slice(0, 100);
+        showMatchNotification(senderName, preview || "You received a message", "message", message.sender_id);
+      }
+    }
+
+    for (const media of unseenMedia) {
+      if (!eligibleNotificationSenders.has(media.sender_id)) continue;
+      if (document.visibilityState === "hidden" || activeChatUserId !== media.sender_id) {
+        const senderName = senderNames.get(media.sender_id) || "A member";
+        const preview = !showMessageText
+          ? "New message from " + senderName
+          : media.view_once
+            ? "New message"
+            : media.media_type === "video" ? "Video" : ["audio", "voice", "voice_note"].includes(media.media_type) ? "Voice note" : "Photo";
+        showMatchNotification(senderName, preview, "message", media.sender_id);
+      }
+    }
+
+    knownReceivedMessageIds = new Set([...knownReceivedMessageIds, ...newMessages.map(item => item.id)]);
+    knownReceivedMediaIds = new Set([...knownReceivedMediaIds, ...newMedia.map(item => item.id)]);
+
   } catch (error) {
     console.warn("Notification check failed:", error);
   } finally {
@@ -13253,6 +13356,8 @@ async function showProfile(user, restoreToDiscover = false){
 if (!(await enforceMemberModeration(user))) return;
 if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
 currentUser=user;
+window.matchNativePushPendingUserId = user.id;
+window.matchNativePushSetUser?.(user.id);
 refreshProfileShareStatus();
 await persistPendingRegistrationAnswers(user);
 try {
@@ -15272,6 +15377,8 @@ superLike.onclick=async()=>{
     if (authError) throw authError;
     if (!authData?.user?.id) throw new Error("Please sign in again before sending a Super Like.");
     currentUser = authData.user;
+window.matchNativePushPendingUserId = authData.user.id;
+window.matchNativePushSetUser?.(authData.user.id);
 
     // Always send a non-empty, bounded idempotency reference, including on Android WebViews
     // that do not expose the Web Crypto randomUUID helper.
@@ -17901,6 +18008,8 @@ const PUSH_PREFERENCE_CONTROLS = {
   match_notifications: "pushPrefMatches",
   like_notifications: "pushPrefLikes",
   message_notifications: "pushPrefMessages",
+  show_message_text: "pushPrefMessageText",
+  notification_sound: "matchNotificationSoundToggle",
   story_notifications: "pushPrefStories",
   event_notifications: "pushPrefEvents",
   profile_view_notifications: "pushPrefProfileViews",
@@ -17910,7 +18019,21 @@ const PUSH_PREFERENCE_CONTROLS = {
 };
 let pushPreferencesLoading = false;
 
+function syncMatchNotificationSoundControl() {
+  const control = $("matchNotificationSoundToggle");
+  if (!control) return;
+  control.checked = isMatchNotificationSoundEnabled();
+}
+$("matchNotificationSoundToggle")?.addEventListener("change", event => {
+  const userId = currentUser?.id || "guest";
+  localStorage.setItem(
+    "matchNotificationSoundEnabled_" + userId,
+    event.target.checked ? "true" : "false"
+  );
+});
+
 async function loadPushNotificationPreferences(userId = currentUser?.id) {
+  syncMatchNotificationSoundControl();
   if (!userId || pushPreferencesLoading) return;
   const statusEl = $("pushPreferenceStatus");
   const controls = Object.values(PUSH_PREFERENCE_CONTROLS).map(id => $(id)).filter(Boolean);
@@ -17918,7 +18041,7 @@ async function loadPushNotificationPreferences(userId = currentUser?.id) {
   pushPreferencesLoading = true;
   try {
     const { data, error } = await db.from("member_push_notification_preferences")
-      .select("match_notifications,like_notifications,message_notifications,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications")
+      .select("match_notifications,like_notifications,message_notifications,show_message_text,notification_sound,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications")
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw error;
@@ -17932,6 +18055,10 @@ async function loadPushNotificationPreferences(userId = currentUser?.id) {
         control.disabled = false;
       }
     }
+    localStorage.setItem(
+      "matchNotificationSoundEnabled_" + userId,
+      preferences.notification_sound ? "true" : "false"
+    );
     if (statusEl) statusEl.textContent = "Your choices apply to push alerts on all your signed-in devices.";
   } catch (error) {
     console.warn("Push notification preferences could not be loaded:", error);
@@ -20716,6 +20843,17 @@ function openChemistryStarter(userId, userName) {
   panel.querySelector("button")?.focus();
 }
 
+window.matchOpenChatFromNotification = (userId, userName) => openChat(userId, userName);
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", event => {
+    if (event.data?.type === "MATCH_OPEN_CHAT" && event.data.related_user_id) {
+      window.matchOpenChatFromNotification(
+        event.data.related_user_id,
+        event.data.sender_name || "Chat"
+      );
+    }
+  });
+}
 async function openChat(userId, userName){
   if(!currentUser || !userId || userId === currentUser.id){
     status("messagesStatus","Unable to open this conversation.",true);
@@ -24050,6 +24188,8 @@ if (event === "SIGNED_OUT") {
     window.matchModerationInterval = null;
   }
   currentUser = null;
+  window.matchNativePushPendingUserId = "";
+  window.matchNativePushLogout?.();
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   window.OneSignalDeferred.push(async function (OneSignal) {
     try { await OneSignal.logout(); }
@@ -24080,6 +24220,12 @@ show("reset");
 
       if (allowed) {
         await showProfile(user, true);
+        const pendingChatId = new URLSearchParams(window.location.search).get("matchChat");
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pendingChatId || "") && pendingChatId !== user.id) {
+          await openChat(pendingChatId, "Chat");
+          const cleanUrl = window.location.pathname + window.location.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
       }
     } else {
       currentUser = null;

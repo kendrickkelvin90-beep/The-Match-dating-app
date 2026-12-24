@@ -137,7 +137,7 @@ async function getMemberPushPreferences(userId: string, serviceRoleJwt: string) 
   if (!supabaseUrl) throw new Error("SUPABASE_URL is not configured.");
   const preferencesUrl = new URL("/rest/v1/member_push_notification_preferences", supabaseUrl);
   preferencesUrl.searchParams.set("user_id", `eq.${userId}`);
-  preferencesUrl.searchParams.set("select", "match_notifications,like_notifications,message_notifications,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications");
+  preferencesUrl.searchParams.set("select", "match_notifications,like_notifications,message_notifications,show_message_text,notification_sound,story_notifications,event_notifications,profile_view_notifications,discovery_notifications,promotion_notifications,account_notifications");
   const response = await fetch(preferencesUrl, {
     headers: {
       "apikey": serviceRoleJwt,
@@ -153,6 +153,8 @@ async function getMemberPushPreferences(userId: string, serviceRoleJwt: string) 
     match_notifications: true,
     like_notifications: true,
     message_notifications: true,
+    show_message_text: true,
+    notification_sound: true,
     story_notifications: true,
     event_notifications: true,
     profile_view_notifications: true,
@@ -212,6 +214,74 @@ async function getFirebaseAccessToken(serviceAccount: Record<string, string>): P
   return result.access_token;
 }
 
+
+async function shouldSuppressMessageNotification(
+  senderId: string,
+  recipientId: string,
+  notificationId: string,
+  serviceRoleJwt: string,
+): Promise<boolean> {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  if (!supabaseUrl) throw new Error("SUPABASE_URL is not configured.");
+
+  const validSender = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(senderId)
+    && senderId !== recipientId;
+  const headers = {
+    "apikey": serviceRoleJwt,
+    "Authorization": `Bearer ${serviceRoleJwt}`,
+  };
+
+  let suppressed = !validSender;
+  if (validSender) {
+    const moderationUrl = new URL("/rest/v1/member_moderation", supabaseUrl);
+    moderationUrl.searchParams.set("user_id", `eq.${senderId}`);
+    moderationUrl.searchParams.set("select", "status,expires_at");
+    moderationUrl.searchParams.set("limit", "1");
+    const moderationResponse = await fetch(moderationUrl, { headers });
+    if (!moderationResponse.ok) {
+      throw new Error("Could not verify message sender moderation status (" + moderationResponse.status + ").");
+    }
+    const moderationRows = await moderationResponse.json();
+    const moderation = moderationRows?.[0];
+    const isBanned = moderation?.status === "banned";
+    const isCurrentlySuspended = moderation?.status === "suspended" &&
+      typeof moderation?.expires_at === "string" &&
+      Date.parse(moderation.expires_at) > Date.now();
+
+    const blocksUrl = new URL("/rest/v1/member_blocks", supabaseUrl);
+    blocksUrl.searchParams.set(
+      "or",
+      `(and(blocker_id.eq.${senderId},blocked_id.eq.${recipientId}),and(blocker_id.eq.${recipientId},blocked_id.eq.${senderId}))`,
+    );
+    blocksUrl.searchParams.set("select", "blocker_id");
+    blocksUrl.searchParams.set("limit", "1");
+    const blocksResponse = await fetch(blocksUrl, { headers });
+    if (!blocksResponse.ok) {
+      throw new Error("Could not verify message block status (" + blocksResponse.status + ").");
+    }
+    const blockRows = await blocksResponse.json();
+    const isBlocked = Array.isArray(blockRows) && blockRows.length > 0;
+    suppressed = isBanned || isCurrentlySuspended || isBlocked;
+  }
+
+  if (!suppressed) return false;
+
+  // Remove only the newly inserted notification row so it cannot appear in-app
+  // or be delivered as a phone push. No table or policy definition is changed.
+  if (notificationId) {
+    const deleteUrl = new URL("/rest/v1/notifications", supabaseUrl);
+    deleteUrl.searchParams.set("id", `eq.${notificationId}`);
+    const deleteResponse = await fetch(deleteUrl, {
+      method: "DELETE",
+      headers: { ...headers, "Prefer": "return=minimal" },
+    });
+    if (!deleteResponse.ok) {
+      throw new Error("Could not suppress an ineligible message notification (" + deleteResponse.status + ").");
+    }
+  }
+  return true;
+}
+
 async function sendFirebasePush(
   userId: string,
   title: string,
@@ -220,6 +290,7 @@ async function sendFirebasePush(
   type: string,
   relatedUserId: unknown,
   notificationUrl: string,
+  notificationSoundEnabled: boolean,
 ): Promise<{ sent: number; failed: number }> {
   const rawServiceAccount = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
   if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
@@ -276,9 +347,22 @@ async function sendFirebasePush(
         body: JSON.stringify({
           message: {
             token,
+            // Keep the sender/event title separate from the actual message preview.
+            // For chat notifications, title is the sender display name and body is the message text.
             notification: {
-              title: "The Match",
-              body: title && body ? title + " — " + body : (body || title || "You have a new notification."),
+              title: title || "The Match",
+              body: body || "You have a new notification.",
+            },
+            android: {
+              priority: "HIGH",
+              notification: {
+                channel_id: type === "message"
+                  ? (notificationSoundEnabled ? "match_messages" : "match_messages_silent")
+                  : (type === "match" || type === "like")
+                    ? (notificationSoundEnabled ? "match_matches" : "match_matches_silent")
+                    : "match_general",
+                tag: notificationId || undefined,
+              },
             },
             data: {
               notification_id: notificationId || "",
@@ -293,6 +377,10 @@ async function sendFirebasePush(
               notification: {
                 icon: "https://match.beyondthebinarymedia.online/icons/notification-icon-192.png",
                 badge: "https://match.beyondthebinarymedia.online/icons/notification-badge-96.png",
+                // A stable per-message tag makes a retried delivery replace itself,
+                // without collapsing distinct messages from the same sender.
+                tag: notificationId || undefined,
+                renotify: false,
               },
             },
           },
@@ -389,6 +477,21 @@ Deno.serve(async (req: Request) => {
     const type = String(notification?.type ?? "activity").slice(0, 80);
     const notificationUrl = getSafeNotificationUrl(notification?.action_url);
 
+    if (type === "message") {
+      const senderId = typeof notification?.related_user_id === "string"
+        ? notification.related_user_id
+        : "";
+      const suppress = await shouldSuppressMessageNotification(
+        senderId,
+        userId,
+        notificationId,
+        serviceRoleJwt,
+      );
+      if (suppress) {
+        return reply({ success: true, message_notification_suppressed: true });
+      }
+    }
+
     const failures: string[] = [];
     const oneSignalKey = Deno.env.get("ONESIGNAL_REST_API_KEY");
     const firebaseConfigured = Boolean(Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON"));
@@ -409,6 +512,7 @@ Deno.serve(async (req: Request) => {
           const delivery = await sendFirebasePush(
             userId, title, body, notificationId, type,
             notification?.related_user_id ?? null, notificationUrl,
+            pushPreferences?.notification_sound !== false,
           );
           firebaseSent = delivery.sent;
           firebaseFailed = delivery.failed;
@@ -431,10 +535,9 @@ Deno.serve(async (req: Request) => {
             app_id: ONESIGNAL_APP_ID,
             target_channel: "push",
             include_aliases: { external_id: [userId] },
-            // Keep the app identity as the notification title; show the actual event/message as the preview.
-            headings: { en: "The Match" },
-            subtitle: { en: title },
-            contents: { en: body },
+            // Match the Firebase payload: sender/event title first, actual preview as body.
+            headings: { en: title || "The Match" },
+            contents: { en: body || "You have a new notification." },
             // Explicit web-push branding: Chrome uses this image for the notification icon.
             chrome_web_icon: `https://match.beyondthebinarymedia.online/icons/notification-icon-192.png`,
             // Android web-push uses the badge in the notification shade.
@@ -445,6 +548,17 @@ Deno.serve(async (req: Request) => {
               type,
               related_user_id: notification?.related_user_id ?? null,
             },
+            // Group Android message alerts by sender while keeping each message idempotent.
+            android_group: type === "message" && typeof notification?.related_user_id === "string"
+              ? "match-message-" + notification.related_user_id
+              : undefined,
+            // Native Android channels are created by the Capacitor shell.
+            // The silent variants respect the member's saved sound preference.
+            existing_android_channel_id: type === "message"
+              ? (pushPreferences?.notification_sound === false ? "match_messages_silent" : "match_messages")
+              : (type === "match" || type === "like")
+                ? (pushPreferences?.notification_sound === false ? "match_matches_silent" : "match_matches")
+                : "match_general",
             idempotency_key: notificationId || undefined,
           }),
         });

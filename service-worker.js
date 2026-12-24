@@ -28,8 +28,16 @@ try {
         body,
         icon: "/icons/notification-icon-192.png",
         badge: "/icons/notification-badge-96.png",
-        data: { url: data.action_url || "/", notification_id: data.notification_id || "" },
-        tag: data.notification_id || undefined
+        data: {
+          url: data.action_url || "/",
+          notification_id: data.notification_id || "",
+          type: data.type || "activity",
+          related_user_id: data.related_user_id || ""
+        },
+        // Use a unique message ID so retries replace only that message's alert.
+        // Sender grouping is handled by native Android/OneSignal where supported.
+        tag: data.notification_id || undefined,
+        renotify: false
       });
     });
   }
@@ -38,7 +46,7 @@ try {
   console.warn("Firebase background messaging is unavailable in this browser:", error);
 }
 
-const CACHE_NAME = "the-match-shell-v56";
+const CACHE_NAME = "the-match-shell-v59";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon.svg", "/coin-package-math.js"];
 
 async function addDesignAssets(response) {
@@ -76,7 +84,10 @@ async function addDesignAssets(response) {
 }
 
 self.addEventListener("notificationclick", (event) => {
-  const destination = event.notification?.data?.url || event.notification?.data?.action_url;
+  const notificationData = event.notification?.data || {};
+  // Firebase's SDK may wrap the original FCM data under FCM_MSG.
+  const pushData = notificationData.FCM_MSG?.data || notificationData;
+  const destination = pushData.url || pushData.action_url || (pushData.related_user_id ? "/#messages" : null);
   if (typeof destination !== "string") return;
   let target;
   try {
@@ -92,11 +103,27 @@ self.addEventListener("notificationclick", (event) => {
     for (const client of windows) {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {
         await client.focus();
-        if ("navigate" in client) await client.navigate(target);
+        const relatedUserId = pushData.related_user_id;
+        if (typeof relatedUserId === "string" && relatedUserId) {
+          client.postMessage({
+            type: "MATCH_OPEN_CHAT",
+            related_user_id: relatedUserId,
+            sender_name: pushData.title || event.notification?.title || "Chat"
+          });
+        } else if ("navigate" in client) {
+          await client.navigate(target);
+        }
         return;
       }
     }
-    if (self.clients.openWindow) await self.clients.openWindow(target);
+    if (self.clients.openWindow) {
+      const openUrl = new URL(target);
+      const relatedUserId = event.notification?.data?.related_user_id;
+      if (typeof relatedUserId === "string" && relatedUserId) {
+        openUrl.searchParams.set("matchChat", relatedUserId);
+      }
+      await self.clients.openWindow(openUrl.toString());
+    }
   })());
 });
 

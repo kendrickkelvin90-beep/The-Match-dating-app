@@ -16496,7 +16496,7 @@ if (story.user_id === currentUser.id) {
           "0%{opacity:0;transform:translate3d(0,18px,0) scale(.55)}" +
           "12%{opacity:1;transform:translate3d(0,0,0) scale(1.18)}" +
           "28%{transform:translate3d(var(--drift),-38px,0) scale(1)}" +
-          "100%{opacity:0;transform:translate3d(calc(var(--drift) * 1.8),-230px,0) scale(.82)}}" ;
+          "100%{opacity:0;transform:translate3d(var(--drift-end),-230px,0) scale(.82)}}" ;
         overlay.appendChild(reactionAnimationStyle);
 
         const showStoryReactionBurst = emoji => {
@@ -16518,7 +16518,8 @@ if (story.user_id === currentUser.id) {
             pointerEvents: "none",
             filter: "drop-shadow(0 5px 12px rgba(0,0,0,.5))",
             animation: "tmStoryReactionFloat 1.45s cubic-bezier(.2,.75,.25,1) forwards",
-            "--drift": (Math.random() * 52 - 26) + "px"
+            "--drift": (Math.random() * 52 - 26) + "px",
+            "--drift-end": (Math.random() * 90 - 45) + "px"
           });
           burst.textContent = emoji;
           overlay.appendChild(burst);

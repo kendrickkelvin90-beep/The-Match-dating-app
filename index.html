@@ -14791,25 +14791,7 @@ if (isNewHere) {
       const showPhotoAt = (nextIndex) => {
         if (!photoUrls.length) return;
         photoIndex = (nextIndex + photoUrls.length) % photoUrls.length;
-        const nextPhotoUrl = photoUrls[photoIndex];
-        const reducedPhotoMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-        if (reducedPhotoMotion) {
-          photo.src = nextPhotoUrl;
-          photo.style.opacity = "1";
-        } else {
-          photo.style.opacity = "0";
-          requestAnimationFrame(() => {
-            photo.src = nextPhotoUrl;
-            const revealPhoto = () => requestAnimationFrame(() => {
-              photo.style.opacity = "1";
-            });
-            if (photo.complete && photo.naturalWidth > 0) revealPhoto();
-            else {
-              photo.addEventListener("load", revealPhoto, { once: true });
-              photo.addEventListener("error", revealPhoto, { once: true });
-            }
-          });
-        }
+        photo.src = photoUrls[photoIndex];
         photoCount.textContent =
           (photoIndex + 1) + " of " + photoUrls.length + " photos";
         updatePhotoProgress();

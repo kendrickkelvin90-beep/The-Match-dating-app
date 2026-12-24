@@ -1637,6 +1637,8 @@ html body.light-theme #chatMediaPreview #chatMediaPreviewClose {
 html body.light-theme #chatMediaPreviewStage video::-webkit-media-controls-mute-button,
 html body.light-theme #chatMediaPreviewStage video::-webkit-media-controls-volume-slider {
   background-color: #fffdf8 !important;
+  color: #241c12 !important;
+  opacity: 1 !important;
   border: 1px solid #d8c49c !important;
   border-radius: 999px !important;
 }

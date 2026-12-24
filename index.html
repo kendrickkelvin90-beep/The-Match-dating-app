@@ -12580,6 +12580,23 @@ async function checkMatchNotifications() {
         ]));
       }
     }
+    const eligibleNotificationSenders = new Set();
+    await Promise.all(senderIds.map(async senderId => {
+      try {
+        const { data: canInteract, error: eligibilityError } = await db.rpc(
+          "can_interact_with_member",
+          { target_user_id: senderId }
+        );
+        if (eligibilityError) {
+          console.warn("Could not verify message notification eligibility:", eligibilityError);
+          return; // Fail closed: no popup if block/moderation status cannot be checked.
+        }
+        if (canInteract === true) eligibleNotificationSenders.add(senderId);
+      } catch (eligibilityError) {
+        console.warn("Could not verify message notification eligibility:", eligibilityError);
+      }
+    }));
+
     let showMessageText = true;
     if (unseenMessages.length || unseenMedia.length) {
       const { data: privacy, error: privacyError } = await db
@@ -12612,6 +12629,7 @@ async function checkMatchNotifications() {
     }
 
     for (const message of unseenMessages) {
+      if (!eligibleNotificationSenders.has(message.sender_id)) continue;
       const justSentWithMedia = message.reply_to_media_id && newMedia.some(media =>
         media.id === message.reply_to_media_id &&
         media.sender_id === message.sender_id &&
@@ -12632,6 +12650,7 @@ async function checkMatchNotifications() {
     }
 
     for (const media of unseenMedia) {
+      if (!eligibleNotificationSenders.has(media.sender_id)) continue;
       if (document.visibilityState === "hidden" || activeChatUserId !== media.sender_id) {
         const senderName = senderNames.get(media.sender_id) || "A member";
         const preview = !showMessageText

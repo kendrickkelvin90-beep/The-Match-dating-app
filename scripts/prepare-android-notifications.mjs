@@ -85,18 +85,9 @@ wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(dataSize, 40
 samples.forEach((sample, index) => wav.writeInt16LE(sample, 44 + index * 2));
 fs.writeFileSync(path.join(rawRoot, "match_notification.wav"), wav);
 
-const license = `# The Match Android notification sound
-
-`match_notification.wav` is an original short three-note tone generated from synthesized sine waves by `scripts/prepare-android-notifications.mjs`. It contains no samples, recordings, third-party melody, or external assets. The generated sound is original project artwork and may be used in The Match.
-
-Android notification channels are created with stable IDs:
-- `match_messages`
-- `match_messages_silent`
-- `match_matches`
-- `match_matches_silent`
-- `match_general`
-
-Android locks a channel's sound/importance after its first creation. If channel settings need to change after installation, members must change them in Android app notification settings or install a new channel ID in a future app release.
-`;
+const license = "# The Match Android notification sound\n\n" +
+  "`match_notification.wav` is an original short three-note tone generated from synthesized sine waves by `scripts/prepare-android-notifications.mjs`. It contains no samples, recordings, third-party melody, or external assets. The generated sound is original project artwork and may be used in The Match.\n\n" +
+  "Android notification channels are created with stable IDs:\n- `match_messages`\n- `match_messages_silent`\n- `match_matches`\n- `match_matches_silent`\n- `match_general`\n\n" +
+  "Android locks a channel's sound/importance after its first creation. If channel settings need to change after installation, members must change them in Android app notification settings or install a new channel ID in a future app release.\n";
 fs.writeFileSync("docs/ANDROID_NOTIFICATION_CHANNELS.md", license);
 console.log("Prepared Android notification channels and original Match sound.");

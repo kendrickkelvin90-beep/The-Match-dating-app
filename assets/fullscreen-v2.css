@@ -1462,3 +1462,42 @@ html body:not(.light-theme) #chatPage #chatMessages .chat-media-standalone {
     }
   }
 }
+
+
+/* WhatsApp-style chat reply preview and right-swipe gesture */
+#chatPage #chatReplyPreview:not(.hidden) {
+  display: flex !important;
+  width: calc(100% - 16px);
+  min-height: 52px;
+  max-height: 76px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+#chatPage #chatReplyPreviewText {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#chatPage #chatReplyCancel {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 25px !important;
+  line-height: 1 !important;
+}
+#chatPage #chatMessages .chat-bubble {
+  touch-action: pan-y;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#chatItemActionSheet button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}

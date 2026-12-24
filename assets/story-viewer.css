@@ -125,3 +125,5 @@ body>.tm-story-reactions-sheet{
  border-radius:22px 22px 0 0!important;background:#111!important;color:#fff!important;
  box-shadow:0 -14px 40px #0009!important;z-index:1000002!important;
 }
+
+.tm-story-viewer .tm-story-caption{max-height:22vh!important;overflow-y:auto!important;overscroll-behavior:contain}

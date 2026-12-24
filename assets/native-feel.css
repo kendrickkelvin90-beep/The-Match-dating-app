@@ -1,0 +1,215 @@
+/* The Match — native-feel interaction layer (both themes) */
+html,
+* {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+button,
+a,
+[role="button"],
+label,
+select,
+summary,
+.panel,
+.member-card,
+nav,
+[role="dialog"],
+[role="alertdialog"],
+.modal,
+.modal-backdrop,
+.popup,
+.popover,
+.match-dialog-backdrop,
+.match-dialog-card,
+.safety-dialog,
+.safety-dialog-card {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+button:focus,
+button:active,
+a:focus,
+a:active,
+[role="button"]:focus,
+[role="button"]:active,
+label:focus,
+label:active,
+select:focus,
+select:active,
+summary:focus,
+summary:active,
+.panel:focus,
+.panel:active,
+.member-card:focus,
+.member-card:active,
+nav:focus,
+nav:active,
+[role="dialog"]:focus,
+[role="dialog"]:active,
+[role="alertdialog"]:focus,
+[role="alertdialog"]:active,
+.modal:focus,
+.modal:active,
+.popup:focus,
+.popup:active,
+.popover:focus,
+.popover:active,
+.match-dialog-backdrop:focus,
+.match-dialog-backdrop:active,
+.match-dialog-card:focus,
+.match-dialog-card:active,
+.safety-dialog:focus,
+.safety-dialog:active,
+.safety-dialog-card:focus,
+.safety-dialog-card:active {
+  outline: none !important;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+#chatPage .chat-bubble,
+#chatMessages .chat-bubble,
+.chat-message-text,
+.message-text {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default;
+}
+
+:focus-visible {
+  outline: 2px solid #c9a24b !important;
+  outline-offset: 3px;
+}
+
+button:not(#profileList):not(.discover-option3-card):not(#storiesSection):not(.discover-floating-actions > button),
+a,
+[role="button"],
+select,
+summary,
+.panel,
+.member-card,
+nav button,
+[role="dialog"] button,
+[role="alertdialog"] button,
+.modal button,
+.popup button,
+.popover button,
+.match-dialog-card button,
+.safety-dialog-card button {
+  transition: opacity 80ms ease, transform 80ms ease;
+}
+
+button:active:not(#profileList):not(.discover-option3-card):not(#storiesSection):not(.discover-floating-actions > button),
+a:active,
+[role="button"]:active,
+select:active,
+summary:active,
+nav button:active,
+[role="dialog"] button:active,
+[role="alertdialog"] button:active,
+.modal button:active,
+.popup button:active,
+.popover button:active,
+.match-dialog-card button:active,
+.safety-dialog-card button:active {
+  opacity: .85;
+  transform: scale(.98);
+}
+
+/* Keep text entry and the protected Discover layout untouched. */
+#profileList,
+.discover-option3-card,
+#storiesSection,
+.discover-floating-actions > button {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+@media (display-mode: standalone) {
+  #installAppPrompt,
+  #installPrompt,
+  #installAppModal,
+  #installAppDialog,
+  .install-app-overlay,
+  .install-app-prompt,
+  [data-install-prompt],
+  [data-pwa-install-prompt] {
+    display: none !important;
+  }
+}
+
+body {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.bottom-nav {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Custom video surface — dark player chrome in both app themes. */
+.tm-native-video-ui {
+  position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  color:#fff;pointer-events:none;opacity:1;transition:opacity 180ms ease;
+  background:linear-gradient(180deg,rgba(0,0,0,.34),transparent 24%,transparent 68%,rgba(0,0,0,.58));
+}
+.tm-native-video-ui.is-hidden {opacity:0}
+.tm-native-video-ui button,.tm-native-video-ui input {pointer-events:auto}
+.tm-native-video-ui button {
+  border:1px solid rgba(201,162,75,.72);background:rgba(5,5,5,.78);color:#f4d58d;
+  box-shadow:0 3px 14px rgba(0,0,0,.35);cursor:pointer;
+}
+.tm-native-video-ui .tm-video-centre {
+  display:grid;place-items:center;width:68px;height:68px;border-radius:50%;
+  font-size:27px;padding:0;backdrop-filter:blur(8px);
+}
+.tm-native-video-ui .tm-video-close {
+  position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;
+  width:42px;height:42px;border-radius:50%;font-size:26px;line-height:1;padding:0;
+}
+.tm-native-video-ui .tm-video-bottom {
+  position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+  display:grid;gap:7px;pointer-events:auto;
+}
+.tm-native-video-ui .tm-video-seek {
+  display:block;width:100%;height:4px;margin:0;padding:0;border:0;border-radius:99px;
+  appearance:none;-webkit-appearance:none;background:linear-gradient(to right,#c9a24b 0%,#c9a24b var(--tm-video-progress,0%),rgba(255,255,255,.35) var(--tm-video-progress,0%),rgba(255,255,255,.35) 100%);
+  accent-color:#c9a24b;touch-action:pan-x;
+}
+.tm-native-video-ui .tm-video-seek::-webkit-slider-thumb {
+  appearance:none;width:13px;height:13px;border-radius:50%;background:#c9a24b;border:2px solid #fff;
+}
+.tm-native-video-ui .tm-video-seek::-moz-range-thumb {
+  width:11px;height:11px;border-radius:50%;background:#c9a24b;border:2px solid #fff;
+}
+.tm-native-video-ui .tm-video-meta {display:flex;align-items:center;justify-content:space-between;font-size:12px;font-variant-numeric:tabular-nums;color:#fff}
+.tm-native-video-ui .tm-video-mute {width:36px;height:36px;border-radius:50%;font-size:17px;padding:0}
+.tm-native-video-ui .tm-video-loading {
+  position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.18);pointer-events:none;
+}
+.tm-native-video-ui .tm-video-loading[hidden] {display:none}
+.tm-native-video-ui .tm-video-loading span {
+  width:34px;height:34px;border:3px solid rgba(255,255,255,.25);border-top-color:#c9a24b;border-radius:50%;
+  animation:tmVideoSpin .8s linear infinite;
+}
+@keyframes tmVideoSpin {to{transform:rotate(360deg)}}
+.tm-native-video-ui .tm-video-error {
+  position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:20px;background:rgba(0,0,0,.88);text-align:center;color:#fff;pointer-events:auto;
+}
+.tm-native-video-ui .tm-video-error.is-visible {display:flex}
+.tm-native-video-ui .tm-video-retry {min-height:42px;padding:8px 20px;border-radius:22px;font-weight:750}
+body.light-theme .tm-native-video-ui {color:#fff}
+@media(prefers-reduced-motion:reduce){.tm-native-video-ui,.tm-native-video-ui *{transition:none!important;animation:none!important}}

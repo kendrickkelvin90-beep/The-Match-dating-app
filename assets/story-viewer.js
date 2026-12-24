@@ -34,9 +34,8 @@
       media.controls=false;media.playsInline=true;media.setAttribute("playsinline","");
       media.setAttribute("controlslist","nodownload noremoteplayback");
       media.disablePictureInPicture=true;
-      media.muted=true;
       media.volume=1;
-      // Autoplay starts muted; viewers can enable sound and adjust volume themselves.
+      // Keep the media element unmuted; the browser may still reject audible autoplay.
       const viewer=media.closest(".tm-story-viewer");
       if(viewer){
         let control=viewer.querySelector(".tm-story-volume-control");
@@ -72,13 +71,14 @@
           control.addEventListener("click",event=>event.stopPropagation());
           viewer.appendChild(control);
         }
-        control.hidden=false;
+        control.hidden=true;
         if(!media.dataset.storyVolumeWired){
           media.dataset.storyVolumeWired="1";
           media.addEventListener("volumechange",()=>{
             const slider=control.querySelector("input");
             const button=control.querySelector("button");
             if(viewer.querySelector("video:not(.tm-story-blur-backdrop)")!==media)return;
+            control.hidden=false;
             const audible=!media.muted && media.volume>0;
             button.setAttribute("aria-label",audible?"Mute Story":"Unmute Story");
             button.setAttribute("aria-pressed",String(audible));
@@ -88,10 +88,25 @@
         }
         const slider=control.querySelector("input");
         const button=control.querySelector("button");
-        button.setAttribute("aria-label","Unmute Story");
-        button.setAttribute("aria-pressed","false");
-        button.classList.add("is-muted");
-        slider.value="1";
+        const audible=!media.muted && media.volume>0;
+        button.setAttribute("aria-label",audible?"Mute Story":"Unmute Story");
+        button.setAttribute("aria-pressed",String(audible));
+        button.classList.toggle("is-muted",!audible);
+        slider.value=String(media.volume);
+        if(!viewer.dataset.storyVolumeKeysWired){
+          viewer.dataset.storyVolumeKeysWired="1";
+          document.addEventListener("keydown",event=>{
+            const isUp=event.key==="AudioVolumeUp"||event.key==="VolumeUp"||event.keyCode===175;
+            const isDown=event.key==="AudioVolumeDown"||event.key==="VolumeDown"||event.keyCode===174;
+            if(!isUp&&!isDown)return;
+            const active=viewer.querySelector("video:not(.tm-story-blur-backdrop)");
+            if(!active)return;
+            active.volume=Math.max(0,Math.min(1,active.volume+(isUp?0.1:-0.1)));
+            if(active.volume>0)active.muted=false;
+            control.hidden=false;
+            update();
+          },true);
+        }
       }
     }
   };

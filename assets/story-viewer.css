@@ -93,10 +93,15 @@
   background:#000!important;
 }
 .tm-story-viewer .tm-story-blur-backdrop{
-  position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);
-  object-fit:cover;filter:blur(24px) brightness(.42);transform:scale(1.08);z-index:0;
+  display:none!important;visibility:hidden!important;opacity:0!important;
+  filter:none!important;transform:none!important;pointer-events:none!important;
 }
-.tm-story-viewer .tm-story-media-main{position:relative;z-index:1;max-width:100%;max-height:100%;object-fit:contain}
+.tm-story-viewer .tm-story-media-main{
+  position:relative;z-index:1;display:block!important;
+  width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:center center!important;
+}
 @media(prefers-reduced-motion:no-preference){
  .tm-story-viewer .tm-story-menu-panel{animation:storyMenuIn .14s ease-out}
  @keyframes storyMenuIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
@@ -223,3 +228,12 @@ html:has(body.light-theme) body>.tm-story-reactions-sheet .tm-story-reaction-ava
 html:has(body.light-theme) body>.tm-story-reactions-sheet .tm-story-reaction-section-title{
   color:#80612c!important;
 }
+
+/* Story sound controls stay tucked away until a volume interaction is detected. */
+.tm-story-viewer .tm-story-volume-control[hidden]{display:none!important}
+.tm-story-viewer .tm-story-volume-button{
+  color:#fff!important;background:transparent!important;text-shadow:none!important;
+  -webkit-appearance:none!important;appearance:none!important;line-height:1!important;
+}
+.tm-story-viewer .tm-story-volume-button svg,
+.tm-story-viewer .tm-story-volume-button svg path{color:#fff!important;stroke:#fff!important;opacity:1!important}

@@ -14,18 +14,17 @@
     const applyFit=()=>{
       const w=media.videoWidth||media.naturalWidth||0, h=media.videoHeight||media.naturalHeight||0;
       if(!w||!h)return;
-      const portrait=h>=w;
-      media.style.objectFit=portrait?"cover":"contain";
-      if(!portrait){
-        const area=media.parentElement;
-        if(area && !area.querySelector(".tm-story-blur-backdrop")){
-          const back=media.cloneNode(false);
-          back.removeAttribute("controls");back.removeAttribute("id");
-          back.className="tm-story-blur-backdrop";back.muted=true;back.autoplay=true;back.loop=true;back.removeAttribute("src");
-          back.src=media.currentSrc||media.src;if(back.tagName==="VIDEO")back.play().catch(()=>{});
-          area.insertBefore(back,media);
-        }
-      }
+      // Remove any legacy mirrored/blurred copy left by an older cached viewer script.
+      media.parentElement?.querySelectorAll(".tm-story-blur-backdrop").forEach(backdrop=>backdrop.remove());
+      // Use one crisp, full-height media layer for both portrait and landscape stories.
+      // Landscape media may crop at the sides rather than filling unused space with a blurred duplicate.
+      media.classList.add("tm-story-media-main");
+      media.style.objectFit="cover";
+      media.style.objectPosition="center center";
+      media.style.width="100%";
+      media.style.height="100%";
+      media.style.maxWidth="none";
+      media.style.maxHeight="none";
     };
     media.addEventListener(media.tagName==="VIDEO"?"loadedmetadata":"load",applyFit,{once:true});
     if(media.complete || media.readyState>=1) applyFit();
@@ -38,9 +37,8 @@
       media.controls=false;media.playsInline=true;media.setAttribute("playsinline","");
       media.setAttribute("controlslist","nodownload noremoteplayback");
       media.disablePictureInPicture=true;
-      media.muted=true;
       media.volume=1;
-      // Autoplay starts muted; viewers can enable sound and adjust volume themselves.
+      // Keep the media element unmuted; the browser may still reject audible autoplay.
       const viewer=media.closest(".tm-story-viewer");
       if(viewer){
         let control=viewer.querySelector(".tm-story-volume-control");
@@ -62,8 +60,9 @@
           button.addEventListener("click",event=>{
             event.stopPropagation();
             const active=activeVideo();if(!active)return;
-            if(active.muted || active.volume===0){active.muted=false;if(active.volume===0)active.volume=0.7;}
+            if(active.muted || active.volume===0){active.muted=false;if(active.volume===0)active.volume=1;}
             else active.muted=true;
+            if(active.paused && !active.muted)active.play().catch(()=>{});
             update();
           });
           slider.addEventListener("input",event=>{
@@ -76,13 +75,14 @@
           control.addEventListener("click",event=>event.stopPropagation());
           viewer.appendChild(control);
         }
-        control.hidden=false;
+        control.hidden=media.dataset.storyAutoplayBlocked!=="1";
         if(!media.dataset.storyVolumeWired){
           media.dataset.storyVolumeWired="1";
           media.addEventListener("volumechange",()=>{
             const slider=control.querySelector("input");
             const button=control.querySelector("button");
             if(viewer.querySelector("video:not(.tm-story-blur-backdrop)")!==media)return;
+            control.hidden=false;
             const audible=!media.muted && media.volume>0;
             button.setAttribute("aria-label",audible?"Mute Story":"Unmute Story");
             button.setAttribute("aria-pressed",String(audible));
@@ -92,10 +92,25 @@
         }
         const slider=control.querySelector("input");
         const button=control.querySelector("button");
-        button.setAttribute("aria-label","Unmute Story");
-        button.setAttribute("aria-pressed","false");
-        button.classList.add("is-muted");
-        slider.value="1";
+        const audible=!media.muted && media.volume>0;
+        button.setAttribute("aria-label",audible?"Mute Story":"Unmute Story");
+        button.setAttribute("aria-pressed",String(audible));
+        button.classList.toggle("is-muted",!audible);
+        slider.value=String(media.volume);
+        if(!viewer.dataset.storyVolumeKeysWired){
+          viewer.dataset.storyVolumeKeysWired="1";
+          document.addEventListener("keydown",event=>{
+            const isUp=event.key==="AudioVolumeUp"||event.key==="VolumeUp"||event.keyCode===175;
+            const isDown=event.key==="AudioVolumeDown"||event.key==="VolumeDown"||event.keyCode===174;
+            if(!isUp&&!isDown)return;
+            const active=viewer.querySelector("video:not(.tm-story-blur-backdrop)");
+            if(!active)return;
+            active.volume=Math.max(0,Math.min(1,active.volume+(isUp?0.1:-0.1)));
+            if(active.volume>0)active.muted=false;
+            control.hidden=false;
+            update();
+          },true);
+        }
       }
     }
   };

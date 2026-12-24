@@ -7,23 +7,18 @@ async function startNativePush() {
   if (!capacitor?.isNativePlatform?.()) return;
   try {
     await OneSignal.initialize(APP_ID);
-    const client = globalThis.db;
-    if (!client?.auth) {
-      console.warn("Native push initialized; waiting for the signed-in session.");
-      return;
-    }
-    const { data, error } = await client.auth.getSession();
-    if (error) throw error;
-    const userId = data?.session?.user?.id;
-    if (userId) await OneSignal.login(userId);
-    client.auth.onAuthStateChange(async (event, session) => {
-      try {
-        if (session?.user?.id) await OneSignal.login(session.user.id);
-        else if (event === "SIGNED_OUT") await OneSignal.logout();
-      } catch (error) {
-        console.warn("Could not sync native notification identity:", error);
-      }
-    });
+    let sdkReady = true;
+    window.matchNativePushSetUser = async userId => {
+      if (!userId) return;
+      window.matchNativePushPendingUserId = userId;
+      if (sdkReady) await OneSignal.login(userId);
+    };
+    window.matchNativePushLogout = async () => {
+      window.matchNativePushPendingUserId = "";
+      if (sdkReady) await OneSignal.logout();
+    };
+    const initialUserId = window.matchNativePushPendingUserId;
+    if (initialUserId) await OneSignal.login(initialUserId);
     OneSignal.Notifications.addEventListener("click", event => {
       const data = event?.notification?.additionalData || {};
       const senderId = typeof data.related_user_id === "string" ? data.related_user_id : "";

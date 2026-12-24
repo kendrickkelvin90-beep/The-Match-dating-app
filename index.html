@@ -12592,6 +12592,12 @@ async function checkMatchNotifications() {
     }
 
     for (const message of unseenMessages) {
+      const justSentWithMedia = message.reply_to_media_id && newMedia.some(media =>
+        media.id === message.reply_to_media_id &&
+        media.sender_id === message.sender_id &&
+        Math.abs(new Date(message.created_at).getTime() - new Date(media.created_at).getTime()) < 30000
+      );
+      if (justSentWithMedia) continue;
       if (document.visibilityState === "hidden" || activeChatUserId !== message.sender_id) {
         const senderName = senderNames.get(message.sender_id) || "A member";
         const isViewOnceCaption = message.reply_to_media_id &&

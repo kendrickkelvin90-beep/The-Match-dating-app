@@ -7676,8 +7676,9 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
 
 
 
-  <textarea id="chatMessageInput" maxlength="2000"
+  <textarea id="chatMessageInput" maxlength="500" enterkeyhint="send"
     placeholder="Message..." rows="1"></textarea>
+  <span id="chatMessageCounter" aria-live="polite" hidden>0/500</span>
 
   <button class="btn primary" id="sendChatMessage"
     type="button" aria-label="Send message">➤</button>
@@ -21412,10 +21413,29 @@ window.addEventListener("match:gift-sent", event => {
 
  $("chatMessageInput").addEventListener("input",()=>{
   const input=$("chatMessageInput");
+  if (input.value.length > 500) input.value = input.value.slice(0, 500);
   input.style.height="auto";
   input.style.height=Math.min(input.scrollHeight,120)+"px";
+  const counter=$("chatMessageCounter");
+  if (counter) {
+    counter.textContent=input.value.length+"/500";
+    counter.hidden=input.value.length<=400;
+  }
   $("chatPageStatus").textContent="";
   handleChatTypingInput();
+});
+$("chatMessageInput").addEventListener("paste", event => {
+  const input=$("chatMessageInput");
+  const pasted=event.clipboardData?.getData("text") || "";
+  const start=input.selectionStart ?? input.value.length;
+  const end=input.selectionEnd ?? start;
+  const available=Math.max(0,500-(input.value.length-(end-start)));
+  if (pasted.length<=available) return;
+  event.preventDefault();
+  const clipped=pasted.slice(0,available);
+  input.setRangeText(clipped,start,end,"end");
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+  status("chatPageStatus","Message shortened to 500 characters.");
 });
   
 $("chatEmojiToggle").addEventListener("click", event => {
@@ -21461,7 +21481,8 @@ $("chatEmojiPicker").addEventListener("click", event => {
   $("chatMessageInput").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){
     e.preventDefault();
-    $("sendChatMessage").click();
+    const sendButton=$("sendChatMessage");
+    if(sendButton && !sendButton.disabled) sendButton.click();
   }
 });
   
@@ -21470,6 +21491,8 @@ $("sendChatMessage").addEventListener("click", async () => {
 const button = $("sendChatMessage");
 const input = $("chatMessageInput");
 const fileInput = $("chatMediaInput");
+if (button.disabled) return;
+if (input.value.length > 500) input.value = input.value.slice(0, 500);
 const body = input.value.trim();
 const file = fileInput?.files?.[0];
   if (file) {
@@ -21479,8 +21502,6 @@ const file = fileInput?.files?.[0];
   );
   return;
   }
-
-if (button.disabled) return;
 
 if (!currentUser) {
 status("chatPageStatus", "Please log in again before sending.", true);
@@ -28737,6 +28758,61 @@ body:not(.light-theme) #verificationPage .verification-privacy,body:not(.light-t
 </style>
 <link rel="stylesheet" href="/assets/fullscreen-v2.css?v=20261224a">
 
+
+<style id="tm-chat-input-mobile-polish-v1">
+#chatPage #chatMessageCounter {
+  flex:0 0 auto;
+  align-self:center;
+  color:#b9aa8b;
+  font-size:10px;
+  line-height:1;
+  white-space:nowrap;
+}
+#chatPage #chatMessageCounter[hidden] { display:none!important; }
+#chatPage:not(.hidden) {
+  height:var(--tm-chat-visual-height,100dvh)!important;
+  min-height:var(--tm-chat-visual-height,100dvh)!important;
+  max-height:var(--tm-chat-visual-height,100dvh)!important;
+  top:var(--tm-chat-visual-top,0px)!important;
+  bottom:auto!important;
+}
+@media(max-width:390px) {
+  #chatPage #chatMessageCounter { font-size:9px; }
+}
+</style>
+<script id="tm-chat-visual-viewport-v1">
+(function(){
+  const page=document.getElementById("chatPage");
+  const input=document.getElementById("chatMessageInput");
+  const messages=document.getElementById("chatMessages");
+  if(!page || !input || page.dataset.visualViewportReady==="true") return;
+  page.dataset.visualViewportReady="true";
+  const viewport=window.visualViewport;
+  let frame=0;
+  const keepLatestVisible=()=>{
+    if(!messages || document.activeElement!==input || page.classList.contains("hidden")) return;
+    messages.scrollTop=messages.scrollHeight;
+  };
+  const syncViewport=()=>{
+    if(frame) cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      if(page.classList.contains("hidden")) return;
+      const height=viewport?.height || window.innerHeight;
+      const top=viewport?.offsetTop || 0;
+      page.style.setProperty("--tm-chat-visual-height",Math.max(240,Math.round(height))+"px");
+      page.style.setProperty("--tm-chat-visual-top",Math.round(top)+"px");
+      keepLatestVisible();
+    });
+  };
+  viewport?.addEventListener("resize",syncViewport,{passive:true});
+  viewport?.addEventListener("scroll",syncViewport,{passive:true});
+  window.addEventListener("resize",syncViewport,{passive:true});
+  input.addEventListener("focus",()=>{syncViewport();setTimeout(keepLatestVisible,80);});
+  input.addEventListener("blur",syncViewport);
+  syncViewport();
+})();
+</script>
 </body></html>
 
 

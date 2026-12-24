@@ -8727,6 +8727,82 @@ Object.defineProperty(window,"currentUser",{configurable:true,get:()=>currentUse
 let discoveryLocationEnabled=false;
 let activeChatUserId = null;
 let activeReplyToMessage = null;
+let chatKeyboardLayoutActive = false;
+let chatKeyboardLayoutFrame = 0;
+
+function updateChatKeyboardLayout() {
+  if (!chatKeyboardLayoutActive) return;
+  const viewport = window.visualViewport;
+  const visibleHeight = Math.max(240, Math.round(viewport?.height || window.innerHeight));
+  const messagesPage = $("messages");
+  const conversation = $("activeConversation");
+  const messageList = $("chatMessages");
+  if (!messagesPage || !conversation || !messageList) return;
+  messagesPage.style.setProperty("display", "flex", "important");
+  messagesPage.style.setProperty("flex-direction", "column", "important");
+  messagesPage.style.setProperty("box-sizing", "border-box", "important");
+  messagesPage.style.setProperty("height", visibleHeight + "px", "important");
+  messagesPage.style.setProperty("min-height", "0", "important");
+  messagesPage.style.setProperty("max-height", visibleHeight + "px", "important");
+  messagesPage.style.setProperty("overflow", "hidden", "important");
+  conversation.style.setProperty("display", "flex", "important");
+  conversation.style.setProperty("flex", "1 1 0%", "important");
+  conversation.style.setProperty("min-height", "0", "important");
+  conversation.style.setProperty("overflow", "hidden", "important");
+  messageList.style.setProperty("flex", "1 1 0%", "important");
+  messageList.style.setProperty("min-height", "0", "important");
+  messageList.style.setProperty("max-height", "none", "important");
+  messageList.style.setProperty("overflow-y", "auto", "important");
+  if (chatKeyboardLayoutFrame) cancelAnimationFrame(chatKeyboardLayoutFrame);
+  chatKeyboardLayoutFrame = requestAnimationFrame(() => {
+    chatKeyboardLayoutFrame = 0;
+    const input = $("chatMessageInput");
+    if (input && document.activeElement === input) {
+      const rect = input.getBoundingClientRect();
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      if (rect.bottom > bottom - 8) {
+        input.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    }
+  });
+}
+
+function clearChatKeyboardLayout() {
+  chatKeyboardLayoutActive = false;
+  if (chatKeyboardLayoutFrame) cancelAnimationFrame(chatKeyboardLayoutFrame);
+  chatKeyboardLayoutFrame = 0;
+  const messagesPage = $("messages");
+  const conversation = $("activeConversation");
+  const messageList = $("chatMessages");
+  [messagesPage, conversation, messageList].filter(Boolean).forEach(node => {
+    ["display","flex-direction","box-sizing","height","min-height","max-height","overflow","flex","overflow-y"].forEach(prop => node.style.removeProperty(prop));
+  });
+}
+
+if (!window.__matchChatKeyboardLayoutBound) {
+  window.__matchChatKeyboardLayoutBound = true;
+  const scheduleChatKeyboardLayout = () => {
+    if (!chatKeyboardLayoutActive) return;
+    if (chatKeyboardLayoutFrame) cancelAnimationFrame(chatKeyboardLayoutFrame);
+    chatKeyboardLayoutFrame = requestAnimationFrame(updateChatKeyboardLayout);
+  };
+  window.visualViewport?.addEventListener("resize", scheduleChatKeyboardLayout, { passive: true });
+  window.visualViewport?.addEventListener("scroll", scheduleChatKeyboardLayout, { passive: true });
+  window.addEventListener("resize", scheduleChatKeyboardLayout, { passive: true });
+  document.addEventListener("focusin", event => {
+    if (event.target?.id === "chatMessageInput") {
+      chatKeyboardLayoutActive = true;
+      scheduleChatKeyboardLayout();
+    }
+  });
+  document.addEventListener("focusout", event => {
+    if (event.target?.id === "chatMessageInput") {
+      setTimeout(() => {
+        if (document.activeElement?.id !== "chatMessageInput") clearChatKeyboardLayout();
+      }, 220);
+    }
+  });
+}
 
 function setChatReplyTarget(target) {
   if (!target || (!target.id && !target.mediaId)) return;

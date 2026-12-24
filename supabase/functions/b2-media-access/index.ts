@@ -3,7 +3,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { S3Client, GetObjectCommand } from "npm:@aws-sdk/client-s3";
 import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner";
 
-const allowedOrigins = new Set(["https://match.beyondthebinarymedia.online"]);
+const allowedOrigins = new Set([
+  "https://match.beyondthebinarymedia.online",
+  "https://6955a798.the-match-a9g.pages.dev",
+]);
 const media = {
   stories: { table: "stories", column: "media_url", idColumn: "id" },
   chat_media: { table: "chat_media", column: "storage_path", idColumn: "id" },

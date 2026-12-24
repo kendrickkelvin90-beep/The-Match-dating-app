@@ -131,6 +131,9 @@ nav button:active,
 @media (display-mode: standalone) {
   #installAppPrompt,
   #installPrompt,
+  #installAppModal,
+  #installAppDialog,
+  .install-app-overlay,
   .install-app-prompt,
   [data-install-prompt],
   [data-pwa-install-prompt] {

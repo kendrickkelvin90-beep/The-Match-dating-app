@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://match.beyondthebinarymedia.online/</loc>
+    <image:image>
+      <image:loc>https://match.beyondthebinarymedia.online/images/the-match-social-preview.png</image:loc>
+      <image:title>The Match dating app — official brand preview</image:title>
+      <image:caption>The Match by Beyond the Binary Media, a dating and connection app for adults 18 and above.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://match.beyondthebinarymedia.online/icons/icon.svg</image:loc>
+      <image:title>The Match official app icon</image:title>
+      <image:caption>The Match app icon and brand mark.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://match.beyondthebinarymedia.online/dating-app.html</loc>
@@ -12,7 +24,9 @@
   <url>
     <loc>https://match.beyondthebinarymedia.online/legal.html</loc>
   </url>
-  <url><loc>https://match.beyondthebinarymedia.online/dating-in-nigeria.html</loc></url>
+  <url>
+    <loc>https://match.beyondthebinarymedia.online/dating-in-nigeria.html</loc>
+  </url>
   <url>
     <loc>https://match.beyondthebinarymedia.online/meet-people-nigeria.html</loc>
   </url>
@@ -20,5 +34,3 @@
     <loc>https://match.beyondthebinarymedia.online/about.html</loc>
   </url>
 </urlset>
-
-

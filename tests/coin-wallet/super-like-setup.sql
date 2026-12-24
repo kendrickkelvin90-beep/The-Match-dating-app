@@ -20,22 +20,22 @@ create or replace function public.is_match_premium(p_user_id uuid)
 returns boolean
 language sql
 stable
-as $
+as $premium_fixture$
   select exists (
     select 1 from public.match_plus_memberships m
     where m.user_id = p_user_id
       and m.tier in ('quarterly', 'annual')
       and m.expires_at > now()
   );
-$;
+$premium_fixture$;
 
 create or replace function public.member_can_interact_with_discover_profile(p_member_id uuid)
 returns boolean
 language sql
 stable
-as $
+as $interaction_fixture$
   select public.can_interact_with_member(p_member_id);
-$;
+$interaction_fixture$;
 
 -- Disposable message/ticket fixture for Profile Boost first-message tests.
 -- The profiles table is created by super-like-setup.sql before this file runs.

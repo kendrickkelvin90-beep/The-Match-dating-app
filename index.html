@@ -6729,6 +6729,25 @@ html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #cha
 </style>
 
   <link rel="stylesheet" href="/assets/native-feel.css?v=1">
+
+<style id="nearby-polish">
+/* Nearby: full-width content without the extra page-level panel frame. */
+#nearbyPage.panel{width:100%!important;max-width:none!important;margin:0!important;padding:18px 14px 28px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;}
+#nearbyPage #nearbyMembersList{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;width:100%!important;margin:16px 0!important;}
+#nearbyPage #nearbyMembersList>.nearby-member-card{display:flex!important;flex-direction:column!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;padding:14px!important;border:1px solid var(--tm-border)!important;border-radius:20px!important;background:var(--tm-surface)!important;color:var(--tm-text)!important;box-shadow:0 8px 22px rgba(0,0,0,.18)!important;}
+#nearbyPage #nearbyMembersList>.nearby-member-card>.nearby-member-photo{display:block!important;width:100%!important;height:auto!important;aspect-ratio:4/5!important;object-fit:cover!important;object-position:center!important;margin:0 0 14px!important;border:0!important;border-radius:20px!important;background:#e9e4dc!important;}
+#nearbyPage #nearbyMembersList>.nearby-member-card h3{display:flex!important;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 7px!important;color:var(--tm-text)!important;font-size:18px!important;font-weight:800!important;}
+#nearbyPage .nearby-online-dot{display:inline-block;width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#22b86a;box-shadow:0 0 0 3px rgba(34,184,106,.14);}
+#nearbyPage .nearby-member-actions{display:flex;gap:9px;width:100%;margin:12px 0 8px;}
+#nearbyPage .nearby-member-actions button{flex:1 1 0;min-width:0;min-height:42px;border-radius:999px!important;font-weight:750!important;}
+#nearbyPage .nearby-view-profile{width:100%;min-height:40px;border-radius:999px!important;}
+body.light-theme #nearbyPage>h2,body.light-theme #nearbyPage #nearbyMembersList>.nearby-member-card h3{color:#241c12!important;}
+body.light-theme #nearbyPage.panel{background:transparent!important;color:#241c12!important;}
+body.light-theme #nearbyPage #nearbyMembersList>.nearby-member-card{background:#fffefa!important;border-color:#e5dccb!important;color:#241c12!important;box-shadow:0 8px 22px rgba(55,42,20,.07)!important;}
+body.light-theme #nearbyPage #nearbyMembersList>.nearby-member-card .small,body.light-theme #nearbyPage #nearbyMembersList>.nearby-member-card .distance{color:#6d6254!important;}
+body:not(.light-theme) #nearbyPage #nearbyMembersList>.nearby-member-card{background:#12110f!important;color:#f7f1e5!important;border-color:#3a3328!important;}
+body:not(.light-theme) #nearbyPage #nearbyMembersList>.nearby-member-card h3{color:#f7f1e5!important;}
+</style>
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -9212,6 +9231,23 @@ function isUserOnline(userId) {
   );
 }
 
+function isUserOnlineWithConsent(userId) {
+  return Object.values(onlinePresenceState).some(entries =>
+    Array.isArray(entries) && entries.some(entry =>
+      entry.user_id === userId && entry.show_online === true
+    )
+  );
+}
+async function updateCurrentOnlinePresenceVisibility(showOnline) {
+  if (!onlinePresenceChannel || !currentUser?.id) return;
+  const { error } = await onlinePresenceChannel.track({
+    user_id: currentUser.id,
+    online_at: new Date().toISOString(),
+    show_online: showOnline === true
+  });
+  if (error) throw error;
+}
+
 
 function updateChatOnlineStatus(userId) {
   const statusLabel = $("chatOnlineStatus");
@@ -9375,9 +9411,13 @@ async function startOnlinePresence(user) {
     .subscribe(async state => {
       if (state === "SUBSCRIBED") {
         try {
+          // Carry the member's explicit online-visibility preference in presence metadata.
+          // If preferences cannot be read, fail closed and do not advertise Online.
+          const discoveryPreferences = await getCurrentAccountDiscoveryPreferences().catch(() => ({ showOnline: false }));
           const { error } = await onlinePresenceChannel.track({
             user_id: user.id,
-            online_at: new Date().toISOString()
+            online_at: new Date().toISOString(),
+            show_online: discoveryPreferences?.showOnline === true
           });
           if (error) throw error;
           // Refresh immediately after subscribing/tracking, not only after a
@@ -16171,14 +16211,18 @@ async function loadPremiumNearby(){
     const nearbyBadgeIds=new Set((nearbyBadgeRows||[]).map(row=>row.user_id));
     people=people.map(person=>({...person,has_special_badge:nearbyBadgeIds.has(person.id)}));
     people.forEach(p=>{
-      const card=document.createElement("div");card.className="member-card";
+      const card=document.createElement("div");card.className="member-card nearby-member-card";
       const name=document.createElement("h3");name.appendChild(document.createTextNode(p.display_name||"The Match member"));
       if(p.has_special_badge){const specialBadge=document.createElement("span");specialBadge.className="tm-special-profile-badge";specialBadge.textContent=" SPECIAL";specialBadge.title="Special Profile Badge";name.appendChild(specialBadge);}
       if(p.is_verified||p.verification_level==="basic"||p.verification_level==="enhanced"){
         const tick=document.createElement("span");tick.textContent=" ✓";tick.style.color="#D4AF37";tick.title="Verified profile";name.appendChild(tick);
       }
-      const avatar=document.createElement("img");avatar.alt=(p.display_name||"Member")+"'s profile photo";avatar.loading="lazy";
-      avatar.style.cssText="display:block;width:100%;height:280px;object-fit:cover;object-position:center;border-radius:14px;margin-bottom:14px;background:#111;border:1px solid #c6a15b;";
+      // Presence is shown only when the member's own discovery preference explicitly permits it.
+      if(isUserOnlineWithConsent(p.id)){
+        const onlineDot=document.createElement("span");onlineDot.className="nearby-online-dot";
+        onlineDot.setAttribute("aria-label","Online");onlineDot.title="Online";name.appendChild(onlineDot);
+      }
+      const avatar=document.createElement("img");avatar.className="nearby-member-photo";avatar.alt=(p.display_name||"Member")+"'s profile photo";avatar.loading="lazy";
       db.from("profile_photos").select("storage_path,position").eq("user_id",p.id).order("position", { ascending: true }).order("id", { ascending: true }).limit(1)
         .then(async({data:photos,error:photoError})=>{
           if(photoError){console.warn("Nearby profile photo failed:",photoError);avatar.style.display="none";return;}
@@ -16189,10 +16233,34 @@ async function loadPremiumNearby(){
       const locationParts=[p.nearby_current_city,p.nearby_current_state].map(v=>(v||"").trim()).filter(Boolean);
       const uniqueParts=[...new Map(locationParts.map(v=>[v.toLocaleLowerCase(),v])).values()];
       details.textContent=[p.age?String(p.age):"",p.gender_identity||"",...uniqueParts].filter(Boolean).join(" · ");
-      const distance=document.createElement("p");distance.className="distance";distance.textContent=distanceLabel(p._distance)+" away";
+      const distance=document.createElement("p");distance.className="distance";distance.textContent=distanceLabel(p._distance);
       card.append(avatar,name,details,distance);
       if(p.bio){const bio=document.createElement("p");bio.className="small";bio.textContent=sanitizeProfileBio(p.bio);card.appendChild(bio);}
-      const view=document.createElement("button");view.className="btn secondary";view.textContent="View Profile";view.onclick=()=>openMemberProfile(p.id);
+      const actions=document.createElement("div");actions.className="nearby-member-actions";
+      const likeButton=document.createElement("button");likeButton.type="button";likeButton.className="btn primary";likeButton.textContent="Like";
+      likeButton.addEventListener("click",async event=>{
+        event.stopPropagation();if(likeButton.disabled)return;likeButton.disabled=true;
+        try{
+          const {error}=await db.from("likes").insert({liker_id:currentUser.id,liked_id:p.id});
+          if(error&&error.code!=="23505")throw error;
+          void refreshDailyLikeCounter();
+          const {data:isMutual,error:mutualError}=await db.rpc("check_mutual_like",{p_other_user_id:p.id});
+          if(mutualError)console.warn("Nearby like saved, but mutual status could not be checked:",mutualError);
+          status("nearbyMembersStatus",error?.code==="23505"?"You've already liked "+(p.display_name||"this member")+".":isMutual===true?"It's a mutual match! ❤️ Your like was sent.":"Like sent to "+(p.display_name||"this member")+".");
+          likeButton.textContent=error?.code==="23505"?"Liked":"Liked ✓";
+        }catch(actionError){
+          status("nearbyMembersStatus","Could not send like: "+friendly(actionError),true);likeButton.disabled=false;
+        }
+      });
+      const messageButton=document.createElement("button");messageButton.type="button";messageButton.className="btn secondary";messageButton.textContent="Message";
+      messageButton.addEventListener("click",async event=>{
+        event.stopPropagation();if(messageButton.disabled)return;messageButton.disabled=true;
+        try{show("messages");await loadMyConversations();await openChat(p.id,p.display_name||"Member");}
+        catch(actionError){status("nearbyMembersStatus","Could not open chat: "+friendly(actionError),true);}
+        finally{messageButton.disabled=false;}
+      });
+      actions.append(likeButton,messageButton);card.appendChild(actions);
+      const view=document.createElement("button");view.type="button";view.className="btn secondary nearby-view-profile";view.textContent="View Profile";view.onclick=()=>openMemberProfile(p.id);
       card.appendChild(view);list.appendChild(card);
     });
     status("nearbyMembersStatus",people.length+" nearby members found. Switch between Map and Cards.");
@@ -18735,6 +18803,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       localStorage.setItem(accountKey, JSON.stringify(localFallbackPreferences));
       lastLoadedDiscoverPreferences = { ...localFallbackPreferences };
       hideOnlineNowControls();
+      try { await updateCurrentOnlinePresenceVisibility(false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
       return { fallback: true };
     }
     const { error } = await db.rpc("save_my_discover_preferences", { p_preferences: preferences, p_show_online: showOnline !== false });
@@ -18744,22 +18813,30 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
       localStorage.setItem(accountKey, JSON.stringify(localFallbackPreferences));
       lastLoadedDiscoverPreferences = { ...localFallbackPreferences };
       hideOnlineNowControls();
+      try { await updateCurrentOnlinePresenceVisibility(false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
       return { fallback: true };
     }
     discoverServerPreferencesAvailable = true;
     lastLoadedDiscoverPreferences = { ...preferences };
+    try { await updateCurrentOnlinePresenceVisibility(showOnline !== false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
     return { fallback: false };
   }
   async function saveMyOnlineVisibility(showOnline) {
-    if (discoverServerPreferencesAvailable === false) { hideOnlineNowControls(); return { fallback: true }; }
+    if (discoverServerPreferencesAvailable === false) {
+      hideOnlineNowControls();
+      try { await updateCurrentOnlinePresenceVisibility(false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
+      return { fallback: true };
+    }
     const { error } = await db.rpc("set_my_online_visibility", { p_show_online: showOnline });
     if (error) {
       if (!isMissingDiscoverRpc(error)) throw error;
       discoverServerPreferencesAvailable = false;
       localStorage.setItem(getDiscoveryPreferencesStorageKey(), JSON.stringify({ ...lastLoadedDiscoverPreferences, onlineNow: false }));
       hideOnlineNowControls();
+      try { await updateCurrentOnlinePresenceVisibility(false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
       return { fallback: true };
     }
+    try { await updateCurrentOnlinePresenceVisibility(showOnline); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
     return { fallback: false };
   }
 

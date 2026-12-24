@@ -128,15 +128,26 @@
       if (!firebase.apps.length) firebase.initializeApp(config);
       const messaging = firebase.messaging();
       messaging.onMessage(async (payload) => {
-        const title = payload?.notification?.title || "The Match";
-        const body = payload?.notification?.body || "You have a new notification.";
+        const data = payload?.data || {};
+        const title = payload?.notification?.title || data.title || "The Match";
+        const body = payload?.notification?.body || data.body || "You have a new notification.";
+        const sameOriginAsset = (value) => {
+          if (typeof value !== "string" || !value) return undefined;
+          try {
+            const url = new URL(value, window.location.origin);
+            return url.origin === window.location.origin ? url.href : undefined;
+          } catch {
+            return undefined;
+          }
+        };
         const registration = await navigator.serviceWorker.ready;
         await registration.showNotification(title, {
           body,
-          icon: "/icons/notification-icon-192.png",
-          badge: "/icons/notification-badge-96.png",
-          data: payload?.data || {},
-          tag: payload?.data?.notification_id || undefined
+          icon: sameOriginAsset("/icons/notification-icon-192.png"),
+          badge: sameOriginAsset("/icons/notification-badge-96.png"),
+          image: sameOriginAsset(data.image),
+          data,
+          tag: data.notification_id || undefined
         });
       });
     } catch (error) {

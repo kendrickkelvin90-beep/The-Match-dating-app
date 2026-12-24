@@ -6475,9 +6475,33 @@ body.light-theme #notificationsPage .notification-filter::before{filter:brightne
 body.light-theme #notificationsPage .notification-filter.active::before{filter:brightness(.55) sepia(.35)}
 </style>
 
-<style id="tm-chat-composer-force-override-v3">
-/* TEMP TEST: high-specificity composer overrides, intentionally last in the head. */
-html body:has(#bottomNavigation:not(.hidden)) #chatComposer {
+<style id="tm-chat-composer-force-override-v4">
+/* TEMP TEST retained. The live composer is mounted inside #chatPage #chatPageContent. */
+/* Light theme: body.light-theme is set by applyAppTheme(); #bottomNavigation remains visible on chat. */
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer {
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:flex-end!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:8px 0!important;
+  padding:8px 9px!important;
+  border:1px solid #e3d6b8!important;
+  border-radius:14px!important;
+  background:#fffdf8!important;
+  background-image:none!important;
+  color:#241c12!important;
+  box-shadow:none!important;
+  outline:4px solid #ff2525!important;
+  outline-offset:2px!important;
+  position:relative!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer {
   box-sizing:border-box!important;
   display:flex!important;
   flex-flow:row nowrap!important;
@@ -6491,6 +6515,8 @@ html body:has(#bottomNavigation:not(.hidden)) #chatComposer {
   border:1px solid #353539!important;
   border-radius:14px!important;
   background:#111113!important;
+  background-image:none!important;
+  color:#f4e9ed!important;
   box-shadow:none!important;
   outline:4px solid #ff2525!important;
   outline-offset:2px!important;
@@ -6504,75 +6530,105 @@ html body:has(#bottomNavigation:not(.hidden)) #chatComposer::after {
   padding:2px 6px!important;
   border-radius:4px!important;
   background:#ff2525!important;
-  color:#fff!important;
+  color:#ffffff!important;
   font:700 10px/1.2 Arial,sans-serif!important;
-  letter-spacing:.04em!important;
-  z-index:20!important;
+  letter-spacing:.4px!important;
   pointer-events:none!important;
 }
-html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatEmojiToggle,
-html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMediaButton {
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer > *,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer > * {
   box-sizing:border-box!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatEmojiToggle,
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMediaButton,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatEmojiToggle,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMediaButton,
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatGiftButton,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatGiftButton {
   display:inline-flex!important;
   flex:0 0 36px!important;
   align-items:center!important;
   justify-content:center!important;
   width:36px!important;
   min-width:36px!important;
-  max-width:36px!important;
   height:36px!important;
   min-height:36px!important;
-  max-height:36px!important;
   margin:0!important;
   padding:0!important;
   border:0!important;
   border-radius:8px!important;
   background:transparent!important;
-  color:#e0c17c!important;
+  background-image:none!important;
+  color:#8a6a1f!important;
   box-shadow:none!important;
-  font-size:21px!important;
+  font-size:22px!important;
   line-height:1!important;
 }
-html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageInput {
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatEmojiToggle,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMediaButton,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatEmojiToggle,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMediaButton {
+  color:#e0c17c!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageInput {
   box-sizing:border-box!important;
   display:block!important;
   flex:1 1 0%!important;
   width:0!important;
   min-width:0!important;
   min-height:42px!important;
-  max-height:120px!important;
+  max-height:128px!important;
   margin:0!important;
   padding:10px 11px!important;
   border:0!important;
-  border-radius:10px!important;
-  outline:0!important;
-  background:transparent!important;
-  color:#f5f3ee!important;
-  box-shadow:none!important;
+  border-radius:8px!important;
+  outline:none!important;
+  background:#ffffff!important;
+  color:#241c12!important;
+  caret-color:#241c12!important;
+  font-family:Arial,sans-serif!important;
   font-size:16px!important;
   line-height:1.35!important;
   resize:none!important;
   overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
 }
-html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageInput::placeholder {
-  color:#a5a1a0!important;
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageInput {
+  background:transparent!important;
+  color:#f4e9ed!important;
+  caret-color:#f4e9ed!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput::placeholder,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageInput::placeholder {
+  color:#8a7f6e!important;
   opacity:1!important;
 }
-html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageCounter {
-  flex:0 0 auto!important;
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput::placeholder,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageInput::placeholder {
+  color:#b8aeb3!important;
+  opacity:1!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageCounter,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageCounter {
   align-self:flex-end!important;
-  margin:0!important;
+  flex:0 0 auto!important;
   padding:0 1px 7px!important;
-  color:#c4b48d!important;
+  color:#806c49!important;
   font-size:10px!important;
   line-height:1!important;
   white-space:nowrap!important;
 }
-html body:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageCounter[hidden] {
-  display:none!important;
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageCounter,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageCounter {
+  color:#c4b48d!important;
 }
-html body:has(#bottomNavigation:not(.hidden)) #chatComposer #sendChatMessage {
-  box-sizing:border-box!important;
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageCounter[hidden],
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageCounter[hidden] {display:none!important}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #sendChatMessage,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #sendChatMessage {
   display:inline-flex!important;
   flex:0 0 44px!important;
   align-items:center!important;
@@ -6591,31 +6647,13 @@ html body:has(#bottomNavigation:not(.hidden)) #chatComposer #sendChatMessage {
   font-size:21px!important;
   line-height:1!important;
 }
-html body:has(#bottomNavigation:not(.hidden)) #chatComposer #sendChatMessage:disabled {
-  opacity:.55!important;
-}
-html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer {
-  background:#fffdf8!important;
-  border:1px solid #e3d6b8!important;
-  border-radius:14px!important;
-  box-shadow:none!important;
-}
-html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageInput {
-  background:transparent!important;
-  color:#241c12!important;
-}
-html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageInput::placeholder {
-  color:#8a7f6e!important;
-}
-html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatEmojiToggle,
-html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMediaButton {
-  background:transparent!important;
-  color:#80612c!important;
-  border:0!important;
-  box-shadow:none!important;
-}
-html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatComposer #chatMessageCounter {
-  color:#806c49!important;
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #sendChatMessage:disabled,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #sendChatMessage:disabled {opacity:.55!important}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatGiftButton,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatGiftButton {flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+@media(max-width:390px) {
+  html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer,
+  html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer {gap:5px!important;padding:6px 7px!important}
 }
 </style>
 
@@ -21560,7 +21598,7 @@ window.addEventListener("match:gift-sent", event => {
   const input=$("chatMessageInput");
   if (input.value.length > 500) input.value = input.value.slice(0, 500);
   input.style.height="auto";
-  input.style.height=Math.min(input.scrollHeight,120)+"px";
+  input.style.height=Math.min(input.scrollHeight,128)+"px";
   const counter=$("chatMessageCounter");
   if (counter) {
     counter.textContent=input.value.length+"/500";

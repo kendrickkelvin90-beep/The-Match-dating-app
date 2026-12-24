@@ -21,8 +21,8 @@
         if(area && !area.querySelector(".tm-story-blur-backdrop")){
           const back=media.cloneNode(false);
           back.removeAttribute("controls");back.removeAttribute("id");
-          back.className="tm-story-blur-backdrop";back.muted=true;back.autoplay=false;back.removeAttribute("src");
-          back.src=media.currentSrc||media.src;
+          back.className="tm-story-blur-backdrop";back.muted=true;back.autoplay=true;back.loop=true;back.removeAttribute("src");
+          back.src=media.currentSrc||media.src;if(back.tagName==="VIDEO")back.play().catch(()=>{});
           area.insertBefore(back,media);
         }
       }
@@ -94,7 +94,7 @@
     document.querySelectorAll(".tm-story-viewer").forEach(apply);
     document.querySelectorAll("body>div").forEach(panel=>{
       const heading=panel.querySelector("h2");
-      if(heading && /^Story reactions/.test(heading.textContent))panel.classList.add("tm-story-reactions-sheet");
+      if(heading && /^Viewers & reactions/.test(heading.textContent))panel.classList.add("tm-story-reactions-sheet");
       if(panel.querySelector('[data-story-viewers="true"]'))panel.classList.add("tm-story-viewers-sheet");
     });
   };

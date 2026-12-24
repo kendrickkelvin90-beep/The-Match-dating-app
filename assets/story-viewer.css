@@ -237,3 +237,74 @@ html:has(body.light-theme) body>.tm-story-reactions-sheet .tm-story-reaction-sec
 }
 .tm-story-viewer .tm-story-volume-button svg,
 .tm-story-viewer .tm-story-volume-button svg path{color:#fff!important;stroke:#fff!important;opacity:1!important}
+
+
+/* Owner footer: one slim, soft-gradient row. */
+.tm-story-viewer .tm-story-owner-bar{
+  position:absolute!important;left:0!important;right:0!important;bottom:0!important;
+  box-sizing:border-box!important;min-height:52px!important;
+  padding:7px 12px calc(7px + env(safe-area-inset-bottom,0px))!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;z-index:40!important;
+  background:linear-gradient(180deg,rgba(0,0,0,0),rgba(8,7,5,.46))!important;
+}
+.tm-story-viewer .tm-story-owner-bar .tm-story-view-count{
+  display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
+  min-width:0!important;min-height:36px!important;padding:4px 0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  color:#fff!important;font-size:13px!important;font-weight:650!important;
+  box-shadow:none!important;text-shadow:0 1px 5px #0009!important;
+}
+.tm-story-viewer .tm-story-owner-bar .tm-story-reactions-info{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 auto!important;min-height:36px!important;padding:0 16px!important;
+  border:0!important;border-radius:22px!important;background:linear-gradient(110deg,#b88a37,#e3c477)!important;
+  color:#17120a!important;font-size:13px!important;font-weight:800!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.16)!important;
+}
+.tm-story-viewer:has(.tm-story-owner-bar) .tm-story-caption{
+  bottom:calc(62px + env(safe-area-inset-bottom,0px))!important;
+  padding:20px 8px 8px!important;
+  background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.12) 55%,rgba(0,0,0,.48) 100%)!important;
+  border-radius:0!important;box-shadow:none!important;
+}
+
+/* Viewer footer: reactions stay on one transparent row above the reply field. */
+.tm-story-viewer .tm-story-reactions{
+  position:absolute!important;left:12px!important;right:12px!important;
+  bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+  justify-content:flex-start!important;gap:9px!important;padding:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  background:transparent!important;box-shadow:none!important;z-index:35!important;
+  scrollbar-width:none!important;
+}
+.tm-story-viewer .tm-story-reactions::-webkit-scrollbar{display:none!important}
+.tm-story-viewer .tm-story-reactions button{
+  flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;
+  padding:0!important;border:1px solid rgba(255,255,255,.34)!important;border-radius:50%!important;
+  background:rgba(255,255,255,.10)!important;color:#fff!important;
+  box-shadow:none!important;
+}
+.tm-story-viewer .tm-story-reply{
+  position:absolute!important;left:12px!important;right:12px!important;
+  bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+  transform:none!important;width:calc(100% - 24px)!important;box-sizing:border-box!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  height:48px!important;min-height:48px!important;padding:0 18px!important;
+  border:1px solid rgba(255,255,255,.34)!important;border-radius:26px!important;
+  background:rgba(15,15,15,.68)!important;color:#fff!important;
+  font-size:14px!important;font-weight:550!important;text-align:left!important;
+  box-shadow:none!important;z-index:36!important;
+}
+.tm-story-viewer:has(.tm-story-reply) .tm-story-caption{
+  bottom:calc(154px + env(safe-area-inset-bottom,0px))!important;
+  padding:18px 8px 8px!important;
+  background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.12) 55%,rgba(0,0,0,.48) 100%)!important;
+  border-radius:0!important;box-shadow:none!important;
+}
+
+
+/* Preserve owner/viewer role visibility when the inline story renderer hides controls. */
+.tm-story-viewer .tm-story-reactions[style*="display: none"]{display:none!important}
+.tm-story-viewer .tm-story-reply[style*="display: none"]{display:none!important}

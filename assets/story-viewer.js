@@ -150,7 +150,7 @@
     menu.addEventListener("click",e=>{e.stopPropagation();panel.hidden=!panel.hidden;});
     viewer.append(menu,panel);
     viewer.addEventListener("click",e=>{if(!e.target.closest(".tm-story-menu,.tm-story-menu-panel"))panel.hidden=true;});
-    if(viewers){
+    if(viewers && viewers.style.display !== "none"){
       viewers.classList.add("tm-story-view-count");
       if(reactions){
         const bar=document.createElement("div");bar.className="tm-story-owner-bar";
@@ -158,7 +158,7 @@
         reactions.classList.add("tm-story-reactions-info");reactions.textContent="Reactions";
       }
     }
-    if(reply)reply.classList.add("tm-story-reply");
+    if(reply && reply.style.display !== "none")reply.classList.add("tm-story-reply");
     viewer.querySelectorAll("video,img").forEach(enhanceMedia);
     new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
       if(node.nodeType!==1)return;

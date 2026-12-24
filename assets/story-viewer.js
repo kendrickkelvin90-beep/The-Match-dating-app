@@ -34,7 +34,39 @@
       media.setAttribute("controlslist","nodownload noremoteplayback");
       media.disablePictureInPicture=true;
       media.muted=true;
-      // Keep Story video muted for reliable autoplay; no speaker control is shown.
+      media.volume=1;
+      // Autoplay starts muted; viewers can enable sound and adjust volume themselves.
+      const viewer=media.closest(".tm-story-viewer");
+      if(viewer && !viewer.querySelector(".tm-story-volume-control")){
+        const control=document.createElement("div");
+        control.className="tm-story-volume-control";
+        control.innerHTML='<button type="button" class="tm-story-volume-button" aria-label="Unmute Story" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z"/><path class="tm-story-volume-wave" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg></button><input class="tm-story-volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Story volume" />';
+        const button=control.querySelector("button");
+        const slider=control.querySelector("input");
+        const update=()=>{
+          const audible=!media.muted && media.volume>0;
+          button.setAttribute("aria-label",audible?"Mute Story":"Unmute Story");
+          button.setAttribute("aria-pressed",String(audible));
+          button.classList.toggle("is-muted",!audible);
+          slider.value=String(media.volume);
+        };
+        button.addEventListener("click",event=>{
+          event.stopPropagation();
+          if(media.muted || media.volume===0){media.muted=false;if(media.volume===0)media.volume=0.7;}
+          else media.muted=true;
+          update();
+        });
+        slider.addEventListener("input",event=>{
+          event.stopPropagation();
+          media.volume=Number(slider.value);
+          media.muted=media.volume===0;
+          update();
+        });
+        control.addEventListener("click",event=>event.stopPropagation());
+        viewer.appendChild(control);
+        media.addEventListener("volumechange",update);
+        update();
+      }
     }
   };
   const apply = viewer => {

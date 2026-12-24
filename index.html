@@ -21318,10 +21318,6 @@ function openChatMediaViewer(url, media, onClose) {
     };
     mediaElement.addEventListener("pointerup",endPointer);
     mediaElement.addEventListener("pointercancel",endPointer);
-    mediaElement.addEventListener("dblclick",event => {
-      event.preventDefault();
-      applyScale(scale > 1 ? 1 : 2.5);
-    });
     mediaElement.addEventListener("click",() => {
       const now = Date.now();
       if (now - lastTapAt < 280) applyScale(scale > 1 ? 1 : 2.5);
@@ -21488,16 +21484,22 @@ for (const media of mediaRows || []) {
         showRetry("Could not load media.",loadInlineMedia);
       }
     };
-    previewMedia.addEventListener("click",() => {
+    const openInlineViewer = async () => {
       if (!signedUrl) return;
-      openChatMediaViewer(signedUrl,media);
-    });
+      try {
+        signedUrl = await getChatMediaSignedUrl(media,false);
+        openChatMediaViewer(signedUrl,media);
+      } catch (error) {
+        status("chatPageStatus","Could not open media: "+(error.message||friendly(error)),true);
+      }
+    };
+    previewMedia.addEventListener("click",openInlineViewer);
     previewMedia.tabIndex = 0;
     previewMedia.setAttribute("role","button");
     previewMedia.setAttribute("aria-label",isImage?"Open photo full screen":"Play video full screen");
     previewMedia.addEventListener("keydown",event => {
       if ((event.key==="Enter"||event.key===" ")&&signedUrl) {
-        event.preventDefault(); openChatMediaViewer(signedUrl,media);
+        event.preventDefault(); openInlineViewer();
       }
     });
     if (!isImage) {

@@ -45,6 +45,7 @@
     let touchStartY = null;
 
     const isStory = video.style.position === "absolute" && video.parentElement === host;
+    if (isStory) close.hidden = true; // Stories already provide their own close X and swipe-down dismissal.
     loading.hidden = true;
     const setPlayingUI = () => {
       centre.textContent = video.paused ? "▶" : "Ⅱ";

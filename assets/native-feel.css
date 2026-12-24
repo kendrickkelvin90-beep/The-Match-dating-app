@@ -1,0 +1,157 @@
+/* The Match — native-feel interaction layer (both themes) */
+html,
+* {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+button,
+a,
+[role="button"],
+label,
+select,
+summary,
+.panel,
+.member-card,
+nav,
+[role="dialog"],
+[role="alertdialog"],
+.modal,
+.modal-backdrop,
+.popup,
+.popover,
+.match-dialog-backdrop,
+.match-dialog-card,
+.safety-dialog,
+.safety-dialog-card {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+button:focus,
+button:active,
+a:focus,
+a:active,
+[role="button"]:focus,
+[role="button"]:active,
+label:focus,
+label:active,
+select:focus,
+select:active,
+summary:focus,
+summary:active,
+.panel:focus,
+.panel:active,
+.member-card:focus,
+.member-card:active,
+nav:focus,
+nav:active,
+[role="dialog"]:focus,
+[role="dialog"]:active,
+[role="alertdialog"]:focus,
+[role="alertdialog"]:active,
+.modal:focus,
+.modal:active,
+.popup:focus,
+.popup:active,
+.popover:focus,
+.popover:active,
+.match-dialog-backdrop:focus,
+.match-dialog-backdrop:active,
+.match-dialog-card:focus,
+.match-dialog-card:active,
+.safety-dialog:focus,
+.safety-dialog:active,
+.safety-dialog-card:focus,
+.safety-dialog-card:active {
+  outline: none !important;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+#chatPage .chat-bubble,
+#chatMessages .chat-bubble,
+.chat-message-text,
+.message-text {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default;
+}
+
+:focus-visible {
+  outline: 2px solid #c9a24b !important;
+  outline-offset: 3px;
+}
+
+button:not(#profileList):not(.discover-option3-card):not(#storiesSection):not(.discover-floating-actions > button),
+a,
+[role="button"],
+select,
+summary,
+.panel,
+.member-card,
+nav button,
+[role="dialog"] button,
+[role="alertdialog"] button,
+.modal button,
+.popup button,
+.popover button,
+.match-dialog-card button,
+.safety-dialog-card button {
+  transition: opacity 80ms ease, transform 80ms ease;
+}
+
+button:active:not(#profileList):not(.discover-option3-card):not(#storiesSection):not(.discover-floating-actions > button),
+a:active,
+[role="button"]:active,
+select:active,
+summary:active,
+nav button:active,
+[role="dialog"] button:active,
+[role="alertdialog"] button:active,
+.modal button:active,
+.popup button:active,
+.popover button:active,
+.match-dialog-card button:active,
+.safety-dialog-card button:active {
+  opacity: .85;
+  transform: scale(.98);
+}
+
+/* Keep text entry and the protected Discover layout untouched. */
+#profileList,
+.discover-option3-card,
+#storiesSection,
+.discover-floating-actions > button {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+@media (display-mode: standalone) {
+  #installAppPrompt,
+  #installPrompt,
+  .install-app-prompt,
+  [data-install-prompt],
+  [data-pwa-install-prompt] {
+    display: none !important;
+  }
+}
+
+body {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.bottom-nav {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

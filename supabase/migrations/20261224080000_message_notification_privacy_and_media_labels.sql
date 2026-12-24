@@ -4,7 +4,8 @@
 begin;
 
 alter table public.member_push_notification_preferences
-  add column if not exists show_message_text boolean not null default true;
+  add column if not exists show_message_text boolean not null default true,
+  add column if not exists notification_sound boolean not null default true;
 
 create or replace function public.notify_match_message()
 returns trigger

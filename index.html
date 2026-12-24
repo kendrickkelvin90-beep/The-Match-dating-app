@@ -21096,7 +21096,10 @@ async function openChat(userId, userName){
   try{
     $("messagesStatus").textContent = "";
 $("chatPageStatus").textContent = "";
-$("chatMessages").replaceChildren();
+const openingChatMessages = $("chatMessages");
+openingChatMessages.replaceChildren();
+openingChatMessages.dataset.hasLoadedConversation = "false";
+openingChatMessages.dataset.loading = "true";
     activeChatUserId = userId;
     window.activeChatUserId = userId;
     subscribeToChatTyping(userId).catch(error =>
@@ -21486,7 +21489,11 @@ async function loadChatMessages(options = {}){
   chat.style.maxHeight = "none";
   chat.style.flexDirection = "column";
   chat.style.overflowY = "auto";
-  chat.dataset.loading = "true";
+  // The loading label belongs only to the first open. Background refreshes
+  // must leave the conversation visible, including while the network reconnects.
+  if (chat.dataset.hasLoadedConversation !== "true") {
+    chat.dataset.loading = "true";
+  }
   function insertBubbleInTimeOrder(bubble, createdAt) {
   const messageTime = new Date(createdAt).getTime();
   bubble.dataset.createdAt = createdAt;
@@ -22429,6 +22436,8 @@ for (const gift of chatGifts || []) {
   }
 }
 
+    chat.dataset.loading = "false";
+    chat.dataset.hasLoadedConversation = "true";
     chatDiagnostic("complete");
     // Decide whether to follow the newest message using the scroll position
     // at completion, not the position from before network requests began.
@@ -22470,7 +22479,8 @@ for (const gift of chatGifts || []) {
     // optional receipt, reaction, media and gift features. If any of those
     // paths fails, fetch and display the core text messages independently.
     try {
-      chat.replaceChildren();
+      // Preserve any messages already on screen when a refresh or optional
+      // chat feature fails because of a temporary network interruption.
       const me = requestedUserId, them = requestedChatUserId;
       const fields = "id,sender_id,receiver_id,body,created_at,unsent_at";
       const fetchDirection = async (sender, receiver) => {
@@ -22498,15 +22508,19 @@ for (const gift of chatGifts || []) {
         stamp.textContent = new Date(message.created_at).toLocaleString();
         stamp.style.cssText = "display:block;opacity:.65;font-size:10px;margin-top:5px;";
         bubble.appendChild(stamp);
-        chat.appendChild(bubble);
+        const alreadyVisible = Array.from(chat.children).some(
+          node => node.dataset.messageId === message.id
+        );
+        if (!alreadyVisible) chat.appendChild(bubble);
       });
-      if (!fallbackMessages.length) {
+      if (!fallbackMessages.length && chat.children.length === 0) {
         const empty = document.createElement("p");
         empty.textContent = "No messages yet — say hi to start the conversation";
         empty.style.cssText = "margin:auto;padding:14px;text-align:center;";
         chat.appendChild(empty);
       }
       chat.dataset.loading = "false";
+      chat.dataset.hasLoadedConversation = "true";
       chatDiagnostic("fallback-rendered", {count:fallbackMessages.length});
       if (options?.scrollToLatest === true) {
         const settleFallbackAtLatest = () => {
@@ -22527,11 +22541,14 @@ for (const gift of chatGifts || []) {
     } catch(fallbackError) {
       console.error("Emergency text chat fallback failed:", fallbackError);
       chat.dataset.loading = "false";
-      chat.replaceChildren();
-      const notice = document.createElement("p");
-      notice.textContent = "Chat could not load. Please retry.";
-      notice.style.cssText = "margin:auto;padding:14px;text-align:center;";
-      chat.appendChild(notice);
+      // Do not erase a previously rendered conversation just because the
+      // network is temporarily unavailable. Show an error only on first load.
+      if (chat.dataset.hasLoadedConversation !== "true" && chat.children.length === 0) {
+        const notice = document.createElement("p");
+        notice.textContent = "Chat could not load. Please retry.";
+        notice.style.cssText = "margin:auto;padding:14px;text-align:center;";
+        chat.appendChild(notice);
+      }
     }
 
     activeConversation?.classList.remove("hidden");

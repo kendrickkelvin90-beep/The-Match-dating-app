@@ -42,12 +42,15 @@ begin
 
   if new.reply_to_media_id is not null then
     select coalesce(cm.view_once, false),
-           cm.created_at > now() - interval '30 seconds'
+           (cm.sender_id = new.sender_id and cm.receiver_id = new.receiver_id
+            and cm.created_at > now() - interval '30 seconds')
       into v_view_once_reply, v_is_fresh_media_caption
     from public.chat_media cm
     where cm.id = new.reply_to_media_id
-      and cm.sender_id = new.sender_id
-      and cm.receiver_id = new.receiver_id;
+      and (
+        (cm.sender_id = new.sender_id and cm.receiver_id = new.receiver_id)
+        or (cm.sender_id = new.receiver_id and cm.receiver_id = new.sender_id)
+      );
     -- A caption saved immediately after its attachment is represented by
     -- the attachment's Photo/Video notification, avoiding a second alert.
     if v_is_fresh_media_caption then

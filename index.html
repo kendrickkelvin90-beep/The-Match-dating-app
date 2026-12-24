@@ -13311,6 +13311,8 @@ async function showProfile(user, restoreToDiscover = false){
 if (!(await enforceMemberModeration(user))) return;
 if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
 currentUser=user;
+window.matchNativePushPendingUserId = user.id;
+window.matchNativePushSetUser?.(user.id);
 refreshProfileShareStatus();
 await persistPendingRegistrationAnswers(user);
 try {
@@ -15330,6 +15332,8 @@ superLike.onclick=async()=>{
     if (authError) throw authError;
     if (!authData?.user?.id) throw new Error("Please sign in again before sending a Super Like.");
     currentUser = authData.user;
+window.matchNativePushPendingUserId = authData.user.id;
+window.matchNativePushSetUser?.(authData.user.id);
 
     // Always send a non-empty, bounded idempotency reference, including on Android WebViews
     // that do not expose the Web Crypto randomUUID helper.
@@ -24128,6 +24132,8 @@ if (event === "SIGNED_OUT") {
     window.matchModerationInterval = null;
   }
   currentUser = null;
+  window.matchNativePushPendingUserId = "";
+  window.matchNativePushLogout?.();
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   window.OneSignalDeferred.push(async function (OneSignal) {
     try { await OneSignal.logout(); }

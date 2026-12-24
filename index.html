@@ -6474,6 +6474,178 @@ body.light-theme #discover #createStoryButton > span:last-child {
 body.light-theme #notificationsPage .notification-filter::before{filter:brightness(.78) sepia(.25)}
 body.light-theme #notificationsPage .notification-filter.active::before{filter:brightness(.55) sepia(.35)}
 </style>
+
+<style id="tm-chat-composer-force-override-v5">
+/* The live composer is mounted inside #chatPage #chatPageContent. */
+/* Light theme: body.light-theme is set by applyAppTheme(); #bottomNavigation remains visible on chat. */
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer {
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:flex-end!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:8px 0!important;
+  padding:8px 9px!important;
+  border:1px solid #e3d6b8!important;
+  border-radius:14px!important;
+  background:#fffdf8!important;
+  background-image:none!important;
+  color:#241c12!important;
+  box-shadow:none!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer {
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:flex-end!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:8px 0!important;
+  padding:8px 9px!important;
+  border:1px solid #353539!important;
+  border-radius:14px!important;
+  background:#111113!important;
+  background-image:none!important;
+  color:#f4e9ed!important;
+  box-shadow:none!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer > *,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer > * {
+  box-sizing:border-box!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatEmojiToggle,
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMediaButton,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatEmojiToggle,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMediaButton,
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatGiftButton,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatGiftButton {
+  display:inline-flex!important;
+  flex:0 0 36px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:transparent!important;
+  background-image:none!important;
+  color:#8a6a1f!important;
+  box-shadow:none!important;
+  font-size:22px!important;
+  line-height:1!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatEmojiToggle,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMediaButton,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatEmojiToggle,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMediaButton {
+  color:#e0c17c!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageInput {
+  box-sizing:border-box!important;
+  display:block!important;
+  flex:1 1 0%!important;
+  width:0!important;
+  min-width:0!important;
+  min-height:42px!important;
+  max-height:128px!important;
+  margin:0!important;
+  padding:10px 11px!important;
+  border:0!important;
+  border-radius:8px!important;
+  outline:none!important;
+  background:#ffffff!important;
+  color:#241c12!important;
+  caret-color:#241c12!important;
+  font-family:Arial,sans-serif!important;
+  font-size:16px!important;
+  line-height:1.35!important;
+  resize:none!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageInput {
+  background:transparent!important;
+  color:#f4e9ed!important;
+  caret-color:#f4e9ed!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput::placeholder,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageInput::placeholder {
+  color:#8a7f6e!important;
+  opacity:1!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput::placeholder,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageInput::placeholder {
+  color:#b8aeb3!important;
+  opacity:1!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageCounter,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageCounter {
+  align-self:flex-end!important;
+  flex:0 0 auto!important;
+  padding:0 1px 7px!important;
+  color:#806c49!important;
+  font-size:10px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageCounter,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageCounter {
+  color:#c4b48d!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageCounter[hidden],
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatMessageCounter[hidden] {display:none!important}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #sendChatMessage,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #sendChatMessage {
+  display:inline-flex!important;
+  flex:0 0 44px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:44px!important;
+  min-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,#e5c77f,#b98c42)!important;
+  color:#21180b!important;
+  box-shadow:none!important;
+  font-size:21px!important;
+  line-height:1!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #sendChatMessage:disabled,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #sendChatMessage:disabled {opacity:.55!important}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatGiftButton,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer #chatGiftButton {flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+@media(max-width:390px) {
+  html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer,
+  html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer {gap:5px!important;padding:6px 7px!important}
+}
+
+/* Smooth, touch-friendly message history scrolling; layout dimensions remain unchanged. */
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatMessages,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatMessages {
+  scroll-behavior:smooth;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+}
+</style>
+
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -7676,8 +7848,9 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
 
 
 
-  <textarea id="chatMessageInput" maxlength="2000"
+  <textarea id="chatMessageInput" maxlength="500" enterkeyhint="send" spellcheck="true" autocorrect="on" autocapitalize="sentences"
     placeholder="Message..." rows="1"></textarea>
+  <span id="chatMessageCounter" aria-live="polite" hidden>0/500</span>
 
   <button class="btn primary" id="sendChatMessage"
     type="button" aria-label="Send message">➤</button>
@@ -20307,7 +20480,7 @@ $("chatMessages").replaceChildren();
     show("chatPage");
     // Start loading the thread immediately; header profile details can load
     // in parallel instead of delaying the first messages.
-    const initialMessagesPromise = loadChatMessages();
+    const initialMessagesPromise = loadChatMessages({ scrollToLatest: true });
 
       
       $("backFromChatHeader").onclick = async () => {
@@ -20445,7 +20618,7 @@ show("messages");
 
 
 
-async function loadChatMessages(){
+async function loadChatMessages(options = {}){
   if (!currentUser || !activeChatUserId) return;
   let chatDiagnosticStage = "starting";
   const chatDiagnostic = (stage, details = {}) => {
@@ -21317,9 +21490,39 @@ for (const gift of chatGifts || []) {
 }
 
     chatDiagnostic("complete");
-    // Preserve a member's reading position. Only follow the latest message
-    // when they were already at the bottom or this is the first load.
-    if (wasNearBottom) chat.scrollTop = chat.scrollHeight;
+    // A newly opened conversation must always land on the newest message.
+    // On later refreshes, follow new content only when the member was already
+    // near the bottom; never pull someone away from older messages they are reading.
+    const jumpToLatest = options?.scrollToLatest === true;
+    if (jumpToLatest || wasNearBottom) {
+      let memberMovedAwayFromLatest = false;
+      const markHistoryInteraction = () => { memberMovedAwayFromLatest = true; };
+      if (jumpToLatest) {
+        chat.addEventListener("wheel", markHistoryInteraction, { once:true, passive:true });
+        chat.addEventListener("touchstart", markHistoryInteraction, { once:true, passive:true });
+      }
+      const moveToLatest = () => {
+        if (!isCurrentChatLoad() || (jumpToLatest && memberMovedAwayFromLatest)) return;
+        const previousScrollBehavior = chat.style.scrollBehavior;
+        chat.style.scrollBehavior = "auto";
+        chat.scrollTop = chat.scrollHeight;
+        chat.style.scrollBehavior = previousScrollBehavior || "smooth";
+      };
+      moveToLatest();
+      requestAnimationFrame(() => {
+        moveToLatest();
+        requestAnimationFrame(moveToLatest);
+      });
+      if (jumpToLatest) {
+        // Keep the newest message visible while the newly mounted chat finishes
+        // laying out, but stop following as soon as the member scrolls history.
+        window.setTimeout(moveToLatest, 100);
+        window.setTimeout(moveToLatest, 260);
+        chat.querySelectorAll("img").forEach(image => {
+          if (!image.complete) image.addEventListener("load", moveToLatest, { once:true });
+        });
+      }
+    }
     // Keep the chat status quiet during normal loading. Errors and send
     // failures still surface below, but routine success/loading notices
     // should not interrupt the conversation.
@@ -21370,6 +21573,22 @@ for (const gift of chatGifts || []) {
       }
       chat.dataset.loading = "false";
       chatDiagnostic("fallback-rendered", {count:fallbackMessages.length});
+      if (options?.scrollToLatest === true) {
+        const settleFallbackAtLatest = () => {
+          if (!isCurrentChatLoad()) return;
+          chat.style.scrollBehavior = "auto";
+          chat.scrollTop = chat.scrollHeight;
+        };
+        settleFallbackAtLatest();
+        requestAnimationFrame(() => {
+          settleFallbackAtLatest();
+          requestAnimationFrame(() => {
+            settleFallbackAtLatest();
+            chat.style.scrollBehavior = "smooth";
+          });
+        });
+        window.setTimeout(settleFallbackAtLatest, 120);
+      }
     } catch(fallbackError) {
       console.error("Emergency text chat fallback failed:", fallbackError);
       chat.dataset.loading = "false";
@@ -21412,10 +21631,29 @@ window.addEventListener("match:gift-sent", event => {
 
  $("chatMessageInput").addEventListener("input",()=>{
   const input=$("chatMessageInput");
+  if (input.value.length > 500) input.value = input.value.slice(0, 500);
   input.style.height="auto";
-  input.style.height=Math.min(input.scrollHeight,120)+"px";
+  input.style.height=Math.min(input.scrollHeight,128)+"px";
+  const counter=$("chatMessageCounter");
+  if (counter) {
+    counter.textContent=input.value.length+"/500";
+    counter.hidden=input.value.length<=400;
+  }
   $("chatPageStatus").textContent="";
   handleChatTypingInput();
+});
+$("chatMessageInput").addEventListener("paste", event => {
+  const input=$("chatMessageInput");
+  const pasted=event.clipboardData?.getData("text") || "";
+  const start=input.selectionStart ?? input.value.length;
+  const end=input.selectionEnd ?? start;
+  const available=Math.max(0,500-(input.value.length-(end-start)));
+  if (pasted.length<=available) return;
+  event.preventDefault();
+  const clipped=pasted.slice(0,available);
+  input.setRangeText(clipped,start,end,"end");
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+  status("chatPageStatus","Message shortened to 500 characters.");
 });
   
 $("chatEmojiToggle").addEventListener("click", event => {
@@ -21461,7 +21699,8 @@ $("chatEmojiPicker").addEventListener("click", event => {
   $("chatMessageInput").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){
     e.preventDefault();
-    $("sendChatMessage").click();
+    const sendButton=$("sendChatMessage");
+    if(sendButton && !sendButton.disabled) sendButton.click();
   }
 });
   
@@ -21470,6 +21709,8 @@ $("sendChatMessage").addEventListener("click", async () => {
 const button = $("sendChatMessage");
 const input = $("chatMessageInput");
 const fileInput = $("chatMediaInput");
+if (button.disabled) return;
+if (input.value.length > 500) input.value = input.value.slice(0, 500);
 const body = input.value.trim();
 const file = fileInput?.files?.[0];
   if (file) {
@@ -21479,8 +21720,6 @@ const file = fileInput?.files?.[0];
   );
   return;
   }
-
-if (button.disabled) return;
 
 if (!currentUser) {
 status("chatPageStatus", "Please log in again before sending.", true);
@@ -21590,6 +21829,11 @@ if (file) {
 
 input.value = "";
 input.style.height = "auto";
+const messageCounter = $("chatMessageCounter");
+if (messageCounter) {
+  messageCounter.textContent = "0/500";
+  messageCounter.hidden = true;
+}
 activeReplyToMessage = null;
 $("chatReplyPreview")?.classList.add("hidden");
 $("chatReplyPreviewText")?.replaceChildren();
@@ -28737,6 +28981,239 @@ body:not(.light-theme) #verificationPage .verification-privacy,body:not(.light-t
 </style>
 <link rel="stylesheet" href="/assets/fullscreen-v2.css?v=20261224a">
 
+
+<style id="tm-chat-composer-redesign-v2">
+/* Composer-only redesign. Do not alter chatPage or message-list geometry. */
+#chatPage #chatComposer {
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:flex-end!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:8px 9px!important;
+  border:1px solid #353539!important;
+  border-radius:22px!important;
+  background:#111113!important;
+}
+#chatPage #chatComposer #chatEmojiToggle,
+#chatPage #chatComposer #chatMediaButton {
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 36px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:transparent!important;
+  color:#e0c17c!important;
+  box-shadow:none!important;
+  font-size:22px!important;
+  line-height:1!important;
+}
+#chatPage #chatComposer #chatMessageInput {
+  box-sizing:border-box!important;
+  display:block!important;
+  flex:1 1 0!important;
+  width:0!important;
+  min-width:0!important;
+  min-height:42px!important;
+  max-height:120px!important;
+  margin:0!important;
+  padding:10px 11px!important;
+  border:0!important;
+  border-radius:13px!important;
+  outline:none!important;
+  background:transparent!important;
+  color:#f5f3ee!important;
+  font-size:16px!important;
+  line-height:1.35!important;
+  resize:none!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#chatPage #chatComposer #chatMessageInput::placeholder {
+  color:#a5a1a0!important;
+  opacity:1!important;
+}
+#chatPage #chatComposer #chatMessageCounter {
+  align-self:flex-end!important;
+  flex:0 0 auto!important;
+  padding:0 1px 7px!important;
+  color:#c4b48d!important;
+  font-size:10px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+#chatPage #chatComposer #chatMessageCounter[hidden] {display:none!important}
+#chatPage #chatComposer #sendChatMessage {
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 44px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:44px!important;
+  min-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,#e5c77f,#b98c42)!important;
+  color:#21180b!important;
+  box-shadow:none!important;
+  font-size:21px!important;
+  line-height:1!important;
+}
+#chatPage #chatComposer #sendChatMessage:disabled {
+  opacity:.55!important;
+}
+body.light-theme #chatPage #chatComposer {
+  background:#fffdf8!important;
+  border:1px solid #e3d6b8!important;
+}
+body.light-theme #chatPage #chatComposer #chatMessageInput {
+  background:transparent!important;
+  color:#241c12!important;
+}
+body.light-theme #chatPage #chatComposer #chatMessageInput::placeholder {
+  color:#8a7f6e!important;
+}
+body.light-theme #chatPage #chatComposer #chatEmojiToggle,
+body.light-theme #chatPage #chatComposer #chatMediaButton {
+  background:transparent!important;
+  color:#80612c!important;
+}
+body.light-theme #chatPage #chatComposer #chatMessageCounter {
+  color:#806c49!important;
+}
+@media(max-width:390px) {
+  #chatPage #chatComposer {gap:5px!important;padding:6px 7px!important}
+  #chatPage #chatComposer #chatEmojiToggle,
+  #chatPage #chatComposer #chatMediaButton {
+    flex-basis:36px!important;width:36px!important;min-width:36px!important;
+  }
+}
+
+/* Final chat composer theme and comfort overrides. No test/debug decoration. */
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer {
+  background:#fffdf8!important;
+  background-image:none!important;
+  border:1px solid #e3d6b8!important;
+  border-radius:14px!important;
+  box-shadow:none!important;
+  color:#241c12!important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput {
+  background:#ffffff!important;
+  color:#241c12!important;
+  caret-color:#241c12!important;
+  font-size:16px!important;
+  max-height:128px!important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput::placeholder {
+  color:#8a7f6e!important;
+  opacity:1!important;
+}
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatEmojiToggle,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMediaButton,
+html body.light-theme:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatGiftButton {
+  flex:0 0 36px!important;
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:transparent!important;
+  color:#8a6a1f!important;
+  box-shadow:none!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer {
+  background:#111113!important;
+  background-image:none!important;
+  border:1px solid #353539!important;
+  border-radius:14px!important;
+  color:#f4e9ed!important;
+  box-shadow:none!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput {
+  background:transparent!important;
+  color:#f4e9ed!important;
+  caret-color:#f4e9ed!important;
+  font-size:16px!important;
+  max-height:128px!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput::placeholder {
+  color:#b8aeb3!important;
+  opacity:1!important;
+}
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatEmojiToggle,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMediaButton,
+html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatGiftButton {
+  flex:0 0 36px!important;
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:transparent!important;
+  color:#e0c17c!important;
+  box-shadow:none!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #sendChatMessage {
+  flex:0 0 44px!important;
+  width:44px!important;
+  min-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,#e5c77f,#b98c42)!important;
+  color:#21180b!important;
+}
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatMessages {
+  scroll-behavior:smooth;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+}
+</style>
+<script id="tm-chat-composer-viewport-v2">
+(function(){
+  const input=document.getElementById("chatMessageInput");
+  const messages=document.getElementById("chatMessages");
+  const page=document.getElementById("chatPage");
+  if(!input || !messages || !page || page.dataset.composerViewportReady==="true") return;
+  page.dataset.composerViewportReady="true";
+  const viewport=window.visualViewport;
+  let frame=0;
+  const keepNewestVisible=()=>{
+    if(document.activeElement!==input || page.classList.contains("hidden")) return;
+    messages.scrollTop=messages.scrollHeight;
+  };
+  const schedule=()=>{
+    if(frame) cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      keepNewestVisible();
+    });
+  };
+  viewport?.addEventListener("resize",schedule,{passive:true});
+  viewport?.addEventListener("scroll",schedule,{passive:true});
+  window.addEventListener("resize",schedule,{passive:true});
+  input.addEventListener("focus",schedule);
+  input.addEventListener("input",schedule);
+})();
+</script>
 </body></html>
 
 

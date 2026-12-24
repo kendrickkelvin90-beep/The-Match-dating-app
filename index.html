@@ -21377,6 +21377,7 @@ async function loadChatMessages(options = {}){
     console.error("Chat permission check failed:", permissionError);
     const conversation = $("activeConversation");
     const messages = $("chatMessages");
+    if (messages) messages.dataset.loading = "false";
     conversation?.classList.remove("hidden");
     if (conversation) conversation.style.display = "flex";
     messages?.classList.remove("hidden");
@@ -21403,6 +21404,7 @@ async function loadChatMessages(options = {}){
     console.error("Chat permission check failed:", blockCheck.error);
     const conversation = $("activeConversation");
     const messages = $("chatMessages");
+    if (messages) messages.dataset.loading = "false";
     conversation?.classList.remove("hidden");
     if (conversation) conversation.style.display = "flex";
     messages?.classList.remove("hidden");
@@ -21429,6 +21431,7 @@ async function loadChatMessages(options = {}){
     // entire viewport into a blank page. Display an explicit access notice.
     const conversation = $("activeConversation");
     const messages = $("chatMessages");
+    if (messages) messages.dataset.loading = "false";
     conversation?.classList.remove("hidden");
     if (conversation) conversation.style.display = "flex";
     messages?.classList.remove("hidden");

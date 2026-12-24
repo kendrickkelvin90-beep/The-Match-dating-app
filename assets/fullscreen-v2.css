@@ -1501,3 +1501,58 @@ html body:not(.light-theme) #chatPage #chatMessages .chat-media-standalone {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
+
+
+/* Discover touch polish: remove the browser's blue tap flash without changing layout. */
+#discover,
+#discover .discover-option3-card,
+#discover .discover-option3-card .discover-option3-photo,
+#discover .discover-option3-card .discover-option3-photo .discover-photo-progress,
+#discover .discover-option3-card .discover-option3-photo .discover-photo-progress-segment,
+#discover .discover-option3-card .discover-option3-photo .discover-photo-arrow,
+#discover .discover-option3-card .discover-option3-overlay > button[aria-expanded],
+#discover .discover-option3-card .discover-floating-actions > button {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+#discover .discover-option3-card .discover-option3-photo,
+#discover .discover-option3-card .discover-option3-photo > .discover-option3-image,
+#discover .discover-option3-card .discover-option3-overlay > h2,
+#discover .discover-option3-card .discover-option3-photo .discover-photo-arrow {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+#discover .discover-option3-card .discover-option3-photo:focus,
+#discover .discover-option3-card .discover-option3-photo:active,
+#discover .discover-option3-card .discover-option3-photo .discover-photo-arrow:focus,
+#discover .discover-option3-card .discover-option3-photo .discover-photo-arrow:active {
+  outline: none !important;
+}
+
+#discover .discover-option3-card .discover-option3-photo:focus-visible,
+#discover .discover-option3-card .discover-option3-photo .discover-photo-arrow:focus-visible {
+  outline: 2px solid #e4c47e !important;
+  outline-offset: -3px !important;
+}
+
+#discover .discover-option3-card .discover-option3-photo > .discover-option3-image {
+  opacity: 1;
+  transition: opacity 120ms ease !important;
+}
+
+#discover .discover-option3-card .discover-option3-photo .discover-photo-arrow {
+  transition: transform 120ms ease, opacity 120ms ease !important;
+}
+
+#discover .discover-option3-card .discover-option3-photo .discover-photo-arrow:active {
+  transform: translateY(-50%) scale(.96) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #discover .discover-option3-card .discover-option3-photo > .discover-option3-image,
+  #discover .discover-option3-card .discover-option3-photo .discover-photo-arrow {
+    transition: none !important;
+  }
+}

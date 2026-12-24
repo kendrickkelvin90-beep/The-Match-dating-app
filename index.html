@@ -14748,6 +14748,18 @@ if (isNewHere) {
         photoCount.textContent="No photos";
       }
 
+      // Preload the next photo for this visible profile; retain the existing
+      // next-profile first-photo preload below.
+      const preloadDiscoverPhoto = url => {
+        if (!url) return;
+        const preloadImage = new Image();
+        preloadImage.decoding = "async";
+        preloadImage.src = url;
+      };
+      if (photoUrls.length > 1) {
+        preloadDiscoverPhoto(photoUrls[(photoIndex + 1) % photoUrls.length]);
+      }
+
       // Quietly preload the next profile's first photo while this card is visible.
       const nextPerson = discoverFeed[personIndex + 1];
       if (nextPerson && !nextPerson.__matchEvent) {
@@ -14783,6 +14795,9 @@ if (isNewHere) {
         photoCount.textContent =
           (photoIndex + 1) + " of " + photoUrls.length + " photos";
         updatePhotoProgress();
+        if (photoUrls.length > 1) {
+          preloadDiscoverPhoto(photoUrls[(photoIndex + 1) % photoUrls.length]);
+        }
       };
       updatePhotoProgress();
 

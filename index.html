@@ -9231,6 +9231,14 @@ function isUserOnline(userId) {
   );
 }
 
+function isUserOnlineWithConsent(userId) {
+  return Object.values(onlinePresenceState).some(entries =>
+    Array.isArray(entries) && entries.some(entry =>
+      entry.user_id === userId && entry.show_online === true
+    )
+  );
+}
+
 
 function updateChatOnlineStatus(userId) {
   const statusLabel = $("chatOnlineStatus");
@@ -9394,9 +9402,13 @@ async function startOnlinePresence(user) {
     .subscribe(async state => {
       if (state === "SUBSCRIBED") {
         try {
+          // Carry the member's explicit online-visibility preference in presence metadata.
+          // If preferences cannot be read, fail closed and do not advertise Online.
+          const discoveryPreferences = await getCurrentAccountDiscoveryPreferences().catch(() => ({ showOnline: false }));
           const { error } = await onlinePresenceChannel.track({
             user_id: user.id,
-            online_at: new Date().toISOString()
+            online_at: new Date().toISOString(),
+            show_online: discoveryPreferences?.showOnline === true
           });
           if (error) throw error;
           // Refresh immediately after subscribing/tracking, not only after a
@@ -16197,7 +16209,7 @@ async function loadPremiumNearby(){
         const tick=document.createElement("span");tick.textContent=" ✓";tick.style.color="#D4AF37";tick.title="Verified profile";name.appendChild(tick);
       }
       // Presence is shown only when the member's own discovery preference explicitly permits it.
-      if(p.show_online===true && isUserOnline(p.id)){
+      if(isUserOnlineWithConsent(p.id)){
         const onlineDot=document.createElement("span");onlineDot.className="nearby-online-dot";
         onlineDot.setAttribute("aria-label","Online");onlineDot.title="Online";name.appendChild(onlineDot);
       }

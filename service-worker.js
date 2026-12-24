@@ -84,7 +84,10 @@ async function addDesignAssets(response) {
 }
 
 self.addEventListener("notificationclick", (event) => {
-  const destination = event.notification?.data?.url || event.notification?.data?.action_url;
+  const notificationData = event.notification?.data || {};
+  // Firebase's SDK may wrap the original FCM data under FCM_MSG.
+  const pushData = notificationData.FCM_MSG?.data || notificationData;
+  const destination = pushData.url || pushData.action_url || (pushData.related_user_id ? "/#messages" : null);
   if (typeof destination !== "string") return;
   let target;
   try {
@@ -100,12 +103,12 @@ self.addEventListener("notificationclick", (event) => {
     for (const client of windows) {
       if (client.url.startsWith(self.location.origin) && "focus" in client) {
         await client.focus();
-        const relatedUserId = event.notification?.data?.related_user_id;
+        const relatedUserId = pushData.related_user_id;
         if (typeof relatedUserId === "string" && relatedUserId) {
           client.postMessage({
             type: "MATCH_OPEN_CHAT",
             related_user_id: relatedUserId,
-            sender_name: event.notification?.title || "Chat"
+            sender_name: pushData.title || event.notification?.title || "Chat"
           });
         } else if ("navigate" in client) {
           await client.navigate(target);

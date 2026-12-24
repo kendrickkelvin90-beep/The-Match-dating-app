@@ -6574,7 +6574,6 @@ html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #cha
   resize:none!important;
   overflow-y:auto!important;
   overscroll-behavior:contain!important;
-  scroll-behavior:smooth!important;
   -webkit-overflow-scrolling:touch!important;
 }
 html body:not(.light-theme):has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer #chatMessageInput,
@@ -6636,6 +6635,14 @@ html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #cha
 @media(max-width:390px) {
   html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatComposer,
   html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatComposer {gap:5px!important;padding:6px 7px!important}
+}
+
+/* Smooth, touch-friendly message history scrolling; layout dimensions remain unchanged. */
+html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatMessages,
+html body:has(#bottomNavigation:not(.hidden)) #messages #activeConversation #chatMessages {
+  scroll-behavior:smooth;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
 }
 </style>
 

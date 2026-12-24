@@ -63,8 +63,13 @@
       time.textContent = formatTime(video.currentTime) + " / " + formatTime(duration);
     };
     const togglePlay = () => {
-      if (video.paused) video.play().catch(() => showError());
-      else video.pause();
+      if (video.paused) {
+        video.play().catch(() => showError());
+        if (isStory) video.dispatchEvent(new Event("tm-native-video-play"));
+      } else {
+        video.pause();
+        if (isStory) video.dispatchEvent(new Event("tm-native-video-pause"));
+      }
       setPlayingUI();
       showUI();
     };

@@ -20914,7 +20914,7 @@ async function loadChatMessages(options = {}){
 
     // Load complete conversation history in pages, separately by direction.
     // This avoids the previous hard cap of 100 messages per thread.
-    const messageFields = "id,sender_id,receiver_id,body,reply_to_message_id,created_at,delivered_at,read_at,unsent_at";
+    const messageFields = "id,sender_id,receiver_id,body,reply_to_message_id,reply_to_media_id,created_at,delivered_at,read_at,unsent_at";
     const historyPageSize = 500;
     async function fetchAllDirection(sender, receiver) {
       const rows = [];
@@ -21105,6 +21105,11 @@ Promise.all(
           const repliedMessage = (data || []).find(item => item.id === message.reply_to_message_id);
           const quote = document.createElement("div");
           quote.textContent = repliedMessage ? "↪ " + (repliedMessage.sender_id === me ? "You: " : "Them: ") + (repliedMessage.body || "Message") : "↪ Replied to a message";
+          quote.style.cssText = "padding:6px 8px;margin-bottom:7px;border-left:3px solid #d2ad68;background:#171717;border-radius:6px;color:#f2d89f;font-size:11px;";
+          bubble.appendChild(quote);
+        } else if (message.reply_to_media_id) {
+          const quote = document.createElement("div");
+          quote.textContent = "↪ Replied to a " + (message.body?.toLowerCase().includes("video") ? "media item" : "photo/video");
           quote.style.cssText = "padding:6px 8px;margin-bottom:7px;border-left:3px solid #d2ad68;background:#171717;border-radius:6px;color:#f2d89f;font-size:11px;";
           bubble.appendChild(quote);
         }

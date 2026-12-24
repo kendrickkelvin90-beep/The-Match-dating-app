@@ -17190,7 +17190,8 @@ viewersInfo.onclick = async event => {
               if (current.media_type === "video") {
                 storyUsesVideo = true;
                 media.controls = false;
-                media.muted = true;
+                media.muted = false;
+                media.volume = 1;
                 media.playsInline = true;
                 media.autoplay = true;
                 media.loop = false;
@@ -17249,6 +17250,11 @@ viewersInfo.onclick = async event => {
               mediaArea.appendChild(media);
 
               if (current.media_type === "video") {
+                // Try audible autoplay first. Browsers that block it fall back to muted playback.
+                media.play().catch(() => {
+                  media.muted = true;
+                  media.play().catch(() => {});
+                });
                 // A separate, minimal video timeline tracks the actual media time.
                 // The segmented bar above remains the Story-to-Story progress indicator.
                 const videoProgressTrack = document.createElement("div");

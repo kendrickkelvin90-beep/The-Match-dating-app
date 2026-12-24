@@ -12631,7 +12631,7 @@ async function checkMatchNotifications() {
           ? "New message from " + senderName
           : media.view_once
             ? "New message"
-            : media.media_type === "video" ? "Video" : "Photo";
+            : media.media_type === "video" ? "Video" : ["audio", "voice", "voice_note"].includes(media.media_type) ? "Voice note" : "Photo";
         showMatchNotification(senderName, preview, "message", media.sender_id);
       }
     }

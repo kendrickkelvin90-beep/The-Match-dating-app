@@ -19103,6 +19103,7 @@ if(countError)throw countError;
             };
 
             show("matchCelebrationPage");
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(110);
             status("matchCelebrationStatus","It's a mutual match! ❤️");
             showMatchNotification(
               "It's a Match!",

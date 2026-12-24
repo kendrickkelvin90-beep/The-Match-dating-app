@@ -17137,6 +17137,7 @@ viewersInfo.onclick = async event => {
               if (current.media_type === "video") {
                 storyUsesVideo = true;
                 media.controls = false;
+                media.muted = true;
                 media.playsInline = true;
                 media.autoplay = true;
                 media.loop = false;

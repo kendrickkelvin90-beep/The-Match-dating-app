@@ -16581,7 +16581,8 @@ if (story.user_id === currentUser.id) {
             const { error: sendError } = await db.from("messages").insert({
               sender_id: currentUser.id,
               receiver_id: current.user_id,
-              body: trimmedBody
+              body: trimmedBody,
+              story_id: current.id
             });
             if (sendError) throw sendError;
             storyReplyInput.value = "";

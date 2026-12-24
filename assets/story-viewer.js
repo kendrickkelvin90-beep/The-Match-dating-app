@@ -14,10 +14,13 @@
     const applyFit=()=>{
       const w=media.videoWidth||media.naturalWidth||0, h=media.videoHeight||media.naturalHeight||0;
       if(!w||!h)return;
+      // Remove any legacy mirrored/blurred copy left by an older cached viewer script.
+      media.parentElement?.querySelectorAll(".tm-story-blur-backdrop").forEach(backdrop=>backdrop.remove());
       // Use one crisp, full-height media layer for both portrait and landscape stories.
       // Landscape media may crop at the sides rather than filling unused space with a blurred duplicate.
       media.classList.add("tm-story-media-main");
       media.style.objectFit="cover";
+      media.style.objectPosition="center center";
       media.style.width="100%";
       media.style.height="100%";
       media.style.maxWidth="none";
@@ -57,8 +60,9 @@
           button.addEventListener("click",event=>{
             event.stopPropagation();
             const active=activeVideo();if(!active)return;
-            if(active.muted || active.volume===0){active.muted=false;if(active.volume===0)active.volume=0.7;}
+            if(active.muted || active.volume===0){active.muted=false;if(active.volume===0)active.volume=1;}
             else active.muted=true;
+            if(active.paused && !active.muted)active.play().catch(()=>{});
             update();
           });
           slider.addEventListener("input",event=>{
@@ -71,7 +75,7 @@
           control.addEventListener("click",event=>event.stopPropagation());
           viewer.appendChild(control);
         }
-        control.hidden=true;
+        control.hidden=media.dataset.storyAutoplayBlocked!=="1";
         if(!media.dataset.storyVolumeWired){
           media.dataset.storyVolumeWired="1";
           media.addEventListener("volumechange",()=>{

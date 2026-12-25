@@ -5,10 +5,10 @@
   const path=()=>location.pathname+location.search+location.hash;
   const visible=el=>!!el&&el.isConnected&&!el.classList.contains("hidden")&&getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility!=="hidden";
   const selector='[role="dialog"],[aria-modal="true"],.modal:not(.hidden),.sheet:not(.hidden),.bottom-sheet:not(.hidden),.tm-story-viewer,#chatMediaFullViewer,#tmEventFlyerViewer,#chatMediaPreview';
-  const overlayStack=[];let closingFromUi=false;let currentPage=window.currentPage||"discover";let loggedOut=!window.currentUser;let profileDirty=false;let profileBaseline="";
+  const overlayStack=[];let closingFromUi=false;let trackedPage=document.querySelector("main > .panel:not(.hidden)")?.id||"discover";let loggedOut=!window.currentUser;let profileDirty=false;let profileBaseline="";
   const isPublic=id=>["welcome","onboarding","auth","reset"].includes(id);
-  const page=()=>window.currentPage||currentPage;
-  const setPage=id=>{currentPage=id;};
+  const page=()=>document.querySelector("main > .panel:not(.hidden)")?.id||trackedPage;
+  const setPage=id=>{trackedPage=id;};
   const push=(kind,data={})=>history.pushState(Object.assign({tmBackNavigation:true,kind},data),"",path());
   const getOverlays=()=>[...document.querySelectorAll(selector)].filter(visible);
   function closeOverlay(el){
@@ -32,7 +32,7 @@
   if(typeof originalShow==="function"){
     window.show=function(id,addToHistory=true){
       const from=page();
-      if(from&&from!==id&&addToHistory!==false){if(!confirmEditLeave())return;if(!isPublic(from))push("page",{from:from,to:id});}
+      if(from&&from!==id&&addToHistory!==false){if(!confirmEditLeave())return;if(!isPublic(from))push("page",{page:id,from:from,to:id});}
       const result=originalShow.call(this,id,false);setPage(id);return result;
     };
   }
@@ -49,10 +49,10 @@
     if(active==="chatPage"){returnToMessages();return;}
     if(active==="profile"&&document.getElementById("profile")?.classList.contains("profile-edit-mode")){
       const steps=[...document.querySelectorAll("#profileForm [data-profile-step]")];const current=steps.find(x=>!x.hidden);const n=Number(current?.dataset.profileStep||1);
-      if(n>1){document.querySelector("#profileForm [data-profile-back]")?.click();push("page",{from:"profile",to:"profile"});return;}
+      if(n>1){document.querySelector("#profileForm [data-profile-back]")?.click();push("page",{page:"profile",from:"profile",to:"profile"});return;}
       if(!confirmEditLeave()){push("page",{from:"profile",to:"profile"});return;}
     }
-    const previous=event.state?.from;
+    const previous=event.state?.page;
     if(previous&&!isPublic(previous)&&window.currentUser){(window.show||originalShow)?.(previous,false);setPage(previous);if(previous==="messages"&&typeof window.loadMyConversations==="function")void window.loadMyConversations();return;}
     if(active==="discover")return;
     if(!window.currentUser&&!isPublic(active)){(window.show||originalShow)?.("auth",false);setPage("auth");loggedOut=true;}

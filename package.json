@@ -13,7 +13,7 @@
     "android:open": "cap open android",
     "build": "node copy-web.js && node scripts/build-native-push.mjs",
     "sync": "npm run build && cap sync android",
-    "prepare:android": "node scripts/prepare-android-notifications.mjs"
+    "prepare:android": "node scripts/prepare-android-launcher.mjs && node scripts/prepare-android-notifications.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

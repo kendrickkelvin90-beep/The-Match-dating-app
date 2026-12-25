@@ -139,8 +139,8 @@ jobs:
               )
           import re
           source, count = re.subn(
-              r"(buildTypes\\s*\\{\\s*release\\s*\\{)",
-              r"\\1\\n            signingConfig signingConfigs.release",
+              r"(buildTypes\s*\{\s*release\s*\{)",
+              r"\1\n            signingConfig signingConfigs.release",
               source,
               count=1,
           )

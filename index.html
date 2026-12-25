@@ -9077,6 +9077,7 @@ function showChatActionMenu(item) {
       finally { overlay.remove(); }
     });
     sheet.appendChild(button);
+    return button;
   };
   overlay.addEventListener("click", event => { if (event.target === overlay) overlay.remove(); });
   if (item.kind === "media" ? !item.media?.deleted_at : !item.message?.unsent_at) {
@@ -9085,7 +9086,13 @@ function showChatActionMenu(item) {
       : { id:item.id, sender_id:item.message?.sender_id, body:item.message?.body }));
   }
   if (currentUser && activeChatUserId && activeChatUserId !== currentUser.id) {
-    addAction("Report member", async () => submitMemberReportFromContext(activeChatUserId, "chat"), true);
+    const reportButton = addAction("Report member", async () => submitMemberReportFromContext(activeChatUserId, "chat"), true);
+    hasReportedMember(activeChatUserId).then(reported => {
+      if (reported && reportButton.isConnected) {
+        reportButton.textContent = "✓ Reported";
+        reportButton.disabled = true;
+      }
+    }).catch(error => console.warn("Could not check chat report status:", error));
   }
   if (item.kind === "message" && !item.message?.unsent_at) {
     addAction("Copy message", async () => { await navigator.clipboard.writeText(String(item.message?.body || "")); status("chatPageStatus", "Message copied."); });

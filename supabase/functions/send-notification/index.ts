@@ -348,42 +348,49 @@ async function sendFirebasePush(
     const token = document?.fields?.token?.stringValue;
     const documentName = document?.name;
     if (typeof token !== "string" || !token || typeof documentName !== "string") return;
-    const response = await fetch(
-      "https://fcm.googleapis.com/v1/projects/the-match-c362c/messages:send",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + accessToken,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            token,
-            // Keep the sender/event title separate from the actual message preview.
-            // For chat notifications, title is the sender display name and body is the message text.
-            android: {
-              priority: "HIGH",
-              notification: {
-                channel_id: type === "message"
-                  ? (notificationSoundEnabled ? "match_messages" : "match_messages_silent")
-                  : (type === "match" || type === "like")
-                    ? (notificationSoundEnabled ? "match_matches" : "match_matches_silent")
-                    : "match_general",
-                tag: notificationId || undefined,
+    let response: Response;
+    try {
+      response = await fetch(
+        "https://fcm.googleapis.com/v1/projects/the-match-c362c/messages:send",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + accessToken,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: {
+              token,
+              // Keep the sender/event title separate from the actual message preview.
+              // For chat notifications, title is the sender display name and body is the message text.
+              android: {
+                priority: "HIGH",
+                notification: {
+                  channel_id: type === "message"
+                    ? (notificationSoundEnabled ? "match_messages" : "match_messages_silent")
+                    : (type === "match" || type === "like")
+                      ? (notificationSoundEnabled ? "match_matches" : "match_matches_silent")
+                      : "match_general",
+                  tag: notificationId || undefined,
+                },
+              },
+              data: {
+                notification_id: notificationId || "",
+                type: type || "activity",
+                related_user_id: typeof relatedUserId === "string" ? relatedUserId : "",
+                action_url: notificationPath,
+                title,
+                body,
               },
             },
-            data: {
-              notification_id: notificationId || "",
-              type: type || "activity",
-              related_user_id: typeof relatedUserId === "string" ? relatedUserId : "",
-              action_url: notificationPath,
-              title,
-              body,
-            },
-          },
-        }),
-      },
-    );
+          }),
+        },
+      );
+    } catch (error) {
+      failed++;
+      console.error("Firebase push transport failed for one device:", error);
+      return;
+    }
     if (response.ok) {
       sent++;
       const oneSignalId = document?.fields?.onesignal_subscription_id?.stringValue;

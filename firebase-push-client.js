@@ -153,6 +153,55 @@
     });
   }
 
+  function decodeVapidPublicKey(value) {
+    const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
+    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  }
+
+  function pushKeysMatch(subscriptionKey, vapidKey) {
+    if (!subscriptionKey || !vapidKey) return false;
+    const actual = subscriptionKey instanceof ArrayBuffer
+      ? new Uint8Array(subscriptionKey)
+      : ArrayBuffer.isView(subscriptionKey)
+        ? new Uint8Array(subscriptionKey.buffer, subscriptionKey.byteOffset, subscriptionKey.byteLength)
+        : null;
+    if (!actual) return false;
+    const expected = decodeVapidPublicKey(vapidKey);
+    return actual.length === expected.length &&
+      actual.every((byte, index) => byte === expected[index]);
+  }
+
+  async function repairMismatchedRootSubscription(messaging, registration) {
+    // This registration is explicitly the app's root-scope Firebase worker.
+    // OneSignal is isolated under /push/onesignal/ and is never inspected here.
+    const existing = await registration.pushManager.getSubscription();
+    if (!existing) return false;
+    const applicationServerKey = existing.options?.applicationServerKey;
+    // If the browser does not expose the key, do not destructively reset anything.
+    if (!applicationServerKey || pushKeysMatch(applicationServerKey, config.vapidKey)) {
+      return false;
+    }
+
+    console.warn("The Match found a root push subscription using a different VAPID key; repairing the Firebase registration.");
+    // Let Firebase clear its cached token and subscription first.
+    await messaging.deleteToken();
+    // A subscription can exist even when Firebase has no cached token. In that
+    // case deleteToken() may leave it behind, so unsubscribe only this root worker.
+    const remaining = await registration.pushManager.getSubscription();
+    if (remaining) {
+      const unsubscribed = await remaining.unsubscribe();
+      if (!unsubscribed) {
+        throw new Error("The old browser push subscription could not be reset. Please refresh The Match and try again.");
+      }
+    }
+    const afterReset = await registration.pushManager.getSubscription();
+    if (afterReset) {
+      throw new Error("The old browser push subscription is still active. Please refresh The Match and try again.");
+    }
+    return true;
+  }
+
   async function enable() {
     if (!("Notification" in window) || !("serviceWorker" in navigator)) {
       throw new Error("This browser does not support web push notifications. Please use Chrome.");
@@ -175,6 +224,7 @@
     // token. Do not require a previous token or delete it before registration:
     // that made first-time/recovery enablement fail on this installation.
     const readyRegistration = await navigator.serviceWorker.ready;
+    await repairMismatchedRootSubscription(messaging, readyRegistration || registration);
     const token = await messaging.getToken({
       vapidKey: config.vapidKey,
       serviceWorkerRegistration: readyRegistration || registration
@@ -265,22 +315,38 @@
     if (!accessToken) throw new Error("Please sign in before testing notifications.");
     const registration = await navigator.serviceWorker.ready;
     const messaging = await getMessaging();
+    const clearUnverifiedMigration = () => {
+      try { localStorage.removeItem("tm-firebase-migrated:" + data.session.user.id); } catch (_) {}
+      window.dispatchEvent(new CustomEvent("match-firebase-registration-invalid", {
+        detail: { userId: data.session.user.id }
+      }));
+    };
     const token = await messaging.getToken({
       vapidKey: config.vapidKey,
       serviceWorkerRegistration: registration
     });
-    if (!token) throw new Error("This browser has no active Firebase registration. Enable notifications first.");
-    const response = await fetch(SUPABASE_URL + "/functions/v1/firebase-test-push", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": SUPABASE_ANON_KEY,
-        "Authorization": "Bearer " + accessToken
-      },
-      body: JSON.stringify({ token })
-    });
+    if (!token) {
+      clearUnverifiedMigration();
+      throw new Error("This browser has no active Firebase registration. Enable notifications first.");
+    }
+    let response;
+    try {
+      response = await fetch(SUPABASE_URL + "/functions/v1/firebase-test-push", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + accessToken
+        },
+        body: JSON.stringify({ token })
+      });
+    } catch (error) {
+      clearUnverifiedMigration();
+      throw error;
+    }
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {
+      clearUnverifiedMigration();
       throw new Error(result.error || "Firebase could not send the test notification.");
     }
     return result;

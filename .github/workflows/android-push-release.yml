@@ -113,6 +113,7 @@ jobs:
         env:
           MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
         run: |
+          test -s android/app/match-release.keystore
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -124,10 +125,10 @@ jobs:
                   """android {
               signingConfigs {
                   release {
-                      storeFile file("match-release.keystore")
-                      storePassword System.getenv("MATCH_KEYSTORE_PASSWORD")
-                      keyAlias "match"
-                      keyPassword System.getenv("MATCH_KEYSTORE_PASSWORD")
+                      storeFile = rootProject.file("app/match-release.keystore")
+                      storePassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
+                      keyAlias = "match"
+                      keyPassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
                   }
               }
           """,
@@ -144,6 +145,7 @@ jobs:
           if count != 1:
               raise SystemExit("Could not locate buildTypes.release to apply signing safely.")
           path.write_text(source)
+          print("Signing file exists; release signing config written with explicit project-root path.")
           PY
           echo "Release signing configured without exposing key material."
 

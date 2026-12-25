@@ -4816,17 +4816,14 @@ body.light-theme #matchCelebrationPage .match-moment-actions .status{color:#5d45
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
     try {
-      // Register and await the shared root worker BEFORE initializing OneSignal.
-      // Otherwise the SDK may try to message a worker registration that is not
-      // available yet, producing "[WM] No SW registration for postMessage".
-      if ("serviceWorker" in navigator) {
-        await navigator.serviceWorker.register("/service-worker.js", { scope: "/" });
-        await navigator.serviceWorker.ready;
-      }
+      // Keep OneSignal on its own service-worker scope. Firebase Messaging
+      // owns /service-worker.js and its push subscription; sharing one
+      // PushManager subscription can make Firebase registration fail when
+      // the two providers use different VAPID keys.
       await OneSignal.init({
         appId: "c5deb192-536d-4498-ba4b-b973d50d5ba6",
-        serviceWorkerPath: "/service-worker.js",
-        serviceWorkerParam: { scope: "/" },
+        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/push/onesignal/" },
       });
     } catch (error) {
       console.error("OneSignal initialization/worker setup failed:", error);
@@ -13383,6 +13380,65 @@ async function persistPendingRegistrationAnswers(user) {
   }
 }
 
+function showFirebaseMigrationInvite() {
+  if (!currentUser || !("Notification" in window) ||
+      Notification.permission === "denied" ||
+      document.getElementById("firebaseMigrationInvite")) return;
+  try {
+    if (localStorage.getItem("tm-firebase-migrated:" + currentUser.id) === "1") return;
+    if (sessionStorage.getItem("tm-firebase-invite-dismissed:" + currentUser.id) === "1") return;
+  } catch (_) {}
+
+  const panel = document.createElement("section");
+  panel.id = "firebaseMigrationInvite";
+  panel.setAttribute("role", "region");
+  panel.setAttribute("aria-label", "The Match notifications");
+  panel.style.cssText = "position:fixed;left:14px;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:12000;max-width:520px;margin:0 auto;padding:16px;border:1px solid #b99555;border-radius:18px;background:linear-gradient(145deg,#19150e,#080808);color:#f7f3e9;box-shadow:0 12px 36px #0009;";
+  const heading = document.createElement("strong");
+  heading.textContent = "The Match notifications";
+  heading.style.cssText = "display:block;color:#e4c47f;font-size:16px;margin-bottom:7px;";
+  const copy = document.createElement("p");
+  copy.textContent = "We'd love to keep you connected. Enable notifications to receive new messages, likes, matches and important updates, even when you're away from The Match.";
+  copy.style.cssText = "margin:0 0 8px;font-size:13px;line-height:1.5;color:#e8e1d5;";
+  const laterNote = document.createElement("p");
+  laterNote.textContent = "You can choose to do this later.";
+  laterNote.style.cssText = "margin:0 0 13px;font-size:11px;color:#aaa18f;";
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;gap:9px;align-items:center;";
+  const enable = document.createElement("button");
+  enable.type = "button";
+  enable.textContent = "Enable notifications";
+  enable.style.cssText = "flex:1;min-height:42px;border:0;border-radius:11px;padding:9px 12px;background:linear-gradient(110deg,#c6a45c,#e0c783);color:#17120a;font-weight:750;";
+  const later = document.createElement("button");
+  later.type = "button";
+  later.textContent = "Not now";
+  later.style.cssText = "min-height:42px;border:1px solid #76613b;border-radius:11px;padding:9px 12px;background:transparent;color:#e8d5aa;font-weight:650;";
+  const statusLine = document.createElement("p");
+  statusLine.setAttribute("role", "status");
+  statusLine.style.cssText = "margin:9px 0 0;font-size:12px;color:#e4c47f;";
+  later.addEventListener("click", () => {
+    try { sessionStorage.setItem("tm-firebase-invite-dismissed:" + currentUser.id, "1"); } catch (_) {}
+    panel.remove();
+  });
+  enable.addEventListener("click", async () => {
+    enable.disabled = true;
+    statusLine.textContent = "Connecting this device to Firebase...";
+    try {
+      const pushClient = globalThis.MATCHFirebasePush;
+      if (!pushClient?.enable) throw new Error("Notifications are still loading. Please try again.");
+      await pushClient.enable();
+      statusLine.textContent = "Notifications are enabled on this device.";
+      setTimeout(() => panel.remove(), 1200);
+    } catch (error) {
+      statusLine.textContent = error?.message || "Could not enable notifications. Please try again.";
+      enable.disabled = false;
+    }
+  });
+  actions.append(enable, later);
+  panel.append(heading, copy, laterNote, actions, statusLine);
+  document.body.appendChild(panel);
+}
+
 async function showProfile(user, restoreToDiscover = false){
 if (!(await enforceMemberModeration(user))) return;
 if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
@@ -13412,13 +13468,40 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
   // Associate this device's OneSignal push subscription with the signed-in Match member.
   // This lets server-side notification events target only the intended member.
   window.OneSignalDeferred = window.OneSignalDeferred || [];
-  window.OneSignalDeferred.push(async function (OneSignal) {
-    try {
-      await OneSignal.login(String(user.id));
-    } catch (pushIdentityError) {
-      console.warn("Push identity could not be linked:", pushIdentityError);
-    }
+  window.matchOneSignalIdentityReady = new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(identityTimeout);
+      resolve(value);
+    };
+    const identityTimeout = setTimeout(() => finish(false), 7000);
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      try {
+        await OneSignal.login(String(user.id));
+        finish(true);
+      } catch (pushIdentityError) {
+        console.warn("Push identity could not be linked:", pushIdentityError);
+        finish(false);
+      }
+    });
   });
+  // Returning members are invited to move this device from OneSignal to
+  // Firebase. If they already granted browser permission, the button will
+  // register Firebase without showing another browser permission prompt.
+  if (restoreToDiscover) {
+    setTimeout(async () => {
+      if (currentUser?.id !== user.id) return;
+      try {
+        const result = await globalThis.MATCHFirebasePush?.migrateIfPermissionGranted?.();
+        if (currentUser?.id === user.id && (!result || result.needsConsent)) showFirebaseMigrationInvite();
+      } catch (error) {
+        console.warn("Existing notification migration status could not be checked:", error);
+        if (currentUser?.id === user.id) showFirebaseMigrationInvite();
+      }
+    }, 1800);
+  }
   loadPushNotificationPreferences(user.id);
   if (!(await enforceVerificationGracePeriod(user))) return;
   // Re-check while the member remains signed in. Otherwise an already-open

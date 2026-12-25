@@ -300,7 +300,7 @@ async function sendFirebasePush(
   relatedUserId: unknown,
   notificationPath: string,
   notificationSoundEnabled: boolean,
-): Promise<{ sent: number; failed: number }> {
+): Promise<{ sent: number; failed: number; migratedOneSignalSubscriptionIds: string[] }> {
   const rawServiceAccount = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
   if (!rawServiceAccount) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
   const serviceAccount = JSON.parse(rawServiceAccount);
@@ -337,52 +337,77 @@ async function sendFirebasePush(
   const documents = Array.isArray(queryRows)
     ? queryRows.map((row: any) => row?.document).filter(Boolean)
     : [];
-  if (!documents.length) return { sent: 0, failed: 0 };
+  if (!documents.length) {
+    return { sent: 0, failed: 0, migratedOneSignalSubscriptionIds: [] };
+  }
 
   let sent = 0;
   let failed = 0;
+  const migratedOneSignalSubscriptionIds: string[] = [];
   await Promise.all(documents.map(async (document: any) => {
     const token = document?.fields?.token?.stringValue;
     const documentName = document?.name;
+    const oneSignalMapping = document?.fields?.onesignal_subscription_id;
+    // Old Firebase registrations have no device mapping. Keep them on the
+    // existing OneSignal path until the member next signs in and the browser
+    // safely records its OneSignal Subscription ID.
+    if (!oneSignalMapping || typeof oneSignalMapping.stringValue !== "string") {
+      console.warn("Skipping a Firebase token until its OneSignal device mapping is known.");
+      return;
+    }
     if (typeof token !== "string" || !token || typeof documentName !== "string") return;
-    const response = await fetch(
-      "https://fcm.googleapis.com/v1/projects/the-match-c362c/messages:send",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + accessToken,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            token,
-            // Keep the sender/event title separate from the actual message preview.
-            // For chat notifications, title is the sender display name and body is the message text.
-            android: {
-              priority: "HIGH",
-              notification: {
-                channel_id: type === "message"
-                  ? (notificationSoundEnabled ? "match_messages" : "match_messages_silent")
-                  : (type === "match" || type === "like")
-                    ? (notificationSoundEnabled ? "match_matches" : "match_matches_silent")
-                    : "match_general",
-                tag: notificationId || undefined,
+    let response: Response;
+    try {
+      response = await fetch(
+        "https://fcm.googleapis.com/v1/projects/the-match-c362c/messages:send",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + accessToken,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: {
+              token,
+              // Keep the sender/event title separate from the actual message preview.
+              // For chat notifications, title is the sender display name and body is the message text.
+              android: {
+                priority: "HIGH",
+                notification: {
+                  channel_id: type === "message"
+                    ? (notificationSoundEnabled ? "match_messages" : "match_messages_silent")
+                    : (type === "match" || type === "like")
+                      ? (notificationSoundEnabled ? "match_matches" : "match_matches_silent")
+                      : "match_general",
+                  tag: notificationId || undefined,
+                },
+              },
+              data: {
+                notification_id: notificationId || "",
+                type: type || "activity",
+                related_user_id: typeof relatedUserId === "string" ? relatedUserId : "",
+                action_url: notificationPath,
+                title,
+                body,
               },
             },
-            data: {
-              notification_id: notificationId || "",
-              type: type || "activity",
-              related_user_id: typeof relatedUserId === "string" ? relatedUserId : "",
-              action_url: notificationPath,
-              title,
-              body,
-            },
-          },
-        }),
-      },
-    );
+          }),
+        },
+      );
+    } catch (error) {
+      failed++;
+      console.error("Firebase push transport failed for one device:", error);
+      return;
+    }
     if (response.ok) {
       sent++;
+      const oneSignalId = document?.fields?.onesignal_subscription_id?.stringValue;
+      if (
+        typeof oneSignalId === "string" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(oneSignalId)
+      ) {
+        migratedOneSignalSubscriptionIds.push(oneSignalId);
+      }
       return;
     }
     const errorText = await response.text();
@@ -399,7 +424,64 @@ async function sendFirebasePush(
     failed++;
     console.error("Firebase push delivery failed:", response.status, errorText.slice(0, 300));
   }));
-  return { sent, failed };
+  return {
+    sent,
+    failed,
+    migratedOneSignalSubscriptionIds: [...new Set(migratedOneSignalSubscriptionIds)],
+  };
+}
+
+async function getUnmigratedOneSignalSubscriptionIds(
+  userId: string,
+  oneSignalKey: string,
+  migratedSubscriptionIds: string[],
+): Promise<string[]> {
+  const userUrl = `https://api.onesignal.com/apps/${ONESIGNAL_APP_ID}/users/by/external_id/${encodeURIComponent(userId)}`;
+  const response = await fetch(userUrl, {
+    headers: { "Authorization": `Key ${oneSignalKey}` },
+  });
+  if (response.status === 404) return [];
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 300);
+    throw new Error("Could not inspect OneSignal device subscriptions (" + response.status + "): " + detail);
+  }
+
+  const user = await response.json();
+  if (!Array.isArray(user?.subscriptions)) {
+    throw new Error("OneSignal returned no usable subscription list for this member.");
+  }
+  const migrated = new Set(migratedSubscriptionIds);
+  const remaining = user.subscriptions.flatMap((subscription: any) => {
+    const type = String(subscription?.type ?? "").toLowerCase();
+    // OneSignal v16/API represents browser push as Web Push or a browser
+    // engine-specific type such as ChromePush, FirefoxPush, SafariPush.
+    // Do not include native Android/iOS subscriptions in this web migration.
+    const isWebPush = type === "web push" ||
+      type.includes("web") ||
+      type.includes("chromepush") ||
+      type.includes("firefoxpush") ||
+      type.includes("safaripush") ||
+      type.includes("edgepush") ||
+      type.includes("operapush");
+    if (!isWebPush) return [];
+    const id = typeof subscription?.id === "string"
+      ? subscription.id
+      : typeof subscription?.subscription_id === "string"
+        ? subscription.subscription_id
+        : "";
+    if (!id || migrated.has(id)) return [];
+    const status = String(subscription?.status ?? "").toLowerCase();
+    const notificationTypes = subscription?.notification_types;
+    const active = typeof notificationTypes === "number"
+      ? notificationTypes > 0
+      : status
+        ? status === "subscribed"
+        : subscription?.enabled === true ||
+          (typeof subscription?.token === "string" && Boolean(subscription.token) &&
+            subscription?.enabled !== false);
+    return active ? [id] : [];
+  });
+  return [...new Set(remaining)];
 }
 
 type PushPreferenceColumn =
@@ -522,9 +604,11 @@ Deno.serve(async (req: Request) => {
     if (pushAllowed) {
       let firebaseSent = 0;
       let firebaseFailed = 0;
+      let firebaseDeliveredOneSignalSubscriptionIds: string[] = [];
 
-      // Per-member migration: use Firebase when this member has a working FCM
-      // registration. Members without one stay on OneSignal until they opt in.
+      // Send Firebase to registered devices first. Successful Firebase sends
+      // are tracked per device so their matching OneSignal subscriptions can
+      // be excluded while unmigrated devices remain eligible for OneSignal.
       if (firebaseConfigured) {
         try {
           const delivery = await sendFirebasePush(
@@ -534,66 +618,94 @@ Deno.serve(async (req: Request) => {
           );
           firebaseSent = delivery.sent;
           firebaseFailed = delivery.failed;
+          firebaseDeliveredOneSignalSubscriptionIds = delivery.migratedOneSignalSubscriptionIds;
           console.log("Firebase push delivery:", delivery.sent, "sent;", delivery.failed, "failed.");
         } catch (error) {
           console.error("Firebase push request failed; keeping OneSignal fallback:", error);
         }
       }
 
-      // Do not send to both providers: that would create duplicate alerts.
-      // Fall back to OneSignal only when Firebase accepted no device messages.
-      if (firebaseSent === 0 && oneSignalKey) {
-        const pushResponse = await fetch(ONESIGNAL_API_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Key ${oneSignalKey}`,
-          },
-          body: JSON.stringify({
-            app_id: ONESIGNAL_APP_ID,
-            target_channel: "push",
-            include_aliases: { external_id: [userId] },
-            // Match the Firebase payload: sender/event title first, actual preview as body.
-            headings: { en: title || "The Match" },
-            contents: { en: body || "You have a new notification." },
-            // Explicit web-push branding: Chrome uses this image for the notification icon.
-            chrome_web_icon: new URL(NOTIFICATION_ICON_PATH, APP_URL).toString(),
-            // OneSignal requires direct image URLs; keep these origin-qualified.
-            chrome_web_badge: new URL(NOTIFICATION_BADGE_PATH, APP_URL).toString(),
-            url: notificationUrl,
-            data: {
-              notification_id: notificationId,
-              type,
-              related_user_id: notification?.related_user_id ?? null,
-            },
-            // Group Android message alerts by sender while keeping each message idempotent.
-            android_group: type === "message" && typeof notification?.related_user_id === "string"
-              ? "match-message-" + notification.related_user_id
-              : undefined,
-            // Native Android channels are created by the Capacitor shell.
-            // The silent variants respect the member's saved sound preference.
-            existing_android_channel_id: type === "message"
-              ? (pushPreferences?.notification_sound === false ? "match_messages_silent" : "match_messages")
-              : (type === "match" || type === "like")
-                ? (pushPreferences?.notification_sound === false ? "match_matches_silent" : "match_matches")
-                : "match_general",
-            idempotency_key: notificationId || undefined,
-          }),
-        });
+      // Route each device through exactly one provider. Firebase-successful
+      // devices are excluded from OneSignal by their device-level subscription
+      // IDs; legacy OneSignal devices continue receiving notifications.
+      if (oneSignalKey) {
+        let oneSignalTargets: string[] = [];
+        const useLegacyMemberFallback = firebaseSent === 0;
 
-        if (!pushResponse.ok) {
-          const responseText = await pushResponse.text();
-          console.error("OneSignal push request failed:", pushResponse.status, responseText.slice(0, 500));
-          failures.push("push");
-        } else {
-          console.log("OneSignal fallback accepted for a member without a successful Firebase delivery.");
+        if (firebaseSent > 0) {
+          try {
+            oneSignalTargets = await getUnmigratedOneSignalSubscriptionIds(
+              userId,
+              oneSignalKey,
+              firebaseDeliveredOneSignalSubscriptionIds,
+            );
+          } catch (error) {
+            // If OneSignal cannot be inspected, do not broadcast to every device:
+            // that could duplicate Firebase alerts already accepted. Return a
+            // retryable webhook failure rather than silently dropping legacy devices.
+            console.error("Could not safely determine unmigrated OneSignal devices:", error);
+            failures.push("push");
+          }
+        }
+
+        if (useLegacyMemberFallback || oneSignalTargets.length > 0) {
+          const targeting = useLegacyMemberFallback
+            ? { include_aliases: { external_id: [userId] }, target_channel: "push" }
+            : { include_subscription_ids: oneSignalTargets };
+          const pushResponse = await fetch(ONESIGNAL_API_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Key ${oneSignalKey}`,
+            },
+            body: JSON.stringify({
+              app_id: ONESIGNAL_APP_ID,
+              ...targeting,
+              // Match the Firebase payload: sender/event title first, actual preview as body.
+              headings: { en: title || "The Match" },
+              contents: { en: body || "You have a new notification." },
+              chrome_web_icon: new URL(NOTIFICATION_ICON_PATH, APP_URL).toString(),
+              chrome_web_badge: new URL(NOTIFICATION_BADGE_PATH, APP_URL).toString(),
+              url: notificationUrl,
+              data: {
+                notification_id: notificationId,
+                type,
+                related_user_id: notification?.related_user_id ?? null,
+              },
+              android_group: type === "message" && typeof notification?.related_user_id === "string"
+                ? "match-message-" + notification.related_user_id
+                : undefined,
+              existing_android_channel_id: type === "message"
+                ? (pushPreferences?.notification_sound === false ? "match_messages_silent" : "match_messages")
+                : (type === "match" || type === "like")
+                  ? (pushPreferences?.notification_sound === false ? "match_matches_silent" : "match_matches")
+                  : "match_general",
+              idempotency_key: notificationId || undefined,
+            }),
+          });
+
+          if (!pushResponse.ok) {
+            const responseText = await pushResponse.text();
+            console.error("OneSignal push request failed:", pushResponse.status, responseText.slice(0, 500));
+            failures.push("push");
+          } else {
+            console.log(
+              useLegacyMemberFallback
+                ? "OneSignal fallback accepted for all still-eligible member subscriptions because Firebase delivered to no devices."
+                : "OneSignal fallback accepted for unmigrated devices only:",
+              useLegacyMemberFallback ? "member-level fallback" : oneSignalTargets.length,
+            );
+          }
+        } else if (firebaseSent > 0) {
+          console.log("All known OneSignal web subscriptions for this member are migrated or inactive.");
         }
       } else if (firebaseSent === 0 && !oneSignalKey) {
         console.error("Firebase has no working registered device and OneSignal is not configured.");
         failures.push("push");
       } else if (firebaseFailed > 0) {
-        console.warn("Some Firebase devices failed while at least one device accepted the push; not sending a duplicate OneSignal alert.");
+        console.warn("Some Firebase devices failed; no OneSignal key is configured for fallback.");
       }
+
     } else {
       console.log("Push notification skipped by the member's notification preferences.");
     }

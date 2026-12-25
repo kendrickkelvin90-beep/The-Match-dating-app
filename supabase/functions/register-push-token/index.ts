@@ -107,6 +107,12 @@ Deno.serve(async (req: Request) => {
     const token = typeof payload?.token === "string" ? payload.token.trim() : "";
     const action = payload?.action === "remove" ? "remove" : "register";
     const platform = payload?.platform === "android" ? "android" : "web";
+    const rawOneSignalId = typeof payload?.onesignal_subscription_id === "string"
+      ? payload.onesignal_subscription_id.trim()
+      : "";
+    const oneSignalSubscriptionId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawOneSignalId)
+      ? rawOneSignalId
+      : "";
     if (!token || token.length > 8192 || token.length < 20) {
       return reply(req, { error: "A valid Firebase registration token is required." }, 400);
     }
@@ -149,6 +155,7 @@ Deno.serve(async (req: Request) => {
           user_id: { stringValue: user.id },
           token: { stringValue: token },
           platform: { stringValue: platform },
+          onesignal_subscription_id: { stringValue: oneSignalSubscriptionId },
           updated_at: { timestampValue: new Date().toISOString() },
         },
       }),

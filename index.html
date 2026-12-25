@@ -10657,7 +10657,7 @@ async function loadAdminMemberReports() {
               button.disabled = moderationApplied;
             }
           }); actionRow.appendChild(button); };
-          addAction(moderation?.status === "suspended" ? "Suspended" : "Suspend member", "suspended", !!moderation);
+          addAction(moderation?.status === "suspended" ? "Suspended" : moderation?.status === "banned" ? "Banned" : "Suspend member", "suspended", !!moderation);
           addAction(moderation?.status === "banned" ? "Banned" : "Permanently ban", "banned", moderation?.status === "banned");
           addAction("Restore account", "restored", !moderation);
           detail.appendChild(actionRow);

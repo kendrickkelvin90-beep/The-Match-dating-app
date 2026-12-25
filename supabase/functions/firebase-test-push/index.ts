@@ -60,6 +60,7 @@ async function googleToken(sa: Record<string, string>) {
   return (await response.json()).access_token as string;
 }
 Deno.serve(async req => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req) });
   if (req.method !== "POST") return json(req, { error: "POST required." }, 405);
   try {
     const auth = req.headers.get("Authorization") || "";

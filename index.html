@@ -4816,17 +4816,14 @@ body.light-theme #matchCelebrationPage .match-moment-actions .status{color:#5d45
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
     try {
-      // Register and await the shared root worker BEFORE initializing OneSignal.
-      // Otherwise the SDK may try to message a worker registration that is not
-      // available yet, producing "[WM] No SW registration for postMessage".
-      if ("serviceWorker" in navigator) {
-        await navigator.serviceWorker.register("/service-worker.js", { scope: "/" });
-        await navigator.serviceWorker.ready;
-      }
+      // Keep OneSignal on its own service-worker scope. Firebase Messaging
+      // owns /service-worker.js and its push subscription; sharing one
+      // PushManager subscription can make Firebase registration fail when
+      // the two providers use different VAPID keys.
       await OneSignal.init({
         appId: "c5deb192-536d-4498-ba4b-b973d50d5ba6",
-        serviceWorkerPath: "/service-worker.js",
-        serviceWorkerParam: { scope: "/" },
+        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/push/onesignal/" },
       });
     } catch (error) {
       console.error("OneSignal initialization/worker setup failed:", error);

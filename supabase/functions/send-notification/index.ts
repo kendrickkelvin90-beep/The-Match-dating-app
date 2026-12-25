@@ -634,7 +634,7 @@ Deno.serve(async (req: Request) => {
         if (useLegacyMemberFallback || oneSignalTargets.length > 0) {
           const targeting = useLegacyMemberFallback
             ? { include_aliases: { external_id: [userId] }, target_channel: "push" }
-            : { include_subscription_ids: oneSignalTargets, target_channel: "push" };
+            : { include_subscription_ids: oneSignalTargets };
           const pushResponse = await fetch(ONESIGNAL_API_URL, {
             method: "POST",
             headers: {

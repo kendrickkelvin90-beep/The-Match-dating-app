@@ -613,7 +613,7 @@ Deno.serve(async (req: Request) => {
       : null;
     const pushAllowed = !preferenceColumn || !pushPreferences || pushPreferences[preferenceColumn] !== false;
     const pushBody = type === "message"
-      ? (pushPreferences?.show_message_text === false ? "New message" : String(body || "New message").replace(/\\s+/g, " ").slice(0, 100))
+      ? (pushPreferences?.show_message_text === false ? "New message" : String(body || "New message").replace(/\s+/g, " ").slice(0, 100))
       : String(body || "You have a new notification.").slice(0, 500);
 
     if (pushAllowed) {

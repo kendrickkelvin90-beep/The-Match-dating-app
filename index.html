@@ -13380,6 +13380,61 @@ async function persistPendingRegistrationAnswers(user) {
   }
 }
 
+function showFirebaseMigrationInvite() {
+  if (!currentUser || !("Notification" in window) ||
+      Notification.permission !== "default" ||
+      document.getElementById("firebaseMigrationInvite")) return;
+  try {
+    if (sessionStorage.getItem("tm-firebase-invite-dismissed") === "1") return;
+  } catch (_) {}
+
+  const panel = document.createElement("section");
+  panel.id = "firebaseMigrationInvite";
+  panel.setAttribute("role", "region");
+  panel.setAttribute("aria-label", "The Match notifications");
+  panel.style.cssText = "position:fixed;left:14px;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:12000;max-width:520px;margin:0 auto;padding:16px;border:1px solid #b99555;border-radius:18px;background:linear-gradient(145deg,#19150e,#080808);color:#f7f3e9;box-shadow:0 12px 36px #0009;";
+  const heading = document.createElement("strong");
+  heading.textContent = "The Match notifications";
+  heading.style.cssText = "display:block;color:#e4c47f;font-size:16px;margin-bottom:7px;";
+  const copy = document.createElement("p");
+  copy.textContent = "We'd love to keep you connected. Enable notifications to receive new messages, likes, matches and important updates, even when you're away from The Match.";
+  copy.style.cssText = "margin:0 0 13px;font-size:13px;line-height:1.5;color:#e8e1d5;";
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;gap:9px;align-items:center;";
+  const enable = document.createElement("button");
+  enable.type = "button";
+  enable.textContent = "Enable notifications";
+  enable.style.cssText = "flex:1;min-height:42px;border:0;border-radius:11px;padding:9px 12px;background:linear-gradient(110deg,#c6a45c,#e0c783);color:#17120a;font-weight:750;";
+  const later = document.createElement("button");
+  later.type = "button";
+  later.textContent = "Not now";
+  later.style.cssText = "min-height:42px;border:1px solid #76613b;border-radius:11px;padding:9px 12px;background:transparent;color:#e8d5aa;font-weight:650;";
+  const statusLine = document.createElement("p");
+  statusLine.setAttribute("role", "status");
+  statusLine.style.cssText = "margin:9px 0 0;font-size:12px;color:#e4c47f;";
+  later.addEventListener("click", () => {
+    try { sessionStorage.setItem("tm-firebase-invite-dismissed", "1"); } catch (_) {}
+    panel.remove();
+  });
+  enable.addEventListener("click", async () => {
+    enable.disabled = true;
+    statusLine.textContent = "Connecting this device to Firebase...";
+    try {
+      const pushClient = globalThis.MATCHFirebasePush;
+      if (!pushClient?.enable) throw new Error("Notifications are still loading. Please try again.");
+      await pushClient.enable();
+      statusLine.textContent = "Notifications are enabled on this device.";
+      setTimeout(() => panel.remove(), 1200);
+    } catch (error) {
+      statusLine.textContent = error?.message || "Could not enable notifications. Please try again.";
+      enable.disabled = false;
+    }
+  });
+  actions.append(enable, later);
+  panel.append(heading, copy, actions, statusLine);
+  document.body.appendChild(panel);
+}
+
 async function showProfile(user, restoreToDiscover = false){
 if (!(await enforceMemberModeration(user))) return;
 if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
@@ -13416,6 +13471,18 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
       console.warn("Push identity could not be linked:", pushIdentityError);
     }
   });
+  // Migrate this returning member's current browser to Firebase without
+  // reopening the browser permission prompt when permission is already granted.
+  if (restoreToDiscover) {
+    void globalThis.MATCHFirebasePush?.migrateIfPermissionGranted?.().catch(error => {
+      console.warn("Existing notification permission could not be migrated to Firebase:", error);
+    });
+    if ("Notification" in window && Notification.permission === "default") {
+      setTimeout(() => {
+        if (currentUser?.id === user.id) showFirebaseMigrationInvite();
+      }, 1800);
+    }
+  }
   loadPushNotificationPreferences(user.id);
   if (!(await enforceVerificationGracePeriod(user))) return;
   // Re-check while the member remains signed in. Otherwise an already-open

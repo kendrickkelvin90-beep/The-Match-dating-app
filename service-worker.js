@@ -1,6 +1,6 @@
-// One root-scope service worker handles PWA caching, OneSignal push and the
-// presentation-only design bootstrap. Existing application/auth logic is untouched.
-importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+// The root-scope service worker owns Firebase Messaging and PWA caching.
+// OneSignal runs in its own /push/onesignal/ worker to avoid competing for
+// the same browser PushManager subscription. Existing app/auth logic is untouched.
 
 let firebaseMessagingAvailable = false;
 try {

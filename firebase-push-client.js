@@ -97,27 +97,18 @@
     const registration = await navigator.serviceWorker.register("/service-worker.js", { scope: "/" });
     await navigator.serviceWorker.ready;
     const messaging = await getMessaging();
-    // Refresh this browser's FCM registration once on explicit enable. This
-    // prevents a cached token subscribed with an older VAPID credential from
-    // being retained after Firebase Web Push credentials are confirmed.
-    const previousToken = await messaging.getToken({
-      vapidKey: config.vapidKey,
-      serviceWorkerRegistration: registration
-    });
-    if (!previousToken) throw new Error("Firebase did not return the current device token.");
-    await messaging.deleteToken();
+    // getToken() creates a registration when this browser has no existing FCM
+    // token. Do not require a previous token or delete it before registration:
+    // that made first-time/recovery enablement fail on this installation.
+    const readyRegistration = await navigator.serviceWorker.ready;
     const token = await messaging.getToken({
       vapidKey: config.vapidKey,
-      serviceWorkerRegistration: registration
+      serviceWorkerRegistration: readyRegistration || registration
     });
-    if (!token) throw new Error("Firebase did not return a refreshed device token. Please try again.");
-    await registerToken(token, "register");
-    if (previousToken !== token) {
-      const db = globalThis.db;
-      const { data } = await db.auth.getSession();
-      const accessToken = data?.session?.access_token;
-      if (accessToken) await postTokenRegistration(previousToken, "remove", accessToken);
+    if (!token) {
+      throw new Error("Firebase could not create a notification token for this app. Refresh The Match and try enabling notifications again.");
     }
+    await registerToken(token, "register");
     return true;
   }
 
@@ -162,6 +153,13 @@
     if (error) throw error;
     const accessToken = data?.session?.access_token;
     if (!accessToken) throw new Error("Please sign in before testing notifications.");
+    const registration = await navigator.serviceWorker.ready;
+    const messaging = await getMessaging();
+    const token = await messaging.getToken({
+      vapidKey: config.vapidKey,
+      serviceWorkerRegistration: registration
+    });
+    if (!token) throw new Error("This browser has no active Firebase registration. Enable notifications first.");
     const response = await fetch(SUPABASE_URL + "/functions/v1/firebase-test-push", {
       method: "POST",
       headers: {
@@ -169,7 +167,7 @@
         "apikey": SUPABASE_ANON_KEY,
         "Authorization": "Bearer " + accessToken
       },
-      body: JSON.stringify({})
+      body: JSON.stringify({ token })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {

@@ -59,4 +59,8 @@ GRANT EXECUTE ON FUNCTION public.submit_member_report_and_block(uuid,text,text,t
 alter table public.member_reports drop constraint if exists member_reports_reason_check;
 alter table public.member_reports add constraint member_reports_reason_check
   check (char_length(btrim(reason)) between 3 and 100);
+create policy "Members can submit reports"
+on public.member_reports for insert to authenticated
+with check (auth.uid() = reporter_id);
+grant insert on public.member_reports to authenticated;
 commit;

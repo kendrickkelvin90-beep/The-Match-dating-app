@@ -12493,16 +12493,29 @@ async function updateAccountCounts() {
   try {
     const me = currentUser.id;
     setupMessageInboxFilters();
-    const [favoriteResult, likesResult, unreadRowsResult, blockRowsResult] = await Promise.all([
+    const [favoriteResult, likesResult, blockRowsResult] = await Promise.all([
       db.from("conversation_favorites").select("conversation_user_id").eq("user_id", me),
       db.rpc("get_my_incoming_like_count"),
-      db.from("messages").select("sender_id").eq("receiver_id", me).is("read_at", null).is("unsent_at", null),
-      db.from("member_blocks").select("blocker_id,blocked_id").or("blocker_id.eq." + me + ",blocked_id.eq." + me)
+      db.from("member_blocks").select("blocker_id,blocked_id")
+        .or("blocker_id.eq." + me + ",blocked_id.eq." + me)
     ]);
     if (favoriteResult.error) throw favoriteResult.error;
     if (likesResult.error) throw likesResult.error;
-    if (unreadRowsResult.error) throw unreadRowsResult.error;
     if (blockRowsResult.error) throw blockRowsResult.error;
+
+    // Page unread incoming messages so distinct conversations are counted
+    // correctly even when the member has more than the API row limit.
+    const unreadMessageRows = [];
+    const unreadPageSize = 500;
+    for (let offset = 0; ; offset += unreadPageSize) {
+      const { data, error } = await db.from("messages").select("sender_id")
+        .eq("receiver_id", me).is("read_at", null).is("unsent_at", null)
+        .range(offset, offset + unreadPageSize - 1);
+      if (error) throw error;
+      unreadMessageRows.push(...(data || []));
+      if (!data || data.length < unreadPageSize) break;
+    }
+
     messageInboxFavoriteIds = new Set((favoriteResult.data || []).map(row => row.conversation_user_id));
     const likesBadge = document.getElementById("likesCount");
     const messagesBadge = document.getElementById("messagesCount");
@@ -12510,11 +12523,12 @@ async function updateAccountCounts() {
     const blockedMemberIds = new Set((blockRowsResult.data || []).map(row =>
       row.blocker_id === me ? row.blocked_id : row.blocker_id
     ).filter(Boolean));
-    const unreadConversationIds = new Set((unreadRowsResult.data || []).map(row => row.sender_id)
+    const unreadConversationIds = new Set(unreadMessageRows.map(row => row.sender_id)
       .filter(senderId => senderId && !blockedMemberIds.has(senderId)));
     if (activeChatUserId) unreadConversationIds.delete(activeChatUserId);
     unreadConversationIdsCache = unreadConversationIds;
     const unreadConversationCount = unreadConversationIds.size;
+
     if (likesBadge) {
       likesBadge.textContent = likesCount > 99 ? "99+" : String(likesCount);
       likesBadge.style.display = "inline-flex";

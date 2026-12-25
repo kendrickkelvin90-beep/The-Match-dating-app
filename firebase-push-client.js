@@ -16,7 +16,7 @@
     return messagingPromise;
   }
 
-  async function postTokenRegistration(token, action, accessToken) {
+  async function postTokenRegistration(token, action, accessToken, oneSignalSubscriptionId = "") {
     const response = await fetch(SUPABASE_URL + "/functions/v1/register-push-token", {
       method: "POST",
       headers: {
@@ -24,13 +24,64 @@
         "apikey": SUPABASE_ANON_KEY,
         "Authorization": "Bearer " + accessToken
       },
-      body: JSON.stringify({ token, action: action || "register", platform: "web" })
+      body: JSON.stringify({
+        token,
+        action: action || "register",
+        platform: "web",
+        onesignal_subscription_id: oneSignalSubscriptionId || ""
+      })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {
       throw new Error(result.error || "The device could not be registered for push notifications.");
     }
     return result;
+  }
+
+  async function getOneSignalSubscriptionInfo() {
+    const deferred = globalThis.OneSignalDeferred;
+    if (!deferred || typeof deferred.push !== "function") {
+      return { id: "", optedIn: false };
+    }
+    return await new Promise((resolve) => {
+      let settled = false;
+      let listener = null;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        resolve(value);
+      };
+      const timeout = setTimeout(() => finish({ id: "", optedIn: false }), 6000);
+      deferred.push(async (OneSignal) => {
+        try {
+          const subscription = OneSignal?.User?.PushSubscription;
+          if (!subscription) return finish({ id: "", optedIn: false });
+          const current = () => ({
+            id: typeof subscription.id === "string" ? subscription.id : "",
+            optedIn: subscription.optedIn === true
+          });
+          const first = current();
+          if (first.id || !first.optedIn) return finish(first);
+          if (typeof subscription.addEventListener !== "function") return finish(first);
+          listener = (event) => {
+            const id = event?.current?.id;
+            if (typeof id === "string" && id) {
+              subscription.removeEventListener?.("change", listener);
+              finish({ id, optedIn: event?.current?.optedIn === true });
+            }
+          };
+          subscription.addEventListener("change", listener);
+          setTimeout(() => {
+            subscription.removeEventListener?.("change", listener);
+            finish(current());
+          }, 4500);
+        } catch (error) {
+          console.warn("OneSignal device subscription could not be read for migration:", error);
+          finish({ id: "", optedIn: false });
+        }
+      });
+    });
   }
 
   async function registerToken(token, action) {
@@ -41,7 +92,17 @@
     const accessToken = data?.session?.access_token;
     if (!accessToken) throw new Error("Please sign in before enabling notifications.");
     lastAccessToken = accessToken;
-    return postTokenRegistration(token, action || "register", accessToken);
+    const operation = action || "register";
+    if (operation === "remove") return postTokenRegistration(token, operation, accessToken);
+
+    // A returning OneSignal subscriber must be linked by this browser's own
+    // Subscription ID before Firebase takes over this device. This keeps
+    // other devices on OneSignal and lets the server avoid duplicate sends.
+    const oneSignalInfo = await getOneSignalSubscriptionInfo();
+    if (oneSignalInfo.optedIn && !oneSignalInfo.id) {
+      throw new Error("Your existing notification subscription is still connecting. Please refresh The Match and try again.");
+    }
+    return postTokenRegistration(token, operation, accessToken, oneSignalInfo.id);
   }
 
   async function unregisterAfterSignOut() {

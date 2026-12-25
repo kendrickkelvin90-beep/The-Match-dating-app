@@ -64,6 +64,11 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Install ImageMagick for launcher icon generation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+
       - name: Prepare notification channels, M icon and original sound
         run: npm run prepare:android
 

@@ -12557,6 +12557,7 @@ async function loadMyBlockedMembers() {
     data.forEach(member => {
       const row = document.createElement("div");
       row.className = "settings-blocked-member-row";
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(180,150,100,.22)";
       const name = document.createElement("span");
       name.textContent = member.display_name || "Member";
       const unblock = document.createElement("button");
@@ -17195,6 +17196,7 @@ reactionsInfo.onclick = async event => {
 
           const current=memberStories[index];
            overlay.dataset.storyOwnerId = current.user_id;
+           overlay.dataset.storyOwnerIsSelf = String(current.user_id === currentUser.id);
            overlay.dataset.storyId = current.id;
           let storyUsesVideo = false;
           storyName.textContent = storyOwnerName;

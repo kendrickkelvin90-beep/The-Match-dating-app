@@ -13495,7 +13495,7 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
       if (currentUser?.id !== user.id) return;
       try {
         const result = await globalThis.MATCHFirebasePush?.migrateIfPermissionGranted?.();
-        if (currentUser?.id === user.id && result?.needsConsent) showFirebaseMigrationInvite();
+        if (currentUser?.id === user.id && (!result || result.needsConsent)) showFirebaseMigrationInvite();
       } catch (error) {
         console.warn("Existing notification migration status could not be checked:", error);
         if (currentUser?.id === user.id) showFirebaseMigrationInvite();

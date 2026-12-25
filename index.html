@@ -9128,25 +9128,17 @@ function subscribeToIncomingMessages(user) {
 
   incomingMessagesChannel = db.channel("match-incoming-messages-" + user.id)
     .on("postgres_changes", {
-      event: "INSERT",
+      event: "*",
       schema: "public",
       table: "messages",
       filter: "receiver_id=eq." + user.id
     }, payload => {
       if (!payload?.new || currentUser?.id !== user.id) return;
-
-      // If this message belongs to the thread currently on screen, update it
-      // immediately instead of waiting for the inbox preview refresh.
-      if (
-        currentPage === "chatPage" &&
-        activeChatUserId === payload.new.sender_id
-      ) {
-        loadChatMessages().catch(error =>
-          console.warn("Live chat message refresh failed:", error)
-        );
+      updateAccountCounts().catch(error => console.warn("Live unread conversation count refresh failed:", error));
+      if (currentPage === "chatPage" && activeChatUserId === payload.new.sender_id) {
+        loadChatMessages().catch(error => console.warn("Live chat message refresh failed:", error));
         return;
       }
-
       if (currentPage !== "messages") return;
 
       if (conversationPreviewRefreshTimer) {
@@ -12497,49 +12489,37 @@ function showMatchNotification(title, body, type, relatedUserId = null) {
 
 async function updateAccountCounts() {
   if (!currentUser) return;
-
   try {
     const me = currentUser.id;
     setupMessageInboxFilters();
-    const { data: favoriteRows, error: favoriteError } = await db
-      .from("conversation_favorites")
-      .select("conversation_user_id")
-      .eq("user_id", me);
-    if (favoriteError) throw favoriteError;
-    messageInboxFavoriteIds = new Set((favoriteRows || []).map(row => row.conversation_user_id));
-
-    
-    const [likesResult, unreadResult] = await Promise.all([
+    const [favoriteResult, likesResult, unreadRowsResult, blockRowsResult] = await Promise.all([
+      db.from("conversation_favorites").select("conversation_user_id").eq("user_id", me),
       db.rpc("get_my_incoming_like_count"),
-
-      db.from("messages")
-        .select("*", { count: "exact", head: true })
-        .eq("receiver_id", me)
-        .is("read_at", null)
+      db.from("messages").select("sender_id").eq("receiver_id", me).is("read_at", null).is("unsent_at", null),
+      db.from("member_blocks").select("blocker_id,blocked_id").or("blocker_id.eq." + me + ",blocked_id.eq." + me)
     ]);
-
-
+    if (favoriteResult.error) throw favoriteResult.error;
     if (likesResult.error) throw likesResult.error;
-    if (unreadResult.error) throw unreadResult.error;
-
+    if (unreadRowsResult.error) throw unreadRowsResult.error;
+    if (blockRowsResult.error) throw blockRowsResult.error;
+    messageInboxFavoriteIds = new Set((favoriteResult.data || []).map(row => row.conversation_user_id));
     const likesBadge = document.getElementById("likesCount");
     const messagesBadge = document.getElementById("messagesCount");
-
     const likesCount = likesResult.data || 0;
-    const unreadMessageCount = unreadResult.count || 0;
-
+    const blockedMemberIds = new Set((blockRowsResult.data || []).map(row =>
+      row.blocker_id === me ? row.blocked_id : row.blocker_id
+    ).filter(Boolean));
+    const unreadConversationIds = new Set((unreadRowsResult.data || []).map(row => row.sender_id)
+      .filter(senderId => senderId && !blockedMemberIds.has(senderId)));
+    if (activeChatUserId) unreadConversationIds.delete(activeChatUserId);
+    const unreadConversationCount = unreadConversationIds.size;
     if (likesBadge) {
       likesBadge.textContent = likesCount > 99 ? "99+" : String(likesCount);
-      // Show the live total (including 0) so the Likes control always
-      // communicates that its count is available.
       likesBadge.style.display = "inline-flex";
     }
-
     if (messagesBadge) {
-      messagesBadge.textContent =
-        unreadMessageCount > 99 ? "99+" : String(unreadMessageCount);
-      messagesBadge.style.display =
-        unreadMessageCount > 0 ? "inline-block" : "none";
+      messagesBadge.textContent = unreadConversationCount > 99 ? "99+" : String(unreadConversationCount);
+      messagesBadge.style.display = unreadConversationCount > 0 ? "inline-flex" : "none";
     }
   } catch (error) {
     console.error("Account count update failed:", error);
@@ -20540,6 +20520,13 @@ status("messagesStatus", "Loading your conversations...");
 
   try {
     const me = currentUser.id;
+    const { data: blockedRows, error: blockedRowsError } = await db.from("member_blocks")
+      .select("blocker_id,blocked_id")
+      .or("blocker_id.eq." + me + ",blocked_id.eq." + me);
+    if (blockedRowsError) throw blockedRowsError;
+    const blockedConversationIds = new Set((blockedRows || []).map(row =>
+      row.blocker_id === me ? row.blocked_id : row.blocker_id
+    ).filter(Boolean));
 
         
 const { data: sent, error: sentError } = await db
@@ -20659,8 +20646,9 @@ const conversations = await Promise.all(
     const [latestResult, latestMediaResult, unreadResult] = await Promise.all([
       db
         .from("messages")
-        .select("id,sender_id,receiver_id,body,created_at,read_at")
+        .select("id,sender_id,receiver_id,body,created_at,read_at,unsent_at")
         .or(conversationFilter)
+        .is("unsent_at", null)
         .order("created_at", { ascending: false })
         .limit(1),
       db
@@ -20676,6 +20664,7 @@ const conversations = await Promise.all(
         .eq("sender_id", p.id)
         .eq("receiver_id", me)
         .is("read_at", null)
+        .is("unsent_at", null)
     ]);
 
     if (latestResult.error) throw latestResult.error;
@@ -20695,7 +20684,7 @@ const conversations = await Promise.all(
     return {
       profile: p,
       latest,
-      unreadCount: unreadResult.count || 0
+      unreadCount: blockedConversationIds.has(p.id) ? 0 : (unreadResult.count || 0)
     };
   })
 );
@@ -20762,6 +20751,17 @@ const firstPhotoByUser = new Map();
       
       const name = document.createElement("strong");
       name.textContent = p.display_name || "Member";
+      name.style.display = "inline-flex";
+      name.style.alignItems = "center";
+      name.style.gap = "6px";
+      if (conversation.latest?.sender_id && conversation.latest.sender_id !== me) {
+        const waitingDot = document.createElement("span");
+        waitingDot.className = "conversation-waiting-dot";
+        waitingDot.setAttribute("role", "img");
+        waitingDot.setAttribute("aria-label", "Last message is waiting for your reply");
+        waitingDot.title = "They sent the last message";
+        name.insertBefore(waitingDot, name.firstChild);
+      }
 
       if (p.is_verified || p.verification_level === "basic" ||
           p.verification_level === "enhanced") {
@@ -20895,7 +20895,7 @@ if (photoPath) {
     } else {
       status(
         "messagesStatus",
-        "Choose a mutual match to open your conversation."
+        ""
       );
     }
 
@@ -21102,6 +21102,7 @@ openingChatMessages.dataset.hasLoadedConversation = "false";
 openingChatMessages.dataset.loading = "true";
     activeChatUserId = userId;
     window.activeChatUserId = userId;
+    updateAccountCounts().catch(error => console.warn("Unread count update after opening chat failed:", error));
     subscribeToChatTyping(userId).catch(error =>
       console.warn("Could not start chat typing indicator:", error)
     );
@@ -30164,6 +30165,10 @@ html body:has(#bottomNavigation:not(.hidden)) #chatPage #chatMessages {
   overscroll-behavior-y:contain;
   -webkit-overflow-scrolling:touch;
 }
+
+/* unread-badge: waiting-for-reply marker in both themes. */
+#messages .conversation-waiting-dot{display:inline-block;width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#d2ad68;box-shadow:0 0 0 2px rgba(210,173,104,.16)}
+body.light-theme #messages .conversation-waiting-dot{background:#80612c;box-shadow:0 0 0 2px rgba(128,97,44,.13)}
 </style>
 <script id="tm-chat-composer-viewport-v2">
 (function(){

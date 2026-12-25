@@ -113,7 +113,9 @@
     if (oneSignalInfo.optedIn && !oneSignalInfo.id) {
       throw new Error("Your existing notification subscription is still connecting. Please refresh The Match and try again.");
     }
-    return postTokenRegistration(token, operation, accessToken, oneSignalInfo.id);
+    const result = await postTokenRegistration(token, operation, accessToken, oneSignalInfo.id);
+    try { localStorage.setItem("tm-firebase-migrated:" + data.session.user.id, "1"); } catch (_) {}
+    return result;
   }
 
   async function unregisterAfterSignOut() {
@@ -189,15 +191,26 @@
 
   async function migrateIfPermissionGranted() {
     if (migrationInProgress || !("Notification" in window) ||
-        !("serviceWorker" in navigator) || Notification.permission !== "granted") {
-      return { migrated: false, reason: "permission-not-granted" };
+        !("serviceWorker" in navigator)) {
+      return { migrated: false, needsConsent: false, reason: "unsupported" };
+    }
+    if (Notification.permission === "denied") {
+      return { migrated: false, needsConsent: false, reason: "permission-denied" };
     }
     const db = globalThis.db;
-    if (!db?.auth) return { migrated: false, reason: "session-not-ready" };
+    if (!db?.auth) return { migrated: false, needsConsent: false, reason: "session-not-ready" };
     const { data, error } = await db.auth.getSession();
     if (error) throw error;
     const userId = data?.session?.user?.id || "";
-    if (!userId) return { migrated: false, reason: "signed-out" };
+    if (!userId) return { migrated: false, needsConsent: false, reason: "signed-out" };
+    if (Notification.permission !== "granted") {
+      return { migrated: false, needsConsent: true, reason: "permission-needed" };
+    }
+    let alreadyMigrated = false;
+    try { alreadyMigrated = localStorage.getItem("tm-firebase-migrated:" + userId) === "1"; } catch (_) {}
+    if (!alreadyMigrated) {
+      return { migrated: false, needsConsent: true, reason: "migration-consent-needed" };
+    }
     if (lastMigratedUserId === userId) return { migrated: true, alreadyRegistered: true };
     migrationInProgress = true;
     try {

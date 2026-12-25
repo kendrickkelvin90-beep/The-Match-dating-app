@@ -10583,6 +10583,8 @@ async function loadAdminMemberReports() {
           addLine("Reason", report.reason);
           addLine("Additional explanation", report.details || "No additional explanation submitted");
           addLine("Submitted", report.created_at ? new Date(report.created_at).toLocaleString() : "Date unavailable");
+          addLine("Reviewed by", report.reviewed_by || "Not reviewed");
+          addLine("Reviewed at", report.reviewed_at ? new Date(report.reviewed_at).toLocaleString() : "Not reviewed");
           const profileHeading = document.createElement("h4"); profileHeading.textContent = "Members involved"; detail.appendChild(profileHeading);
           const profileLine = (label, profile, fallbackId) => {
             const section = document.createElement("section"); section.className = "admin-report-profile";
@@ -20225,7 +20227,7 @@ async function submitMemberReportFromContext(memberId, source) {
   if (!currentUser || !memberId || memberId === currentUser.id) return false;
   const answer = await showSafetyDialog("report");
   if (!answer || answer.experience === "Comfortable") return false;
-  const details = [answer.reason, answer.details].map(value => String(value || "").trim()).filter(Boolean).join("\n");
+  const details = [answer.reason, answer.details].map(value => String(value || "").trim()).filter(Boolean).join("\n").slice(0, 1000);
   const { error } = await db.rpc("submit_member_report", {
     p_reported_user_id: memberId,
     p_reason: answer.experience,
@@ -20304,7 +20306,7 @@ $("reportMemberButton").onclick = async () => {
     const result = await db.rpc("submit_member_report_and_block", {
       p_reported_user_id: memberId,
       p_reason: answer.experience,
-      p_details: [answer.reason, answer.details].map(value => String(value || "").trim()).filter(Boolean).join("\n") || null,
+      p_details: [answer.reason, answer.details].map(value => String(value || "").trim()).filter(Boolean).join("\n").slice(0, 1000) || null,
       p_block_reason: answer.experience
     });
 
@@ -30412,7 +30414,7 @@ body.light-theme #messages .conversation-waiting-dot{background:#80612c;box-shad
 })();
 </script>
   <script defer src="/assets/native-feel.js?v=2"></script>
-<script defer src="/assets/story-viewer.js?v=6"></script>
+<script defer src="/assets/story-viewer.js?v=7"></script>
 </body></html>
 
 

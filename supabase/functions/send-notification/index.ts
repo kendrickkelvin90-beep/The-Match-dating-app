@@ -348,11 +348,12 @@ async function sendFirebasePush(
     const token = document?.fields?.token?.stringValue;
     const documentName = document?.name;
     const oneSignalMapping = document?.fields?.onesignal_subscription_id;
-    // Old Firebase registrations have no device mapping. Keep them on the
-    // existing OneSignal path until the member next signs in and the browser
-    // safely records its OneSignal Subscription ID.
-    if (!oneSignalMapping || typeof oneSignalMapping.stringValue !== "string") {
-      console.warn("Skipping a Firebase token until its OneSignal device mapping is known.");
+    const platform = document?.fields?.platform?.stringValue || "web";
+    // Browser Firebase tokens need their OneSignal mapping to avoid duplicate
+    // sends during the existing web migration. Native Android tokens are
+    // independent installations and do not use the OneSignal browser provider.
+    if (platform !== "android" && (!oneSignalMapping || typeof oneSignalMapping.stringValue !== "string")) {
+      console.warn("Skipping a browser Firebase token until its OneSignal device mapping is known.");
       return;
     }
     if (typeof token !== "string" || !token || typeof documentName !== "string") return;
@@ -371,15 +372,24 @@ async function sendFirebasePush(
               token,
               // Keep the sender/event title separate from the actual message preview.
               // For chat notifications, title is the sender display name and body is the message text.
+              ...(platform === "android" ? {
+                notification: { title: title || "The Match", body: body || "You have a new notification." },
+              } : {}),
               android: {
                 priority: "HIGH",
                 notification: {
-                  channel_id: type === "message"
-                    ? (notificationSoundEnabled ? "match_messages" : "match_messages_silent")
-                    : (type === "match" || type === "like")
-                      ? (notificationSoundEnabled ? "match_matches" : "match_matches_silent")
-                      : "match_general",
-                  tag: notificationId || undefined,
+                  channel_id: platform === "android"
+                    ? (type === "message" ? "messages" : (type === "match" || type === "like") ? "matches_likes" : "general")
+                    : (type === "message"
+                      ? (notificationSoundEnabled ? "match_messages" : "match_messages_silent")
+                      : (type === "match" || type === "like")
+                        ? (notificationSoundEnabled ? "match_matches" : "match_matches_silent")
+                        : "match_general"),
+                  icon: platform === "android" ? "ic_stat_notification" : undefined,
+                  color: platform === "android" ? "#C9A24B" : undefined,
+                  tag: type === "message" && typeof relatedUserId === "string"
+                    ? "match-message-" + relatedUserId
+                    : (notificationId || undefined),
                 },
               },
               data: {
@@ -389,6 +399,7 @@ async function sendFirebasePush(
                 action_url: notificationPath,
                 title,
                 body,
+                group_key: type === "message" && typeof relatedUserId === "string" ? "match-message-" + relatedUserId : "",
               },
             },
           }),
@@ -601,6 +612,9 @@ Deno.serve(async (req: Request) => {
       ? await getMemberPushPreferences(userId, serviceRoleJwt)
       : null;
     const pushAllowed = !preferenceColumn || !pushPreferences || pushPreferences[preferenceColumn] !== false;
+    const pushBody = type === "message"
+      ? (pushPreferences?.show_message_text === false ? "New message" : String(body || "New message").replace(/\\s+/g, " ").slice(0, 100))
+      : String(body || "You have a new notification.").slice(0, 500);
 
     if (pushAllowed) {
       let firebaseSent = 0;
@@ -613,7 +627,7 @@ Deno.serve(async (req: Request) => {
       if (firebaseConfigured) {
         try {
           const delivery = await sendFirebasePush(
-            userId, title, body, notificationId, type,
+            userId, title, pushBody, notificationId, type,
             notification?.related_user_id ?? null, notificationPath,
             pushPreferences?.notification_sound !== false,
           );
@@ -664,7 +678,7 @@ Deno.serve(async (req: Request) => {
               ...targeting,
               // Match the Firebase payload: sender/event title first, actual preview as body.
               headings: { en: title || "The Match" },
-              contents: { en: body || "You have a new notification." },
+              contents: { en: pushBody || "You have a new notification." },
               chrome_web_icon: new URL(NOTIFICATION_ICON_PATH, APP_URL).toString(),
               chrome_web_badge: new URL(NOTIFICATION_BADGE_PATH, APP_URL).toString(),
               url: notificationUrl,

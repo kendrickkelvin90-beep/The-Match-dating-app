@@ -337,7 +337,9 @@ async function sendFirebasePush(
   const documents = Array.isArray(queryRows)
     ? queryRows.map((row: any) => row?.document).filter(Boolean)
     : [];
-  if (!documents.length) return { sent: 0, failed: 0 };
+  if (!documents.length) {
+    return { sent: 0, failed: 0, migratedOneSignalSubscriptionIds: [] };
+  }
 
   let sent = 0;
   let failed = 0;

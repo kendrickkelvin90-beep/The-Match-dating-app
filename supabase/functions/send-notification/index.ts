@@ -369,6 +369,14 @@ async function sendFirebasePush(
                 tag: notificationId || undefined,
               },
             },
+            // Explicitly brand Firebase web-push notifications. Without these
+            // fields Chrome may fall back to its own generic browser icon.
+            webpush: {
+              notification: {
+                icon: new URL(NOTIFICATION_ICON_PATH, APP_URL).toString(),
+                badge: new URL(NOTIFICATION_BADGE_PATH, APP_URL).toString(),
+              },
+            },
             data: {
               notification_id: notificationId || "",
               type: type || "activity",

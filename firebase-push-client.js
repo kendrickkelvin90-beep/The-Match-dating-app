@@ -315,22 +315,38 @@
     if (!accessToken) throw new Error("Please sign in before testing notifications.");
     const registration = await navigator.serviceWorker.ready;
     const messaging = await getMessaging();
+    const clearUnverifiedMigration = () => {
+      try { localStorage.removeItem("tm-firebase-migrated:" + data.session.user.id); } catch (_) {}
+      window.dispatchEvent(new CustomEvent("match-firebase-registration-invalid", {
+        detail: { userId: data.session.user.id }
+      }));
+    };
     const token = await messaging.getToken({
       vapidKey: config.vapidKey,
       serviceWorkerRegistration: registration
     });
-    if (!token) throw new Error("This browser has no active Firebase registration. Enable notifications first.");
-    const response = await fetch(SUPABASE_URL + "/functions/v1/firebase-test-push", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": SUPABASE_ANON_KEY,
-        "Authorization": "Bearer " + accessToken
-      },
-      body: JSON.stringify({ token })
-    });
+    if (!token) {
+      clearUnverifiedMigration();
+      throw new Error("This browser has no active Firebase registration. Enable notifications first.");
+    }
+    let response;
+    try {
+      response = await fetch(SUPABASE_URL + "/functions/v1/firebase-test-push", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + accessToken
+        },
+        body: JSON.stringify({ token })
+      });
+    } catch (error) {
+      clearUnverifiedMigration();
+      throw error;
+    }
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {
+      clearUnverifiedMigration();
       throw new Error(result.error || "Firebase could not send the test notification.");
     }
     return result;

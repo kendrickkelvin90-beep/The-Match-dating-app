@@ -164,7 +164,6 @@
       discard.addEventListener("click",e=>{e.stopPropagation();panel.hidden=true;});
       panel.appendChild(discard);
     }
-    menu.addEventListener("click",e=>{e.stopPropagation();panel.hidden=!panel.hidden;});
     viewer.append(menu,panel);
     viewer.addEventListener("click",e=>{if(!e.target.closest(".tm-story-menu,.tm-story-menu-panel"))panel.hidden=true;});
     if(viewers && viewers.style.display !== "none"){

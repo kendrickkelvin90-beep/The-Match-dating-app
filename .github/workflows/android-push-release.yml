@@ -110,36 +110,35 @@ jobs:
 
       - name: Configure release signing
         if: ${{ steps.signing.outputs.available == 'true' }}
-        env:
-          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
         run: |
           test -s android/app/match-release.keystore
-          cat >> android/app/build.gradle <<'GRADLE'
-
-          // Applied last so this release signing config overrides any template default.
-          android {
-              signingConfigs {
-                  release {
-                      storeFile file("$projectDir/match-release.keystore")
-                      storePassword System.getenv("MATCH_KEYSTORE_PASSWORD")
-                      keyAlias "match"
-                      keyPassword System.getenv("MATCH_KEYSTORE_PASSWORD")
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                  }
-              }
+          cat > "$RUNNER_TEMP/match-signing.init.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              def appProject = gradle.rootProject.findProject(":app")
+              if (appProject == null) throw new GradleException("Android :app project was not found.")
+              def android = appProject.extensions.findByName("android")
+              if (android == null) throw new GradleException("Android application extension was not found.")
+              def releaseSigning = android.signingConfigs.findByName("release")
+              if (releaseSigning == null) releaseSigning = android.signingConfigs.create("release")
+              releaseSigning.storeFile = new File(appProject.projectDir, "match-release.keystore")
+              releaseSigning.storePassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
+              releaseSigning.keyAlias = "match"
+              releaseSigning.keyPassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
+              android.buildTypes.getByName("release").signingConfig = releaseSigning
+              if (!releaseSigning.storeFile.isFile()) throw new GradleException("Release keystore file is missing at " + releaseSigning.storeFile)
+              println("MATCH_RELEASE_SIGNING_FILE=" + releaseSigning.storeFile.absolutePath)
+              println("MATCH_RELEASE_SIGNING_ALIAS=" + releaseSigning.keyAlias)
+              println("MATCH_RELEASE_SIGNING_PASSWORD_PRESENT=" + (releaseSigning.storePassword != null && !releaseSigning.storePassword.isEmpty()))
           }
           GRADLE
-          grep -n -A7 -B2 'storeFile file' android/app/build.gradle
-          echo "Release signing configured without exposing key material."
+          echo "A temporary Gradle init script will bind the verified keystore to the final release variant."
 
       - name: Build signed release APK
         if: ${{ steps.signing.outputs.available == 'true' }}
         working-directory: android
-        run: ./gradlew --no-daemon assembleRelease
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon -I "$RUNNER_TEMP/match-signing.init.gradle" assembleRelease
 
       - name: Upload signed release APK
         if: ${{ steps.signing.outputs.available == 'true' }}

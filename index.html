@@ -6745,6 +6745,38 @@ body.light-theme #nearbyPage #nearbyMembersList>.nearby-member-card .small,body.
 body:not(.light-theme) #nearbyPage #nearbyMembersList>.nearby-member-card{background:#12110f!important;color:#f7f1e5!important;border-color:#3a3328!important;}
 body:not(.light-theme) #nearbyPage #nearbyMembersList>.nearby-member-card h3{color:#f7f1e5!important;}
 </style>
+
+<style id="tm-firebase-invite-light-theme">
+/* Keep the Firebase migration invitation readable when the app uses light theme. */
+body.light-theme #firebaseMigrationInvite {
+  background: linear-gradient(145deg, #fffefa, #f5efe3) !important;
+  color: #30291f !important;
+  border-color: #b99555 !important;
+  box-shadow: 0 10px 30px rgba(55, 42, 20, .18) !important;
+}
+body.light-theme #firebaseMigrationInvite strong {
+  color: #76551d !important;
+}
+body.light-theme #firebaseMigrationInvite p {
+  color: #40392f !important;
+}
+body.light-theme #firebaseMigrationInvite p[role="status"] {
+  color: #76551d !important;
+}
+body.light-theme #firebaseMigrationInvite button {
+  opacity: 1 !important;
+}
+body.light-theme #firebaseMigrationInvite button:last-of-type {
+  background: #fffdf8 !important;
+  color: #5b451f !important;
+  border-color: #a88a55 !important;
+}
+body.light-theme #firebaseMigrationInvite button:focus-visible {
+  outline: 3px solid #80612c !important;
+  outline-offset: 3px !important;
+}
+</style>
+
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -13390,6 +13422,7 @@ function showFirebaseMigrationInvite() {
   } catch (_) {}
 
   const panel = document.createElement("section");
+  panel.className = "firebase-migration-invite";
   panel.id = "firebaseMigrationInvite";
   panel.setAttribute("role", "region");
   panel.setAttribute("aria-label", "The Match notifications");

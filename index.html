@@ -10631,6 +10631,7 @@ async function loadAdminMemberReports() {
             let moderationApplied = false;
             try {
               const actionApplied = await moderateAdminMember(member, action);
+              if (actionApplied) button.textContent = action === "suspended" ? "Suspended" : action === "banned" ? "Banned" : "Restored";
               if (!actionApplied) {
                 button.disabled = false;
                 return;
@@ -10649,8 +10650,8 @@ async function loadAdminMemberReports() {
               button.disabled = moderationApplied;
             }
           }); actionRow.appendChild(button); };
-          addAction("Suspend member", "suspended", !!moderation);
-          addAction("Permanently ban", "banned", moderation?.status === "banned");
+          addAction(moderation?.status === "suspended" ? "Suspended" : "Suspend member", "suspended", !!moderation);
+          addAction(moderation?.status === "banned" ? "Banned" : "Permanently ban", "banned", moderation?.status === "banned");
           addAction("Restore account", "restored", !moderation);
           detail.appendChild(actionRow);
         } catch (detailError) { detail.textContent = "Could not load report details: " + friendly(detailError); }
@@ -10838,7 +10839,9 @@ async function openAdminMemberPreview(member) {
  const addManage=(label,action,cls,disabled)=>{const button=document.createElement("button");button.type="button";button.textContent=label;if(cls)button.className=cls;button.disabled=!!disabled;button.onclick=async()=>{button.disabled=true;try{if(action==="flag"){const answer=await requestAdminPromotionalFlag(member);if(!answer)return;const {data,error}=await db.functions.invoke("admin-review-promotional-member",{body:{user_id:member.id,action:"flag",reason:answer.reason,note:answer.note}});if(error)throw error;if(data?.error)throw new Error(data.error);await loadAdminPromotionalFlags();renderAdminMemberDirectory();status("adminStatus","Profile flagged for promotional review.");}else{await moderateAdminMember(member,action);}}catch(err){status("adminStatus","Member action failed: "+friendly(err),true);}finally{button.disabled=false;}};
   manage.appendChild(button);};
  addManage("Flag as promotional","flag","",!!adminPromotionalFlagByMember.get(member.id));
- addManage("Suspend","suspended","",!!mod);
+ if(mod?.status==="suspended") addManage("Suspended","suspended","",true);
+ else if(mod?.status==="banned") addManage("Banned","banned","danger",true);
+ else addManage("Suspend","suspended","",false);
  addManage("Permanently ban","banned","danger",mod?.status==="banned");
  if(mod&&(mod.status==="suspended"||mod.status==="banned"))addManage("Restore","restored","restore",false);
  s.dialog.appendChild(manage);
@@ -19926,6 +19929,7 @@ function appendDiscoverFirstMessageComposer(detailsPanel, memberId, memberName) 
 
 async function openMemberProfile(memberId){
   selectedMemberId = memberId;
+  syncMemberReportButton(memberId);
   const shareButton = $("shareMemberProfileButton");
   if (shareButton) { shareButton.hidden = true; shareButton.dataset.shareUrl = ""; }
   show("memberProfilePage");
@@ -20236,8 +20240,34 @@ function showSafetyDialog(mode) {
   });
   }
 
+const myReportedMemberIds = new Set();
+async function hasReportedMember(memberId) {
+  if (!currentUser || !memberId) return false;
+  if (myReportedMemberIds.has(memberId)) return true;
+  const { data, error } = await db.from("member_reports").select("id")
+    .eq("reporter_id", currentUser.id).eq("reported_user_id", memberId).limit(1);
+  if (error) throw error;
+  if (data?.length) myReportedMemberIds.add(memberId);
+  return !!data?.length;
+}
+async function syncMemberReportButton(memberId) {
+  const button = $("reportMemberButton");
+  if (!button || !memberId) return;
+  try {
+    const reported = await hasReportedMember(memberId);
+    if (selectedMemberId !== memberId) return;
+    button.textContent = reported ? "✓ Reported" : "⚑ Report Member";
+    button.disabled = reported;
+    button.setAttribute("aria-label", reported ? "Member already reported" : "Report member");
+  } catch (error) { console.warn("Could not check report status:", error); }
+}
+window.matchGetReportState = hasReportedMember;
 async function submitMemberReportFromContext(memberId, source) {
   if (!currentUser || !memberId || memberId === currentUser.id) return false;
+  if (await hasReportedMember(memberId)) {
+    status(source === "story" ? "storiesStatus" : "chatPageStatus", "You have already reported this member.");
+    return false;
+  }
   const answer = await showSafetyDialog("report");
   if (!answer || answer.experience === "Comfortable") return false;
   const details = [answer.reason, answer.details].map(value => String(value || "").trim()).filter(Boolean).join("\n").slice(0, 1000);
@@ -20248,6 +20278,8 @@ async function submitMemberReportFromContext(memberId, source) {
     p_source: source === "story" ? "story" : "chat"
   });
   if (error) throw error;
+  myReportedMemberIds.add(memberId);
+  await syncMemberReportButton(memberId);
   status(source === "story" ? "storiesStatus" : "chatPageStatus", "Your report was sent privately to The Match safety team.");
   return true;
 }
@@ -20302,6 +20334,11 @@ $("reportMemberButton").onclick = async () => {
   if (!selectedMemberId || !currentUser) return;
 
   const memberId = selectedMemberId;
+  if (await hasReportedMember(memberId)) {
+    await syncMemberReportButton(memberId);
+    status("memberProfileStatus", "You have already reported this member.");
+    return;
+  }
   const answer = await showSafetyDialog("report");
 
   if (!answer) return;
@@ -20325,9 +20362,11 @@ $("reportMemberButton").onclick = async () => {
 
     if (result.error) throw result.error;
 
+    myReportedMemberIds.add(memberId);
+    await syncMemberReportButton(memberId);
     status(
       "memberProfileStatus",
-      "Report submitted and member blocked. They will no longer appear to you, and you will not appear to them in Discover."
+      "Reported ✓. Your report was sent privately and the member was blocked."
     );
   } catch (e) {
     status(

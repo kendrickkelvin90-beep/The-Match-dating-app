@@ -55,28 +55,43 @@ Deno.serve(async req => {
     if (!who.ok) return json({ error: "Your sign-in session has expired." }, 401);
     const user = await who.json();
     if (typeof user.id !== "string") return json({ error: "Could not identify your account." }, 401);
+    const payload = await req.json().catch(() => ({}));
+    const requestedToken = typeof payload?.token === "string" ? payload.token.trim() : "";
     const sa = JSON.parse(raw);
     if (sa.project_id !== "the-match-c362c") return json({ error: "Wrong Firebase project." }, 503);
     const bearer = await googleToken(sa);
-    const query = await fetch(
-      "https://firestore.googleapis.com/v1/projects/the-match-c362c/databases/(default)/documents:runQuery",
-      {
-        method: "POST",
-        headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json" },
-        body: JSON.stringify({ structuredQuery: {
-          from: [{ collectionId: "pushTokens" }],
-          where: { fieldFilter: {
-            field: { fieldPath: "user_id" }, op: "EQUAL", value: { stringValue: user.id },
-          } },
-          limit: 5,
-        } }),
-      },
-    );
-    if (!query.ok) throw new Error("Could not look up your registered device (" + query.status + ").");
-    const rows = await query.json();
-    const tokens = (Array.isArray(rows) ? rows : [])
-      .map((row: any) => row?.document?.fields?.token?.stringValue)
-      .filter((token: unknown): token is string => typeof token === "string" && token.length > 20);
+    let tokens: string[] = [];
+    if (requestedToken) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(requestedToken));
+      const documentId = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      const documentUrl = "https://firestore.googleapis.com/v1/projects/the-match-c362c/databases/(default)/documents/pushTokens/" + documentId;
+      const owned = await fetch(documentUrl, { headers: { Authorization: "Bearer " + bearer } });
+      if (owned.status === 404) return json({ error: "This device token is not registered to your account." }, 404);
+      if (!owned.ok) throw new Error("Could not verify the requested device token (" + owned.status + ").");
+      const record = await owned.json();
+      if (record?.fields?.user_id?.stringValue !== user.id) return json({ error: "This device token does not belong to the signed-in account." }, 403);
+      tokens = [requestedToken];
+    } else {
+      const query = await fetch(
+        "https://firestore.googleapis.com/v1/projects/the-match-c362c/databases/(default)/documents:runQuery",
+        {
+          method: "POST",
+          headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json" },
+          body: JSON.stringify({ structuredQuery: {
+            from: [{ collectionId: "pushTokens" }],
+            where: { fieldFilter: {
+              field: { fieldPath: "user_id" }, op: "EQUAL", value: { stringValue: user.id },
+            } },
+            limit: 5,
+          } }),
+        },
+      );
+      if (!query.ok) throw new Error("Could not look up your registered device (" + query.status + ").");
+      const rows = await query.json();
+      tokens = (Array.isArray(rows) ? rows : [])
+        .map((row: any) => row?.document?.fields?.token?.stringValue)
+        .filter((token: unknown): token is string => typeof token === "string" && token.length > 20);
+    }
     if (!tokens.length) return json({ error: "No Firebase device is registered for this account. Enable notifications first." }, 404);
     let accepted = 0;
     for (const token of tokens) {
@@ -87,9 +102,22 @@ Deno.serve(async req => {
           token,
           notification: {
             title: "The Match — Firebase test",
-            body: "Your device received a test push. Existing member notifications are unchanged.",
+            body: "Your Android device received one test push.",
           },
-          data: { url: "https://match.beyondthebinarymedia.online/", type: "firebase_test" },
+          android: {
+            priority: "HIGH",
+            notification: {
+              channel_id: "general",
+              icon: "ic_stat_notification",
+              color: "#C9A24B",
+            },
+          },
+          data: {
+            action_url: "/",
+            type: "firebase_test",
+            title: "The Match — Firebase test",
+            body: "Your Android device received one test push.",
+          },
           webpush: {
             fcm_options: { link: "https://match.beyondthebinarymedia.online/" },
             notification: {

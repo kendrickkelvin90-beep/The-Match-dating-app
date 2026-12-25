@@ -13382,10 +13382,11 @@ async function persistPendingRegistrationAnswers(user) {
 
 function showFirebaseMigrationInvite() {
   if (!currentUser || !("Notification" in window) ||
-      Notification.permission !== "default" ||
+      Notification.permission === "denied" ||
       document.getElementById("firebaseMigrationInvite")) return;
   try {
-    if (sessionStorage.getItem("tm-firebase-invite-dismissed") === "1") return;
+    if (localStorage.getItem("tm-firebase-migrated:" + currentUser.id) === "1") return;
+    if (sessionStorage.getItem("tm-firebase-invite-dismissed:" + currentUser.id) === "1") return;
   } catch (_) {}
 
   const panel = document.createElement("section");
@@ -13413,7 +13414,7 @@ function showFirebaseMigrationInvite() {
   statusLine.setAttribute("role", "status");
   statusLine.style.cssText = "margin:9px 0 0;font-size:12px;color:#e4c47f;";
   later.addEventListener("click", () => {
-    try { sessionStorage.setItem("tm-firebase-invite-dismissed", "1"); } catch (_) {}
+    try { sessionStorage.setItem("tm-firebase-invite-dismissed:" + currentUser.id, "1"); } catch (_) {}
     panel.remove();
   });
   enable.addEventListener("click", async () => {
@@ -13483,17 +13484,20 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
       }
     });
   });
-  // Migrate this returning member's current browser to Firebase without
-  // reopening the browser permission prompt when permission is already granted.
+  // Returning members are invited to move this device from OneSignal to
+  // Firebase. If they already granted browser permission, the button will
+  // register Firebase without showing another browser permission prompt.
   if (restoreToDiscover) {
-    void globalThis.MATCHFirebasePush?.migrateIfPermissionGranted?.().catch(error => {
-      console.warn("Existing notification permission could not be migrated to Firebase:", error);
-    });
-    if ("Notification" in window && Notification.permission === "default") {
-      setTimeout(() => {
+    setTimeout(async () => {
+      if (currentUser?.id !== user.id) return;
+      try {
+        const result = await globalThis.MATCHFirebasePush?.migrateIfPermissionGranted?.();
+        if (currentUser?.id === user.id && result?.needsConsent) showFirebaseMigrationInvite();
+      } catch (error) {
+        console.warn("Existing notification migration status could not be checked:", error);
         if (currentUser?.id === user.id) showFirebaseMigrationInvite();
-      }, 1800);
-    }
+      }
+    }, 1800);
   }
   loadPushNotificationPreferences(user.id);
   if (!(await enforceVerificationGracePeriod(user))) return;

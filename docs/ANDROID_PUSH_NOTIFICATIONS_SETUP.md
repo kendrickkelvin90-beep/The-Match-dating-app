@@ -4,15 +4,16 @@ The Android app uses Capacitor Push Notifications with Firebase Cloud Messaging 
 
 ## Required GitHub Actions secrets
 
-- `MATCH_GOOGLE_SERVICES_JSON`: Firebase Android client configuration for project `the-match-c362c`. It is written to the generated Android project only during the workflow and is never committed.
-- `MATCH_KEYSTORE_BASE64`: base64-encoded Android release keystore.
-- `MATCH_KEYSTORE_PASSWORD`: release keystore password.
-- `MATCH_KEYSTORE_ALIAS`: key alias.
-- `MATCH_KEY_PASSWORD`: key password (may be set to the same value as `MATCH_KEYSTORE_PASSWORD` if that is how the keystore was created).
+- `MATCH_GOOGLE_SERVICES_JSON`: Firebase Android client configuration for project `the-match-c362c`. It is written to the generated Android project only during the workflow and removed after the build; it is never committed.
+- `MATCH_KEYSTORE_PASSWORD`: strong password for the one permanent Android release keystore. Use the same password for the keystore store and key, and keep a secure offline backup.
 
-The workflow reports whether each secret is present without printing its value. The keystore file is decoded only inside the runner and removed after signing. Never upload service-account JSON or private keys to GitHub.
+## Permanent release keystore
 
-The existing server-side `FIREBASE_SERVICE_ACCOUNT_JSON` remains a Supabase Edge Function secret; this branch does not change or deploy it.
+After adding `MATCH_KEYSTORE_PASSWORD`, manually run **Create permanent Android release keystore** from the `android-push` branch in GitHub Actions. This one-time workflow generates the `match` RSA-2048 release key, encrypts it with AES-256-CBC using PBKDF2 (600,000 iterations), and commits only `keystore/match-release.jks.enc` to `android-push`. It refuses to overwrite an existing encrypted key. The plaintext keystore is created only in the temporary runner and deleted before the encrypted file is committed.
+
+The Android release workflow decrypts that same encrypted key only inside its temporary runner, signs the APK, and removes the temporary plaintext keystore. Do not create a second key, upload a plaintext keystore, or share the password in chat. Keep the password backed up securely; losing it means the encrypted release key cannot be recovered.
+
+The existing server-side `FIREBASE_SERVICE_ACCOUNT_JSON` remains a Supabase Edge Function secret; this branch does not change or deploy it. Never use a service-account JSON as `MATCH_GOOGLE_SERVICES_JSON`.
 
 ## Permission and registration
 

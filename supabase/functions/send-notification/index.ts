@@ -347,6 +347,14 @@ async function sendFirebasePush(
   await Promise.all(documents.map(async (document: any) => {
     const token = document?.fields?.token?.stringValue;
     const documentName = document?.name;
+    const oneSignalMapping = document?.fields?.onesignal_subscription_id;
+    // Old Firebase registrations have no device mapping. Keep them on the
+    // existing OneSignal path until the member next signs in and the browser
+    // safely records its OneSignal Subscription ID.
+    if (!oneSignalMapping || typeof oneSignalMapping.stringValue !== "string") {
+      console.warn("Skipping a Firebase token until its OneSignal device mapping is known.");
+      return;
+    }
     if (typeof token !== "string" || !token || typeof documentName !== "string") return;
     let response: Response;
     try {

@@ -9,6 +9,12 @@
   const FCM_WORKER_URL = "/firebase-messaging-sw.js";
   const FCM_WORKER_SCOPE = "/firebase-cloud-messaging-push-scope";
 
+  async function getExistingFcmRegistration() {
+    const registration = await navigator.serviceWorker.getRegistration(FCM_WORKER_SCOPE);
+    if (!registration?.active) throw new Error("Enable notifications on this device first, then send a test.");
+    return registration;
+  }
+
   async function getFcmRegistration() {
     const registration = await navigator.serviceWorker.register(FCM_WORKER_URL, { scope: FCM_WORKER_SCOPE });
     if (!registration.active) {
@@ -142,7 +148,7 @@
     lastAccessToken = "";
     if (!accessToken) return;
     try {
-      const registration = await getFcmRegistration();
+      const registration = await getExistingFcmRegistration();
       const messaging = await getMessaging();
       const token = await messaging.getToken({
         vapidKey: config.vapidKey,
@@ -308,7 +314,8 @@
             return undefined;
           }
         };
-        const registration = await getFcmRegistration();
+        const registration = await navigator.serviceWorker.getRegistration(FCM_WORKER_SCOPE);
+        if (!registration?.active) return;
         await registration.showNotification(title, {
           body,
           icon: sameOriginAsset("/icons/notification-icon-192.png"),
@@ -330,7 +337,7 @@
     if (error) throw error;
     const accessToken = data?.session?.access_token;
     if (!accessToken) throw new Error("Please sign in before testing notifications.");
-    const registration = await getFcmRegistration();
+    const registration = await getExistingFcmRegistration();
     const messaging = await getMessaging();
     const clearUnverifiedMigration = () => {
       try { localStorage.removeItem("tm-firebase-migrated:" + data.session.user.id); } catch (_) {}

@@ -34,10 +34,7 @@ jobs:
         id: signing
         env:
           MATCH_GOOGLE_SERVICES_JSON: ${{ secrets.MATCH_GOOGLE_SERVICES_JSON }}
-          MATCH_KEYSTORE_BASE64: ${{ secrets.MATCH_KEYSTORE_BASE64 }}
           MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
-          MATCH_KEYSTORE_ALIAS: ${{ secrets.MATCH_KEYSTORE_ALIAS }}
-          MATCH_KEY_PASSWORD: ${{ secrets.MATCH_KEY_PASSWORD }}
         run: |
           report() {
             if [ -n "$1" ]; then
@@ -47,11 +44,8 @@ jobs:
             fi
           }
           report "$MATCH_GOOGLE_SERVICES_JSON" "MATCH_GOOGLE_SERVICES_JSON"
-          report "$MATCH_KEYSTORE_BASE64" "MATCH_KEYSTORE_BASE64"
           report "$MATCH_KEYSTORE_PASSWORD" "MATCH_KEYSTORE_PASSWORD"
-          report "$MATCH_KEYSTORE_ALIAS" "MATCH_KEYSTORE_ALIAS (optional; inferred from keystore if absent)"
-          report "$MATCH_KEY_PASSWORD" "MATCH_KEY_PASSWORD (optional; defaults to MATCH_KEYSTORE_PASSWORD)"
-          if [ -n "$MATCH_KEYSTORE_BASE64" ] && [ -n "$MATCH_KEYSTORE_PASSWORD" ]; then
+          if [ -n "$MATCH_KEYSTORE_PASSWORD" ] && [ -s keystore/match-release.jks.enc ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -73,7 +67,7 @@ jobs:
       - name: Prepare notification channels, M icon and original sound
         run: npm run prepare:android
 
-      - name: Add Firebase Android client configuration when available
+      - name: Add Firebase Android client configuration
         env:
           MATCH_GOOGLE_SERVICES_JSON: ${{ secrets.MATCH_GOOGLE_SERVICES_JSON }}
         run: |
@@ -82,7 +76,7 @@ jobs:
             exit 1
           fi
           printf '%s' "$MATCH_GOOGLE_SERVICES_JSON" > android/app/google-services.json
-          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('android/app/google-services.json','utf8'));if(j.project_info?.project_id!=='the-match-c362c')process.exit(2);console.log('Firebase client config project verified.');"
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('android/app/google-services.json','utf8'));if(j.project_info?.project_id!=='the-match-c362c')process.exit(2);const app=j.client?.some(c=>c.client_info?.android_client_info?.package_name==='com.beyondthebinary.match');if(!app)process.exit(3);console.log('Firebase project and Android package verified.');"
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses || true
@@ -99,27 +93,29 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Configure release signing from repository secrets
+      - name: Decrypt the permanent release keystore
         if: ${{ steps.signing.outputs.available == 'true' }}
         env:
-          MATCH_KEYSTORE_BASE64: ${{ secrets.MATCH_KEYSTORE_BASE64 }}
           MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
-          MATCH_KEYSTORE_ALIAS: ${{ secrets.MATCH_KEYSTORE_ALIAS }}
-          MATCH_KEY_PASSWORD: ${{ secrets.MATCH_KEY_PASSWORD }}
         run: |
           set +x
-          printf '%s' "$MATCH_KEYSTORE_BASE64" | base64 --decode > android/app/match-release.keystore
-          if [ -z "$MATCH_KEYSTORE_ALIAS" ]; then
-            MATCH_KEYSTORE_ALIAS="$(keytool -list -v -keystore android/app/match-release.keystore -storepass "$MATCH_KEYSTORE_PASSWORD" 2>/dev/null | awk -F': ' '/^Alias name:/{print $2; exit}')"
-          fi
-          if [ -z "$MATCH_KEYSTORE_ALIAS" ]; then
-            echo "::error::Could not determine the release keystore alias."
-            exit 1
-          fi
-          export MATCH_KEYSTORE_ALIAS
-          export MATCH_KEY_PASSWORD="${MATCH_KEY_PASSWORD:-$MATCH_KEYSTORE_PASSWORD}"
+          umask 077
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in keystore/match-release.jks.enc \
+            -out android/app/match-release.keystore \
+            -pass env:MATCH_KEYSTORE_PASSWORD
+          keytool -list -keystore android/app/match-release.keystore \
+            -storepass "$MATCH_KEYSTORE_PASSWORD" >/dev/null
+          echo "Permanent encrypted release keystore decrypted and verified."
+
+      - name: Configure release signing
+        if: ${{ steps.signing.outputs.available == 'true' }}
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           path = Path("android/app/build.gradle")
           source = path.read_text()
           if "signingConfigs {" not in source:
@@ -130,17 +126,18 @@ jobs:
                   release {
                       storeFile file("match-release.keystore")
                       storePassword System.getenv("MATCH_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("MATCH_KEYSTORE_ALIAS")
-                      keyPassword System.getenv("MATCH_KEY_PASSWORD")
+                      keyAlias "match"
+                      keyPassword System.getenv("MATCH_KEYSTORE_PASSWORD")
                   }
               }
           """,
                   1,
               )
-          import re
+          else:
+              raise SystemExit("Unexpected existing signingConfigs block; refusing to overwrite.")
           source, count = re.subn(
-              r"(buildTypes\s*\{\s*release\s*\{)",
-              r"\1\n            signingConfig signingConfigs.release",
+              r"(buildTypes\\s*\\{\\s*release\\s*\\{)",
+              r"\\1\n            signingConfig signingConfigs.release",
               source,
               count=1,
           )
@@ -148,15 +145,11 @@ jobs:
               raise SystemExit("Could not locate buildTypes.release to apply signing safely.")
           path.write_text(source)
           PY
-          echo "Release signing configured; secret values were not printed."
+          echo "Release signing configured without exposing key material."
 
       - name: Build signed release APK
         if: ${{ steps.signing.outputs.available == 'true' }}
         working-directory: android
-        env:
-          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
-          MATCH_KEYSTORE_ALIAS: ${{ secrets.MATCH_KEYSTORE_ALIAS }}
-          MATCH_KEY_PASSWORD: ${{ secrets.MATCH_KEY_PASSWORD != '' && secrets.MATCH_KEY_PASSWORD || secrets.MATCH_KEYSTORE_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
 
       - name: Upload signed release APK

@@ -3,6 +3,9 @@ begin;
 alter table public.member_reports drop constraint if exists member_reports_reason_check;
 alter table public.member_reports add constraint member_reports_reason_check
   check (char_length(btrim(reason)) between 3 and 100);
+-- Force member reports through the rate-limited RPCs; direct table inserts bypass the limit.
+drop policy if exists "Members can submit reports" on public.member_reports;
+revoke insert on public.member_reports from authenticated;
 
 create or replace function public.submit_member_report_and_block(
   p_reported_user_id uuid,
@@ -56,7 +59,7 @@ declare v_reporter uuid:=auth.uid(); v_report_id uuid;
 begin
   if v_reporter is null then raise exception 'You must be signed in to report a member'; end if;
   if p_reported_user_id is null or p_reported_user_id=v_reporter then raise exception 'Invalid member selected'; end if;
-  if p_source not in ('chat','story') then raise exception 'Invalid report source'; end if;
+  if p_source is null or p_source not in ('chat','story') then raise exception 'Invalid report source'; end if;
   if p_reason is null or char_length(btrim(p_reason))<3 or char_length(btrim(p_reason))>100 then
     raise exception 'A report reason between 3 and 100 characters is required';
   end if;

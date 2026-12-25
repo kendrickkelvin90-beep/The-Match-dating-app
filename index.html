@@ -18330,7 +18330,14 @@ $("testFirebasePush")?.addEventListener("click", async () => {
     if (!response.ok || !result.success) {
       throw new Error(result.error || "Firebase could not send the test notification.");
     }
-    if (statusEl) statusEl.textContent = "Firebase accepted the test. Check your phone's notification shade.";
+    const accepted = Number(result.accepted || 0);
+    if (statusEl) {
+      statusEl.textContent = accepted > 1
+        ? "Firebase accepted the test for " + accepted + " registrations. If multiple alerts reached this phone, duplicate registrations are a likely cause; no registrations have been removed."
+        : accepted === 1
+          ? "Firebase accepted the test for 1 registration. If two alerts appear, the duplicate is likely being created by another notification path."
+          : "Firebase returned no accepted registrations. Check the device registration before testing again.";
+    }
   } catch (error) {
     console.error("Firebase test notification failed:", error);
     if (statusEl) statusEl.textContent = error?.message || "The test notification could not be sent.";

@@ -6,3 +6,7 @@
 
 /service-worker.js
   Cache-Control: no-cache
+
+/firebase-messaging-sw.js
+  Content-Type: application/javascript; charset=utf-8
+  Cache-Control: no-cache, no-store, must-revalidate

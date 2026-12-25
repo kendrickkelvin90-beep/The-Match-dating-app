@@ -41,7 +41,7 @@
   async function getOneSignalSubscriptionInfo() {
     const deferred = globalThis.OneSignalDeferred;
     if (!deferred || typeof deferred.push !== "function") {
-      return { id: "", optedIn: false };
+      return { id: "", optedIn: false, available: false };
     }
     const identityReady = globalThis.matchOneSignalIdentityReady;
     if (identityReady && typeof identityReady.then === "function") {
@@ -59,14 +59,15 @@
         clearTimeout(timeout);
         resolve(value);
       };
-      const timeout = setTimeout(() => finish({ id: "", optedIn: false }), 6000);
+      const timeout = setTimeout(() => finish({ id: "", optedIn: false, available: false }), 6000);
       deferred.push(async (OneSignal) => {
         try {
           const subscription = OneSignal?.User?.PushSubscription;
-          if (!subscription) return finish({ id: "", optedIn: false });
+          if (!subscription) return finish({ id: "", optedIn: false, available: false });
           const current = () => ({
             id: typeof subscription.id === "string" ? subscription.id : "",
-            optedIn: subscription.optedIn === true
+            optedIn: subscription.optedIn === true,
+            available: true
           });
           const first = current();
           if (first.id || !first.optedIn) return finish(first);
@@ -75,7 +76,7 @@
             const id = event?.current?.id;
             if (typeof id === "string" && id) {
               subscription.removeEventListener?.("change", listener);
-              finish({ id, optedIn: event?.current?.optedIn === true });
+              finish({ id, optedIn: event?.current?.optedIn === true, available: true });
             }
           };
           subscription.addEventListener("change", listener);
@@ -85,7 +86,7 @@
           }, 4500);
         } catch (error) {
           console.warn("OneSignal device subscription could not be read for migration:", error);
-          finish({ id: "", optedIn: false });
+          finish({ id: "", optedIn: false, available: false });
         }
       });
     });
@@ -106,6 +107,9 @@
     // Subscription ID before Firebase takes over this device. This keeps
     // other devices on OneSignal and lets the server avoid duplicate sends.
     const oneSignalInfo = await getOneSignalSubscriptionInfo();
+    if (!oneSignalInfo.available) {
+      throw new Error("The existing notification service is still connecting. Please refresh The Match and try again.");
+    }
     if (oneSignalInfo.optedIn && !oneSignalInfo.id) {
       throw new Error("Your existing notification subscription is still connecting. Please refresh The Match and try again.");
     }

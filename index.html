@@ -18515,7 +18515,7 @@ $("testFirebasePush")?.addEventListener("click", async () => {
       statusEl.textContent = accepted > 1
         ? "Firebase accepted the test for " + accepted + " registrations. If multiple alerts reached this phone, duplicate registrations are a likely cause; no registrations have been removed."
         : accepted === 1
-          ? "Firebase accepted one test for this browser registration only. Other registered devices were not notified."
+          ? "Firebase accepted one test for this device registration only. Other registered devices were not notified."
           : "Firebase returned no accepted registrations. Check the device registration before testing again.";
     }
   } catch (error) {

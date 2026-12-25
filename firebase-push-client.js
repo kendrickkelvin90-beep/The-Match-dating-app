@@ -6,6 +6,25 @@
   const SUPABASE_ANON_KEY = "sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_";
   let messagingPromise;
   let lastAccessToken = "";
+  const FCM_WORKER_URL = "/firebase-messaging-sw.js";
+  const FCM_WORKER_SCOPE = "/firebase-cloud-messaging-push-scope";
+
+  async function getFcmRegistration() {
+    const registration = await navigator.serviceWorker.register(FCM_WORKER_URL, { scope: FCM_WORKER_SCOPE });
+    if (!registration.active) {
+      await new Promise((resolve, reject) => {
+        const worker = registration.installing || registration.waiting;
+        if (!worker) return resolve();
+        const timeout = setTimeout(() => reject(new Error("Notification setup is taking too long. Please retry.")), 15000);
+        worker.addEventListener("statechange", () => {
+          if (worker.state === "activated") { clearTimeout(timeout); resolve(); }
+          if (worker.state === "redundant") { clearTimeout(timeout); reject(new Error("Notification setup could not finish. Please retry.")); }
+        });
+      });
+    }
+    if (!registration.active) throw new Error("Notification setup could not finish. Please retry.");
+    return registration;
+  }
 
   async function getMessaging() {
     if (!config || !globalThis.firebase?.messaging) {
@@ -123,7 +142,7 @@
     lastAccessToken = "";
     if (!accessToken) return;
     try {
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await getFcmRegistration();
       const messaging = await getMessaging();
       const token = await messaging.getToken({
         vapidKey: config.vapidKey,
@@ -172,8 +191,8 @@
       actual.every((byte, index) => byte === expected[index]);
   }
 
-  async function repairMismatchedRootSubscription(messaging, registration) {
-    // This registration is explicitly the app's root-scope Firebase worker.
+  async function repairMismatchedFcmSubscription(messaging, registration) {
+    // This is the dedicated Firebase Messaging worker registration.
     // OneSignal is isolated under /push/onesignal/ and is never inspected here.
     const existing = await registration.pushManager.getSubscription();
     if (!existing) return false;
@@ -183,7 +202,7 @@
       return false;
     }
 
-    console.warn("The Match found a root push subscription using a different VAPID key; repairing the Firebase registration.");
+    console.warn("The Match found a Firebase push subscription using a different VAPID key; repairing this Firebase registration.");
     // Let Firebase clear its cached token and subscription first.
     await messaging.deleteToken();
     // A subscription can exist even when Firebase has no cached token. In that
@@ -217,17 +236,15 @@
       : await Notification.requestPermission();
     if (permission !== "granted") throw new Error("Notification permission was not granted.");
 
-    const registration = await navigator.serviceWorker.register("/service-worker.js", { scope: "/" });
-    await navigator.serviceWorker.ready;
+    const registration = await getFcmRegistration();
     const messaging = await getMessaging();
     // getToken() creates a registration when this browser has no existing FCM
     // token. Do not require a previous token or delete it before registration:
     // that made first-time/recovery enablement fail on this installation.
-    const readyRegistration = await navigator.serviceWorker.ready;
-    await repairMismatchedRootSubscription(messaging, readyRegistration || registration);
+    await repairMismatchedFcmSubscription(messaging, registration);
     const token = await messaging.getToken({
       vapidKey: config.vapidKey,
-      serviceWorkerRegistration: readyRegistration || registration
+      serviceWorkerRegistration: registration
     });
     if (!token) {
       throw new Error("Firebase could not create a notification token for this app. Refresh The Match and try enabling notifications again.");
@@ -291,7 +308,7 @@
             return undefined;
           }
         };
-        const registration = await navigator.serviceWorker.ready;
+        const registration = await getFcmRegistration();
         await registration.showNotification(title, {
           body,
           icon: sameOriginAsset("/icons/notification-icon-192.png"),
@@ -313,7 +330,7 @@
     if (error) throw error;
     const accessToken = data?.session?.access_token;
     if (!accessToken) throw new Error("Please sign in before testing notifications.");
-    const registration = await navigator.serviceWorker.ready;
+    const registration = await getFcmRegistration();
     const messaging = await getMessaging();
     const clearUnverifiedMigration = () => {
       try { localStorage.removeItem("tm-firebase-migrated:" + data.session.user.id); } catch (_) {}

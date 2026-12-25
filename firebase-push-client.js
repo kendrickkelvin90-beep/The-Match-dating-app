@@ -153,6 +153,55 @@
     });
   }
 
+  function decodeVapidPublicKey(value) {
+    const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
+    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  }
+
+  function pushKeysMatch(subscriptionKey, vapidKey) {
+    if (!subscriptionKey || !vapidKey) return false;
+    const actual = subscriptionKey instanceof ArrayBuffer
+      ? new Uint8Array(subscriptionKey)
+      : ArrayBuffer.isView(subscriptionKey)
+        ? new Uint8Array(subscriptionKey.buffer, subscriptionKey.byteOffset, subscriptionKey.byteLength)
+        : null;
+    if (!actual) return false;
+    const expected = decodeVapidPublicKey(vapidKey);
+    return actual.length === expected.length &&
+      actual.every((byte, index) => byte === expected[index]);
+  }
+
+  async function repairMismatchedRootSubscription(messaging, registration) {
+    // This registration is explicitly the app's root-scope Firebase worker.
+    // OneSignal is isolated under /push/onesignal/ and is never inspected here.
+    const existing = await registration.pushManager.getSubscription();
+    if (!existing) return false;
+    const applicationServerKey = existing.options?.applicationServerKey;
+    // If the browser does not expose the key, do not destructively reset anything.
+    if (!applicationServerKey || pushKeysMatch(applicationServerKey, config.vapidKey)) {
+      return false;
+    }
+
+    console.warn("The Match found a root push subscription using a different VAPID key; repairing the Firebase registration.");
+    // Let Firebase clear its cached token and subscription first.
+    await messaging.deleteToken();
+    // A subscription can exist even when Firebase has no cached token. In that
+    // case deleteToken() may leave it behind, so unsubscribe only this root worker.
+    const remaining = await registration.pushManager.getSubscription();
+    if (remaining) {
+      const unsubscribed = await remaining.unsubscribe();
+      if (!unsubscribed) {
+        throw new Error("The old browser push subscription could not be reset. Please refresh The Match and try again.");
+      }
+    }
+    const afterReset = await registration.pushManager.getSubscription();
+    if (afterReset) {
+      throw new Error("The old browser push subscription is still active. Please refresh The Match and try again.");
+    }
+    return true;
+  }
+
   async function enable() {
     if (!("Notification" in window) || !("serviceWorker" in navigator)) {
       throw new Error("This browser does not support web push notifications. Please use Chrome.");
@@ -175,6 +224,7 @@
     // token. Do not require a previous token or delete it before registration:
     // that made first-time/recovery enablement fail on this installation.
     const readyRegistration = await navigator.serviceWorker.ready;
+    await repairMismatchedRootSubscription(messaging, readyRegistration || registration);
     const token = await messaging.getToken({
       vapidKey: config.vapidKey,
       serviceWorkerRegistration: readyRegistration || registration

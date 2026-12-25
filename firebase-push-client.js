@@ -43,6 +43,13 @@
     if (!deferred || typeof deferred.push !== "function") {
       return { id: "", optedIn: false };
     }
+    const identityReady = globalThis.matchOneSignalIdentityReady;
+    if (identityReady && typeof identityReady.then === "function") {
+      await Promise.race([
+        identityReady,
+        new Promise((resolve) => setTimeout(resolve, 5000))
+      ]);
+    }
     return await new Promise((resolve) => {
       let settled = false;
       let listener = null;

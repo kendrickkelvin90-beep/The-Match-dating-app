@@ -124,7 +124,7 @@ All channels use the white-on-transparent ic_stat_notification small icon and no
 
 ## Original sound and licence
 
-match_notification.wav is an original short three-note tone synthesized from sine waves by `scripts/prepare-android-notifications.mjs`. It contains no samples, recordings, third-party melody, or external audio. It is original project-created audio and may be used in The Match.
+match_notification.wav is an original short three-note tone synthesized from sine waves by scripts/prepare-android-notifications.mjs. It contains no samples, recordings, third-party melody, or external audio. It is original project-created audio and may be used in The Match.
 
 ## Existing installs and channel changes
 

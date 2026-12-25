@@ -201,7 +201,13 @@ Deno.serve(async (req: Request) => {
       results.push({ category: cfg.category, count: items.length, items });
     }
 
-    const legacyB2Inventory = legacyB2ScanPromise ? await legacyB2ScanPromise : null;
+    // Read the lazily-created promise through a typed accessor. The promise is
+    // assigned inside scanB2ForExpiredStoryCopies(), so Deno's control-flow
+    // analysis otherwise incorrectly treats this outer-scope value as always null.
+    function getLegacyB2ScanPromise(): Promise<{ matches: Map<string, any>; scanned: number; errors: string[] }> | null {
+      return legacyB2ScanPromise;
+    }
+    const legacyB2Inventory = await getLegacyB2ScanPromise();
     if (legacyB2Inventory?.errors.length) totalErrors += legacyB2Inventory.errors.length;
 
     const chatInventory: any[] = [];

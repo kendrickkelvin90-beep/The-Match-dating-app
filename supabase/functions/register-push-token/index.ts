@@ -5,11 +5,14 @@ function corsHeaders(req: Request) {
   let allowedOrigin = "";
   try {
     const parsed = new URL(origin);
-    if (parsed.protocol === "https:" && (
-      parsed.origin === "https://match.beyondthebinarymedia.online" ||
-      parsed.hostname.endsWith(".the-match-a9g.pages.dev") ||
-      (parsed.protocol === "capacitor:" && parsed.hostname === "localhost")
-    )) allowedOrigin = parsed.origin;
+    if (
+      parsed.origin === "https://localhost" ||
+      parsed.protocol === "capacitor:" && parsed.hostname === "localhost" ||
+      parsed.protocol === "https:" && (
+        parsed.origin === "https://match.beyondthebinarymedia.online" ||
+        parsed.hostname.endsWith(".the-match-a9g.pages.dev")
+      )
+    ) allowedOrigin = parsed.origin;
   } catch {
     // Requests without a valid browser origin are not granted CORS access.
   }
@@ -111,7 +114,9 @@ Deno.serve(async (req: Request) => {
     const rawDeviceId = typeof payload?.device_id === "string" ? payload.device_id.trim() : "";
     const deviceId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawDeviceId) ? rawDeviceId : "";
     const requestOrigin = req.headers.get("Origin") || "";
-    const sourceOrigin = requestOrigin === "capacitor://localhost" ? "capacitor://localhost" : (requestOrigin.startsWith("https://") ? requestOrigin : "");
+    const sourceOrigin = platform === "android"
+      ? "capacitor://localhost"
+      : (requestOrigin.startsWith("https://") ? requestOrigin : "");
     const rawOneSignalId = typeof payload?.onesignal_subscription_id === "string"
       ? payload.onesignal_subscription_id.trim()
       : "";

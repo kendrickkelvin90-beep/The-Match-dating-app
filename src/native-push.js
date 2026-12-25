@@ -87,6 +87,9 @@ async function sendNativeTestNotification() {
   if (!currentToken || !accessToken) {
     throw new Error("This Android device is not registered yet. Enable notifications first.");
   }
+  if (!registrationReady) {
+    throw new Error("This Android device is still being registered. Wait a few seconds, then try the test again.");
+  }
   const response = await fetch(SUPABASE_URL + "/functions/v1/firebase-test-push", {
     method: "POST",
     headers: {

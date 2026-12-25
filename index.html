@@ -9112,6 +9112,7 @@ function updateProfileHomeOnlineStatus() {
 // This controller is defined inside an IIFE, so expose the updater for the
 // separate Profile Home controller script that calls it.
 window.updateProfileHomeOnlineStatus = updateProfileHomeOnlineStatus;
+let unreadConversationIdsCache = null;
 let incomingMessagesChannel = null;
 let conversationPreviewRefreshTimer = null;
 let chatTypingChannel = null;
@@ -12512,6 +12513,7 @@ async function updateAccountCounts() {
     const unreadConversationIds = new Set((unreadRowsResult.data || []).map(row => row.sender_id)
       .filter(senderId => senderId && !blockedMemberIds.has(senderId)));
     if (activeChatUserId) unreadConversationIds.delete(activeChatUserId);
+    unreadConversationIdsCache = unreadConversationIds;
     const unreadConversationCount = unreadConversationIds.size;
     if (likesBadge) {
       likesBadge.textContent = likesCount > 99 ? "99+" : String(likesCount);
@@ -21102,6 +21104,16 @@ openingChatMessages.dataset.hasLoadedConversation = "false";
 openingChatMessages.dataset.loading = "true";
     activeChatUserId = userId;
     window.activeChatUserId = userId;
+    // Optimistically clear this conversation from the shared tab count before
+    // waiting for the read-receipt and refreshed-count requests.
+    if (unreadConversationIdsCache instanceof Set && unreadConversationIdsCache.delete(userId)) {
+      const messagesBadge = document.getElementById("messagesCount");
+      if (messagesBadge) {
+        const remainingUnreadConversations = unreadConversationIdsCache.size;
+        messagesBadge.textContent = remainingUnreadConversations > 99 ? "99+" : String(remainingUnreadConversations);
+        messagesBadge.style.display = remainingUnreadConversations > 0 ? "inline-flex" : "none";
+      }
+    }
     updateAccountCounts().catch(error => console.warn("Unread count update after opening chat failed:", error));
     subscribeToChatTyping(userId).catch(error =>
       console.warn("Could not start chat typing indicator:", error)

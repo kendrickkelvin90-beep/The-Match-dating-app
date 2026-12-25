@@ -671,11 +671,6 @@ Deno.serve(async (req: Request) => {
         console.warn("Some Firebase devices failed; no OneSignal key is configured for fallback.");
       }
 
-        console.error("Firebase has no working registered device and OneSignal is not configured.");
-        failures.push("push");
-      } else if (firebaseFailed > 0) {
-        console.warn("Some Firebase devices failed while at least one device accepted the push; not sending a duplicate OneSignal alert.");
-      }
     } else {
       console.log("Push notification skipped by the member's notification preferences.");
     }

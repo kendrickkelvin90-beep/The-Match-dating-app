@@ -13439,6 +13439,15 @@ function showFirebaseMigrationInvite() {
   document.body.appendChild(panel);
 }
 
+// A failed Firebase test proves that the local migration marker is stale.
+// Restore the invitation immediately so the member can re-register this device.
+window.addEventListener("match-firebase-registration-invalid", (event) => {
+  const invalidUserId = event?.detail?.userId;
+  if (currentUser?.id && currentUser.id === invalidUserId) {
+    showFirebaseMigrationInvite();
+  }
+});
+
 async function showProfile(user, restoreToDiscover = false){
 if (!(await enforceMemberModeration(user))) return;
 if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);

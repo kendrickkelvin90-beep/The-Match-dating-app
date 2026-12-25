@@ -61,6 +61,19 @@
   finally{loading=false;button.disabled=false;}
  }
 
+ window.MatchAdminChatReview = {
+  async openForMember(memberId){
+   if(!memberId)throw new Error("A member ID is required.");
+   const {data,error}=await db.rpc("is_match_admin");
+   if(error)throw error;
+   if(data!==true)throw new Error("Administrator access denied.");
+   makeDialog();
+   search.value=String(memberId);
+   reason.value="member_report";
+   dialog.classList.add("open");
+   await load(true);
+  }
+ };
  let storageDialog=null,storageButton=null,storageBusy=false;
  function makeStorageDialog(){
   if(storageDialog)return;

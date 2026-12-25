@@ -8229,6 +8229,10 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <h3>🛡️ Privacy and Safety</h3>
     <button class="btn secondary" type="button" onclick="window.open('/legal.html','_blank','noopener')">Open Legal Centre</button>
     <p class="small"><a href="/privacy.html">Privacy policy</a></p>
+    <div class="settings-blocked-members">
+      <button class="btn secondary" type="button" id="settingsLoadBlockedMembers">Blocked members</button>
+      <div id="settingsBlockedMembersList" aria-live="polite"></div>
+    </div>
   </div>
 
   <div class="member-card" id="settingsPaymentsCard">
@@ -9079,6 +9083,9 @@ function showChatActionMenu(item) {
     addAction("Reply", async () => setChatReplyTarget(item.kind === "media"
       ? { mediaId:item.id, sender_id:item.media?.sender_id, media_type:item.media?.media_type, body:item.media?.media_type==="video"?"Video":"Photo" }
       : { id:item.id, sender_id:item.message?.sender_id, body:item.message?.body }));
+  }
+  if (currentUser && activeChatUserId && activeChatUserId !== currentUser.id) {
+    addAction("Report member", async () => submitMemberReportFromContext(activeChatUserId, "chat"), true);
   }
   if (item.kind === "message" && !item.message?.unsent_at) {
     addAction("Copy message", async () => { await navigator.clipboard.writeText(String(item.message?.body || "")); status("chatPageStatus", "Message copied."); });
@@ -10532,7 +10539,7 @@ async function loadAdminMemberReports() {
 
   try {
     const { data, error } = await db.from("member_reports")
-      .select("id,reporter_id,reported_user_id,reason,details,status,created_at")
+      .select("id,reporter_id,reported_user_id,reason,details,status,created_at,reviewed_by,reviewed_at")
       .order("created_at", { ascending: false }).limit(50);
     if (error) throw error;
     list.replaceChildren();
@@ -10576,6 +10583,10 @@ async function loadAdminMemberReports() {
           addLine("Reason", report.reason);
           addLine("Additional explanation", report.details || "No additional explanation submitted");
           addLine("Submitted", report.created_at ? new Date(report.created_at).toLocaleString() : "Date unavailable");
+          addLine("Reviewed by", report.reviewed_by || "Not reviewed");
+          addLine("Reviewed at", report.reviewed_at ? new Date(report.reviewed_at).toLocaleString() : "Not reviewed");
+          addLine("Reviewed by", report.reviewed_by || "Not reviewed");
+          addLine("Reviewed at", report.reviewed_at ? new Date(report.reviewed_at).toLocaleString() : "Not reviewed");
           const profileHeading = document.createElement("h4"); profileHeading.textContent = "Members involved"; detail.appendChild(profileHeading);
           const profileLine = (label, profile, fallbackId) => {
             const section = document.createElement("section"); section.className = "admin-report-profile";
@@ -10592,6 +10603,26 @@ async function loadAdminMemberReports() {
           else historyResult.data.forEach(entry => addLine(entry.action, entry.reason + (entry.expires_at ? " · Until " + new Date(entry.expires_at).toLocaleString() : "") + " · " + new Date(entry.created_at).toLocaleString()));
           await loadAdminModerationStatuses();
           const moderation = adminModerationByUser.get(report.reported_user_id);
+          const chatReviewButton = document.createElement("button");
+
+          chatReviewButton.type = "button";
+
+          chatReviewButton.textContent = "Open chat review";
+
+          chatReviewButton.addEventListener("click", async () => {
+
+            try {
+
+              if (!window.MatchAdminChatReview?.openForMember) throw new Error("Chat review is not available.");
+
+              await window.MatchAdminChatReview.openForMember(report.reported_user_id);
+
+            } catch (chatError) { status("adminStatus", "Could not open chat review: " + friendly(chatError), true); }
+
+          });
+
+          detail.appendChild(chatReviewButton);
+
           const actionHeading = document.createElement("h4"); actionHeading.textContent = "Take action on reported member"; detail.appendChild(actionHeading);
           const actionRow = document.createElement("div"); actionRow.className = "admin-report-actions";
           const member = reported ? { ...reported, id: report.reported_user_id } : { id: report.reported_user_id, display_name: "this member" };
@@ -10605,8 +10636,10 @@ async function loadAdminMemberReports() {
                 return;
               }
               moderationApplied = true;
-              const { error: reportUpdateError } = await db.from("member_reports")
-                .update({ status: "actioned" }).eq("id", report.id);
+              const { error: reportUpdateError } = await db.rpc("admin_review_member_report", {
+                 p_report_id: report.id,
+                 p_status: "actioned"
+               });
               if (reportUpdateError) throw reportUpdateError;
               await loadAdminMemberReports();
             } catch (moderationError) {
@@ -11062,12 +11095,11 @@ async function reviewMatchAdminRequest(table, id, decision) {
   status("adminStatus", "Processing review...");
 
   try {
-    const { error } = await db.rpc("admin_review_match_request", {
-      p_table: table,
-      p_id: id,
-      p_decision: decision,
-      p_admin_note: adminNote
-    });
+    const { error } = table === "member_reports"
+       ? await db.rpc("admin_review_member_report", { p_report_id: id, p_status: decision })
+       : await db.rpc("admin_review_match_request", {
+           p_table: table, p_id: id, p_decision: decision, p_admin_note: adminNote
+         });
 
     if (error) throw error;
 
@@ -12517,20 +12549,51 @@ function showMatchNotification(title, body, type, relatedUserId = null) {
 
 
 
+async function loadMyBlockedMembers() {
+  const list = $("settingsBlockedMembersList");
+  if (!list || !currentUser) return;
+  list.textContent = "Loading blocked members...";
+  try {
+    const { data, error } = await db.rpc("get_my_blocked_members");
+    if (error) throw error;
+    list.replaceChildren();
+    if (!data?.length) { list.textContent = "You have not blocked any members."; return; }
+    data.forEach(member => {
+      const row = document.createElement("div");
+      row.className = "settings-blocked-member-row";
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(180,150,100,.22)";
+      const name = document.createElement("span");
+      name.textContent = member.display_name || "Member";
+      const unblock = document.createElement("button");
+      unblock.type = "button"; unblock.className = "btn secondary"; unblock.textContent = "Unblock";
+      unblock.addEventListener("click", async () => {
+        if (!await matchConfirm("Unblock this member? They may be able to find and contact you again if otherwise eligible.")) return;
+        unblock.disabled = true;
+        try {
+          const { error: deleteError } = await db.from("member_blocks").delete()
+            .eq("blocker_id", currentUser.id).eq("blocked_id", member.blocked_id);
+          if (deleteError) throw deleteError;
+          row.remove();
+          if (!list.children.length) list.textContent = "You have not blocked any members.";
+        } catch (error) { unblock.disabled = false; status("settingsStatus", "Could not unblock member: " + friendly(error), true); }
+      });
+      row.append(name, unblock); list.appendChild(row);
+    });
+  } catch (error) { list.textContent = "Could not load blocked members: " + friendly(error); }
+}
+$("settingsLoadBlockedMembers")?.addEventListener("click", loadMyBlockedMembers);
+
 async function updateAccountCounts() {
   if (!currentUser) return;
   try {
     const me = currentUser.id;
     setupMessageInboxFilters();
-    const [favoriteResult, likesResult, blockRowsResult] = await Promise.all([
+    const [favoriteResult, likesResult] = await Promise.all([
       db.from("conversation_favorites").select("conversation_user_id").eq("user_id", me),
-      db.rpc("get_my_incoming_like_count"),
-      db.from("member_blocks").select("blocker_id,blocked_id")
-        .or("blocker_id.eq." + me + ",blocked_id.eq." + me)
+      db.rpc("get_my_incoming_like_count")
     ]);
     if (favoriteResult.error) throw favoriteResult.error;
     if (likesResult.error) throw likesResult.error;
-    if (blockRowsResult.error) throw blockRowsResult.error;
 
     // Page unread incoming messages so distinct conversations are counted
     // correctly even when the member has more than the API row limit.
@@ -12549,11 +12612,8 @@ async function updateAccountCounts() {
     const likesBadge = document.getElementById("likesCount");
     const messagesBadge = document.getElementById("messagesCount");
     const likesCount = likesResult.data || 0;
-    const blockedMemberIds = new Set((blockRowsResult.data || []).map(row =>
-      row.blocker_id === me ? row.blocked_id : row.blocker_id
-    ).filter(Boolean));
-    const unreadConversationIds = new Set(unreadMessageRows.map(row => row.sender_id)
-      .filter(senderId => senderId && !blockedMemberIds.has(senderId)));
+    // Message RLS already excludes both directions of a blocked conversation.
+    const unreadConversationIds = new Set(unreadMessageRows.map(row => row.sender_id).filter(Boolean));
     if (activeChatUserId) unreadConversationIds.delete(activeChatUserId);
     unreadConversationIdsCache = unreadConversationIds;
     const unreadConversationCount = unreadConversationIds.size;
@@ -17148,6 +17208,9 @@ reactionsInfo.onclick = async event => {
           
 
           const current=memberStories[index];
+           overlay.dataset.storyOwnerId = current.user_id;
+           overlay.dataset.storyOwnerIsSelf = String(current.user_id === currentUser.id);
+           overlay.dataset.storyId = current.id;
           let storyUsesVideo = false;
           storyName.textContent = storyOwnerName;
           storyAvatar.alt = storyOwnerName + "'s profile photo";
@@ -19407,23 +19470,14 @@ if(countError)throw countError;
       return;
     }
 
-    const {data:received,error:receivedError}=await db
-      .from("likes")
-      .select("liker_id,created_at")
-      .eq("liked_id",currentUser.id)
-      .order("created_at", { ascending: false });
-
+    const [{data:received,error:receivedError},{data:sent,error:sentError}]=await Promise.all([
+      db.rpc("get_my_visible_likes",{p_direction:"incoming"}),
+      db.rpc("get_my_visible_likes",{p_direction:"outgoing"})
+    ]);
     if(receivedError)throw receivedError;
-
-    const {data:sent,error:sentError}=await db
-      .from("likes")
-      .select("liked_id")
-      .eq("liker_id",currentUser.id);
-
     if(sentError)throw sentError;
-
-    const receivedIds=[...new Set((received||[]).map(x=>x.liker_id))];
-    const sentIds=[...new Set((sent||[]).map(x=>x.liked_id))];
+    const receivedIds=[...new Set((received||[]).map(x=>x.member_id))];
+    const sentIds=[...new Set((sent||[]).map(x=>x.member_id))];
 
     for(const id of receivedIds){
       const {data:p,error:profileError}=await db
@@ -20135,6 +20189,8 @@ function showSafetyDialog(mode) {
 
     reason.value = "";
     details.value = "";
+    reason.maxLength = 100;
+    details.maxLength = 1000;
     reason.placeholder = mode === "report"
       ? "Why are you reporting this member?"
       : "Optional details";
@@ -20179,6 +20235,24 @@ function showSafetyDialog(mode) {
     dialog.classList.remove("hidden");
   });
   }
+
+async function submitMemberReportFromContext(memberId, source) {
+  if (!currentUser || !memberId || memberId === currentUser.id) return false;
+  const answer = await showSafetyDialog("report");
+  if (!answer || answer.experience === "Comfortable") return false;
+  const details = [answer.reason, answer.details].map(value => String(value || "").trim()).filter(Boolean).join("\n").slice(0, 1000);
+  const { error } = await db.rpc("submit_member_report", {
+    p_reported_user_id: memberId,
+    p_reason: answer.reason.trim(),
+    p_details: [answer.experience, answer.details].map(value => String(value || "").trim()).filter(Boolean).join("\n").slice(0, 1000) || null,
+    p_source: source === "story" ? "story" : "chat"
+  });
+  if (error) throw error;
+  status(source === "story" ? "storiesStatus" : "chatPageStatus", "Your report was sent privately to The Match safety team.");
+  return true;
+}
+window.matchReportMember = submitMemberReportFromContext;
+
   $("blockMemberButton").onclick = async () => {
   if (!selectedMemberId || !currentUser) return;
 
@@ -20244,8 +20318,8 @@ $("reportMemberButton").onclick = async () => {
   try {
     const result = await db.rpc("submit_member_report_and_block", {
       p_reported_user_id: memberId,
-      p_reason: answer.experience + ": " + answer.reason,
-      p_details: answer.details || null,
+      p_reason: answer.reason.trim(),
+      p_details: [answer.experience, answer.details].map(value => String(value || "").trim()).filter(Boolean).join("\n").slice(0, 1000) || null,
       p_block_reason: answer.experience
     });
 
@@ -30353,7 +30427,7 @@ body.light-theme #messages .conversation-waiting-dot{background:#80612c;box-shad
 })();
 </script>
   <script defer src="/assets/native-feel.js?v=2"></script>
-<script defer src="/assets/story-viewer.js?v=6"></script>
+<script defer src="/assets/story-viewer.js?v=7"></script>
 </body></html>
 
 

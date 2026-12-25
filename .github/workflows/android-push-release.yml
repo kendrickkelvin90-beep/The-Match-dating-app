@@ -113,22 +113,24 @@ jobs:
         run: |
           test -s android/app/match-release.keystore
           cat > "$RUNNER_TEMP/match-signing.init.gradle" <<'GRADLE'
-          gradle.projectsEvaluated {
-              def appProject = gradle.rootProject.findProject(":app")
-              if (appProject == null) throw new GradleException("Android :app project was not found.")
-              def android = appProject.extensions.findByName("android")
-              if (android == null) throw new GradleException("Android application extension was not found.")
-              def releaseSigning = android.signingConfigs.findByName("release")
-              if (releaseSigning == null) releaseSigning = android.signingConfigs.create("release")
-              releaseSigning.storeFile = new File(appProject.projectDir, "match-release.keystore")
-              releaseSigning.storePassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
-              releaseSigning.keyAlias = "match"
-              releaseSigning.keyPassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
-              android.buildTypes.getByName("release").signingConfig = releaseSigning
-              if (!releaseSigning.storeFile.isFile()) throw new GradleException("Release keystore file is missing at " + releaseSigning.storeFile)
-              println("MATCH_RELEASE_SIGNING_FILE=" + releaseSigning.storeFile.absolutePath)
-              println("MATCH_RELEASE_SIGNING_ALIAS=" + releaseSigning.keyAlias)
-              println("MATCH_RELEASE_SIGNING_PASSWORD_PRESENT=" + (releaseSigning.storePassword != null && !releaseSigning.storePassword.isEmpty()))
+          allprojects { appProject ->
+              appProject.plugins.withId("com.android.application") {
+                  def androidComponents = appProject.extensions.findByName("androidComponents")
+                  if (androidComponents == null) throw new GradleException("Android Components extension was not found.")
+                  androidComponents.finalizeDsl { androidDsl ->
+                      def releaseSigning = androidDsl.signingConfigs.findByName("release")
+                      if (releaseSigning == null) releaseSigning = androidDsl.signingConfigs.create("release")
+                      releaseSigning.storeFile = new File(appProject.projectDir, "match-release.keystore")
+                      releaseSigning.storePassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
+                      releaseSigning.keyAlias = "match"
+                      releaseSigning.keyPassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
+                      androidDsl.buildTypes.getByName("release").signingConfig = releaseSigning
+                      if (!releaseSigning.storeFile.isFile()) throw new GradleException("Release keystore file is missing at " + releaseSigning.storeFile)
+                      println("MATCH_RELEASE_SIGNING_FILE=" + releaseSigning.storeFile.absolutePath)
+                      println("MATCH_RELEASE_SIGNING_ALIAS=" + releaseSigning.keyAlias)
+                      println("MATCH_RELEASE_SIGNING_PASSWORD_PRESENT=" + (releaseSigning.storePassword != null && !releaseSigning.storePassword.isEmpty()))
+                  }
+              }
           }
           GRADLE
           echo "A temporary Gradle init script will bind the verified keystore to the final release variant."

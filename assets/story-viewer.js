@@ -149,14 +149,22 @@
       panel.hidden=true;
       const ownerId=viewer.dataset.storyOwnerId;
       if(!ownerId || viewer.dataset.storyOwnerIsSelf==="true" || typeof window.matchReportMember!=="function")return;
-      try{await window.matchReportMember(ownerId,"story");}
-      catch(error){console.error("Story report failed:",error);window.alert(error?.message||"Could not submit the report.");}
+      try{
+        const submitted=await window.matchReportMember(ownerId,"story");
+        if(submitted){reportMember.textContent="✓ Reported";reportMember.disabled=true;}
+      } catch(error){console.error("Story report failed:",error);window.alert(error?.message||"Could not submit the report.");}
     });
     panel.appendChild(reportMember);
     menu.addEventListener("click",e=>{
       e.stopPropagation();
       panel.hidden=!panel.hidden;
       reportMember.hidden=viewer.dataset.storyOwnerIsSelf==="true";
+      const ownerId=viewer.dataset.storyOwnerId;
+      if(!panel.hidden && ownerId && typeof window.matchGetReportState==="function"){
+        window.matchGetReportState(ownerId).then(reported=>{
+          if(reported){reportMember.textContent="✓ Reported";reportMember.disabled=true;}
+        }).catch(error=>console.warn("Could not check Story report status:",error));
+      }
     });
     if(discard){
       discard.dataset.discard="true";

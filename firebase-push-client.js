@@ -112,6 +112,31 @@
     return true;
   }
 
+  let migrationInProgress = false;
+  let lastMigratedUserId = "";
+
+  async function migrateIfPermissionGranted() {
+    if (migrationInProgress || !("Notification" in window) ||
+        !("serviceWorker" in navigator) || Notification.permission !== "granted") {
+      return { migrated: false, reason: "permission-not-granted" };
+    }
+    const db = globalThis.db;
+    if (!db?.auth) return { migrated: false, reason: "session-not-ready" };
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    const userId = data?.session?.user?.id || "";
+    if (!userId) return { migrated: false, reason: "signed-out" };
+    if (lastMigratedUserId === userId) return { migrated: true, alreadyRegistered: true };
+    migrationInProgress = true;
+    try {
+      await enable();
+      lastMigratedUserId = userId;
+      return { migrated: true };
+    } finally {
+      migrationInProgress = false;
+    }
+  }
+
   async function initForeground() {
     try {
       if (!config || !globalThis.firebase?.messaging) return;
@@ -176,7 +201,7 @@
     return result;
   }
 
-  globalThis.MATCHFirebasePush = Object.freeze({ enable, registerToken, sendTestNotification });
+  globalThis.MATCHFirebasePush = Object.freeze({ enable, registerToken, sendTestNotification, migrateIfPermissionGranted });
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initForeground, { once: true });
   } else {

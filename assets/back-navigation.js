@@ -32,7 +32,8 @@
   if(typeof originalShow==="function"){
     window.show=function(id,addToHistory=true){
       const from=page();
-      if(from&&from!==id&&addToHistory!==false){if(!confirmEditLeave())return;if(!isPublic(from))push("page",{page:id,from:from,to:id});}
+      if(isPublic(id)&&!window.currentUser){history.replaceState({tmBackNavigation:true,kind:"root",page:id},"",path());overlayStack.length=0;loggedOut=true;}
+      else if(from&&from!==id&&addToHistory!==false){if(!confirmEditLeave())return;if(!isPublic(from))push("page",{page:id,from:from,to:id});else history.replaceState({tmBackNavigation:true,kind:"root",page:id},"",path());}
       const result=originalShow.call(this,id,false);setPage(id);return result;
     };
   }
@@ -44,12 +45,12 @@
   async function handleBack(event){
     if(closingFromUi){closingFromUi=false;return;}
     const overlays=getOverlays();
-    if(overlays.length){closeOverlay(overlays[overlays.length-1]);return;}
+    if(overlays.length){closingFromUi=true;closeOverlay(overlays[overlays.length-1]);return;}
     const active=page();
     if(active==="chatPage"){returnToMessages();return;}
     if(active==="profile"&&document.getElementById("profile")?.classList.contains("profile-edit-mode")){
       const steps=[...document.querySelectorAll("#profileForm [data-profile-step]")];const current=steps.find(x=>!x.hidden);const n=Number(current?.dataset.profileStep||1);
-      if(n>1){document.querySelector("#profileForm [data-profile-back]")?.click();push("page",{page:"profile",from:"profile",to:"profile"});return;}
+      if(n>1){document.querySelector("#profileForm [data-profile-back]")?.click();return;}
       if(!confirmEditLeave()){push("page",{from:"profile",to:"profile"});return;}
     }
     const previous=event.state?.page;
@@ -61,5 +62,12 @@
   history.replaceState({tmBackNavigation:true,kind:"root",page:page()},"",path());
   addEventListener("match:profile-loaded",()=>{profileBaseline=snapshot();profileDirty=false;});
   addEventListener("match:logged-out",()=>{loggedOut=true;overlayStack.length=0;history.replaceState({tmBackNavigation:true,kind:"root",page:"auth"},"",path());});
-  document.addEventListener("click",event=>{const close=event.target.closest("#backFromChatPage");if(close&&history.state?.kind==="page"){event.preventDefault();history.back();}},true);
+  document.addEventListener("click",event=>{
+    const next=event.target.closest("#profileForm [data-profile-next]");
+    if(next){push("page",{page:"profile",from:"profile",to:"profile",profileStep:"next"});return;}
+    const back=event.target.closest("#profileForm [data-profile-back]");
+    if(back&&Number(document.querySelector("#profileForm [data-profile-step]:not([hidden])")?.dataset.profileStep||1)>1){event.preventDefault();event.stopImmediatePropagation();history.back();return;}
+    const close=event.target.closest("#backFromChatPage");
+    if(close&&history.state?.kind==="page"){event.preventDefault();event.stopImmediatePropagation();history.back();}
+  },true);
 })();

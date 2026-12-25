@@ -71,6 +71,6 @@ begin
     raise exception 'Unsupported review table';
   end if;
 end;
-$function$
+$function$;
 
 commit;

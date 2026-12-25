@@ -13399,7 +13399,10 @@ function showFirebaseMigrationInvite() {
   heading.style.cssText = "display:block;color:#e4c47f;font-size:16px;margin-bottom:7px;";
   const copy = document.createElement("p");
   copy.textContent = "We'd love to keep you connected. Enable notifications to receive new messages, likes, matches and important updates, even when you're away from The Match.";
-  copy.style.cssText = "margin:0 0 13px;font-size:13px;line-height:1.5;color:#e8e1d5;";
+  copy.style.cssText = "margin:0 0 8px;font-size:13px;line-height:1.5;color:#e8e1d5;";
+  const laterNote = document.createElement("p");
+  laterNote.textContent = "You can choose to do this later.";
+  laterNote.style.cssText = "margin:0 0 13px;font-size:11px;color:#aaa18f;";
   const actions = document.createElement("div");
   actions.style.cssText = "display:flex;gap:9px;align-items:center;";
   const enable = document.createElement("button");
@@ -13432,7 +13435,7 @@ function showFirebaseMigrationInvite() {
     }
   });
   actions.append(enable, later);
-  panel.append(heading, copy, actions, statusLine);
+  panel.append(heading, copy, laterNote, actions, statusLine);
   document.body.appendChild(panel);
 }
 

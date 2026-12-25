@@ -447,23 +447,38 @@ async function getUnmigratedOneSignalSubscriptionIds(
   }
 
   const user = await response.json();
-  const subscriptions = Array.isArray(user?.subscriptions) ? user.subscriptions : [];
+  if (!Array.isArray(user?.subscriptions)) {
+    throw new Error("OneSignal returned no usable subscription list for this member.");
+  }
   const migrated = new Set(migratedSubscriptionIds);
-  const remaining = subscriptions.flatMap((subscription: any) => {
+  const remaining = user.subscriptions.flatMap((subscription: any) => {
     const type = String(subscription?.type ?? "").toLowerCase();
-    if (!type.includes("web")) return [];
+    // OneSignal v16/API represents browser push as Web Push or a browser
+    // engine-specific type such as ChromePush, FirefoxPush, SafariPush.
+    // Do not include native Android/iOS subscriptions in this web migration.
+    const isWebPush = type === "web push" ||
+      type.includes("web") ||
+      type.includes("chromepush") ||
+      type.includes("firefoxpush") ||
+      type.includes("safaripush") ||
+      type.includes("edgepush") ||
+      type.includes("operapush");
+    if (!isWebPush) return [];
     const id = typeof subscription?.id === "string"
       ? subscription.id
       : typeof subscription?.subscription_id === "string"
         ? subscription.subscription_id
         : "";
     if (!id || migrated.has(id)) return [];
+    const status = String(subscription?.status ?? "").toLowerCase();
     const notificationTypes = subscription?.notification_types;
     const active = typeof notificationTypes === "number"
       ? notificationTypes > 0
-      : subscription?.enabled === true ||
-        (typeof subscription?.token === "string" && Boolean(subscription.token) &&
-          subscription?.enabled !== false && subscription?.status !== "unsubscribed");
+      : status
+        ? status === "subscribed"
+        : subscription?.enabled === true ||
+          (typeof subscription?.token === "string" && Boolean(subscription.token) &&
+            subscription?.enabled !== false);
     return active ? [id] : [];
   });
   return [...new Set(remaining)];
@@ -626,8 +641,10 @@ Deno.serve(async (req: Request) => {
             );
           } catch (error) {
             // If OneSignal cannot be inspected, do not broadcast to every device:
-            // that could duplicate the Firebase alerts already accepted.
-            console.error("Could not safely determine unmigrated OneSignal devices; suppressing broad fallback:", error);
+            // that could duplicate Firebase alerts already accepted. Return a
+            // retryable webhook failure rather than silently dropping legacy devices.
+            console.error("Could not safely determine unmigrated OneSignal devices:", error);
+            failures.push("push");
           }
         }
 

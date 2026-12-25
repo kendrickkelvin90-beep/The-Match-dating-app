@@ -31,6 +31,7 @@ jobs:
           java-version: '21'
 
       - name: Report secret availability without exposing values
+        id: signing
         env:
           MATCH_GOOGLE_SERVICES_JSON: ${{ secrets.MATCH_GOOGLE_SERVICES_JSON }}
           MATCH_KEYSTORE_BASE64: ${{ secrets.MATCH_KEYSTORE_BASE64 }}
@@ -50,6 +51,11 @@ jobs:
           report "$MATCH_KEYSTORE_PASSWORD" "MATCH_KEYSTORE_PASSWORD"
           report "$MATCH_KEYSTORE_ALIAS" "MATCH_KEYSTORE_ALIAS (optional; inferred from keystore if absent)"
           report "$MATCH_KEY_PASSWORD" "MATCH_KEY_PASSWORD (optional; defaults to MATCH_KEYSTORE_PASSWORD)"
+          if [ -n "$MATCH_KEYSTORE_BASE64" ] && [ -n "$MATCH_KEYSTORE_PASSWORD" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Install dependencies
         run: npm install
@@ -94,7 +100,7 @@ jobs:
           retention-days: 14
 
       - name: Configure release signing from repository secrets
-        if: ${{ secrets.MATCH_KEYSTORE_BASE64 != '' && secrets.MATCH_KEYSTORE_PASSWORD != '' }}
+        if: ${{ steps.signing.outputs.available == 'true' }}
         env:
           MATCH_KEYSTORE_BASE64: ${{ secrets.MATCH_KEYSTORE_BASE64 }}
           MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
@@ -141,7 +147,7 @@ jobs:
           echo "Release signing configured; secret values were not printed."
 
       - name: Build signed release APK
-        if: ${{ secrets.MATCH_KEYSTORE_BASE64 != '' && secrets.MATCH_KEYSTORE_PASSWORD != '' }}
+        if: ${{ steps.signing.outputs.available == 'true' }}
         working-directory: android
         env:
           MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
@@ -150,7 +156,7 @@ jobs:
         run: ./gradlew --no-daemon assembleRelease
 
       - name: Upload signed release APK
-        if: ${{ secrets.MATCH_KEYSTORE_BASE64 != '' && secrets.MATCH_KEYSTORE_PASSWORD != '' }}
+        if: ${{ steps.signing.outputs.available == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: The-Match-android-push-release

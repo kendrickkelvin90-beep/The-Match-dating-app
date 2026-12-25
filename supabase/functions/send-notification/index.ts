@@ -370,10 +370,14 @@ async function sendFirebasePush(
           body: JSON.stringify({
             message: {
               token,
-              // Keep the sender/event title separate from the actual message preview.
-              // For chat notifications, title is the sender display name and body is the message text.
+              // Native Android message alerts stay generic so neither a View Once
+              // caption nor any other private message text can leak to the lock screen.
+              // Browser Firebase subscriptions retain their existing preview behavior.
               ...(platform === "android" ? {
-                notification: { title: title || "The Match", body: body || "You have a new notification." },
+                notification: {
+                  title: title || "The Match",
+                  body: type === "message" ? "New message" : (body || "You have a new notification."),
+                },
               } : {}),
               android: {
                 priority: "HIGH",
@@ -398,7 +402,7 @@ async function sendFirebasePush(
                 related_user_id: typeof relatedUserId === "string" ? relatedUserId : "",
                 action_url: notificationPath,
                 title,
-                body,
+                body: platform === "android" && type === "message" ? "New message" : body,
                 group_key: type === "message" && typeof relatedUserId === "string" ? "match-message-" + relatedUserId : "",
               },
             },

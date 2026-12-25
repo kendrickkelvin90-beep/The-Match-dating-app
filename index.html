@@ -13412,6 +13412,14 @@ async function persistPendingRegistrationAnswers(user) {
   }
 }
 
+function friendlyFirebasePushError(error) {
+  const message = String(error?.message || "");
+  if (/failed-service-worker-registration|unsupported MIME|service.?worker/i.test(message)) {
+    return "We couldn't set up notifications on this device. Please try again.";
+  }
+  return "We couldn't enable notifications right now. Check Chrome's notification permission, then try again.";
+}
+
 function showFirebaseMigrationInvite() {
   if (!currentUser || !("Notification" in window) ||
       Notification.permission === "denied" ||
@@ -13463,7 +13471,8 @@ function showFirebaseMigrationInvite() {
       statusLine.textContent = "Notifications are enabled on this device.";
       setTimeout(() => panel.remove(), 1200);
     } catch (error) {
-      statusLine.textContent = error?.message || "Could not enable notifications. Please try again.";
+      statusLine.textContent = friendlyFirebasePushError(error);
+      enable.textContent = "Retry";
       enable.disabled = false;
     }
   });
@@ -18468,9 +18477,11 @@ $("enablePushNotifications").addEventListener("click", async () => {
     }
     await globalThis.MATCHFirebasePush.enable();
     statusEl.textContent = "Push notifications are enabled on this device.";
+    if (button) button.textContent = "Notifications enabled";
   } catch (error) {
     console.error("Firebase push subscription error:", error);
-    statusEl.textContent = error?.message || "Could not enable push notifications. Please try again.";
+    statusEl.textContent = friendlyFirebasePushError(error);
+    if (button) button.textContent = "Retry";
   } finally {
     if (button) button.disabled = false;
   }

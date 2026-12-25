@@ -141,6 +141,23 @@
     const panel=document.createElement("div");panel.className="tm-story-menu-panel";panel.hidden=true;
     const addItem=(label,action,isDiscard=false)=>{if(!action)return;const b=document.createElement("button");b.type="button";b.textContent=label;if(isDiscard)b.dataset.discard="true";b.addEventListener("click",e=>{e.stopPropagation();panel.hidden=true;action.click();});panel.appendChild(b);};
     addItem("View profile",profile);
+    const reportMember=document.createElement("button");
+    reportMember.type="button";
+    reportMember.textContent="Report member";
+    reportMember.addEventListener("click",async event=>{
+      event.stopPropagation();
+      panel.hidden=true;
+      const ownerId=viewer.dataset.storyOwnerId;
+      if(!ownerId || viewer.dataset.storyOwnerIsSelf==="true" || typeof window.matchReportMember!=="function")return;
+      try{await window.matchReportMember(ownerId,"story");}
+      catch(error){console.error("Story report failed:",error);window.alert(error?.message||"Could not submit the report.");}
+    });
+    panel.appendChild(reportMember);
+    menu.addEventListener("click",e=>{
+      e.stopPropagation();
+      panel.hidden=!panel.hidden;
+      reportMember.hidden=viewer.dataset.storyOwnerIsSelf==="true";
+    });
     if(discard){
       discard.dataset.discard="true";
       discard.style.cssText="display:block;position:static;width:100%;padding:12px 14px;text-align:left;border:0;border-radius:9px;background:transparent;color:#ffb4a9;font-size:14px";

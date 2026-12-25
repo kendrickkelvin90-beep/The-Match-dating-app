@@ -576,8 +576,9 @@ Deno.serve(async (req: Request) => {
       let firebaseFailed = 0;
       let firebaseDeliveredOneSignalSubscriptionIds: string[] = [];
 
-      // Per-member migration: use Firebase when this member has a working FCM
-      // registration. Members without one stay on OneSignal until they opt in.
+      // Send Firebase to registered devices first. Successful Firebase sends
+      // are tracked per device so their matching OneSignal subscriptions can
+      // be excluded while unmigrated devices remain eligible for OneSignal.
       if (firebaseConfigured) {
         try {
           const delivery = await sendFirebasePush(
@@ -599,7 +600,7 @@ Deno.serve(async (req: Request) => {
       // IDs; legacy OneSignal devices continue receiving notifications.
       if (oneSignalKey) {
         let oneSignalTargets: string[] = [];
-        let useLegacyMemberFallback = firebaseSent === 0;
+        const useLegacyMemberFallback = firebaseSent === 0;
 
         if (firebaseSent > 0) {
           try {

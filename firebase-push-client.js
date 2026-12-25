@@ -162,6 +162,13 @@
     if (error) throw error;
     const accessToken = data?.session?.access_token;
     if (!accessToken) throw new Error("Please sign in before testing notifications.");
+    const registration = await navigator.serviceWorker.ready;
+    const messaging = await getMessaging();
+    const token = await messaging.getToken({
+      vapidKey: config.vapidKey,
+      serviceWorkerRegistration: registration
+    });
+    if (!token) throw new Error("This browser has no active Firebase registration. Enable notifications first.");
     const response = await fetch(SUPABASE_URL + "/functions/v1/firebase-test-push", {
       method: "POST",
       headers: {
@@ -169,7 +176,7 @@
         "apikey": SUPABASE_ANON_KEY,
         "Authorization": "Bearer " + accessToken
       },
-      body: JSON.stringify({})
+      body: JSON.stringify({ token })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {

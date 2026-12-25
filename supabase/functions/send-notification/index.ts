@@ -451,7 +451,8 @@ async function getUnmigratedOneSignalSubscriptionIds(
     throw new Error("OneSignal returned no usable subscription list for this member.");
   }
   const migrated = new Set(migratedSubscriptionIds);
-  const remaining = user.subscriptions.flatMap<string>((subscription: any): string[] => {
+  const subscriptions: unknown[] = user.subscriptions;
+  const remaining: string[] = subscriptions.flatMap((subscription: any): string[] => {
     const type = String(subscription?.type ?? "").toLowerCase();
     // OneSignal v16/API represents browser push as Web Push or a browser
     // engine-specific type such as ChromePush, FirefoxPush, SafariPush.

@@ -5,8 +5,9 @@
   const path=()=>location.pathname+location.search+location.hash;
   const visible=el=>!!el&&el.isConnected&&!el.classList.contains("hidden")&&getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility!=="hidden";
   const selector='[role="dialog"],[aria-modal="true"],.modal:not(.hidden),.sheet:not(.hidden),.bottom-sheet:not(.hidden),.tm-story-viewer,#chatMediaFullViewer,#tmEventFlyerViewer,#chatMediaPreview';
-  const overlayStack=[];let closingFromUi=false;let trackedPage=document.querySelector("main > .panel:not(.hidden)")?.id||"discover";let loggedOut=!window.currentUser;let profileDirty=false;let profileBaseline="";
+  const overlayStack=[];let closingFromUi=false;let trackedPage=document.querySelector("main > .panel:not(.hidden)")?.id||"discover";let loggedOut=!hasUser();let profileDirty=false;let profileBaseline="";
   const isPublic=id=>["welcome","onboarding","auth","reset"].includes(id);
+  const hasUser=()=>typeof currentUser!=="undefined"&&!!currentUser;
   const page=()=>document.querySelector("main > .panel:not(.hidden)")?.id||trackedPage;
   const setPage=id=>{trackedPage=id;};
   const push=(kind,data={})=>history.pushState(Object.assign({tmBackNavigation:true,kind},data),"",path());
@@ -32,7 +33,7 @@
   if(typeof originalShow==="function"){
     window.show=function(id,addToHistory=true){
       const from=page();
-      if(isPublic(id)&&!window.currentUser){history.replaceState({tmBackNavigation:true,kind:"root",page:id},"",path());overlayStack.length=0;loggedOut=true;}
+      if(isPublic(id)&&!hasUser()){history.replaceState({tmBackNavigation:true,kind:"root",page:id},"",path());overlayStack.length=0;loggedOut=true;}
       else if(from&&from!==id&&addToHistory!==false){if(!confirmEditLeave())return;if(!isPublic(from))push("page",{page:id,from:from,to:id});else history.replaceState({tmBackNavigation:true,kind:"root",page:id},"",path());}
       const result=originalShow.call(this,id,false);setPage(id);return result;
     };
@@ -54,9 +55,9 @@
       if(!confirmEditLeave()){push("page",{from:"profile",to:"profile"});return;}
     }
     const previous=event.state?.page;
-    if(previous&&!isPublic(previous)&&window.currentUser){(window.show||originalShow)?.(previous,false);setPage(previous);if(previous==="messages"&&typeof window.loadMyConversations==="function")void window.loadMyConversations();return;}
+    if(previous&&!isPublic(previous)&&hasUser()){(window.show||originalShow)?.(previous,false);setPage(previous);if(previous==="messages"&&typeof window.loadMyConversations==="function")void window.loadMyConversations();return;}
     if(active==="discover")return;
-    if(!window.currentUser&&!isPublic(active)){(window.show||originalShow)?.("auth",false);setPage("auth");loggedOut=true;}
+    if(!hasUser()&&!isPublic(active)){(window.show||originalShow)?.("auth",false);setPage("auth");loggedOut=true;}
   }
   addEventListener("popstate",event=>{void handleBack(event);});
   history.replaceState({tmBackNavigation:true,kind:"root",page:page()},"",path());

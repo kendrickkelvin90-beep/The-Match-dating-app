@@ -7,6 +7,7 @@ on:
       - native-android-captcha-handoff
       - native-android-supabase-recovery
       - native-android-auth-core
+      - native-android-member-experience
     paths:
       - "native-android/**"
       - ".github/workflows/native-android-foundation.yml"
@@ -14,6 +15,7 @@ on:
     branches:
       - native-android-foundation
       - native-android-captcha-handoff
+      - main
     paths:
       - "native-android/**"
       - ".github/workflows/native-android-foundation.yml"

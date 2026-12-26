@@ -10925,6 +10925,23 @@ function renderAdminMemberDirectory() {
   const flag=adminPromotionalFlagByMember.get(m.id);
   if(flag){const chip=document.createElement("span");chip.className="admin-member-chip status-suspended";chip.textContent="Pending review";chips.appendChild(chip);}
   card.append(avatar,main,chips);
+  // Make the full directory card open the member preview, not only the avatar.
+  card.tabIndex=0;
+  card.setAttribute("role","button");
+  card.setAttribute("aria-label","Open "+(m.display_name||"member")+" profile details");
+  card.style.cursor="pointer";
+  card.addEventListener("click",ev=>{
+    if(ev.target.closest("button,a,input,select,textarea,label"))return;
+    openAdminMemberPreview(m);
+  });
+  card.addEventListener("keydown",ev=>{
+    if((ev.key==="Enter"||ev.key===" ")&&ev.target===card){
+      ev.preventDefault();
+      openAdminMemberPreview(m);
+    }
+  });
+  name.style.cursor="pointer";
+  name.title="Open member details";
   if(adminMemberDirectoryFilter==="flagged"&&flag){
     const flagInfo=document.createElement("p");flagInfo.className="admin-member-meta";flagInfo.style.gridColumn="1/-1";
     flagInfo.textContent="Reason: "+flag.reason+(flag.note?" · "+flag.note:"")+" · Flagged by: "+(adminFlaggedByNames.get(flag.flagged_by)||"Member");

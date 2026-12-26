@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.sp
 import com.beyondthebinary.match.auth.RegistrationAnswers
 
 private val AuthGold = Color(0xFFD5B36A)
-private val AuthCream = Color(0xFFF5F0E8)
-private val AuthMuted = Color(0xFFAAA2A8)
+private val MaterialTheme.colorScheme.onBackground = Color(0xFFF5F0E8)
+private val MaterialTheme.colorScheme.onSurfaceVariant = Color(0xFFAAA2A8)
 
 @Composable
 fun MatchLogo(modifier: Modifier = Modifier, height: Dp = 150.dp) {
@@ -74,8 +74,8 @@ fun NativeLoginScreen(
     ) {
         MatchLogo(modifier = Modifier.fillMaxWidth(), height = 132.dp)
         Spacer(Modifier.height(18.dp))
-        Text("Welcome back", color = AuthCream, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text("Sign in securely to continue.", color = AuthMuted, fontSize = 14.sp)
+        Text("Welcome back", color = MaterialTheme.colorScheme.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("Sign in securely to continue.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
         Spacer(Modifier.height(24.dp))
         OutlinedTextField(
             value = email, onValueChange = { email = it.trim() }, modifier = Modifier.fillMaxWidth(),
@@ -98,10 +98,10 @@ fun NativeLoginScreen(
             onClick = { onSubmit(email, password) },
             enabled = !busy && email.contains("@") && password.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = Color(0xFF09070A))
+            colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text(if (busy) "Signing in…" else "Sign in", fontWeight = FontWeight.SemiBold) }
         TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Back", color = AuthCream)
+            Text("Back", color = MaterialTheme.colorScheme.onBackground)
         }
     }
 }
@@ -149,8 +149,8 @@ fun NativeSignupScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         MatchLogo(modifier = Modifier.fillMaxWidth(), height = 120.dp)
-        Text("Create your account", color = AuthCream, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Quick account setup. Your orientation answer stays private and is never inferred from your gender.", color = AuthMuted, fontSize = 13.sp)
+        Text("Create your account", color = MaterialTheme.colorScheme.onBackground, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Quick account setup. Your orientation answer stays private and is never inferred from your gender.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         OutlinedTextField(email, { email = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("Email address") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
         OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -191,10 +191,10 @@ fun NativeSignupScreen(
             },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = Color(0xFF09070A))
+            colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text(if (busy) "Preparing secure signup…" else "Create account", fontWeight = FontWeight.SemiBold) }
         TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Back", color = AuthCream)
+            Text("Back", color = MaterialTheme.colorScheme.onBackground)
         }
     }
 }
@@ -203,10 +203,10 @@ fun NativeSignupScreen(
 private fun ChoiceField(label: String, value: String, options: List<String>, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column {
-        Text(label, color = AuthMuted, fontSize = 12.sp)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         Box {
             OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(value.ifBlank { "Choose an option" }, color = AuthCream)
+                Text(value.ifBlank { "Choose an option" }, color = MaterialTheme.colorScheme.onBackground)
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 options.forEach { option ->
@@ -224,7 +224,7 @@ private fun ChoiceField(label: String, value: String, options: List<String>, onS
 private fun ConsentRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        Text(label, color = AuthCream, fontSize = 12.sp)
+        Text(label, color = MaterialTheme.colorScheme.onBackground, fontSize = 12.sp)
     }
 }
 
@@ -248,12 +248,12 @@ fun NativeSignedInScreen(email: String?, onSignOut: () -> Unit) {
     ) {
         MatchLogo(modifier = Modifier.fillMaxWidth(), height = 130.dp)
         Spacer(Modifier.height(16.dp))
-        Text("You're signed in", color = AuthCream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text(email.orEmpty(), color = AuthMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text("You're signed in", color = MaterialTheme.colorScheme.onBackground, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(email.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(22.dp))
-        Text("Your secure account connection is active. Member discovery, profiles and chat are the next native modules.", color = AuthMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
+        Text("Your secure account connection is active. Member discovery, profiles and chat are the next native modules.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = Color(0xFF09070A))) {
+        Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = MaterialTheme.colorScheme.onPrimary)) {
             Text("Sign out")
         }
     }

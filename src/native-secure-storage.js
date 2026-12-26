@@ -49,7 +49,7 @@ const adapter = {
   },
   async setTheme(theme) {
     const plugin = await nativePlugin();
-    if (plugin) await plugin.setTheme({ theme: theme === "light" || theme === "dark" ? theme : "system" });
+    if (plugin) await plugin.setLaunchTheme({ theme: theme === "light" || theme === "dark" ? theme : "system" });
   },
   async setLaunchTheme(theme) {
     const plugin = await nativePlugin();

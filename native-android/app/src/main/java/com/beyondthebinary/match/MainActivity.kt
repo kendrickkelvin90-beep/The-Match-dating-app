@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.util.Base64
 import android.util.Patterns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -51,6 +52,8 @@ import com.beyondthebinary.match.auth.RegistrationAnswers
 import com.beyondthebinary.match.auth.MemberRestrictedException
 import com.beyondthebinary.match.auth.SignUpResult
 import com.beyondthebinary.match.auth.SupabaseAuth
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 private val MatchBlack = Color(0xFF09070A)
 private val MatchGold = Color(0xFFD5B36A)
@@ -81,6 +84,7 @@ class MainActivity : ComponentActivity() {
         applySystemBarTheme(lightTheme.value)
 
         handlePasswordRecoveryLink(intent)
+        handleGoogleOAuthLink(intent)
         restoreSession()
 
         setContent {
@@ -97,6 +101,7 @@ class MainActivity : ComponentActivity() {
                     authBusy = authBusy.value,
                     onLogin = ::startLogin,
                     onSignup = ::startSignup,
+                    onGoogleSignIn = ::startGoogleSignIn,
                     onStartPasswordReset = ::startPasswordReset,
                     onWebsiteSignOut = ::handleWebsiteSignOut,
                     onSessionUpdated = ::persistWebsiteSession,
@@ -113,6 +118,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handlePasswordRecoveryLink(intent)
+        handleGoogleOAuthLink(intent)
     }
 
     override fun onDestroy() {
@@ -211,6 +217,68 @@ class MainActivity : ComponentActivity() {
                 completeMemberBootstrap(session, "Signed in successfully.")
             }.onFailure { error ->
                 showAuthStatus(error.message ?: "We couldn't sign you in. Please try again.", true)
+            }
+        }
+    }
+
+    private fun startGoogleSignIn() {
+        val verifierBytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        val verifier = Base64.encodeToString(
+            verifierBytes,
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+        val challenge = Base64.encodeToString(
+            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+        getSharedPreferences("match_google_oauth", MODE_PRIVATE).edit()
+            .putString("code_verifier", verifier)
+            .putLong("created_at", System.currentTimeMillis())
+            .apply()
+
+        val authorizeUrl = Uri.parse(BuildConfig.SUPABASE_URL.trimEnd('/') + "/auth/v1/authorize")
+            .buildUpon()
+            .appendQueryParameter("provider", "google")
+            .appendQueryParameter("redirect_to", "thematch://oauth-callback")
+            .appendQueryParameter("code_challenge", challenge)
+            .appendQueryParameter("code_challenge_method", "s256")
+            .build()
+        showAuthStatus("Opening Google sign-in…")
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, authorizeUrl)) }
+            .onFailure { showAuthStatus("Couldn't open Google sign-in. Please try again.", true) }
+    }
+
+    private fun handleGoogleOAuthLink(callbackIntent: Intent?) {
+        val data = callbackIntent?.data ?: return
+        if (!data.scheme.equals("thematch", true) || !data.host.equals("oauth-callback", true)) return
+
+        val preferences = getSharedPreferences("match_google_oauth", MODE_PRIVATE)
+        val verifier = preferences.getString("code_verifier", null)
+        val createdAt = preferences.getLong("created_at", 0L)
+        preferences.edit().clear().apply()
+
+        val providerError = data.getQueryParameter("error_description")
+            ?: data.getQueryParameter("error")
+        if (!providerError.isNullOrBlank()) {
+            showAuthStatus("Google sign-in failed: " + providerError.take(180), true)
+            return
+        }
+        val code = data.getQueryParameter("code")
+        if (code.isNullOrBlank() || verifier.isNullOrBlank() ||
+            createdAt <= 0L || System.currentTimeMillis() - createdAt > 5 * 60 * 1000L
+        ) {
+            showAuthStatus("This Google sign-in link expired. Please try again.", true)
+            return
+        }
+
+        authBusy.value = true
+        showAuthStatus("Finishing secure Google sign-in…")
+        supabaseAuth.exchangeOAuthCode(code, verifier) { result ->
+            authBusy.value = false
+            result.onSuccess { session ->
+                completeMemberBootstrap(session, "Signed in with Google.")
+            }.onFailure { error ->
+                showAuthStatus(error.message ?: "Google sign-in couldn't be completed. Please try again.", true)
             }
         }
     }
@@ -396,6 +464,7 @@ private fun MatchNativeApp(
     authBusy: Boolean,
     onLogin: (String, String) -> Unit,
     onSignup: (String, String, RegistrationAnswers) -> Unit,
+    onGoogleSignIn: () -> Unit,
     onStartPasswordReset: (String) -> Unit,
     onWebsiteSignOut: () -> Unit,
     onSessionUpdated: (AuthSession) -> Unit,
@@ -451,7 +520,8 @@ private fun MatchNativeApp(
                     onSubmit = onLogin,
                     message = authMessage,
                     isError = authMessageIsError,
-                    busy = authBusy
+                    busy = authBusy,
+                    onGoogleSignIn = onGoogleSignIn
                 )
             }
             composable("signup") {
@@ -460,7 +530,8 @@ private fun MatchNativeApp(
                     onSubmit = onSignup,
                     message = authMessage,
                     isError = authMessageIsError,
-                    busy = authBusy
+                    busy = authBusy,
+                    onGoogleSignIn = onGoogleSignIn
                 )
             }
             composable("forgot-password") {

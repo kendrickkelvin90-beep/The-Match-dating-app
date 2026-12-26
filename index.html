@@ -8744,12 +8744,18 @@ window.addEventListener("unhandledrejection", function(event) {
 });
 
 const SITE_URL=window.location.origin;
+const matchAuthStorage = window.MATCHSecureAuthStorage ||
+  (window.Capacitor?.isNativePlatform?.() ? {
+    async getItem() { throw new Error("Android secure session storage is unavailable."); },
+    async setItem() { throw new Error("Android secure session storage is unavailable."); },
+    async removeItem() { throw new Error("Android secure session storage is unavailable."); }
+  } : undefined);
 const db=window.supabase.createClient(
 "https://rxbdmgzmwhjnkcclyrcq.supabase.co",
 "sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_",
 {
   auth: {
-    storage: window.MATCHSecureAuthStorage,
+    storage: matchAuthStorage,
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
@@ -13839,6 +13845,7 @@ status("profileStatus","Your profile is loaded. Check your details and save when
     show("discover", false);
     status("discoverStatus", "Finding people for you...");
   } else {
+    try { await window.MATCHSecureAuthStorage?.removeItem("theMatchProfileCache:" + user.id); } catch (_) {}
     show("profile", false);
     if (window.matchResumeProfileStep) window.matchResumeProfileStep();
     else window.__matchResumeProfileStepPending = true;
@@ -24824,7 +24831,8 @@ show("reset");
 (async function init() {
   try {
     const { data, error } = await db.auth.getSession();
-    if (error) throw error;
+    if (error && !data?.session) throw error;
+    if (error && data?.session) console.warn("Session refresh is unavailable; continuing with the saved session while offline:", error);
 
     if (data.session && data.session.user) {
       const user = data.session.user;

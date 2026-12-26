@@ -13605,6 +13605,39 @@ try {
   currentMemberGenderIdentity = "";
   currentMemberInterestedIn = "";
 }
+
+// When offline, restore the previously verified profile shell from encrypted device storage.
+if (!navigator.onLine) {
+  try {
+    const cached = JSON.parse(await window.MATCHSecureAuthStorage?.getItem("theMatchProfileCache:" + user.id) || "null");
+    if (cached?.ready === true) {
+      $("displayName").value = cached.displayName || "";
+      $("age").value = cached.age || "";
+      $("gender").value = cached.gender || "";
+      $("interest").value = cached.interest || "";
+      $("city").value = cached.city || "";
+      $("bio").value = cached.bio || "";
+      $("profilePronouns").value = cached.pronouns || "";
+      currentMemberCommunity = cached.community || "";
+      hasRequiredProfilePhotos = true;
+      show("discover", false);
+      status("discoverStatus", "You're offline. Your saved session is available; reconnect to load profiles.");
+      const offlineList = $("profileList");
+      offlineList?.replaceChildren();
+      if (offlineList) {
+        const skeleton = document.createElement("div");
+        skeleton.className = "tm-discover-card-skeleton";
+        skeleton.setAttribute("role", "status");
+        skeleton.setAttribute("aria-label", "Discover is waiting for a connection");
+        skeleton.innerHTML = '<div class="tm-discover-skeleton-photo"></div><div class="tm-discover-skeleton-copy"><i></i><i></i><i></i></div><div class="tm-discover-skeleton-actions"><i></i><i></i><i></i></div>';
+        offlineList.appendChild(skeleton);
+      }
+      return;
+    }
+  } catch (offlineRestoreError) {
+    console.warn("The offline profile shell could not be restored:", offlineRestoreError);
+  }
+}
 const queerRoleSection = $("queerRolePreferencesSection");
 if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbtq";
 
@@ -13787,6 +13820,21 @@ status("profileStatus","Your profile is loaded. Check your details and save when
     hasRequiredProfilePhotos && profileDetailsAreComplete();
 
   if (savedProfileIsReady) {
+    try {
+      await window.MATCHSecureAuthStorage?.setItem("theMatchProfileCache:" + user.id, JSON.stringify({
+        ready: true,
+        displayName: $("displayName").value,
+        age: $("age").value,
+        gender: $("gender").value,
+        interest: $("interest").value,
+        city: $("city").value,
+        bio: $("bio").value,
+        pronouns: $("profilePronouns").value,
+        community: currentMemberCommunity
+      }));
+    } catch (profileCacheError) {
+      console.warn("The Match profile cache could not be saved securely:", profileCacheError);
+    }
     try { localStorage.removeItem("theMatchProfileStep:" + user.id); } catch (_) {}
     show("discover", false);
     status("discoverStatus", "Finding people for you...");

@@ -15,6 +15,9 @@ const adapter = nativeAndroid
       },
       async removeItem(key) {
         await NativeSecureStorage.remove({ key: String(key) });
+      },
+      async setTheme(theme) {
+        await NativeSecureStorage.setTheme({ theme: theme === "light" || theme === "dark" ? theme : "system" });
       }
     }
   : {

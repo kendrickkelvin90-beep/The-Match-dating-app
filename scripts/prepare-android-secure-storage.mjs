@@ -193,7 +193,7 @@ if (!activity.includes("private void applySavedLaunchTheme()")) {
 `;
   activity = activity.replace(
     "public class MainActivity extends BridgeActivity {",
-    "public class MainActivity extends BridgeActivity {\\n" + launchThemeMethod
+    "public class MainActivity extends BridgeActivity {\n" + launchThemeMethod
   );
   if (!activity.includes("applySavedLaunchTheme();")) {
     activity = activity.replace("super.onCreate(savedInstanceState);", "applySavedLaunchTheme();\\n        super.onCreate(savedInstanceState);");
@@ -260,7 +260,7 @@ const launchVariants = `
     </style>
 `;
 if (!styles.includes("AppTheme.NoActionBarLaunchLight")) {
-  styles = styles.replace("</resources>", launchVariants + "\\n</resources>");
+  styles = styles.replace("</resources>", launchVariants + "\n</resources>");
 }
 fs.writeFileSync(stylesPath, styles);
 

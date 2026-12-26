@@ -41,12 +41,6 @@ if (isAndroid) {
   window.addEventListener("match:boot-ready", () => void hideNativeSplash(), { once: true });
   window.addEventListener("match:theme-changed", () => void applyNativeStatusBar());
   if (window.__matchBootReady === true) void hideNativeSplash();
-  window.setTimeout(() => {
-    if (!splashHidden) {
-      console.warn("The Match launch safety timeout released the native splash.");
-      void hideNativeSplash();
-    }
-  }, 20000);
 }
 
 function getDeviceId() {

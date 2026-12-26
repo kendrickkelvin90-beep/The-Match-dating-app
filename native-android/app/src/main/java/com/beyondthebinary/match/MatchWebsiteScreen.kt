@@ -41,8 +41,10 @@ private const val MATCH_ASSET_ORIGIN = "https://match.beyondthebinarymedia.onlin
 @Composable
 fun MatchWebsiteScreen(
     session: AuthSession,
+    lightTheme: Boolean,
     onWebsiteSignOut: () -> Unit,
-    onSessionUpdated: (AuthSession) -> Unit
+    onSessionUpdated: (AuthSession) -> Unit,
+    onThemeUpdated: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -102,8 +104,10 @@ fun MatchWebsiteScreen(
             createMatchWebView(
                 context = viewContext,
                 session = session,
+                lightTheme = lightTheme,
                 onWebsiteSignOut = onWebsiteSignOut,
                 onSessionUpdated = onSessionUpdated,
+                onThemeUpdated = onThemeUpdated,
                 onBackStackChanged = { canGoBack = it },
                 onRequestPushPermission = { target ->
                     coroutineScope.launch {
@@ -173,8 +177,10 @@ fun MatchWebsiteScreen(
 private fun createMatchWebView(
     context: Context,
     session: AuthSession,
+    lightTheme: Boolean,
     onWebsiteSignOut: () -> Unit,
     onSessionUpdated: (AuthSession) -> Unit,
+    onThemeUpdated: (Boolean) -> Unit,
     onBackStackChanged: (Boolean) -> Unit,
     onRequestPushPermission: (WebView) -> Unit,
     onChooseFiles: (ValueCallback<Array<Uri>>) -> Unit,
@@ -198,7 +204,7 @@ private fun createMatchWebView(
         settings.setSupportMultipleWindows(false)
         settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
 
-        WebViewCompat.addDocumentStartJavaScript(this, buildInitialSessionScript(session), setOf(MATCH_ASSET_ORIGIN))
+        WebViewCompat.addDocumentStartJavaScript(this, buildInitialSessionScript(session, lightTheme), setOf(MATCH_ASSET_ORIGIN))
         WebViewCompat.addWebMessageListener(this, "MatchNativeBridge", setOf(MATCH_ASSET_ORIGIN)) {
                 _, message, sourceOrigin, isMainFrame, _ ->
             if (!isMainFrame || sourceOrigin.host != MATCH_ASSET_HOST || sourceOrigin.scheme != "https") {
@@ -215,6 +221,7 @@ private fun createMatchWebView(
                     if (userId == session.userId) runCatching { OneSignal.login(userId) }
                 }
                 "push_permission" -> onRequestPushPermission(this)
+                "theme_changed" -> onThemeUpdated(payload.optString("theme") == "light")
                 "session" -> {
                     val updated = payload.optJSONObject("session")?.let { parseWebSession(it, session) }
                     if (updated != null) onSessionUpdated(updated)
@@ -281,11 +288,12 @@ private fun createMatchWebView(
     }
 }
 
-private fun buildInitialSessionScript(session: AuthSession): String {
+private fun buildInitialSessionScript(session: AuthSession, lightTheme: Boolean): String {
     val nativeSession = JSONObject()
         .put("access_token", session.accessToken)
         .put("refresh_token", session.refreshToken)
-    return "(function(){window.__MATCH_NATIVE_INITIAL_SESSION=" + nativeSession.toString() + ";})();"
+    val theme = JSONObject.quote(if (lightTheme) "light" else "dark")
+    return "(function(){window.__MATCH_NATIVE_INITIAL_SESSION=" + nativeSession.toString() + ";try{localStorage.setItem('theMatchTheme'," + theme + ");}catch(e){}})();"
 }
 
 private fun parseWebSession(value: JSONObject, previous: AuthSession): AuthSession? {

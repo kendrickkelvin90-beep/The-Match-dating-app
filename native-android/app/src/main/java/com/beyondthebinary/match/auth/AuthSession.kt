@@ -7,7 +7,8 @@ data class AuthSession(
     val tokenType: String,
     val expiresAtMillis: Long,
     val userId: String,
-    val email: String?
+    val email: String?,
+    val registrationAnswers: Map<String, String> = emptyMap()
 ) {
     fun isExpired(nowMillis: Long = System.currentTimeMillis(), safetyWindowMillis: Long = 60_000L): Boolean =
         expiresAtMillis <= nowMillis + safetyWindowMillis

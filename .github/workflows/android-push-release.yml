@@ -150,6 +150,26 @@ jobs:
           MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
         run: ./gradlew --no-daemon -I "$RUNNER_TEMP/match-signing.init.gradle" assembleRelease
 
+      - name: Verify signed APK identity and certificate
+        if: ${{ steps.signing.outputs.available == 'true' }}
+        working-directory: android
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          test -s "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          APP_ID="$("$APKANALYZER" manifest application-id "$APK")"
+          VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK")"
+          VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
+          echo "Application ID: $APP_ID"
+          echo "Version name: $VERSION_NAME"
+          echo "Version code: $VERSION_CODE"
+          test "$APP_ID" = "com.beyondthebinary.match"
+          test "$VERSION_NAME" = "1.0.1"
+          test "$VERSION_CODE" = "2"
+          echo "Signed APK identity and signature verification passed."
+ 
       - name: Upload signed release APK
         if: ${{ steps.signing.outputs.available == 'true' }}
         uses: actions/upload-artifact@v4

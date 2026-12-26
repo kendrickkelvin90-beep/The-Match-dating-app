@@ -112,7 +112,7 @@ fun MatchWebsiteScreen(
                         val status = if (accepted) "Push notifications are enabled on this device."
                             else "Notifications were not enabled. You can allow them in Android settings."
                         val buttonText = if (accepted) "Notifications enabled" else "Retry"
-                        val script = "(function(){var s=document.getElementById('pushNotificationStatus');if(s)s.textContent=" + "status" + ";var b=document.getElementById('enablePushNotifications');if(b){b.disabled=false;b.textContent=" + "buttonText" + ";}})();"
+                        val script = "(function(){var s=document.getElementById('pushNotificationStatus');if(s)s.textContent=" + JSONObject.quote(status) + ";var b=document.getElementById('enablePushNotifications');if(b){b.disabled=false;b.textContent=" + JSONObject.quote(buttonText) + ";}})();"
                         target.post { target.evaluateJavascript(script, null) }
                     }
                 },

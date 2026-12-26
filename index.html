@@ -4812,22 +4812,21 @@ body.light-theme #matchCelebrationPage .match-moment-actions .status{color:#5d45
   <script defer src="/firebase-push-client.js"></script>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  OneSignalDeferred.push(async function(OneSignal) {
-    try {
-      // Keep OneSignal on its own service-worker scope. Firebase Messaging
-      // owns /service-worker.js and its push subscription; sharing one
-      // PushManager subscription can make Firebase registration fail when
-      // the two providers use different VAPID keys.
-      await OneSignal.init({
-        appId: "c5deb192-536d-4498-ba4b-b973d50d5ba6",
-        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/push/onesignal/" },
-      });
-    } catch (error) {
-      console.error("OneSignal initialization/worker setup failed:", error);
-    }
-  });
+  if (!window.MatchNativeBridge) {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      try {
+        // Web browsers use the website's existing OneSignal worker.
+        await OneSignal.init({
+          appId: "c5deb192-536d-4498-ba4b-b973d50d5ba6",
+          serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/push/onesignal/" },
+        });
+      } catch (error) {
+        console.error("OneSignal initialization/worker setup failed:", error);
+      }
+    });
+  }
 </script>
 
 <style id="professional-stories-overrides">
@@ -13619,28 +13618,32 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
   window.matchModerationInterval = setInterval(() => {
     if (currentUser?.id === user.id) enforceMemberModeration(user);
   }, 45000);
-  // Associate this device's OneSignal push subscription with the signed-in Match member.
-  // This lets server-side notification events target only the intended member.
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  window.matchOneSignalIdentityReady = new Promise((resolve) => {
-    let settled = false;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(identityTimeout);
-      resolve(value);
-    };
-    const identityTimeout = setTimeout(() => finish(false), 7000);
-    window.OneSignalDeferred.push(async function (OneSignal) {
-      try {
-        await OneSignal.login(String(user.id));
-        finish(true);
-      } catch (pushIdentityError) {
-        console.warn("Push identity could not be linked:", pushIdentityError);
-        finish(false);
-      }
+  // The native Android shell links this same member ID through the Android OneSignal SDK.
+  // Keep the website's browser SDK path unchanged for normal web visitors.
+  if (window.MatchNativeBridge) {
+    window.matchOneSignalIdentityReady = Promise.resolve(true);
+  } else {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.matchOneSignalIdentityReady = new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(identityTimeout);
+        resolve(value);
+      };
+      const identityTimeout = setTimeout(() => finish(false), 7000);
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          await OneSignal.login(String(user.id));
+          finish(true);
+        } catch (pushIdentityError) {
+          console.warn("Push identity could not be linked:", pushIdentityError);
+          finish(false);
+        }
+      });
     });
-  });
+  }
   // Returning members are invited to move this device from OneSignal to
   // Firebase. If they already granted browser permission, the button will
   // register Firebase without showing another browser permission prompt.
@@ -24751,11 +24754,13 @@ if (event === "SIGNED_OUT") {
   currentUser = null;
   window.matchNativePushPendingUserId = "";
   window.matchNativePushLogout?.();
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  window.OneSignalDeferred.push(async function (OneSignal) {
-    try { await OneSignal.logout(); }
-    catch (pushLogoutError) { console.warn("Push identity could not be cleared:", pushLogoutError); }
-  });
+  if (!window.MatchNativeBridge) {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      try { await OneSignal.logout(); }
+      catch (pushLogoutError) { console.warn("Push identity could not be cleared:", pushLogoutError); }
+    });
+  }
 }
 if(event==="PASSWORD_RECOVERY"){
 $("resetForm").classList.add("hidden");

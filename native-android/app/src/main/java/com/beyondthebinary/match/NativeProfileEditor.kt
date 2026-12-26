@@ -136,11 +136,7 @@ fun NativeProfileEditor(session: AuthSession) {
                 color = Color(0xFFAAA2A8),
                 fontSize = 12.sp
             )
-            Text(
-                "Profile photo uploads are being connected separately; no photo is changed by this screen.",
-                color = Color(0xFFAAA2A8),
-                fontSize = 12.sp
-            )
+            NativeProfilePhotoManager(session = session)
         }
     }
 }

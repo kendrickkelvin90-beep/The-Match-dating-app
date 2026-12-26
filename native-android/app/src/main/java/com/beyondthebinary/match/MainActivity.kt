@@ -367,7 +367,7 @@ private fun MatchNativeApp(
     LaunchedEffect(session?.userId) {
         if (session != null && nav.currentDestination?.route != "signed-in") {
             nav.navigate("signed-in") {
-                popUpTo("welcome") { inclusive = false }
+                popUpTo("welcome") { inclusive = true }
                 launchSingleTop = true
             }
         } else if (session == null && nav.currentDestination?.route == "signed-in") {

@@ -44,8 +44,6 @@ import androidx.compose.ui.unit.sp
 import com.beyondthebinary.match.auth.RegistrationAnswers
 
 private val AuthGold = Color(0xFFD5B36A)
-private val MaterialTheme.colorScheme.onBackground = Color(0xFFF5F0E8)
-private val MaterialTheme.colorScheme.onSurfaceVariant = Color(0xFFAAA2A8)
 
 @Composable
 fun MatchLogo(modifier: Modifier = Modifier, height: Dp = 150.dp) {

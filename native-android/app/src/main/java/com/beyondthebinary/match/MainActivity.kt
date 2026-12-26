@@ -1,6 +1,5 @@
 package com.beyondthebinary.match
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -46,7 +45,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.beyondthebinary.match.auth.AuthSession
 import com.beyondthebinary.match.auth.AuthSessionStore
-import com.beyondthebinary.match.auth.CaptchaHandoff
 import com.beyondthebinary.match.auth.RegistrationAnswers
 import com.beyondthebinary.match.auth.MemberRestrictedException
 import com.beyondthebinary.match.auth.SignUpResult
@@ -56,13 +54,6 @@ private val MatchBlack = Color(0xFF09070A)
 private val MatchGold = Color(0xFFD5B36A)
 private val MatchCream = Color(0xFFF5F0E8)
 private val MatchMuted = Color(0xFFAAA2A8)
-
-private data class PendingSignup(
-    val email: String,
-    val password: String,
-    val answers: RegistrationAnswers
-)
-private data class PendingLogin(val email: String, val password: String)
 
 class MainActivity : ComponentActivity() {
     private val resetStatus = mutableStateOf<String?>(null)
@@ -76,13 +67,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var supabaseAuth: SupabaseAuth
     private lateinit var sessionStore: AuthSessionStore
-    private var pendingSignup: PendingSignup? = null
-    private var pendingLogin: PendingLogin? = null
     private val passwordRecoveryToken = mutableStateOf<String?>(null)
-
-    private val handoffPreferences by lazy {
-        getSharedPreferences("native_captcha_handoff", MODE_PRIVATE)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,11 +77,6 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.rgb(9, 7, 10)
         window.decorView.systemUiVisibility = 0
 
-        val isCallback = isCaptchaCallback(intent)
-        val callbackAction = handoffPreferences.getString("action", "recovery")
-        startOnRecovery.value = isCallback && callbackAction == "recovery"
-        startOnSignup.value = isCallback && callbackAction == "signup"
-        handleCaptchaCallback(intent)
         handlePasswordRecoveryLink(intent)
         restoreSession()
 
@@ -126,7 +106,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleCaptchaCallback(intent)
         handlePasswordRecoveryLink(intent)
     }
 
@@ -255,12 +234,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun isCaptchaCallback(callbackIntent: Intent?): Boolean {
-        val data = callbackIntent?.data ?: return false
-        return data.scheme.equals(CaptchaHandoff.CALLBACK_SCHEME, ignoreCase = true) &&
-            data.host.equals(CaptchaHandoff.CALLBACK_HOST, ignoreCase = true)
-    }
-
     private fun handlePasswordRecoveryLink(recoveryIntent: Intent?) {
         val data = recoveryIntent?.data ?: return
         if (!data.scheme.equals("thematch", true) || !data.host.equals("password-recovery", true)) return
@@ -277,72 +250,6 @@ class MainActivity : ComponentActivity() {
             showResetStatus(null)
         } else {
             showResetStatus("This password-reset link is invalid or expired. Request a new one.", true)
-        }
-    }
-
-    private fun handleCaptchaCallback(callbackIntent: Intent?) {
-        val callback = callbackIntent?.data ?: return
-        if (!callback.scheme.equals(CaptchaHandoff.CALLBACK_SCHEME, ignoreCase = true) ||
-            !callback.host.equals(CaptchaHandoff.CALLBACK_HOST, ignoreCase = true)
-        ) return
-
-        val expectedState = handoffPreferences.getString("state", null)
-        val createdAt = handoffPreferences.getLong("created_at", 0L)
-        val email = handoffPreferences.getString("email", null)
-        val action = handoffPreferences.getString("action", "recovery")
-        val token = expectedState?.let { CaptchaHandoff.readToken(callback.toString(), it) }
-
-        if (expectedState == null || email.isNullOrBlank() || token == null ||
-            !CaptchaHandoff.isFresh(createdAt, System.currentTimeMillis())
-        ) {
-            handoffPreferences.edit().clear().apply()
-            pendingSignup = null
-            authBusy.value = false
-            showResetStatus("That security check expired or could not be verified. Please start again.", true)
-            showAuthStatus("That security check expired or could not be verified. Please start again.", true)
-            return
-        }
-
-        // Consume the request state before any network call; callback tokens cannot be replayed.
-        handoffPreferences.edit().clear().apply()
-        if (action == "login") {
-            val login = pendingLogin
-            pendingLogin = null
-            if (login == null || !login.email.equals(email, ignoreCase = true)) {
-                authBusy.value = false
-                showAuthStatus("Your sign-in attempt expired. Please enter your details and try again.", true)
-                return
-            }
-            showAuthStatus("Security check complete. Signing you in…")
-            signIn(login.email, login.password, token)
-            return
-        }
-
-        if (action == "signup") {
-            val signup = pendingSignup
-            pendingSignup = null
-            if (signup == null || !signup.email.equals(email, ignoreCase = true)) {
-                authBusy.value = false
-                showAuthStatus("Your signup session expired. Please start creating your account again.", true)
-                return
-            }
-            showAuthStatus("Security check complete. Creating your account…")
-            supabaseAuth.signUp(signup.email, signup.password, signup.answers.toMetadata(), token) { result ->
-                authBusy.value = false
-                result.onSuccess(::handleSignupResult).onFailure { error ->
-                    showAuthStatus(error.message ?: "We couldn't create your account. Please try again.", true)
-                }
-            }
-            return
-        }
-
-        showResetStatus("Security check complete. Sending your reset request…")
-        supabaseAuth.requestPasswordReset(email, token, "thematch://password-recovery") { result ->
-            result.onSuccess {
-                showResetStatus("If the account exists, a reset email has been sent. Check your inbox and spam.")
-            }.onFailure { error ->
-                showResetStatus(error.message ?: "We couldn't send the reset request. Please try again.", true)
-            }
         }
     }
 

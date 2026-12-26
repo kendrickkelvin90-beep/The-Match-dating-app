@@ -62,7 +62,8 @@ fun NativeLoginScreen(
     onSubmit: (String, String) -> Unit,
     message: String?,
     isError: Boolean,
-    busy: Boolean
+    busy: Boolean,
+    onGoogleSignIn: () -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -98,6 +99,10 @@ fun NativeLoginScreen(
             modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text(if (busy) "Signing in…" else "Sign in", fontWeight = FontWeight.SemiBold) }
+        Text("OR", modifier = Modifier.align(Alignment.CenterHorizontally), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        OutlinedButton(onClick = onGoogleSignIn, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Text("Continue with Google")
+        }
         TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text("Back", color = MaterialTheme.colorScheme.onBackground)
         }
@@ -110,7 +115,8 @@ fun NativeSignupScreen(
     onSubmit: (String, String, RegistrationAnswers) -> Unit,
     message: String?,
     isError: Boolean,
-    busy: Boolean
+    busy: Boolean,
+    onGoogleSignIn: () -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -191,6 +197,10 @@ fun NativeSignupScreen(
             modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text(if (busy) "Preparing secure signup…" else "Create account", fontWeight = FontWeight.SemiBold) }
+        Text("OR", modifier = Modifier.align(Alignment.CenterHorizontally), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        OutlinedButton(onClick = onGoogleSignIn, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Text("Continue with Google")
+        }
         TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text("Back", color = MaterialTheme.colorScheme.onBackground)
         }

@@ -9989,6 +9989,14 @@ function profileDetailsAreComplete() {
 }
 
 window.matchIsProfileReady = () => hasRequiredProfilePhotos && profileDetailsAreComplete();
+window.matchIsProfileStepOneReady = () => {
+  const displayName = $("displayName")?.value?.trim() || "";
+  const age = Number($("age")?.value);
+  const gender = $("gender")?.value?.trim() || "";
+  const interest = $("interest")?.value?.trim() || "";
+  return hasRequiredProfilePhotos && /[\\p{L}]/u.test(displayName) &&
+    Number.isFinite(age) && age >= 18 && age <= 120 && !!gender && !!interest;
+};
 
 function show(id, addToHistory = true) {
   const publicPages = ["welcome", "onboarding", "auth", "reset"];
@@ -27956,7 +27964,7 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
   const key=progressKey();
   let step=1;
   if(key){try{step=Number(localStorage.getItem(key)||1);}catch(_){}}
-  if(window.matchIsProfileReady?.()!==true) step=1;
+  if(window.matchIsProfileStepOneReady?.()!==true) step=1;
   showStep(Number.isInteger(step)&&step>=1&&step<=3?step:1);
   return current;
  };

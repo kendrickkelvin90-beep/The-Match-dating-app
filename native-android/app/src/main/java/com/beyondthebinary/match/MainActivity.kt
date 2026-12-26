@@ -3,6 +3,7 @@ package com.beyondthebinary.match
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.util.Patterns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +66,7 @@ class MainActivity : ComponentActivity() {
     private val authSession = mutableStateOf<AuthSession?>(null)
     private val startOnRecovery = mutableStateOf(false)
     private val startOnSignup = mutableStateOf(false)
+    private val lightTheme = mutableStateOf(true)
 
     private lateinit var supabaseAuth: SupabaseAuth
     private lateinit var sessionStore: AuthSessionStore
@@ -73,15 +76,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         supabaseAuth = SupabaseAuth()
         sessionStore = AuthSessionStore(this)
-        window.statusBarColor = android.graphics.Color.rgb(9, 7, 10)
-        window.navigationBarColor = android.graphics.Color.rgb(9, 7, 10)
-        window.decorView.systemUiVisibility = 0
+        lightTheme.value = getSharedPreferences("match_ui_preferences", MODE_PRIVATE)
+            .getBoolean("light_theme", true)
+        applySystemBarTheme(lightTheme.value)
 
         handlePasswordRecoveryLink(intent)
         restoreSession()
 
         setContent {
-            MatchNativeTheme {
+            MatchNativeTheme(lightTheme = lightTheme.value) {
                 MatchNativeApp(
                     session = authSession.value,
                     startOnRecovery = startOnRecovery.value,
@@ -97,7 +100,9 @@ class MainActivity : ComponentActivity() {
                     onStartPasswordReset = ::startPasswordReset,
                     onWebsiteSignOut = ::handleWebsiteSignOut,
                     onSessionUpdated = ::persistWebsiteSession,
-                    onUpdatePassword = ::updatePassword
+                    onUpdatePassword = ::updatePassword,
+                    isLightTheme = lightTheme.value,
+                    onToggleTheme = { setLightTheme(!lightTheme.value) }
                 )
             }
         }
@@ -112,6 +117,24 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         if (::supabaseAuth.isInitialized) supabaseAuth.close()
         super.onDestroy()
+    }
+
+    private fun setLightTheme(enabled: Boolean) {
+        lightTheme.value = enabled
+        getSharedPreferences("match_ui_preferences", MODE_PRIVATE).edit()
+            .putBoolean("light_theme", enabled)
+            .apply()
+        applySystemBarTheme(enabled)
+    }
+
+    private fun applySystemBarTheme(light: Boolean) {
+        val barColor = if (light) android.graphics.Color.rgb(247, 243, 236)
+            else android.graphics.Color.rgb(9, 7, 10)
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
+        window.decorView.systemUiVisibility = if (light) {
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        } else 0
     }
 
     private fun restoreSession() {
@@ -331,17 +354,32 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MatchNativeTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
+private fun MatchNativeTheme(lightTheme: Boolean, content: @Composable () -> Unit) {
+    val colors = if (lightTheme) {
+        lightColorScheme(
+            primary = Color(0xFF9B742E),
+            onPrimary = Color(0xFFFFFFFF),
+            background = Color(0xFFF7F3EC),
+            onBackground = Color(0xFF211B16),
+            surface = Color(0xFFFFFEFC),
+            onSurface = Color(0xFF211B16),
+            surfaceVariant = Color(0xFFECE5D9),
+            onSurfaceVariant = Color(0xFF71685D),
+            error = Color(0xFFB3261E)
+        )
+    } else {
+        darkColorScheme(
             primary = MatchGold,
             onPrimary = MatchBlack,
             background = MatchBlack,
+            onBackground = MatchCream,
             surface = Color(0xFF171218),
-            onSurface = MatchCream
-        ),
-        content = content
-    )
+            onSurface = MatchCream,
+            surfaceVariant = Color(0xFF241B24),
+            onSurfaceVariant = MatchMuted
+        )
+    }
+    MaterialTheme(colorScheme = colors, content = content)
 }
 
 @Composable
@@ -360,7 +398,9 @@ private fun MatchNativeApp(
     onStartPasswordReset: (String) -> Unit,
     onWebsiteSignOut: () -> Unit,
     onSessionUpdated: (AuthSession) -> Unit,
-    onUpdatePassword: (String, String, () -> Unit) -> Unit
+    onUpdatePassword: (String, String, () -> Unit) -> Unit,
+    isLightTheme: Boolean,
+    onToggleTheme: () -> Unit
 ) {
     val nav = rememberNavController()
     val initialRoute = when {
@@ -391,8 +431,9 @@ private fun MatchNativeApp(
         }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MatchBlack) {
-        NavHost(navController = nav, startDestination = initialRoute) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(modifier = Modifier.fillMaxSize()) {
+        NavHost(navController = nav, modifier = Modifier.fillMaxSize().padding(top = if (session == null) 52.dp else 0.dp), startDestination = initialRoute) {
             composable("welcome") {
                 WelcomeScreen(
                     onSignIn = { nav.navigate("login") },
@@ -453,6 +494,15 @@ private fun MatchNativeApp(
                 }
             }
         }
+        if (session == null) {
+            TextButton(
+                onClick = onToggleTheme,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 16.dp)
+            ) {
+                Text(if (isLightTheme) "Dark theme" else "Light theme", color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        }
     }
 }
 
@@ -464,14 +514,14 @@ private fun WelcomeScreen(
     messageIsError: Boolean
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().background(MatchBlack).padding(horizontal = 28.dp, vertical = 32.dp),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 28.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.weight(1f))
         MatchLogo(modifier = Modifier.fillMaxWidth(), height = 270.dp)
         Spacer(Modifier.height(12.dp))
-        Text("Meaningful connections begin here.", color = MatchMuted, fontSize = 16.sp, textAlign = TextAlign.Center)
+        Text("Meaningful connections begin here.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp, textAlign = TextAlign.Center)
         if (!message.isNullOrBlank()) {
             Spacer(Modifier.height(14.dp))
             Text(
@@ -486,7 +536,7 @@ private fun WelcomeScreen(
             onClick = onSignIn,
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MatchBlack)
+            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text("Sign in", fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(10.dp))
         Button(
@@ -516,7 +566,7 @@ private fun ForgotPasswordScreen(
     ) {
         MatchLogo(modifier = Modifier.fillMaxWidth(), height = 150.dp)
         Spacer(Modifier.height(18.dp))
-        Text("Reset your password", color = MatchCream, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Reset your password", color = MaterialTheme.colorScheme.onBackground, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         Text(
             "Enter the email address connected to your account. We'll help you request a secure reset link.",

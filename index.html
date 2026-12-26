@@ -21705,12 +21705,61 @@ if (conversationListNode && activeConversationNode instanceof HTMLElement) {
     await initialMessagesPromise;
 
   }catch(error){
-    status(
-      "chatPageStatus",
-      "Could not open conversation: " + friendly(error),
-      true
-    );
     console.error("Open chat failed:",error);
+
+    // CHAT_OPEN_RECOVERY_V2: an exception during DOM mounting must not leave
+    // the member on an empty Messages/Chat surface. Re-open the chat shell,
+    // restore the existing conversation node and show a visible recovery notice.
+    const chatPage = $("chatPage");
+    const chatContent = $("chatPageContent");
+    const conversation = $("activeConversation");
+    const messages = $("chatMessages");
+    const composer = $("chatComposer");
+    const input = $("chatMessageInput");
+    const sendButton = $("sendChatMessage");
+
+    if (chatPage) show("chatPage", false);
+    if (chatContent && conversation && conversation.parentElement !== chatContent) {
+      chatContent.replaceChildren(conversation);
+    }
+    if (conversation) {
+      conversation.classList.remove("hidden");
+      Object.assign(conversation.style, {
+        display: "flex", flexDirection: "column", flex: "1 1 auto",
+        width: "100%", minHeight: "0", height: "auto", overflow: "hidden"
+      });
+    }
+    if (messages) {
+      messages.classList.remove("hidden");
+      Object.assign(messages.style, {
+        display: "flex", flexDirection: "column", flex: "1 1 auto",
+        width: "100%", minHeight: "120px", height: "auto", overflowY: "auto"
+      });
+    }
+    if (composer) {
+      composer.classList.remove("hidden");
+      Object.assign(composer.style, {
+        display: "flex", flex: "0 0 auto", width: "100%",
+        minHeight: "56px", visibility: "visible"
+      });
+    }
+    if (input) {
+      input.classList.remove("hidden");
+      Object.assign(input.style, { display: "block", visibility: "visible", minWidth: "0" });
+    }
+    if (sendButton) {
+      sendButton.classList.remove("hidden");
+      Object.assign(sendButton.style, { display: "block", visibility: "visible" });
+    }
+
+    const statusNode = $("chatPageStatus");
+    if (statusNode) {
+      statusNode.textContent = "This conversation could not be opened. Please go back and try again.";
+      statusNode.style.display = "block";
+      statusNode.style.visibility = "visible";
+      statusNode.setAttribute("role", "alert");
+      statusNode.setAttribute("aria-live", "assertive");
+    }
   }
 }
 

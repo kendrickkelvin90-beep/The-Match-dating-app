@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.rgb(9, 7, 10)
         window.decorView.systemUiVisibility = 0
 
-        startOnRecovery.value = isCaptchaCallback(intent)
+        startOnRecovery.value = isCaptchaCallback(intent) && handoffPreferences.getString("action", "recovery") == "recovery"
         handleCaptchaCallback(intent)
         restoreSession()
 
@@ -135,8 +135,10 @@ class MainActivity : ComponentActivity() {
                         authSession.value = null
                     }
             }.onFailure {
-                sessionStore.clear()
+                // Keep the encrypted refresh token so a temporary network failure
+                // does not silently sign the member out. Retry on the next launch.
                 authSession.value = null
+                showAuthStatus("We couldn't refresh your session. Check your connection and sign in again.", true)
             }
         }
     }

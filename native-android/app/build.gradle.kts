@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val matchWebsiteAssetsDir = layout.buildDirectory.dir("generated/matchWebsiteAssets")
+
 android {
     namespace = "com.beyondthebinary.match"
     compileSdk = 35
@@ -27,6 +29,23 @@ android {
         compose = true
         buildConfig = true
     }
+
+    sourceSets.getByName("main").assets.srcDir(matchWebsiteAssetsDir)
+}
+
+val copyMatchWebsiteAssets by tasks.registering(Copy::class) {
+    val websiteBundle = rootProject.projectDir.parentFile.resolve("www")
+    from(websiteBundle)
+    into(matchWebsiteAssetsDir.map { it.dir("assets/match") })
+    doFirst {
+        require(websiteBundle.resolve("index.html").isFile) {
+            "The Match website bundle is missing. Run node copy-web.js from the repository root first."
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(copyMatchWebsiteAssets)
 }
 
 dependencies {
@@ -38,6 +57,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.navigation:navigation-compose:2.8.5")
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")

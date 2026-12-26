@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
             MatchNativeTheme {
                 MatchNativeApp(
                     session = authSession.value,
+                    auth = supabaseAuth,
                     startOnRecovery = startOnRecovery.value,
                     startOnSignup = startOnSignup.value,
                     resetMessage = resetStatus.value,
@@ -374,6 +375,7 @@ private fun MatchNativeTheme(content: @Composable () -> Unit) {
 @Composable
 private fun MatchNativeApp(
     session: AuthSession?,
+    auth: SupabaseAuth,
     startOnRecovery: Boolean,
     startOnSignup: Boolean,
     resetMessage: String?,
@@ -446,7 +448,9 @@ private fun MatchNativeApp(
                 )
             }
             composable("signed-in") {
-                NativeSignedInScreen(email = session?.email, onSignOut = onSignOut)
+                session?.let { memberSession ->
+                    NativeMemberHomeScreen(session = memberSession, auth = auth, onSignOut = onSignOut)
+                }
             }
         }
     }

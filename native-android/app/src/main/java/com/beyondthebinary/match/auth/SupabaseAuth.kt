@@ -35,7 +35,7 @@ class SupabaseAuth {
         val body = JSONObject()
             .put("email", email.trim())
             .put("password", password)
-            .put("data", metadata)
+            .put("data", JSONObject().put("registration_answers", metadata))
             .put("captcha_token", captchaToken)
 
         executeJson("/auth/v1/signup", body, null) { result ->

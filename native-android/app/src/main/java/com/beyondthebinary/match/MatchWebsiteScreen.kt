@@ -32,11 +32,12 @@ fun MatchWebsiteScreen(
     onSessionUpdated: (AuthSession) -> Unit
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
+    var canGoBack by remember { mutableStateOf(false) }
 
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { viewContext ->
-            createMatchWebView(viewContext, session, onWebsiteSignOut, onSessionUpdated).also { created ->
+            createMatchWebView(viewContext, session, onWebsiteSignOut, onSessionUpdated) { canGoBack = it }.also { created ->
                 webView = created
                 created.loadUrl("$MATCH_ASSET_ORIGIN/index.html")
             }
@@ -44,7 +45,7 @@ fun MatchWebsiteScreen(
         update = { }
     )
 
-    BackHandler(enabled = webView?.canGoBack() == true) { webView?.goBack() }
+    BackHandler(enabled = canGoBack) { webView?.goBack() }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -62,7 +63,8 @@ private fun createMatchWebView(
     context: Context,
     session: AuthSession,
     onWebsiteSignOut: () -> Unit,
-    onSessionUpdated: (AuthSession) -> Unit
+    onSessionUpdated: (AuthSession) -> Unit,
+    onBackStackChanged: (Boolean) -> Unit
 ): WebView {
     val assetLoader = WebViewAssetLoader.Builder()
         .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context))
@@ -97,12 +99,22 @@ private fun createMatchWebView(
         }
 
         webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) {
+                onBackStackChanged(view.canGoBack())
+            }
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                 assetLoader.shouldInterceptRequest(request.url)
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 if (uri.scheme == "https" && uri.host == MATCH_ASSET_HOST) return false
+                if (uri.scheme == "https" && uri.host == "match.beyondthebinarymedia.online") {
+                    val path = uri.encodedPath?.takeIf { it.isNotBlank() && it != "/" } ?: "/index.html"
+                    val localUri = uri.buildUpon().authority(MATCH_ASSET_HOST).encodedPath(path).build()
+                    view.loadUrl(localUri.toString())
+                    return true
+                }
                 if (uri.scheme == "https" || uri.scheme == "http") {
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -139,7 +151,7 @@ private fun parseWebSession(value: JSONObject, previous: AuthSession): AuthSessi
     val refreshToken = value.optString("refresh_token")
     val user = value.optJSONObject("user")
     val userId = user?.optString("id").orEmpty()
-    if (accessToken.isBlank() || refreshToken.isBlank() || userId.isBlank()) return null
+    if (accessToken.isBlank() || refreshToken.isBlank() || userId.isBlank() || userId != previous.userId) return null
     val expiresAtSeconds = value.optLong("expires_at").takeIf { it > 0L }
         ?: ((System.currentTimeMillis() / 1000L) + value.optLong("expires_in"))
     if (expiresAtSeconds <= 0L) return null

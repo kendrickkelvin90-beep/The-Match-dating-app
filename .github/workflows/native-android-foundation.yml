@@ -33,6 +33,17 @@ on:
       - native-android-auth-core
     paths:
       - "native-android/**"
+      - "index.html"
+      - "*.js"
+      - "*.css"
+      - "*.html"
+      - "*.json"
+      - "assets/**"
+      - "icons/**"
+      - "images/**"
+      - "fonts/**"
+      - "media/**"
+      - "uploads/**"
       - ".github/workflows/native-android-foundation.yml"
   workflow_dispatch:
 

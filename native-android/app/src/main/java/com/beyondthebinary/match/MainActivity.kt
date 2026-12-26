@@ -61,6 +61,7 @@ private data class PendingSignup(
     val password: String,
     val answers: RegistrationAnswers
 )
+private data class PendingLogin(val email: String, val password: String)
 
 class MainActivity : ComponentActivity() {
     private val resetStatus = mutableStateOf<String?>(null)
@@ -75,6 +76,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var supabaseAuth: SupabaseAuth
     private lateinit var sessionStore: AuthSessionStore
     private var pendingSignup: PendingSignup? = null
+    private var pendingLogin: PendingLogin? = null
+    private val passwordRecoveryToken = mutableStateOf<String?>(null)
 
     private val handoffPreferences by lazy {
         getSharedPreferences("native_captcha_handoff", MODE_PRIVATE)
@@ -93,6 +96,7 @@ class MainActivity : ComponentActivity() {
         startOnRecovery.value = isCallback && callbackAction == "recovery"
         startOnSignup.value = isCallback && callbackAction == "signup"
         handleCaptchaCallback(intent)
+        handlePasswordRecoveryLink(intent)
         restoreSession()
 
         setContent {
@@ -102,12 +106,13 @@ class MainActivity : ComponentActivity() {
                     auth = supabaseAuth,
                     startOnRecovery = startOnRecovery.value,
                     startOnSignup = startOnSignup.value,
+                    passwordRecoveryToken = passwordRecoveryToken.value,
                     resetMessage = resetStatus.value,
                     resetMessageIsError = resetStatusIsError.value,
                     authMessage = authStatus.value,
                     authMessageIsError = authStatusIsError.value,
                     authBusy = authBusy.value,
-                    onLogin = ::signIn,
+                    onLogin = ::startLogin,
                     onSignup = ::startSignup,
                     onStartPasswordReset = ::startPasswordReset,
                     onSignOut = ::signOut
@@ -120,6 +125,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleCaptchaCallback(intent)
+        handlePasswordRecoveryLink(intent)
     }
 
     override fun onDestroy() {
@@ -184,7 +190,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun signIn(emailInput: String, password: String) {
+    private fun startLogin(emailInput: String, password: String) {
+        val email = emailInput.trim()
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || password.isBlank()) {
+            showAuthStatus("Enter your email address and password.", true)
+            return
+        }
+        pendingLogin = PendingLogin(email, password)
+        val state = CaptchaHandoff.createState()
+        handoffPreferences.edit().putString("state", state)
+            .putLong("created_at", System.currentTimeMillis()).putString("email", email)
+            .putString("action", "login").apply()
+        authBusy.value = true
+        showAuthStatus("Complete the security check in your browser, then return to The Match.")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CaptchaHandoff.challengeUrl(state, usePreview = BuildConfig.DEBUG))))
+        } catch (_: ActivityNotFoundException) {
+            pendingLogin = null
+            handoffPreferences.edit().clear().apply()
+            authBusy.value = false
+            showAuthStatus("No browser is available to complete the security check.", true)
+        }
+    }
+
+    private fun signIn(emailInput: String, password: String, captchaToken: String) {
         startOnRecovery.value = false
         startOnSignup.value = false
         val email = emailInput.trim()
@@ -194,7 +223,7 @@ class MainActivity : ComponentActivity() {
         }
         authBusy.value = true
         showAuthStatus(null)
-        supabaseAuth.signIn(email, password) { result ->
+        supabaseAuth.signIn(email, password, captchaToken) { result ->
             authBusy.value = false
             result.onSuccess { session ->
                 completeMemberBootstrap(session, "Signed in successfully.")
@@ -272,6 +301,25 @@ class MainActivity : ComponentActivity() {
             data.host.equals(CaptchaHandoff.CALLBACK_HOST, ignoreCase = true)
     }
 
+    private fun handlePasswordRecoveryLink(recoveryIntent: Intent?) {
+        val data = recoveryIntent?.data ?: return
+        if (!data.scheme.equals("thematch", true) || !data.host.equals("password-recovery", true)) return
+        val fragment = data.encodedFragment ?: ""
+        val values = fragment.split("&").mapNotNull { part ->
+            val index = part.indexOf("=")
+            if (index <= 0) null else Uri.decode(part.substring(0, index)) to Uri.decode(part.substring(index + 1))
+        }.toMap()
+        val accessToken = values["access_token"]
+        if (values["type"] == "recovery" && !accessToken.isNullOrBlank()) {
+            passwordRecoveryToken.value = accessToken
+            startOnRecovery.value = false
+            startOnSignup.value = false
+            showResetStatus(null)
+        } else {
+            showResetStatus("This password-reset link is invalid or expired. Request a new one.", true)
+        }
+    }
+
     private fun handleCaptchaCallback(callbackIntent: Intent?) {
         val callback = callbackIntent?.data ?: return
         if (!callback.scheme.equals(CaptchaHandoff.CALLBACK_SCHEME, ignoreCase = true) ||
@@ -297,6 +345,19 @@ class MainActivity : ComponentActivity() {
 
         // Consume the request state before any network call; callback tokens cannot be replayed.
         handoffPreferences.edit().clear().apply()
+        if (action == "login") {
+            val login = pendingLogin
+            pendingLogin = null
+            if (login == null || !login.email.equals(email, ignoreCase = true)) {
+                authBusy.value = false
+                showAuthStatus("Your sign-in attempt expired. Please enter your details and try again.", true)
+                return
+            }
+            showAuthStatus("Security check complete. Signing you in…")
+            signIn(login.email, login.password, token)
+            return
+        }
+
         if (action == "signup") {
             val signup = pendingSignup
             pendingSignup = null
@@ -316,7 +377,7 @@ class MainActivity : ComponentActivity() {
         }
 
         showResetStatus("Security check complete. Sending your reset request…")
-        supabaseAuth.requestPasswordReset(email, token) { result ->
+        supabaseAuth.requestPasswordReset(email, token, "thematch://password-recovery") { result ->
             result.onSuccess {
                 showResetStatus("If the account exists, a reset email has been sent. Check your inbox and spam.")
             }.onFailure { error ->
@@ -378,6 +439,7 @@ private fun MatchNativeApp(
     auth: SupabaseAuth,
     startOnRecovery: Boolean,
     startOnSignup: Boolean,
+    passwordRecoveryToken: String?,
     resetMessage: String?,
     resetMessageIsError: Boolean,
     authMessage: String?,
@@ -390,6 +452,7 @@ private fun MatchNativeApp(
 ) {
     val nav = rememberNavController()
     val initialRoute = when {
+        passwordRecoveryToken != null -> "password-update"
         startOnRecovery -> "forgot-password"
         startOnSignup -> "signup"
         session != null -> "signed-in"
@@ -443,6 +506,28 @@ private fun MatchNativeApp(
                 ForgotPasswordScreen(
                     onBack = { nav.popBackStack() },
                     onSubmit = onStartPasswordReset,
+                    message = resetMessage,
+                    messageIsError = resetMessageIsError
+                )
+            }
+            composable("password-update") {
+                PasswordUpdateScreen(
+                    onSubmit = { password, confirm ->
+                        if (password.length < 8) showResetStatus("Your password must be at least 8 characters.", true)
+                        else if (password != confirm) showResetStatus("Your passwords do not match.", true)
+                        else {
+                            authBusy.value = true
+                            auth.updatePassword(passwordRecoveryToken.orEmpty(), password) { result ->
+                                authBusy.value = false
+                                result.onSuccess {
+                                    passwordRecoveryToken = null
+                                    showResetStatus("Your password has been updated. Return to sign in with your new password.")
+                                    nav.navigate("login") { popUpTo("welcome") { inclusive = false }; launchSingleTop = true }
+                                }.onFailure { error -> showResetStatus(error.message ?: "We couldn't update your password.", true) }
+                            }
+                        }
+                    },
+                    busy = authBusy,
                     message = resetMessage,
                     messageIsError = resetMessageIsError
                 )
@@ -551,3 +636,32 @@ private fun ForgotPasswordScreen(
         TextButton(onClick = onBack) { Text("Back", color = MatchCream) }
     }
 }
+
+@Composable
+private fun PasswordUpdateScreen(
+    onSubmit: (String, String) -> Unit,
+    busy: Boolean,
+    message: String?,
+    messageIsError: Boolean
+) {
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirm by rememberSaveable { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().background(MatchBlack).padding(24.dp), verticalArrangement = Arrangement.Center) {
+        MatchLogo(Modifier.fillMaxWidth(), 130.dp)
+        Text("Choose a new password", color = MatchCream, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(18.dp))
+        OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text("New password") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(confirm, { confirm = it }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text("Confirm new password") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        if (!message.isNullOrBlank()) Text(message, color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold)
+        Spacer(Modifier.height(18.dp))
+        Button(onClick = { onSubmit(password, confirm) }, enabled = !busy && password.isNotBlank() && confirm.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MatchBlack)) {
+            Text(if (busy) "Updating…" else "Save new password")
+        }
+    }
+}
+

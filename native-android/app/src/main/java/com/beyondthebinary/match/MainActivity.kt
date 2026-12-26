@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -473,6 +474,12 @@ private fun MatchNativeApp(
         }
     }
 
+    LaunchedEffect(passwordRecoveryToken) {
+        if (passwordRecoveryToken != null && nav.currentDestination?.route != "password-update") {
+            nav.navigate("password-update") { launchSingleTop = true }
+        }
+    }
+
     Surface(modifier = Modifier.fillMaxSize(), color = MatchBlack) {
         NavHost(navController = nav, startDestination = initialRoute) {
             composable("welcome") {
@@ -520,7 +527,6 @@ private fun MatchNativeApp(
                             auth.updatePassword(passwordRecoveryToken.orEmpty(), password) { result ->
                                 authBusy.value = false
                                 result.onSuccess {
-                                    passwordRecoveryToken = null
                                     showResetStatus("Your password has been updated. Return to sign in with your new password.")
                                     nav.navigate("login") { popUpTo("welcome") { inclusive = false }; launchSingleTop = true }
                                 }.onFailure { error -> showResetStatus(error.message ?: "We couldn't update your password.", true) }
@@ -651,10 +657,10 @@ private fun PasswordUpdateScreen(
         Text("Choose a new password", color = MatchCream, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(18.dp))
         OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("New password") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+            label = { Text("New password") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(confirm, { confirm = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Confirm new password") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+            label = { Text("Confirm new password") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
         if (!message.isNullOrBlank()) Text(message, color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold)
         Spacer(Modifier.height(18.dp))
         Button(onClick = { onSubmit(password, confirm) }, enabled = !busy && password.isNotBlank() && confirm.isNotBlank(),

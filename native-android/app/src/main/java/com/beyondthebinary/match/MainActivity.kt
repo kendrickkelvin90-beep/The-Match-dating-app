@@ -193,39 +193,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startLogin(emailInput: String, password: String) {
+        startOnRecovery.value = false
+        startOnSignup.value = false
         val email = emailInput.trim()
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || password.isBlank()) {
             showAuthStatus("Enter your email address and password.", true)
             return
         }
-        pendingLogin = PendingLogin(email, password)
-        val state = CaptchaHandoff.createState()
-        handoffPreferences.edit().putString("state", state)
-            .putLong("created_at", System.currentTimeMillis()).putString("email", email)
-            .putString("action", "login").apply()
-        authBusy.value = true
-        showAuthStatus("Complete the security check in your browser, then return to The Match.")
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CaptchaHandoff.challengeUrl(state, usePreview = BuildConfig.DEBUG))))
-        } catch (_: ActivityNotFoundException) {
-            pendingLogin = null
-            handoffPreferences.edit().clear().apply()
-            authBusy.value = false
-            showAuthStatus("No browser is available to complete the security check.", true)
-        }
-    }
-
-    private fun signIn(emailInput: String, password: String, captchaToken: String) {
-        startOnRecovery.value = false
-        startOnSignup.value = false
-        val email = emailInput.trim()
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || password.isBlank()) {
-            showAuthStatus("Enter your email address and password.", isError = true)
-            return
-        }
         authBusy.value = true
         showAuthStatus(null)
-        supabaseAuth.signIn(email, password, captchaToken) { result ->
+        supabaseAuth.signIn(email, password) { result ->
             authBusy.value = false
             result.onSuccess { session ->
                 completeMemberBootstrap(session, "Signed in successfully.")
@@ -249,25 +226,13 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        pendingSignup = PendingSignup(email, password, answers)
-        val state = CaptchaHandoff.createState()
-        handoffPreferences.edit()
-            .putString("state", state)
-            .putLong("created_at", System.currentTimeMillis())
-            .putString("email", email)
-            .putString("action", "signup")
-            .apply()
         authBusy.value = true
-        showAuthStatus("Complete the security check in your browser, then return to The Match.")
-        try {
-            startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(CaptchaHandoff.challengeUrl(state, usePreview = BuildConfig.DEBUG)))
-            )
-        } catch (_: ActivityNotFoundException) {
-            pendingSignup = null
-            handoffPreferences.edit().clear().apply()
+        showAuthStatus(null)
+        supabaseAuth.signUp(email, password, answers.toMetadata()) { result ->
             authBusy.value = false
-            showAuthStatus("No browser is available to complete the security check.", true)
+            result.onSuccess(::handleSignupResult).onFailure { error ->
+                showAuthStatus(error.message ?: "We couldn't create your account. Please try again.", true)
+            }
         }
     }
 
@@ -278,22 +243,15 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        val state = CaptchaHandoff.createState()
-        handoffPreferences.edit()
-            .putString("state", state)
-            .putLong("created_at", System.currentTimeMillis())
-            .putString("email", email)
-            .putString("action", "recovery")
-            .apply()
-
-        showResetStatus("Complete the security check in your browser, then return to The Match.")
-        try {
-            startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(CaptchaHandoff.challengeUrl(state, usePreview = BuildConfig.DEBUG)))
-            )
-        } catch (_: ActivityNotFoundException) {
-            handoffPreferences.edit().clear().apply()
-            showResetStatus("No browser is available to complete the security check.", isError = true)
+        authBusy.value = true
+        showResetStatus("Sending your password-reset email…")
+        supabaseAuth.requestPasswordReset(email, "thematch://password-recovery") { result ->
+            authBusy.value = false
+            result.onSuccess {
+                showResetStatus("If the account exists, a reset email has been sent. Check your inbox and spam.")
+            }.onFailure { error ->
+                showResetStatus(error.message ?: "We couldn't send the reset request. Please try again.", true)
+            }
         }
     }
 
@@ -654,9 +612,9 @@ private fun ForgotPasswordScreen(
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MatchBlack)
-        ) { Text("Continue to security check", fontWeight = FontWeight.SemiBold) }
+        ) { Text("Send reset link", fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(12.dp))
-        Text("Only the CAPTCHA opens in your browser. You never enter your password there.", color = MatchMuted, fontSize = 12.sp)
+        Text("We’ll send a secure password-reset link to your email.", color = MatchMuted, fontSize = 12.sp)
         if (!message.isNullOrBlank()) {
             Spacer(Modifier.height(18.dp))
             Text(message, color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold, fontSize = 13.sp)

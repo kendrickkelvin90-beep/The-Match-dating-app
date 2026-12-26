@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: native-android-foundation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Test and build native Compose preview

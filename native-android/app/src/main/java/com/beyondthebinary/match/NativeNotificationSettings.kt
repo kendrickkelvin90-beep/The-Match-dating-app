@@ -3,6 +3,29 @@ package com.beyondthebinary.match
 import android.os.Handler
 import android.os.Looper
 import com.beyondthebinary.match.BuildConfig
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.beyondthebinary.match.auth.AuthSession
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,7 +34,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.Executors
 
-private data class MemberNotificationPreferences(
+private val NotifyGold = Color(0xFFD5B36A)\nprivate val NotifyCream = Color(0xFFF5F0E8)\nprivate val NotifyMuted = Color(0xFFAAA2A8)\nprivate val NotifySurface = Color(0xFF171218)\n\nprivate data class MemberNotificationPreferences(
     val matches: Boolean = true,
     val likes: Boolean = true,
     val messages: Boolean = true
@@ -114,10 +137,10 @@ fun NativeNotificationSettingsScreen(session: AuthSession) {
         modifier = Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Notification preferences", color = MemberCream, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        Text("Choose which updates The Match can send you.", color = MemberMuted, fontSize = 13.sp)
+        Text("Notification preferences", color = NotifyCream, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("Choose which updates The Match can send you.", color = NotifyMuted, fontSize = 13.sp)
         if (loading) {
-            CircularProgressIndicator(color = MemberGold)
+            CircularProgressIndicator(color = NotifyGold)
         } else {
             NotificationPreferenceRow("Matches", "Updates when you make a new connection.", preferences.matches) {
                 preferences = preferences.copy(matches = it)
@@ -157,7 +180,7 @@ private fun NotificationPreferenceRow(title: String, description: String, checke
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MemberSurface)
+        colors = CardDefaults.cardColors(containerColor = NotifySurface)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),

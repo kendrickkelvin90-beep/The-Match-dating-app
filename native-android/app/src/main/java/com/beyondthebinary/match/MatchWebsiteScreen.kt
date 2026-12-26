@@ -22,7 +22,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,8 +29,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import com.beyondthebinary.match.auth.AuthSession
-import com.onesignal.OneSignal
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 private const val MATCH_ASSET_HOST = "match.beyondthebinarymedia.online"
@@ -47,7 +44,6 @@ fun MatchWebsiteScreen(
     onThemeUpdated: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
     var pendingFileChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
@@ -110,14 +106,10 @@ fun MatchWebsiteScreen(
                 onThemeUpdated = onThemeUpdated,
                 onBackStackChanged = { canGoBack = it },
                 onRequestPushPermission = { target ->
-                    coroutineScope.launch {
-                        val accepted = runCatching { OneSignal.Notifications.requestPermission(true) }.getOrDefault(false)
-                        val status = if (accepted) "Android notification permission is on. Delivery still needs Firebase FCM setup for The Match."
-                            else "Notifications were not enabled. You can allow them in Android settings."
-                        val buttonText = if (accepted) "Permission granted" else "Retry"
-                        val script = "(function(){var s=document.getElementById('pushNotificationStatus');if(s)s.textContent=" + JSONObject.quote(status) + ";var b=document.getElementById('enablePushNotifications');if(b){b.disabled=false;b.textContent=" + JSONObject.quote(buttonText) + ";}})();"
-                        target.post { target.evaluateJavascript(script, null) }
-                    }
+                    OneSignalManager.checkPushRegistration()
+                    val status = "Android notification setup is handled by the system prompt. If notifications are blocked, enable them in Android settings."
+                    val script = "(function(){var s=document.getElementById('pushNotificationStatus');if(s)s.textContent=" + JSONObject.quote(status) + ";})()"
+                    target.post { target.evaluateJavascript(script, null) }
                 },
                 onChooseFiles = { callback ->
                     pendingFileChooser?.onReceiveValue(null)
@@ -215,10 +207,10 @@ private fun createMatchWebView(
                 ?: return@addWebMessageListener
             when (payload.optString("type")) {
                 "signed_out" -> onWebsiteSignOut()
-                "push_logout" -> runCatching { OneSignal.logout() }
+                "push_logout" -> OneSignalManager.logout()
                 "push_login" -> {
                     val userId = payload.optString("userId")
-                    if (userId == session.userId) runCatching { OneSignal.login(userId) }
+                    if (userId == session.userId) OneSignalManager.login(userId)
                 }
                 "push_permission" -> onRequestPushPermission(this)
                 "theme_changed" -> onThemeUpdated(payload.optString("theme") == "light")

@@ -8758,23 +8758,13 @@ if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === 
   // subscription rather than the browser-only Firebase service-worker flow.
   // The one-time push registration check is complete; keep its diagnostic UI
   // out of the member-facing Android preview while preserving browser web push.
-  const nativePushCheckButton = document.getElementById("testFirebasePush");
-  const nativePushCheckStatus = document.getElementById("firebaseTestPushStatus");
-  if (nativePushCheckButton) nativePushCheckButton.hidden = true;
-  if (nativePushCheckStatus) nativePushCheckStatus.hidden = true;
+  // The native app has already completed the OneSignal registration check.
+  // Remove the browser/Firebase test control entirely: it is not a native push
+  // test and must not invoke the old subscription diagnostic in the APK.
+  document.getElementById("testFirebasePush")?.remove();
+  document.getElementById("firebaseTestPushStatus")?.remove();
 
   document.addEventListener("click", (event) => {
-    const testButton = event.target?.closest?.("#testFirebasePush");
-    if (testButton) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      testButton.disabled = true;
-      testButton.textContent = "Checking...";
-      const testStatus = document.getElementById("firebaseTestPushStatus");
-      if (testStatus) testStatus.textContent = "Checking this device's native OneSignal subscription...";
-      window.MatchNativeBridge.postMessage(JSON.stringify({ type: "push_status" }));
-      return;
-    }
     const button = event.target?.closest?.("#enablePushNotifications");
     if (!button) return;
     event.preventDefault();

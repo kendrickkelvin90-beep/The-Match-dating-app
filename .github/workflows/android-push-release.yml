@@ -106,6 +106,16 @@ jobs:
           test -s "$APK"
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --print-certs "$APK"
+          APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          APP_ID="$("$APKANALYZER" manifest application-id "$APK")"
+          VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK")"
+          VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
+          echo "Application ID: $APP_ID"
+          echo "Version name: $VERSION_NAME"
+          echo "Version code: $VERSION_CODE"
+          test "$APP_ID" = "com.beyondthebinary.match"
+          test "$VERSION_NAME" = "1.0.2"
+          test "$VERSION_CODE" = "3"
 
       - name: Upload debug preview APK
         uses: actions/upload-artifact@v4

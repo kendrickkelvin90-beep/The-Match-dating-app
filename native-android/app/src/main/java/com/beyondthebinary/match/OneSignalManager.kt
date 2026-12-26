@@ -1,7 +1,12 @@
 package com.beyondthebinary.match
 
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
+import android.net.Uri
+import android.os.Build
 import java.lang.ref.WeakReference
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
@@ -44,6 +49,7 @@ object OneSignalManager {
     fun initialize(context: Context) {
         if (initialized) return
 
+        createMatchNotificationChannels(context.applicationContext)
         OneSignal.initWithContext(context.applicationContext, APP_ID)
         OneSignal.Debug.logLevel = LogLevel.VERBOSE
 
@@ -63,6 +69,43 @@ object OneSignalManager {
         initialized = true
 
         Log.i("MatchOneSignal", "Initialized OneSignal SDK")
+    }
+
+    /**
+     * Register stable Android channels before OneSignal receives a push.
+     * Message alerts use the soft wooden tick; match/like alerts use the
+     * three-note Match Spark. The server already selects these channel IDs.
+     */
+    private fun createMatchNotificationChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val messageSound = Uri.parse("android.resource://${context.packageName}/raw/match_message_tick")
+        val matchSound = Uri.parse("android.resource://${context.packageName}/raw/match_spark")
+
+        fun channel(
+            id: String,
+            name: String,
+            description: String,
+            importance: Int,
+            sound: Uri?
+        ) = NotificationChannel(id, name, importance).apply {
+            this.description = description
+            enableVibration(true)
+            setShowBadge(true)
+            setSound(sound, if (sound == null) null else audioAttributes)
+        }
+
+        manager.createNotificationChannels(listOf(
+            channel("match_messages", "Messages", "Direct message alerts", NotificationManager.IMPORTANCE_HIGH, messageSound),
+            channel("match_messages_silent", "Messages (silent)", "Direct message alerts without sound", NotificationManager.IMPORTANCE_HIGH, null),
+            channel("match_matches", "Matches and likes", "New matches and likes", NotificationManager.IMPORTANCE_HIGH, matchSound),
+            channel("match_matches_silent", "Matches and likes (silent)", "Match and like alerts without sound", NotificationManager.IMPORTANCE_HIGH, null),
+            channel("match_general", "General", "Other account and app updates", NotificationManager.IMPORTANCE_DEFAULT, null)
+        ))
     }
 
     fun login(externalUserId: String) {

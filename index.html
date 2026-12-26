@@ -24853,7 +24853,7 @@ show("reset");
 (async function init() {
   try {
     const { data, error } = await db.auth.getSession();
-    if (error && !data?.session) throw error;
+    if (error && (navigator.onLine || !data?.session)) throw error;
     if (error && data?.session) console.warn("Session refresh is unavailable; continuing with the saved session while offline:", error);
 
     if (data.session && data.session.user) {

@@ -99,7 +99,7 @@ public class MatchSecureStoragePlugin extends Plugin {
             result.put("value", stored == null ? JSONObject.NULL : decrypt(stored));
             call.resolve(result);
         } catch (Exception error) {
-            prefs().edit().remove(key).apply();
+            prefs().edit().remove(key).commit();
             call.reject("Secure session storage could not be read.", error);
         }
     }
@@ -114,7 +114,8 @@ public class MatchSecureStoragePlugin extends Plugin {
             return;
         }
         try {
-            prefs().edit().putString(key, encrypt(value)).apply();
+            boolean saved = prefs().edit().putString(key, encrypt(value)).commit();
+            if (!saved) throw new IllegalStateException("Secure storage write was not committed.");
             call.resolve();
         } catch (Exception error) {
             call.reject("Secure session storage could not be written.", error);
@@ -125,7 +126,10 @@ public class MatchSecureStoragePlugin extends Plugin {
     public void remove(PluginCall call) {
         String key = requireKey(call);
         if (key == null) return;
-        prefs().edit().remove(key).apply();
+        if (!prefs().edit().remove(key).commit()) {
+            call.reject("Secure session storage could not be cleared.");
+            return;
+        }
         call.resolve();
     }
 }

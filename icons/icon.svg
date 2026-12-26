@@ -1,7 +1,26 @@
-
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#10070c"/>
-  <rect x="36" y="36" width="440" height="440" rx="88" fill="none" stroke="#583044" stroke-width="4"/>
-  <path d="M132 365V147h48l76 111 76-111h48v218h-48V222l-76 108-76-108v143z" fill="#fff2f6"/>
-  <circle cx="400" cy="112" r="15" fill="#ff416d"/>
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff38dc"/><stop offset=".48" stop-color="#8b22ff"/><stop offset="1" stop-color="#ff2c9c"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="#f7eefa"/><stop offset=".72" stop-color="#ff36b5"/><stop offset="1" stop-color="#8b20ff"/>
+    </linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff67df"/><stop offset=".55" stop-color="#ff1598"/><stop offset="1" stop-color="#9d18ff"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="72" fill="#09050f"/>
+  <rect x="8" y="8" width="496" height="496" rx="66" fill="none" stroke="url(#rim)" stroke-width="5" filter="url(#glow)"/>
+  <path d="M86 286V145Q86 118 111 118Q128 118 143 137L256 270L369 137Q384 118 401 118Q426 118 426 145V286Q426 311 401 311H387Q363 311 363 286V204L278 304Q256 330 234 304L149 204V286Q149 311 125 311H111Q86 311 86 286Z" fill="url(#ribbon)" filter="url(#glow)"/>
+  <path d="M256 110C239 87 207 88 197 111C186 136 211 157 256 190C301 157 326 136 315 111C305 88 273 87 256 110Z" fill="url(#pink)" stroke="#ff8be2" stroke-width="2"/>
+  <text x="256" y="382" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="55" font-weight="700" letter-spacing="-2">
+    <tspan fill="#fff">The </tspan><tspan fill="#ff36b5">Match</tspan>
+  </text>
+  <path d="M104 409H174M338 409H408" stroke="url(#rim)" stroke-width="3" stroke-linecap="round"/>
+  <text x="256" y="417" text-anchor="middle" fill="#f7efff" font-family="Arial,Helvetica,sans-serif" font-size="17" letter-spacing="8">DATING APP</text>
 </svg>

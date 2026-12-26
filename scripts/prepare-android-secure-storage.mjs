@@ -287,12 +287,15 @@ if (!styles.includes('name="MatchSplashLight"')) {
 fs.writeFileSync(stylesPath, styles);
 
 const mainActivityMarker = '        registerPlugin(MatchSecureStoragePlugin.class);\n        super.onCreate(savedInstanceState);';
-const mainActivityTheme = '        String savedTheme = getSharedPreferences("match_app_preferences", MODE_PRIVATE).getString("theme", "system");\n' +
+const mainActivityTheme = '        String savedTheme = getSharedPreferences("match_app_preferences", MODE_PRIVATE).getString("theme_preference", "system");\n' +
   '        boolean systemNight = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;\n' +
   '        boolean lightTheme = "light".equals(savedTheme) || ("system".equals(savedTheme) && !systemNight);\n' +
   '        setTheme(lightTheme ? R.style.MatchSplashLight : R.style.MatchSplashDark);\n' +
   mainActivityMarker;
-if (!activity.includes(mainActivityMarker)) throw new Error("Registered MainActivity marker missing.");
-activity = activity.replace(mainActivityMarker, mainActivityTheme);
+if (activity.includes(mainActivityMarker)) {
+  activity = activity.replace(mainActivityMarker, mainActivityTheme);
+} else if (!activity.includes("setTheme(lightTheme ? R.style.MatchSplashLight : R.style.MatchSplashDark);")) {
+  throw new Error("Registered MainActivity marker missing; refusing to overwrite an unknown launcher implementation.");
+}
 fs.writeFileSync(activityPath, activity);
 console.log("Prepared Android Keystore-backed Supabase session storage and saved-choice-aware Android 12 splash.");

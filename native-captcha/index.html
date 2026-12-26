@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09070a">
+  <title>Security check · The Match</title>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <style>
+    :root{color-scheme:dark}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#09070a;color:#f5f0e8;font:16px system-ui,-apple-system,sans-serif}
+    main{width:min(100%,420px);text-align:center}
+    .mark{font-size:13px;letter-spacing:.28em;font-weight:800;color:#d5b36a}
+    h1{font-size:25px;margin:22px 0 8px}
+    p{color:#aaa2a8;line-height:1.55;margin:0 0 24px}
+    #challenge{display:flex;justify-content:center;min-height:68px;margin:22px auto}
+    button{width:100%;min-height:52px;border:0;border-radius:14px;background:#d5b36a;color:#09070a;font-size:15px;font-weight:750}
+    button:disabled{opacity:.45}
+    #status{min-height:24px;font-size:13px;color:#d5b36a;margin-top:16px}
+    .small{font-size:12px;margin-top:20px}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark">THE MATCH</div>
+    <h1>Quick security check</h1>
+    <p>Verify this request to continue your password reset in The Match app.</p>
+    <div id="challenge" aria-label="Security verification"></div>
+    <button id="return" type="button" disabled>Return to The Match</button>
+    <div id="status" role="status" aria-live="polite">Loading security verification…</div>
+    <p class="small">This check is only for security. Your password is never entered on this page.</p>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const params = new URLSearchParams(window.location.search);
+      const state = params.get("state") || "";
+      const status = document.getElementById("status");
+      const returnButton = document.getElementById("return");
+      let token = "";
+
+      if (!/^[a-f0-9]{32}$/i.test(state)) {
+        status.textContent = "This verification link is invalid. Return to the app and try again.";
+        return;
+      }
+
+      returnButton.addEventListener("click", () => {
+        if (!token) return;
+        const callback = "thematch://captcha-callback?state=" +
+          encodeURIComponent(state) + "&token=" + encodeURIComponent(token);
+        window.location.href = callback;
+      });
+
+      const waitForTurnstile = () => {
+        if (!window.turnstile) {
+          window.setTimeout(waitForTurnstile, 100);
+          return;
+        }
+        window.turnstile.render("#challenge", {
+          sitekey: "0x4AAAAAAHB2dGDzxnm-9iPW",
+          action: "native_password_reset",
+          theme: "dark",
+          callback: value => {
+            if (typeof value !== "string" || value.length === 0 || value.length > 2048) {
+              status.textContent = "Verification did not return a valid response. Please retry.";
+              return;
+            }
+            token = value;
+            returnButton.disabled = false;
+            status.textContent = "Verified. Tap Return to The Match to continue.";
+          },
+          "expired-callback": () => {
+            token = "";
+            returnButton.disabled = true;
+            status.textContent = "Verification expired. Please complete it again.";
+          },
+          "error-callback": () => {
+            token = "";
+            returnButton.disabled = true;
+            status.textContent = "Verification could not load. Check your connection and retry.";
+          }
+        });
+      };
+      waitForTurnstile();
+    })();
+  </script>
+</body>
+</html>

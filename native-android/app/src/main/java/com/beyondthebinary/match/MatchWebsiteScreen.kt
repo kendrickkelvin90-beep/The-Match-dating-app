@@ -313,22 +313,35 @@ private fun buildInitialSessionScript(session: AuthSession, lightTheme: Boolean)
               window.MatchNativeBridge.postMessage(JSON.stringify(payload));
             }
           }
+          var historyMarker = '__matchNativeHistoryIndex';
+          var nativeHistoryIndex = Number(window.history.state && window.history.state[historyMarker]) || 0;
           function syncHistory() {
-            postNative({ type: 'history_changed', canGoBack: window.history.length > 1 });
+            postNative({ type: 'history_changed', canGoBack: nativeHistoryIndex > 0 });
+          }
+          function stateWithNativeIndex(state, index) {
+            var nextState = state && typeof state === 'object' ? Object.assign({}, state) : {};
+            nextState[historyMarker] = index;
+            return nextState;
           }
           var originalPushState = window.history.pushState;
-          window.history.pushState = function() {
-            var result = originalPushState.apply(this, arguments);
+          window.history.pushState = function(state, title, url) {
+            var nextState = stateWithNativeIndex(state, nativeHistoryIndex + 1);
+            var result = originalPushState.call(this, nextState, title, url);
+            nativeHistoryIndex = nextState[historyMarker];
             syncHistory();
             return result;
           };
           var originalReplaceState = window.history.replaceState;
-          window.history.replaceState = function() {
-            var result = originalReplaceState.apply(this, arguments);
+          window.history.replaceState = function(state, title, url) {
+            var nextState = stateWithNativeIndex(state, nativeHistoryIndex);
+            var result = originalReplaceState.call(this, nextState, title, url);
             syncHistory();
             return result;
           };
-          window.addEventListener('popstate', syncHistory);
+          window.addEventListener('popstate', function(event) {
+            nativeHistoryIndex = Number(event.state && event.state[historyMarker]) || 0;
+            syncHistory();
+          });
           var originalOpen = window.open;
           window.open = function(url, target, features) {
             try {

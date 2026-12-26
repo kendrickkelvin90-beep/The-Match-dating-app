@@ -196,7 +196,7 @@ if (!activity.includes("private void applySavedLaunchTheme()")) {
     "public class MainActivity extends BridgeActivity {\n" + launchThemeMethod
   );
   if (!activity.includes("applySavedLaunchTheme();")) {
-    activity = activity.replace("super.onCreate(savedInstanceState);", "applySavedLaunchTheme();\\n        super.onCreate(savedInstanceState);");
+    activity = activity.replace("super.onCreate(savedInstanceState);", "applySavedLaunchTheme();\n        super.onCreate(savedInstanceState);");
   }
 }
 fs.writeFileSync(activityPath, activity);

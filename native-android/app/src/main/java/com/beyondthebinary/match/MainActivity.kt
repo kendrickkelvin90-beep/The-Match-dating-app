@@ -107,7 +107,42 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun submitNativeAuth(\n        email: String,\n        password: String,\n        isSignup: Boolean,\n        answers: RegistrationAnswers\n    ) {\n        authBusy.value = true\n        authStatus.value = null\n        authStatusIsError.value = false\n        val completion: (Result<com.beyondthebinary.match.auth.NativeAuthResult>) -> Unit = { result ->\n            authBusy.value = false\n            result.onSuccess { authResult ->\n                val session = authResult.session\n                if (session != null) {\n                    runCatching { sessionStore.save(session) }.onFailure {\n                        authStatusIsError.value = true\n                        authStatus.value = "We could not securely save your session. Please try again."\n                    }.onSuccess {\n                        signedInEmail.value = session.email.ifBlank { email }\n                    }\n                } else if (isSignup && authResult.needsEmailConfirmation) {\n                    authStatus.value = "Account created. Please check your inbox and confirm your email, then return to log in."\n                } else {\n                    authStatusIsError.value = true\n                    authStatus.value = "Authentication did not return a valid session. Please try again."\n                }\n            }.onFailure { error ->\n                authStatusIsError.value = true\n                authStatus.value = error.message ?: "We could not complete your request. Please try again."\n            }\n        }\n        if (isSignup) supabaseAuth.signUp(email, password, answers, completion)\n        else supabaseAuth.signInWithPassword(email, password, completion)\n    }\n\n    private fun startPasswordReset(emailInput: String) {
+    private fun submitNativeAuth(
+        email: String,
+        password: String,
+        isSignup: Boolean,
+        answers: RegistrationAnswers
+    ) {
+        authBusy.value = true
+        authStatus.value = null
+        authStatusIsError.value = false
+        val completion: (Result<com.beyondthebinary.match.auth.NativeAuthResult>) -> Unit = { result ->
+            authBusy.value = false
+            result.onSuccess { authResult ->
+                val session = authResult.session
+                if (session != null) {
+                    runCatching { sessionStore.save(session) }.onFailure {
+                        authStatusIsError.value = true
+                        authStatus.value = "We could not securely save your session. Please try again."
+                    }.onSuccess {
+                        signedInEmail.value = session.email.ifBlank { email }
+                    }
+                } else if (isSignup && authResult.needsEmailConfirmation) {
+                    authStatus.value = "Account created. Please check your inbox and confirm your email, then return to log in."
+                } else {
+                    authStatusIsError.value = true
+                    authStatus.value = "Authentication did not return a valid session. Please try again."
+                }
+            }.onFailure { error ->
+                authStatusIsError.value = true
+                authStatus.value = error.message ?: "We could not complete your request. Please try again."
+            }
+        }
+        if (isSignup) supabaseAuth.signUp(email, password, answers, completion)
+        else supabaseAuth.signInWithPassword(email, password, completion)
+    }
+
+    private fun startPasswordReset(emailInput: String) {
         val email = emailInput.trim()
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             showResetStatus("Enter a valid email address.", isError = true)
@@ -217,7 +252,17 @@ private fun MatchNativeApp(
                     }
                 )
             }
-            composable("auth") {\n                NativeAuthScreen(\n                    status = authStatus,\n                    statusIsError = authStatusIsError,\n                    busy = authBusy,\n                    onSubmit = onSubmitAuth,\n                    onForgotPassword = { nav.navigate("forgot-password") },\n                    onBack = { nav.popBackStack() }\n                )\n            }\n            composable("forgot-password") {
+            composable("auth") {
+                NativeAuthScreen(
+                    status = authStatus,
+                    statusIsError = authStatusIsError,
+                    busy = authBusy,
+                    onSubmit = onSubmitAuth,
+                    onForgotPassword = { nav.navigate("forgot-password") },
+                    onBack = { nav.popBackStack() }
+                )
+            }
+            composable("forgot-password") {
                 ForgotPasswordScreen(
                     onBack = { nav.popBackStack() },
                     onSubmit = onStartPasswordReset,

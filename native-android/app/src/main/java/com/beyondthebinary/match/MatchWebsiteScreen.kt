@@ -34,8 +34,8 @@ import com.onesignal.OneSignal
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-private const val MATCH_ASSET_HOST = "appassets.androidplatform.net"
-private const val MATCH_ASSET_ORIGIN = "https://appassets.androidplatform.net"
+private const val MATCH_ASSET_HOST = "match.beyondthebinarymedia.online"
+private const val MATCH_ASSET_ORIGIN = "https://match.beyondthebinarymedia.online"
 private const val MATCH_SUPABASE_STORAGE_KEY = "sb-rxbdmgzmwhjnkcclyrcq-auth-token"
 
 /** Hosts the existing Match website bundle after native authentication. */
@@ -183,6 +183,7 @@ private fun createMatchWebView(
     onRequestLocationPermission: (String, GeolocationPermissions.Callback) -> Unit
 ): WebView {
     val assetLoader = WebViewAssetLoader.Builder()
+        .setDomain(MATCH_ASSET_HOST)
         .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context))
         .build()
 
@@ -268,12 +269,6 @@ private fun createMatchWebView(
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 if (uri.scheme == "https" && uri.host == MATCH_ASSET_HOST) return false
-                if (uri.scheme == "https" && uri.host == "match.beyondthebinarymedia.online") {
-                    val path = uri.encodedPath?.takeIf { it.isNotBlank() && it != "/" } ?: "/index.html"
-                    val localUri = uri.buildUpon().authority(MATCH_ASSET_HOST).encodedPath(path).build()
-                    view.loadUrl(localUri.toString())
-                    return true
-                }
                 if (uri.scheme == "https" || uri.scheme == "http") {
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

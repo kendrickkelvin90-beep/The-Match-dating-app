@@ -6,11 +6,8 @@ import com.beyondthebinary.match.BuildConfig
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -20,6 +17,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,7 +33,12 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.Executors
 
-private val NotifyGold = Color(0xFFD5B36A)\nprivate val NotifyCream = Color(0xFFF5F0E8)\nprivate val NotifyMuted = Color(0xFFAAA2A8)\nprivate val NotifySurface = Color(0xFF171218)\n\nprivate data class MemberNotificationPreferences(
+private val NotifyGold = Color(0xFFD5B36A)
+private val NotifyCream = Color(0xFFF5F0E8)
+private val NotifyMuted = Color(0xFFAAA2A8)
+private val NotifySurface = Color(0xFF171218)
+
+private data class MemberNotificationPreferences(
     val matches: Boolean = true,
     val likes: Boolean = true,
     val messages: Boolean = true
@@ -134,7 +138,7 @@ fun NativeNotificationSettingsScreen(session: AuthSession) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Notification preferences", color = NotifyCream, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -166,11 +170,11 @@ fun NativeNotificationSettingsScreen(session: AuthSession) {
                 },
                 enabled = !saving,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = MemberGold, contentColor = Color(0xFF09070A))
+                colors = ButtonDefaults.buttonColors(containerColor = NotifyGold, contentColor = Color(0xFF09070A))
             ) { Text(if (saving) "Saving…" else "Save preferences") }
         }
         message?.let {
-            Text(it, color = if (it.contains("couldn't", true) || it.contains("Couldn't", true)) MaterialTheme.colorScheme.error else MemberGold, fontSize = 13.sp)
+            Text(it, color = if (it.contains("couldn't", true) || it.contains("Couldn't", true)) MaterialTheme.colorScheme.error else NotifyGold, fontSize = 13.sp)
         }
     }
 }
@@ -187,8 +191,8 @@ private fun NotificationPreferenceRow(title: String, description: String, checke
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, color = MemberCream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                Text(description, color = MemberMuted, fontSize = 12.sp)
+                Text(title, color = NotifyCream, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(description, color = NotifyMuted, fontSize = 12.sp)
             }
             androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChecked)
         }

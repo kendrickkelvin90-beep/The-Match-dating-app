@@ -302,6 +302,9 @@
   }
 
   async function initForeground() {
+    // The Android app uses the native OneSignal SDK and must not initialize
+    // browser Firebase Messaging or expect a service-worker registration.
+    if (globalThis.MatchNativeBridge) return;
     try {
       if (!config || !globalThis.firebase?.messaging) return;
       await attachAuthLifecycle();

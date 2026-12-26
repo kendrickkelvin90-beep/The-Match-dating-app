@@ -48,7 +48,7 @@ class RegistrationAnswersTest {
                 "age_confirmed", "safety_commitment", "terms_accepted",
                 "privacy_acknowledged", "sensitive_data_consent", "gender_identity",
                 "interested_in", "sexual_orientation", "relationship_goal",
-                "phone_number", "recovery_email"
+                "phone_number"
             ),
             metadata.keys
         )

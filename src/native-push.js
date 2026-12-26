@@ -1,5 +1,7 @@
 import { PushNotifications } from "@capacitor/push-notifications";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { SplashScreen } from "@capacitor/splash-screen";
+import { StatusBar, Style } from "@capacitor/status-bar";
 
 const SUPABASE_URL = "https://rxbdmgzmwhjnkcclyrcq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_";
@@ -14,6 +16,38 @@ let currentToken = "";
 let registrationReady = false;
 let listenersReady = false;
 let deviceId = "";
+
+async function applyNativeStatusBar() {
+  if (!isAndroid) return;
+  const light = document.body?.classList.contains("light-theme") ||
+    document.documentElement?.dataset?.matchTheme === "light";
+  try {
+    await StatusBar.setStyle({ style: light ? Style.Dark : Style.Light });
+    await StatusBar.setBackgroundColor({ color: light ? "#FFFFFF" : "#080808" });
+  } catch (error) {
+    console.warn("The Match Android status bar theme could not be updated:", error);
+  }
+}
+
+let splashHidden = false;
+async function hideNativeSplash() {
+  if (!isAndroid || splashHidden) return;
+  splashHidden = true;
+  try { await SplashScreen.hide(); }
+  catch (error) { console.warn("The Match native splash could not be hidden:", error); }
+  await applyNativeStatusBar();
+}
+if (isAndroid) {
+  window.addEventListener("match:boot-ready", () => void hideNativeSplash(), { once: true });
+  window.addEventListener("match:theme-changed", () => void applyNativeStatusBar());
+  if (window.__matchBootReady === true) void hideNativeSplash();
+  window.setTimeout(() => {
+    if (!splashHidden) {
+      console.warn("The Match launch safety timeout released the native splash.");
+      void hideNativeSplash();
+    }
+  }, 20000);
+}
 
 function getDeviceId() {
   if (deviceId) return deviceId;

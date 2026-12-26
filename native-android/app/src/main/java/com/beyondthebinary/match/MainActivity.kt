@@ -602,7 +602,7 @@ private fun WelcomeScreen(
             Spacer(Modifier.height(14.dp))
             Text(
                 message,
-                color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold,
+                color = if (messageIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
             )
@@ -612,7 +612,7 @@ private fun WelcomeScreen(
             onClick = onSignIn,
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MaterialTheme.colorScheme.onPrimary)
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text("Sign in", fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(10.dp))
         Button(
@@ -665,13 +665,13 @@ private fun ForgotPasswordScreen(
             enabled = email.trim().contains("@"),
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MaterialTheme.colorScheme.onPrimary)
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text("Send reset link", fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(12.dp))
         Text("We’ll send a secure password-reset link to your email.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         if (!message.isNullOrBlank()) {
             Spacer(Modifier.height(18.dp))
-            Text(message, color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold, fontSize = 13.sp)
+            Text(message, color = if (messageIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, fontSize = 13.sp)
         }
         Spacer(Modifier.height(18.dp))
         TextButton(onClick = onBack) { Text("Back", color = MaterialTheme.colorScheme.onBackground) }
@@ -696,11 +696,11 @@ private fun PasswordUpdateScreen(
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(confirm, { confirm = it }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("Confirm new password") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-        if (!message.isNullOrBlank()) Text(message, color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold)
+        if (!message.isNullOrBlank()) Text(message, color = if (messageIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(18.dp))
         Button(onClick = { onSubmit(password, confirm) }, enabled = !busy && password.isNotBlank() && confirm.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(54.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MaterialTheme.colorScheme.onPrimary)) {
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) {
             Text(if (busy) "Updating…" else "Save new password")
         }
     }

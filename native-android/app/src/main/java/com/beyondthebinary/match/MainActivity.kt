@@ -126,6 +126,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        OneSignalManager.attachActivity(this)
+    }
+
+    override fun onPause() {
+        OneSignalManager.detachActivity(this)
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

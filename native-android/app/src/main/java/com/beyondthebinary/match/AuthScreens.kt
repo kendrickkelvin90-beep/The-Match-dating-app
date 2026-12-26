@@ -166,14 +166,14 @@ fun NativeSignupScreen(
         AuthMessage(message, isError)
         Button(
             onClick = {
-                localError = when {
+                val validationMessage = when {
                     !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> "Enter a valid email address."
                     password.length < 8 -> "Your password must be at least 8 characters."
                     password != confirmPassword -> "Your passwords do not match."
-                    answers.validationError() != null -> answers.validationError()
-                    else -> null
+                    else -> answers.validationError()
                 }
-                if (localError == null) onSubmit(email, password, answers)
+                localError = validationMessage
+                if (validationMessage == null) onSubmit(email, password, answers)
             },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(52.dp),

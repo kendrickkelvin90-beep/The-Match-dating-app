@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - native-android-foundation
+      - native-android-captcha-handoff
     paths:
       - "native-android/**"
       - ".github/workflows/native-android-foundation.yml"

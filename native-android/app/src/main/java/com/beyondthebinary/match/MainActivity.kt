@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,6 +44,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.beyondthebinary.match.auth.CaptchaHandoff
 import com.beyondthebinary.match.auth.SupabaseAuth
+import com.beyondthebinary.match.auth.RegistrationAnswers
+import com.beyondthebinary.match.auth.SecureSessionStore
 
 private val MatchBlack = Color(0xFF09070A)
 private val MatchGold = Color(0xFFD5B36A)
@@ -53,7 +56,12 @@ class MainActivity : ComponentActivity() {
     private val resetStatus = mutableStateOf<String?>(null)
     private val resetStatusIsError = mutableStateOf(false)
     private val startOnRecovery = mutableStateOf(false)
+    private val authStatus = mutableStateOf<String?>(null)
+    private val authStatusIsError = mutableStateOf(false)
+    private val authBusy = mutableStateOf(false)
+    private val signedInEmail = mutableStateOf<String?>(null)
     private lateinit var supabaseAuth: SupabaseAuth
+    private lateinit var sessionStore: SecureSessionStore
 
     private val handoffPreferences by lazy {
         getSharedPreferences("native_captcha_handoff", MODE_PRIVATE)
@@ -62,12 +70,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supabaseAuth = SupabaseAuth()
+        sessionStore = SecureSessionStore(this)
         window.statusBarColor = android.graphics.Color.rgb(9, 7, 10)
         window.navigationBarColor = android.graphics.Color.rgb(9, 7, 10)
         window.decorView.systemUiVisibility = 0
 
         startOnRecovery.value = isCaptchaCallback(intent)
         handleCaptchaCallback(intent)
+        restoreStoredSession()
 
         setContent {
             MatchNativeTheme {
@@ -75,7 +85,12 @@ class MainActivity : ComponentActivity() {
                     resetMessage = resetStatus.value,
                     resetMessageIsError = resetStatusIsError.value,
                     startOnRecovery = startOnRecovery.value,
-                    onStartPasswordReset = ::startPasswordReset
+                    onStartPasswordReset = ::startPasswordReset,
+                    authStatus = authStatus.value,
+                    authStatusIsError = authStatusIsError.value,
+                    authBusy = authBusy.value,
+                    signedInEmail = signedInEmail.value,
+                    onSubmitAuth = ::submitNativeAuth
                 )
             }
         }
@@ -91,6 +106,67 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         if (::supabaseAuth.isInitialized) supabaseAuth.close()
         super.onDestroy()
+    }
+
+    private fun restoreStoredSession() {
+        val stored = runCatching { sessionStore.load() }.getOrNull() ?: return
+        if (stored.refreshToken.isBlank()) {
+            sessionStore.clear()
+            return
+        }
+        supabaseAuth.refreshSession(stored.refreshToken) { result ->
+            result.onSuccess { refreshed ->
+                val session = refreshed.session
+                if (session == null) {
+                    sessionStore.clear()
+                } else {
+                    runCatching { sessionStore.save(session) }.onSuccess {
+                        signedInEmail.value = session.email.ifBlank { stored.email }
+                    }.onFailure {
+                        authStatusIsError.value = true
+                        authStatus.value = "Your session could not be securely restored. Please log in again."
+                    }
+                }
+            }.onFailure { error ->
+                authStatusIsError.value = true
+                authStatus.value = error.message ?: "Connect to the internet and log in again to restore your session."
+            }
+        }
+    }
+
+    private fun submitNativeAuth(
+        email: String,
+        password: String,
+        isSignup: Boolean,
+        answers: RegistrationAnswers
+    ) {
+        authBusy.value = true
+        authStatus.value = null
+        authStatusIsError.value = false
+        val completion: (Result<com.beyondthebinary.match.auth.NativeAuthResult>) -> Unit = { result ->
+            authBusy.value = false
+            result.onSuccess { authResult ->
+                val session = authResult.session
+                if (session != null) {
+                    runCatching { sessionStore.save(session) }.onFailure {
+                        authStatusIsError.value = true
+                        authStatus.value = "We could not securely save your session. Please try again."
+                    }.onSuccess {
+                        signedInEmail.value = session.email.ifBlank { email }
+                    }
+                } else if (isSignup && authResult.needsEmailConfirmation) {
+                    authStatus.value = "Account created. Please check your inbox and confirm your email, then return to log in."
+                } else {
+                    authStatusIsError.value = true
+                    authStatus.value = "Authentication did not return a valid session. Please try again."
+                }
+            }.onFailure { error ->
+                authStatusIsError.value = true
+                authStatus.value = error.message ?: "We could not complete your request. Please try again."
+            }
+        }
+        if (isSignup) supabaseAuth.signUp(email, password, answers, completion)
+        else supabaseAuth.signInWithPassword(email, password, completion)
     }
 
     private fun startPasswordReset(emailInput: String) {
@@ -190,17 +266,40 @@ private fun MatchNativeApp(
     resetMessage: String?,
     resetMessageIsError: Boolean,
     startOnRecovery: Boolean,
-    onStartPasswordReset: (String) -> Unit
+    onStartPasswordReset: (String) -> Unit,
+    authStatus: String?,
+    authStatusIsError: Boolean,
+    authBusy: Boolean,
+    signedInEmail: String?,
+    onSubmitAuth: (String, String, Boolean, RegistrationAnswers) -> Unit
 ) {
     val nav = rememberNavController()
+    LaunchedEffect(signedInEmail) {
+        if (!signedInEmail.isNullOrBlank()) {
+            nav.navigate("foundation") {
+                popUpTo("welcome") { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+    }
     Surface(modifier = Modifier.fillMaxSize(), color = MatchBlack) {
         NavHost(navController = nav, startDestination = if (startOnRecovery) "forgot-password" else "welcome") {
             composable("welcome") {
                 WelcomeScreen(
-                    onContinue = { nav.navigate("foundation") },
+                    onContinue = { nav.navigate("auth") },
                     onForgotPassword = {
                         nav.navigate("forgot-password") { launchSingleTop = true }
                     }
+                )
+            }
+            composable("auth") {
+                NativeAuthScreen(
+                    status = authStatus,
+                    statusIsError = authStatusIsError,
+                    busy = authBusy,
+                    onSubmit = onSubmitAuth,
+                    onForgotPassword = { nav.navigate("forgot-password") },
+                    onBack = { nav.popBackStack() }
                 )
             }
             composable("forgot-password") {
@@ -212,7 +311,7 @@ private fun MatchNativeApp(
                 )
             }
             composable("foundation") {
-                FoundationScreen(onBack = { nav.popBackStack() })
+                FoundationScreen(onBack = { nav.popBackStack() }, email = signedInEmail)
             }
         }
     }
@@ -322,7 +421,7 @@ private fun ForgotPasswordScreen(
 }
 
 @Composable
-private fun FoundationScreen(onBack: () -> Unit) {
+private fun FoundationScreen(onBack: () -> Unit, email: String?) {
     Column(
         modifier = Modifier.fillMaxSize().background(MatchBlack).padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -331,7 +430,7 @@ private fun FoundationScreen(onBack: () -> Unit) {
         Text("The Match", color = MatchCream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Text(
-            "The native Android shell is running. Authentication and member features are not connected yet.",
+            if (email.isNullOrBlank()) "The native Android shell is running. Member features are still being connected." else "Signed in as $email. The next milestone connects your profile and member features.",
             color = MatchMuted,
             fontSize = 15.sp,
             textAlign = TextAlign.Center

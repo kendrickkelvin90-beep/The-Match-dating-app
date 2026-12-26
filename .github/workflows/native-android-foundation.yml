@@ -6,6 +6,7 @@ on:
       - native-android-foundation
       - native-android-captcha-handoff
       - native-android-supabase-recovery
+      - native-android-email-auth
     paths:
       - "native-android/**"
       - ".github/workflows/native-android-foundation.yml"
@@ -13,6 +14,8 @@ on:
     branches:
       - native-android-foundation
       - native-android-captcha-handoff
+      - native-android-supabase-recovery
+      - native-android-email-auth
     paths:
       - "native-android/**"
       - ".github/workflows/native-android-foundation.yml"

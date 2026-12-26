@@ -13862,9 +13862,11 @@ status("profileStatus","Your profile is loaded. Check your details and save when
     else window.__matchResumeProfileStepPending = true;
   }
 
-  // Reveal the app as soon as the saved profile has been checked.
-  // Nearby and Stories are secondary feeds: a slow or stalled feed request
-  // must never keep every page hidden behind the startup screen.
+  // The app shell is now routed to Discover or the member's missing profile step.
+  // Release Android's native splash now; secondary verification and Nearby/Stories
+  // requests continue after the first visible frame.
+  window.__matchBootReady = true;
+  window.dispatchEvent(new Event("match:boot-ready"));
   $("matchSessionRestoreScreen")?.remove();
 
   // Existing accounts with no saved orientation get a one-time private completion step.

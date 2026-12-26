@@ -81,10 +81,14 @@ jobs:
       - name: Run native unit tests
         working-directory: native-android
         run: gradle --no-daemon testDebugUnitTest
+      # The installed-preview branch is test-only: do not assemble or upload APK artifacts.
+      # APK packaging remains available on the other native branches when explicitly needed.
       - name: Assemble native debug APK
+        if: github.ref != 'refs/heads/native-android-website-parity'
         working-directory: native-android
         run: gradle --no-daemon assembleDebug
       - name: Upload native preview APK
+        if: github.ref != 'refs/heads/native-android-website-parity'
         uses: actions/upload-artifact@v4
         with:
           name: The-Match-native-foundation-preview

@@ -192,7 +192,7 @@ fun NativeSignupScreen(
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = Color(0xFF09070A))
-        ) { Text(if (busy) "Preparing secure signup…" else "Continue to security check", fontWeight = FontWeight.SemiBold) }
+        ) { Text(if (busy) "Preparing secure signup…" else "Create account", fontWeight = FontWeight.SemiBold) }
         TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text("Back", color = AuthCream)
         }

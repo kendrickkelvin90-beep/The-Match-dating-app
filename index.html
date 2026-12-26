@@ -12451,12 +12451,94 @@ function isMatchNotificationSoundEnabled() {
   return localStorage.getItem("matchNotificationSoundEnabled_" + userId) !== "false";
 }
 
+function playMatchSpark(audio) {
+  const master = audio.createGain();
+  master.gain.value = 1.0;
+  master.connect(audio.destination);
+
+  const notes = [523.25, 659.25, 783.99];
+  const pitch = 0.891;
+  const baseTime = audio.currentTime;
+
+  notes.forEach((note, index) => {
+    const startAt = baseTime + index * 0.085;
+    const frequency = note * pitch;
+
+    const main = audio.createOscillator();
+    const mainGain = audio.createGain();
+    main.type = "sine";
+    main.frequency.setValueAtTime(frequency, startAt);
+    mainGain.gain.setValueAtTime(0.0001, startAt);
+    mainGain.gain.linearRampToValueAtTime(0.32, startAt + 0.012);
+    mainGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.420);
+    main.connect(mainGain);
+    mainGain.connect(master);
+    main.start(startAt);
+    main.stop(startAt + 0.425);
+
+    const harmonic = audio.createOscillator();
+    const harmonicGain = audio.createGain();
+    harmonic.type = "triangle";
+    harmonic.frequency.setValueAtTime(frequency * 2, startAt);
+    harmonicGain.gain.setValueAtTime(0.0001, startAt);
+    harmonicGain.gain.linearRampToValueAtTime(0.075, startAt + 0.012);
+    harmonicGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.420 * 0.45);
+    harmonic.connect(harmonicGain);
+    harmonicGain.connect(master);
+    harmonic.start(startAt);
+    harmonic.stop(startAt + 0.420 * 0.45 + 0.005);
+  });
+}
+
+function playMessageSound(audio) {
+  const master = audio.createGain();
+  master.gain.value = 1.0;
+  master.connect(audio.destination);
+
+  const startAt = audio.currentTime;
+  const duration = 0.073;
+  const pitch = 0.891;
+
+  const noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * duration), audio.sampleRate);
+  const noiseData = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < noiseData.length; i += 1) {
+    noiseData[i] = Math.random() * 2 - 1;
+  }
+
+  const noise = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const noiseGain = audio.createGain();
+  noise.buffer = noiseBuffer;
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(920 * pitch, startAt);
+  filter.Q.setValueAtTime(3.2, startAt);
+  noiseGain.gain.setValueAtTime(0.0001, startAt);
+  noiseGain.gain.linearRampToValueAtTime(0.24, startAt + 0.002);
+  noiseGain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(master);
+  noise.start(startAt);
+  noise.stop(startAt + duration);
+
+  const tone = audio.createOscillator();
+  const toneGain = audio.createGain();
+  tone.type = "triangle";
+  tone.frequency.setValueAtTime(310 * pitch, startAt);
+  tone.frequency.exponentialRampToValueAtTime(165 * pitch, startAt + duration);
+  toneGain.gain.setValueAtTime(0.0001, startAt);
+  toneGain.gain.linearRampToValueAtTime(0.22, startAt + 0.002);
+  toneGain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  tone.connect(toneGain);
+  toneGain.connect(master);
+  tone.start(startAt);
+  tone.stop(startAt + duration);
+}
+
 function playMatchSound(type) {
   if (!isMatchNotificationSoundEnabled()) return;
   try {
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
-
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
 
     if (!notificationSoundContext) {
@@ -12464,39 +12546,15 @@ function playMatchSound(type) {
     }
 
     const audio = notificationSoundContext;
-
     if (audio.state === "suspended") {
-      audio.resume();
+      audio.resume().catch(() => {});
     }
 
-    const notes = type === "like"
-      ? [880, 1174]
-      : [587, 784];
-
-    notes.forEach((frequency, index) => {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-
-      oscillator.type = "sine";
-      oscillator.frequency.value = frequency;
-
-      gain.gain.setValueAtTime(0.0001, audio.currentTime);
-      gain.gain.exponentialRampToValueAtTime(
-        0.12,
-        audio.currentTime + 0.03
-      );
-      gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        audio.currentTime + 0.22
-      );
-
-      oscillator.connect(gain);
-      gain.connect(audio.destination);
-
-      const start = audio.currentTime + index * 0.16;
-      oscillator.start(start);
-      oscillator.stop(start + 0.24);
-    });
+    if (type === "message") {
+      playMessageSound(audio);
+    } else {
+      playMatchSpark(audio);
+    }
   } catch (error) {
     console.warn("Notification sound unavailable:", error);
   }

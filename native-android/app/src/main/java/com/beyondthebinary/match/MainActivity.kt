@@ -465,8 +465,8 @@ private fun WelcomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.weight(1f))
-        Text("THE MATCH", color = MatchCream, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
-        Spacer(Modifier.height(14.dp))
+        MatchLogo(modifier = Modifier.fillMaxWidth(), height = 270.dp)
+        Spacer(Modifier.height(12.dp))
         Text("Meaningful connections begin here.", color = MatchMuted, fontSize = 16.sp, textAlign = TextAlign.Center)
         if (!message.isNullOrBlank()) {
             Spacer(Modifier.height(14.dp))
@@ -510,8 +510,8 @@ private fun ForgotPasswordScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.Start
     ) {
-        Text("THE MATCH", color = MatchGold, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-        Spacer(Modifier.height(22.dp))
+        MatchLogo(modifier = Modifier.fillMaxWidth(), height = 150.dp)
+        Spacer(Modifier.height(18.dp))
         Text("Reset your password", color = MatchCream, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         Text(

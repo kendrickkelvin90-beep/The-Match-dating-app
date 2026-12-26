@@ -8714,7 +8714,7 @@ window.addEventListener("unhandledrejection", function(event) {
   }
 });
 
-const SITE_URL=window.location.origin;
+const SITE_URL=window.MatchNativeBridge ? "https://match.beyondthebinarymedia.online" : window.location.origin;
 const db=window.supabase.createClient(
 "https://rxbdmgzmwhjnkcclyrcq.supabase.co",
 "sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_"

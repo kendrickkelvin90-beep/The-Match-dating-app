@@ -1,6 +1,8 @@
 package com.beyondthebinary.match
 
+import android.app.Activity
 import android.content.Context
+import java.lang.ref.WeakReference
 import android.util.Log
 import com.onesignal.OneSignal
 import com.onesignal.debug.LogLevel
@@ -27,6 +29,16 @@ object OneSignalManager {
     @Volatile
     private var initialized = false
     private var pushSubscriptionObserver: IPushSubscriptionObserver? = null
+    @Volatile
+    private var currentActivity: WeakReference<Activity>? = null
+
+    fun attachActivity(activity: Activity) {
+        currentActivity = WeakReference(activity)
+    }
+
+    fun detachActivity(activity: Activity) {
+        if (currentActivity?.get() === activity) currentActivity = null
+    }
 
     fun initialize(context: Context) {
         if (initialized) return

@@ -19,6 +19,14 @@ class CaptchaHandoffTest {
         )
     }
 
+    @Test
+    fun debugChallengeUrlUsesTheTestedPagesPreview() {
+        assertEquals(
+            "https://password-recovery-turnstile.the-match-a9g.pages.dev/native-captcha/?state=$state",
+            CaptchaHandoff.challengeUrl(state, usePreview = true)
+        )
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun challengeUrlRejectsMalformedState() {
         CaptchaHandoff.challengeUrl("not-a-state")

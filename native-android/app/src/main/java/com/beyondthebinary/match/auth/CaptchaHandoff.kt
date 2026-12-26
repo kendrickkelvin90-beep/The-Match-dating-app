@@ -18,8 +18,10 @@ object CaptchaHandoff {
     const val TOKEN_MAX_LENGTH = 2048
     const val TOKEN_TTL_MILLIS = 5 * 60 * 1000L
 
-    private const val CHALLENGE_URL =
+    private const val PRODUCTION_CHALLENGE_URL =
         "https://match.beyondthebinarymedia.online/native-captcha/"
+    private const val PREVIEW_CHALLENGE_URL =
+        "https://password-recovery-turnstile.the-match-a9g.pages.dev/native-captcha/"
 
     private val statePattern = Regex("^[a-f0-9]{32}$", RegexOption.IGNORE_CASE)
 
@@ -31,9 +33,10 @@ object CaptchaHandoff {
         }
     }
 
-    fun challengeUrl(state: String): String {
+    fun challengeUrl(state: String, usePreview: Boolean = false): String {
         require(statePattern.matches(state)) { "Invalid CAPTCHA handoff state" }
-        return "$CHALLENGE_URL?state=$state"
+        val baseUrl = if (usePreview) PREVIEW_CHALLENGE_URL else PRODUCTION_CHALLENGE_URL
+        return "$baseUrl?state=$state"
     }
 
     /**

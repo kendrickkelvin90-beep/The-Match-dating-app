@@ -96,6 +96,7 @@ class SupabaseAuth {
 
     fun requestPasswordReset(
         email: String,
+        captchaToken: String,
         redirectTo: String,
         onComplete: (Result<Unit>) -> Unit
     ) {
@@ -115,6 +116,7 @@ class SupabaseAuth {
                 try {
                     val body = JSONObject()
                         .put("email", email.trim())
+                        .put("captcha_token", captchaToken)
                         .put("redirect_to", redirectTo)
                         .toString()
                         .toByteArray(Charsets.UTF_8)

@@ -75,7 +75,7 @@ data class ProfileInput(
     }
 
     private companion object {
-        val PHONE_NUMBER_PATTERN = Regex("""(?<!\\w)\\+?\\d[\\d\\s().-]{6,}\\d(?!\\w)""")
+        val PHONE_NUMBER_PATTERN = Regex("""\+?\d[\d\s().-]{6,}\d""")
     }
 }
 

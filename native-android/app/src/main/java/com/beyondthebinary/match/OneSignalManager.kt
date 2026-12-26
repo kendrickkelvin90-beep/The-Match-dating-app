@@ -91,27 +91,24 @@ object OneSignalManager {
         !subscriptionId.isNullOrEmpty() && !subscriptionId.startsWith("local-")
 
     private fun maybeShowIntegrationDialog(subscriptionId: String?) {
-        if (!isRegistered(subscriptionId) || dialogShownThisProcess) return
-        val context = applicationContext ?: return
-        if (context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-                .getBoolean(DIALOG_SHOWN_KEY, false)
-        ) {
-            dialogShownThisProcess = true
-            return
-        }
+        if (!isRegistered(subscriptionId)) return
 
-        val activity = currentActivity.get() ?: return
-        if (activity.isFinishing || activity.isDestroyed) return
-
-        dialogShownThisProcess = true
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(DIALOG_SHOWN_KEY, true)
-            .apply()
-
+        // SDK callbacks may arrive off the main thread. Serialize dialog creation
+        // on the main thread and persist the shown flag only after it is displayed.
         mainHandler.post {
+            if (dialogShownThisProcess) return@post
+
+            val context = applicationContext ?: return@post
+            val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            if (preferences.getBoolean(DIALOG_SHOWN_KEY, false)) {
+                dialogShownThisProcess = true
+                return@post
+            }
+
+            val activity = currentActivity.get() ?: return@post
             if (activity.isFinishing || activity.isDestroyed) return@post
-            AlertDialog.Builder(activity)
+
+            val dialog = AlertDialog.Builder(activity)
                 .setTitle("Your OneSignal SDK integration is complete!")
                 .setMessage(
                     "You can now send Push Notifications & In-App Messages through OneSignal. " +
@@ -121,7 +118,12 @@ object OneSignalManager {
                     requestPushPermission()
                 }
                 .setCancelable(false)
-                .show()
+                .create()
+
+            if (activity.isFinishing || activity.isDestroyed) return@post
+            dialog.show()
+            dialogShownThisProcess = true
+            preferences.edit().putBoolean(DIALOG_SHOWN_KEY, true).apply()
         }
     }
 

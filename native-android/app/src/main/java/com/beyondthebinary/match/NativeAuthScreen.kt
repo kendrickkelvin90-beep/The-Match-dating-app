@@ -110,7 +110,8 @@ internal fun NativeAuthScreen(
                 value = confirmation, onValueChange = { confirmation = it; localError = null },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text("Confirm password") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                visualTransformation = PasswordVisualTransformation()
             )
             Text("Quick account setup", color = NativeMatchGold, fontWeight = FontWeight.SemiBold)
             ConsentRow("I confirm that I am 18 years old or older.", age) { age = it }

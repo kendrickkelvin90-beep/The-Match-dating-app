@@ -102,7 +102,8 @@ class MainActivity : ComponentActivity() {
                     onSessionUpdated = ::persistWebsiteSession,
                     onUpdatePassword = ::updatePassword,
                     isLightTheme = lightTheme.value,
-                    onToggleTheme = { setLightTheme(!lightTheme.value) }
+                    onToggleTheme = { setLightTheme(!lightTheme.value) },
+                    onThemeUpdated = ::setLightTheme
                 )
             }
         }
@@ -400,7 +401,8 @@ private fun MatchNativeApp(
     onSessionUpdated: (AuthSession) -> Unit,
     onUpdatePassword: (String, String, () -> Unit) -> Unit,
     isLightTheme: Boolean,
-    onToggleTheme: () -> Unit
+    onToggleTheme: () -> Unit,
+    onThemeUpdated: (Boolean) -> Unit
 ) {
     val nav = rememberNavController()
     val initialRoute = when {

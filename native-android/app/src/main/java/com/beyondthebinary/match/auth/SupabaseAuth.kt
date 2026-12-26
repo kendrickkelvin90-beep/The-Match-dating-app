@@ -21,8 +21,8 @@ class SupabaseAuth {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    fun signIn(email: String, password: String, captchaToken: String, onComplete: (Result<AuthSession>) -> Unit) {
-        val body = JSONObject().put("email", email.trim()).put("password", password).put("captcha_token", captchaToken)
+    fun signIn(email: String, password: String, onComplete: (Result<AuthSession>) -> Unit) {
+        val body = JSONObject().put("email", email.trim()).put("password", password)
         executeJson("/auth/v1/token?grant_type=password", body, null) { result ->
             onComplete(result.map(::parseSession))
         }
@@ -32,7 +32,6 @@ class SupabaseAuth {
         email: String,
         password: String,
         registrationMetadata: Map<String, String>,
-        captchaToken: String,
         onComplete: (Result<SignUpResult>) -> Unit
     ) {
         val metadata = JSONObject()
@@ -41,7 +40,6 @@ class SupabaseAuth {
             .put("email", email.trim())
             .put("password", password)
             .put("data", JSONObject().put("registration_answers", metadata))
-            .put("captcha_token", captchaToken)
 
         executeJson("/auth/v1/signup", body, null) { result ->
             onComplete(result.map { response ->
@@ -98,7 +96,6 @@ class SupabaseAuth {
 
     fun requestPasswordReset(
         email: String,
-        captchaToken: String,
         redirectTo: String,
         onComplete: (Result<Unit>) -> Unit
     ) {
@@ -118,7 +115,6 @@ class SupabaseAuth {
                 try {
                     val body = JSONObject()
                         .put("email", email.trim())
-                        .put("captcha_token", captchaToken)
                         .put("redirect_to", redirectTo)
                         .toString()
                         .toByteArray(Charsets.UTF_8)

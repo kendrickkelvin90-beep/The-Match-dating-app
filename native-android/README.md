@@ -15,11 +15,14 @@ This is an independent Kotlin + Jetpack Compose Android application. It is delib
 - Encrypted session persistence using an AES-GCM key protected by Android Keystore, startup refresh when a session is near expiry, and local sign-out.
 - Post-auth bootstrap that saves pending registration answers and private contact details to the existing member tables, creates the member's empty profile row when missing, and checks active account moderation restrictions.
 - A native Forgot Password request screen.
+- A signed-in native member home with a Discover feed backed by the existing `discover_profiles_secure` RPC.
+- Native Like and Pass actions that submit through the existing authenticated `likes` and `profile_passes` tables, leaving lane, reciprocal-preference, block, and moderation enforcement on the server.
+- A basic native account tab that keeps the private dating-lane assignment hidden.
 - Unit tests for registration validation, session expiry, and CAPTCHA callback validation.
 
 ## Not yet implemented
 
-This remains a foundation preview, **not a replacement APK and not ready for member distribution**. The current milestone adds email/password sign-in and signup requests, but still needs real-device verification and full post-auth integration. Email confirmation, Google sign-in, native password-reset completion, profile creation/completion, member profiles, Discover, chat, permissions, push notifications, and the existing one-account/device and account-restriction checks still need native implementation or verified server-side enforcement.
+This remains an implementation preview, **not a replacement APK and not ready for member distribution**. Email/password sign-in and signup, CAPTCHA handoff, session storage, member bootstrap, and the first server-backed Discover/Like/Pass flow are implemented in this branch. They still require real-device and live-account verification. Google sign-in, native password-reset completion, profile editing and photo/media display, Nearby, chat, notifications, and full one-account/device enforcement still need native implementation or explicit server-side verification. Do not describe the app as complete until those modules and release tests are finished.
 
 The existing website remains unchanged. The native project is kept on its own branch and does not replace the existing Capacitor package or release workflow.
 

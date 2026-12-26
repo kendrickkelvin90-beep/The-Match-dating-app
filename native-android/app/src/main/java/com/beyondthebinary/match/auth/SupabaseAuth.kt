@@ -135,6 +135,80 @@ class SupabaseAuth {
         }
     }
 
+    fun loadDiscoverProfiles(
+        session: AuthSession,
+        onComplete: (Result<List<DiscoverProfile>>) -> Unit
+    ) {
+        executor.execute {
+            val result = runCatching {
+                val response = requestRest(
+                    method = "POST",
+                    path = "/rest/v1/rpc/discover_profiles_secure",
+                    body = JSONObject()
+                        .put("p_max_distance_km", 20050)
+                        .put("p_min_age", 18)
+                        .put("p_max_age", 79)
+                        .put("p_city", JSONObject.NULL),
+                    accessToken = session.accessToken
+                )
+                val rows = JSONArray(response)
+                buildList {
+                    for (index in 0 until rows.length()) {
+                        val row = rows.optJSONObject(index) ?: continue
+                        val id = row.optString("id")
+                        if (id.isBlank()) continue
+                        add(
+                            DiscoverProfile(
+                                id = id,
+                                displayName = row.optString("display_name").ifBlank { "Member" },
+                                age = row.optInt("age").takeIf { row.has("age") && !row.isNull("age") },
+                                genderIdentity = row.optString("gender_identity").takeIf { it.isNotBlank() && it != "null" },
+                                interestedIn = row.optString("interested_in").takeIf { it.isNotBlank() && it != "null" },
+                                bio = row.optString("bio").takeIf { it.isNotBlank() && it != "null" },
+                                city = row.optString("city").takeIf { it.isNotBlank() && it != "null" },
+                                verified = row.optBoolean("is_verified", false),
+                                distanceKm = row.optDouble("distance_km").takeIf { !it.isNaN() && !row.isNull("distance_km") }
+                            )
+                        )
+                    }
+                }
+            }
+            mainHandler.post { onComplete(result) }
+        }
+    }
+
+    fun likeProfile(session: AuthSession, profileId: String, onComplete: (Result<Unit>) -> Unit) {
+        executor.execute {
+            val result = runCatching {
+                requestRest(
+                    method = "POST",
+                    path = "/rest/v1/likes",
+                    body = JSONObject().put("liker_id", session.userId).put("liked_id", profileId),
+                    accessToken = session.accessToken,
+                    prefer = "return=minimal"
+                )
+                Unit
+            }
+            mainHandler.post { onComplete(result) }
+        }
+    }
+
+    fun passProfile(session: AuthSession, profileId: String, onComplete: (Result<Unit>) -> Unit) {
+        executor.execute {
+            val result = runCatching {
+                requestRest(
+                    method = "POST",
+                    path = "/rest/v1/profile_passes",
+                    body = JSONObject().put("passer_id", session.userId).put("passed_id", profileId),
+                    accessToken = session.accessToken,
+                    prefer = "return=minimal"
+                )
+                Unit
+            }
+            mainHandler.post { onComplete(result) }
+        }
+    }
+
     fun close() {
         executor.shutdown()
     }

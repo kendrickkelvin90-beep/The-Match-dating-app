@@ -43,8 +43,32 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Restore permanent Android preview signing key
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MATCH_KEYSTORE_PASSWORD:-}" ]; then
+            echo "::error::MATCH_KEYSTORE_PASSWORD is missing; refusing to create a randomly signed preview APK."
+            exit 1
+          fi
+          if [ ! -s keystore/match-release.jks.enc ]; then
+            echo "::error::The permanent encrypted Match Android keystore is missing."
+            exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in keystore/match-release.jks.enc \
+            -out android/app/match-release.keystore \
+            -pass env:MATCH_KEYSTORE_PASSWORD
+          keytool -list -keystore android/app/match-release.keystore \
+            -storepass:env MATCH_KEYSTORE_PASSWORD -alias match >/dev/null
+          echo "Permanent Match Android signing key verified."
+
       - name: Set The Match Android release version
         run: node scripts/set-android-version.mjs
+
+      - name: Configure stable preview APK signing
+        run: node scripts/configure-android-preview-signing.mjs
 
       - name: Install ImageMagick for launcher icon generation
         run: |
@@ -70,7 +94,18 @@ jobs:
 
       - name: Build debug APK for preview
         working-directory: android
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify permanent APK signature
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -s "$APK"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --print-certs "$APK"
 
       - name: Upload debug preview APK
         uses: actions/upload-artifact@v4

@@ -23366,7 +23366,8 @@ button.textContent = "➤";
           ? "Your main photo is saved. Upload one more profile photo to continue."
           : "Please make sure your main photo and at least one additional photo are saved.";
       status("photoStatus", message, true);
-    } else if (!hadRequiredPhotos && currentPage === "profile") {
+    } else if (!hadRequiredPhotos && currentPage === "profile" &&
+      window.matchProfileDraftNeedsSave !== true && profileDetailsAreComplete()) {
       show("discover", false);
     }
 

@@ -8727,13 +8727,30 @@ if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === 
     try {
       if (event === "SIGNED_OUT") {
         window.MatchNativeBridge.postMessage(JSON.stringify({ type: "signed_out" }));
+        window.MatchNativeBridge.postMessage(JSON.stringify({ type: "push_logout" }));
       } else if (session) {
         window.MatchNativeBridge.postMessage(JSON.stringify({ type: "session", session }));
+        if (session.user?.id) {
+          window.MatchNativeBridge.postMessage(JSON.stringify({ type: "push_login", userId: session.user.id }));
+        }
       }
     } catch (_) {
       // Native session persistence is best-effort; Supabase remains authoritative.
     }
   });
+
+  // In the native app, use Android's notification permission and OneSignal
+  // subscription rather than the browser-only Firebase service-worker flow.
+  document.addEventListener("click", (event) => {
+    const button = event.target?.closest?.("#enablePushNotifications");
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    button.disabled = true;
+    const status = document.getElementById("pushNotificationStatus");
+    if (status) status.textContent = "Requesting Android notification permission...";
+    window.MatchNativeBridge.postMessage(JSON.stringify({ type: "push_permission" }));
+  }, true);
 }
 // Resolve private B2 profile photos through the authenticated Edge Function.
 // Legacy Supabase storage paths continue using the existing public bucket URL.

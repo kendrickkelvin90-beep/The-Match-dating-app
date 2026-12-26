@@ -1,0 +1,64 @@
+name: Native Android foundation
+
+on:
+  push:
+    branches:
+      - native-android-foundation
+      - native-android-captcha-handoff
+      - native-android-supabase-recovery
+      - native-android-auth-core
+      - native-android-member-experience
+      - native-android-mainline-integration
+    paths:
+      - "native-android/**"
+      - ".github/workflows/native-android-foundation.yml"
+  pull_request:
+    branches:
+      - native-android-foundation
+      - native-android-captcha-handoff
+      - main
+      - native-android-auth-core
+    paths:
+      - "native-android/**"
+      - ".github/workflows/native-android-foundation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-android-foundation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build native Compose preview
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Install Android SDK platform
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - name: Run native unit tests
+        working-directory: native-android
+        run: gradle --no-daemon testDebugUnitTest
+      - name: Assemble native debug APK
+        working-directory: native-android
+        run: gradle --no-daemon assembleDebug
+      - name: Upload native preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Match-native-foundation-preview
+          path: native-android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

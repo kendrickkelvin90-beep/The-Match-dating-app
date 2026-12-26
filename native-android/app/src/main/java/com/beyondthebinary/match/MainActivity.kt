@@ -1,6 +1,5 @@
 package com.beyondthebinary.match
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -45,7 +44,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.beyondthebinary.match.auth.AuthSession
-import com.beyondthebinary.match.auth.CaptchaHandoff
 import com.beyondthebinary.match.auth.AuthSessionStore
 import com.beyondthebinary.match.auth.RegistrationAnswers
 import com.beyondthebinary.match.auth.MemberRestrictedException
@@ -70,7 +68,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var supabaseAuth: SupabaseAuth
     private lateinit var sessionStore: AuthSessionStore
     private val passwordRecoveryToken = mutableStateOf<String?>(null)
-    private val resetHandoffPreferences by lazy { getSharedPreferences("native_password_reset_captcha", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,7 +77,6 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.rgb(9, 7, 10)
         window.decorView.systemUiVisibility = 0
 
-        handlePasswordResetCaptchaCallback(intent)
         handlePasswordRecoveryLink(intent)
         restoreSession()
 
@@ -110,7 +106,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handlePasswordResetCaptchaCallback(intent)
         handlePasswordRecoveryLink(intent)
     }
 
@@ -227,40 +222,9 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        val state = CaptchaHandoff.createState()
-        resetHandoffPreferences.edit()
-            .putString("state", state)
-            .putLong("created_at", System.currentTimeMillis())
-            .putString("email", email)
-            .apply()
-        showResetStatus("Complete the quick security check to receive your reset link.")
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CaptchaHandoff.challengeUrl(state, usePreview = BuildConfig.DEBUG))))
-        } catch (_: ActivityNotFoundException) {
-            resetHandoffPreferences.edit().clear().apply()
-            showResetStatus("No browser is available to complete the security check.", true)
-        }
-    }
-
-    private fun handlePasswordResetCaptchaCallback(callbackIntent: Intent?) {
-        val callback = callbackIntent?.data ?: return
-        if (!callback.scheme.equals(CaptchaHandoff.CALLBACK_SCHEME, true) ||
-            !callback.host.equals(CaptchaHandoff.CALLBACK_HOST, true)
-        ) return
-        val state = resetHandoffPreferences.getString("state", null)
-        val createdAt = resetHandoffPreferences.getLong("created_at", 0L)
-        val email = resetHandoffPreferences.getString("email", null)
-        val token = state?.let { CaptchaHandoff.readToken(callback.toString(), it) }
-        resetHandoffPreferences.edit().clear().apply()
-        if (state.isNullOrBlank() || email.isNullOrBlank() || token.isNullOrBlank() ||
-            !CaptchaHandoff.isFresh(createdAt, System.currentTimeMillis())
-        ) {
-            showResetStatus("That security check expired or could not be verified. Please try again.", true)
-            return
-        }
         authBusy.value = true
-        showResetStatus("Security check complete. Sending your reset link…")
-        supabaseAuth.requestPasswordReset(email, token, "thematch://password-recovery") { result ->
+        showResetStatus("Sending your password-reset link…")
+        supabaseAuth.requestPasswordReset(email, "thematch://password-recovery") { result ->
             authBusy.value = false
             result.onSuccess {
                 showResetStatus("If the account exists, a reset email has been sent. Check your inbox and spam.")

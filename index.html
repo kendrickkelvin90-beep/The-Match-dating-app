@@ -10032,7 +10032,7 @@ function show(id, addToHistory = true) {
 
   if (
     currentUser &&
-    (!hasRequiredProfilePhotos || !profileDetailsAreComplete()) &&
+    (window.matchProfileDraftNeedsSave === true || !hasRequiredProfilePhotos || !profileDetailsAreComplete()) &&
     id !== "profile" &&
     !publicPages.includes(id) &&
     !accountSafePages.includes(id)
@@ -13602,6 +13602,108 @@ window.addEventListener("match-firebase-registration-invalid", (event) => {
   }
 });
 
+function profileDraftKey(userId) {
+  return userId ? "theMatchProfileDraft:" + userId : null;
+}
+
+function captureProfileDraft() {
+  const form = $("profileForm");
+  if (!form) return [];
+  return Array.from(form.elements)
+    .filter(field => field && !field.disabled &&
+      !["file", "submit", "button", "reset", "password", "hidden"].includes(field.type) &&
+      (field.id || field.name))
+    .map(field => ({
+      id: field.id || "",
+      name: field.name || "",
+      type: field.type || "",
+      value: field.value ?? "",
+      checked: field.type === "checkbox" || field.type === "radio" ? !!field.checked : undefined
+    }));
+}
+
+async function saveProfileDraftNow(userId = currentUser?.id) {
+  const key = profileDraftKey(userId);
+  if (!key || !window.MATCHSecureAuthStorage?.setItem) return;
+  try {
+    await window.MATCHSecureAuthStorage.setItem(key, JSON.stringify({
+      version: 1,
+      fields: captureProfileDraft()
+    }));
+  } catch (error) {
+    console.warn("The Match profile draft could not be saved securely:", error);
+  }
+}
+
+async function restoreProfileDraft(userId) {
+  const key = profileDraftKey(userId);
+  if (!key || !window.MATCHSecureAuthStorage?.getItem) return false;
+  try {
+    const raw = await window.MATCHSecureAuthStorage.getItem(key);
+    if (!raw) return false;
+    const draft = JSON.parse(raw);
+    if (draft?.version !== 1 || !Array.isArray(draft.fields)) return false;
+    const form = $("profileForm");
+    if (!form) return false;
+    const controls = Array.from(form.elements);
+    for (const saved of draft.fields) {
+      let field = saved.id ? document.getElementById(saved.id) : null;
+      if (!field && saved.name) {
+        field = controls.find(candidate =>
+          candidate.name === saved.name &&
+          (saved.type === "checkbox" || saved.type === "radio"
+            ? candidate.value === saved.value
+            : true)
+        );
+      }
+      if (!field || !form.contains(field) || field.disabled) continue;
+      if (field.type === "checkbox" || field.type === "radio") {
+        field.checked = saved.checked === true;
+      } else if (typeof saved.value === "string") {
+        field.value = saved.value;
+      }
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    refreshDatingInterestCounter?.();
+    return true;
+  } catch (error) {
+    console.warn("The Match profile draft could not be restored:", error);
+    return false;
+  }
+}
+
+function bindProfileDraftPersistence() {
+  const form = $("profileForm");
+  if (!form || form.dataset.secureDraftReady === "true") return;
+  form.dataset.secureDraftReady = "true";
+  let timer = null;
+  const schedule = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      void saveProfileDraftNow();
+    }, 250);
+  };
+  form.addEventListener("input", schedule);
+  form.addEventListener("change", schedule);
+  form.addEventListener("click", event => {
+    if (event.target.closest("[data-profile-next], [data-profile-back]")) {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      void saveProfileDraftNow();
+    }
+  }, true);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      void saveProfileDraftNow();
+    }
+  });
+}
+
+bindProfileDraftPersistence();
+
 async function showProfile(user, restoreToDiscover = false){
 if (!(await enforceMemberModeration(user))) return;
 if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
@@ -13641,6 +13743,7 @@ if (!navigator.onLine) {
       $("bio").value = cached.bio || "";
       $("profilePronouns").value = cached.pronouns || "";
       currentMemberCommunity = cached.community || "";
+      window.matchProfileDraftNeedsSave = false;
       hasRequiredProfilePhotos = true;
       if (window.matchModerationInterval) clearInterval(window.matchModerationInterval);
       window.matchModerationInterval = setInterval(() => {
@@ -13845,13 +13948,18 @@ status("profileStatus","Your profile is loaded. Check your details and save when
     console.warn("Optional dating interests could not be loaded:", datingDetailsError);
   }
 
+  // Determine completion from saved server data before restoring any unsaved draft.
+  const savedProfileDetailsAreComplete = profileDetailsAreComplete();
+  window.matchProfileDraftNeedsSave = !savedProfileDetailsAreComplete;
+  await restoreProfileDraft(user.id);
+
   await loadMyPhotos();
   window.dispatchEvent(new Event('match:profile-loaded'));
 
   // Members can access The Match only after both requirements are met:
   // at least two saved profile photos and all required profile details.
   const savedProfileIsReady =
-    hasRequiredProfilePhotos && profileDetailsAreComplete();
+    hasRequiredProfilePhotos && savedProfileDetailsAreComplete;
 
   if (savedProfileIsReady) {
     try {
@@ -14074,6 +14182,13 @@ if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle || shareLifes
 }
 
 // All required profile, dating-detail, and onboarding writes have succeeded.
+window.matchProfileDraftNeedsSave = false;
+try {
+  await window.MATCHSecureAuthStorage?.removeItem("theMatchProfileDraft:" + currentUser.id);
+  localStorage.removeItem("theMatchProfileStep:" + currentUser.id);
+} catch (draftCleanupError) {
+  console.warn("The completed profile draft could not be cleared:", draftCleanupError);
+}
 // Navigate immediately; non-essential feeds must never hold the profile save open.
 show("discover");
 status("discoverStatus", "Profile saved successfully.");

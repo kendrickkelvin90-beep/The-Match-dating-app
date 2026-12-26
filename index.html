@@ -8756,6 +8756,13 @@ if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === 
 
   // In the native app, use Android's notification permission and OneSignal
   // subscription rather than the browser-only Firebase service-worker flow.
+  // The one-time push registration check is complete; keep its diagnostic UI
+  // out of the member-facing Android preview while preserving browser web push.
+  const nativePushCheckButton = document.getElementById("testFirebasePush");
+  const nativePushCheckStatus = document.getElementById("firebaseTestPushStatus");
+  if (nativePushCheckButton) nativePushCheckButton.hidden = true;
+  if (nativePushCheckStatus) nativePushCheckStatus.hidden = true;
+
   document.addEventListener("click", (event) => {
     const testButton = event.target?.closest?.("#testFirebasePush");
     if (testButton) {

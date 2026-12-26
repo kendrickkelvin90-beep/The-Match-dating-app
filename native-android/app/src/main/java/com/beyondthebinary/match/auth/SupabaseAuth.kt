@@ -87,9 +87,9 @@ class SupabaseAuth {
     fun bootstrapMember(session: AuthSession, onComplete: (Result<AuthSession>) -> Unit) {
         executor.execute {
             val result = runCatching {
-                var current = persistPendingRegistrationAnswers(session)
+                enforceMemberModeration(session)
+                val current = persistPendingRegistrationAnswers(session)
                 ensureProfileRow(current)
-                enforceMemberModeration(current)
                 current
             }
             mainHandler.post { onComplete(result) }

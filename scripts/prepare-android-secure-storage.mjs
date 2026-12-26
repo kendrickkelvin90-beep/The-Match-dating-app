@@ -142,6 +142,25 @@ public class MatchSecureStoragePlugin extends Plugin {
         }
         call.resolve();
     }
+
+    @PluginMethod
+    public void setLaunchTheme(PluginCall call) {
+        String theme = call.getString("theme");
+        if (!"system".equals(theme) && !"light".equals(theme) && !"dark".equals(theme)) {
+            call.reject("The launch theme must be system, light, or dark.");
+            return;
+        }
+        boolean saved = getContext()
+            .getSharedPreferences("match_app_preferences", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString("theme_preference", theme)
+            .commit();
+        if (!saved) {
+            call.reject("The launch theme preference could not be saved.");
+            return;
+        }
+        call.resolve();
+    }
 }
 `;
 fs.writeFileSync(path.join(javaRoot, "MatchSecureStoragePlugin.java"), plugin);
@@ -156,10 +175,31 @@ if (!activity.includes("MatchSecureStoragePlugin")) {
   );
   activity = activity.replace(
     "super.onCreate(savedInstanceState);",
-    "registerPlugin(MatchSecureStoragePlugin.class);\n        super.onCreate(savedInstanceState);"
+    "applySavedLaunchTheme();\n        registerPlugin(MatchSecureStoragePlugin.class);\n        super.onCreate(savedInstanceState);"
   );
-  fs.writeFileSync(activityPath, activity);
 }
+if (!activity.includes("private void applySavedLaunchTheme()")) {
+  const launchThemeMethod = `
+    private void applySavedLaunchTheme() {
+        String preference = getSharedPreferences("match_app_preferences", MODE_PRIVATE)
+            .getString("theme_preference", "system");
+        if ("light".equals(preference)) {
+            setTheme(R.style.AppTheme_NoActionBarLaunchLight);
+        } else if ("dark".equals(preference)) {
+            setTheme(R.style.AppTheme_NoActionBarLaunchDark);
+        }
+    }
+
+`;
+  activity = activity.replace(
+    "public class MainActivity extends BridgeActivity {",
+    "public class MainActivity extends BridgeActivity {\\n" + launchThemeMethod
+  );
+  if (!activity.includes("applySavedLaunchTheme();")) {
+    activity = activity.replace("super.onCreate(savedInstanceState);", "applySavedLaunchTheme();\\n        super.onCreate(savedInstanceState);");
+  }
+}
+fs.writeFileSync(activityPath, activity);
 
 const resRoot = "android/app/src/main/res";
 const drawable = path.join(resRoot, "drawable");
@@ -180,6 +220,8 @@ const logo = (fill) => `<?xml version="1.0" encoding="utf-8"?>
 `;
 fs.writeFileSync(path.join(drawable, "splash_logo.xml"), logo("#171717"));
 fs.writeFileSync(path.join(drawableNight, "splash_logo.xml"), logo("#FFFFFF"));
+fs.writeFileSync(path.join(drawable, "splash_logo_light.xml"), logo("#171717"));
+fs.writeFileSync(path.join(drawable, "splash_logo_dark.xml"), logo("#FFFFFF"));
 fs.writeFileSync(path.join(values, "match_splash_colors.xml"),
   `<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="match_splash_background">#FFFFFF</color></resources>\n`);
 fs.writeFileSync(path.join(valuesNight, "match_splash_colors.xml"),
@@ -204,6 +246,21 @@ if (stylePattern.test(styles)) {
   });
 } else {
   styles = styles.replace("</resources>", `    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">${splashItems}\n    </style>\n</resources>`);
+}
+const launchVariants = `
+    <style name="AppTheme.NoActionBarLaunchLight" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FFFFFF</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_light</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+    <style name="AppTheme.NoActionBarLaunchDark" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#080808</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_dark</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+`;
+if (!styles.includes("AppTheme.NoActionBarLaunchLight")) {
+  styles = styles.replace("</resources>", launchVariants + "\\n</resources>");
 }
 fs.writeFileSync(stylesPath, styles);
 

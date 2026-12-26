@@ -191,7 +191,8 @@ private fun createMatchWebView(
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
         settings.allowFileAccess = false
-        settings.allowContentAccess = false
+        // File inputs receive user-selected content:// URIs from Android's picker.
+        settings.allowContentAccess = true
         settings.javaScriptCanOpenWindowsAutomatically = false
         settings.setSupportMultipleWindows(false)
         settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW

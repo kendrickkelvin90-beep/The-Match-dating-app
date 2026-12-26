@@ -33,9 +33,9 @@ let splashHidden = false;
 async function hideNativeSplash() {
   if (!isAndroid || splashHidden) return;
   splashHidden = true;
+  await applyNativeStatusBar();
   try { await SplashScreen.hide(); }
   catch (error) { console.warn("The Match native splash could not be hidden:", error); }
-  await applyNativeStatusBar();
 }
 if (isAndroid) {
   window.addEventListener("match:boot-ready", () => void hideNativeSplash(), { once: true });

@@ -222,6 +222,17 @@ private fun createMatchWebView(
                 }
                 "push_permission" -> onRequestPushPermission(this)
                 "theme_changed" -> onThemeUpdated(payload.optString("theme") == "light")
+                "history_changed" -> onBackStackChanged(payload.optBoolean("canGoBack", false))
+                "open_external" -> {
+                    val destination = runCatching { Uri.parse(payload.optString("url")) }.getOrNull()
+                    if (destination != null &&
+                        (destination.scheme == "https" || destination.scheme == "http")
+                    ) {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, destination).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
+                }
                 "session" -> {
                     val updated = payload.optJSONObject("session")?.let { parseWebSession(it, session) }
                     if (updated != null) onSessionUpdated(updated)
@@ -293,7 +304,58 @@ private fun buildInitialSessionScript(session: AuthSession, lightTheme: Boolean)
         .put("access_token", session.accessToken)
         .put("refresh_token", session.refreshToken)
     val theme = JSONObject.quote(if (lightTheme) "light" else "dark")
-    return "(function(){window.__MATCH_NATIVE_INITIAL_SESSION=" + nativeSession.toString() + ";try{localStorage.setItem('theMatchTheme'," + theme + ");}catch(e){}})();"
+    return """
+        (function() {
+          window.__MATCH_NATIVE_INITIAL_SESSION = $nativeSession;
+          try { localStorage.setItem('theMatchTheme', $theme); } catch (_) {}
+          function postNative(payload) {
+            if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === 'function') {
+              window.MatchNativeBridge.postMessage(JSON.stringify(payload));
+            }
+          }
+          function syncHistory() {
+            postNative({ type: 'history_changed', canGoBack: window.history.length > 1 });
+          }
+          var originalPushState = window.history.pushState;
+          window.history.pushState = function() {
+            var result = originalPushState.apply(this, arguments);
+            syncHistory();
+            return result;
+          };
+          var originalReplaceState = window.history.replaceState;
+          window.history.replaceState = function() {
+            var result = originalReplaceState.apply(this, arguments);
+            syncHistory();
+            return result;
+          };
+          window.addEventListener('popstate', syncHistory);
+          var originalOpen = window.open;
+          window.open = function(url, target, features) {
+            try {
+              var destination = new URL(url, window.location.href);
+              if (destination.origin === window.location.origin) {
+                window.location.href = destination.href;
+                return window;
+              }
+              if (destination.protocol === 'https:' || destination.protocol === 'http:') {
+                postNative({ type: 'open_external', url: destination.href });
+              } else if (originalOpen) {
+                return originalOpen.call(window, destination.href, target, features);
+              }
+            } catch (_) {}
+            return null;
+          };
+          document.addEventListener('click', function(event) {
+            var anchor = event.target && event.target.closest
+              ? event.target.closest('a[target="_blank"]') : null;
+            if (!anchor || event.defaultPrevented) return;
+            var destination = new URL(anchor.href, window.location.href);
+            event.preventDefault();
+            window.open(destination.href, '_blank');
+          }, true);
+          syncHistory();
+        })();
+    """.trimIndent()
 }
 
 private fun parseWebSession(value: JSONObject, previous: AuthSession): AuthSession? {

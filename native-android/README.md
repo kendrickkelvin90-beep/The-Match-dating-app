@@ -27,3 +27,11 @@ gradle assembleDebug
 ```
 
 The separate GitHub Actions workflow runs the unit tests before assembling the preview APK. The current Capacitor APK workflow is intentionally not changed, so this work cannot alter the website or existing Android release pipeline.
+
+## CAPTCHA handoff foundation
+
+The native branch now contains a small, unit-tested callback validator for the external-browser Turnstile flow. It creates a random state value, builds the dedicated challenge URL, and accepts a callback token only when the scheme, callback host, state, token length, and token format match the pending request. The five-minute lifetime is checked by the caller.
+
+This is **not yet wired into a Forgot Password screen or Supabase Auth request**. The separate web bridge is proposed in PR #549 at `/native-captcha/`. When the native flow is connected, the app must pass the returned token to Supabase Auth's `resetPasswordForEmail(..., captchaToken = token)`; the app must never contain the Turnstile secret or try to validate the token itself.
+
+The `thematch://captcha-callback` scheme is a development handoff. Before public release, replace or supplement it with a verified Android App Link using the final release signing certificate fingerprint. Do not treat a callback as verified merely because the browser opened the app.

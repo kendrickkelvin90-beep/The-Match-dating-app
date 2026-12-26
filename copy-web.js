@@ -135,8 +135,8 @@ if (headMatch) {
 } else {
   skipped.push('Capacitor service-worker guard [no <head> element in www/index.html]');
 }
-if (!bundleHtml.includes('<title>The Match | Official Website</title>')) {
-  skipped.push('The Match page identity check [expected title was not present]');
+if (!bundleHtml.includes('<title>The Match by Beyond the Binary Media | Dating App in Nigeria (18+)</title>')) {
+  skipped.push('The Match page identity check [expected current page title was not present]');
 }
 if (!bundleHtml.includes('src="/capacitor-no-sw.js"')) {
   skipped.push('Capacitor service-worker guard verification [guard could not be injected]');

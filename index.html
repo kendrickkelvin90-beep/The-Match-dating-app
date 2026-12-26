@@ -4812,22 +4812,21 @@ body.light-theme #matchCelebrationPage .match-moment-actions .status{color:#5d45
   <script defer src="/firebase-push-client.js"></script>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  OneSignalDeferred.push(async function(OneSignal) {
-    try {
-      // Keep OneSignal on its own service-worker scope. Firebase Messaging
-      // owns /service-worker.js and its push subscription; sharing one
-      // PushManager subscription can make Firebase registration fail when
-      // the two providers use different VAPID keys.
-      await OneSignal.init({
-        appId: "c5deb192-536d-4498-ba4b-b973d50d5ba6",
-        serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/push/onesignal/" },
-      });
-    } catch (error) {
-      console.error("OneSignal initialization/worker setup failed:", error);
-    }
-  });
+  if (!window.MatchNativeBridge) {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      try {
+        // Web browsers use the website's existing OneSignal worker.
+        await OneSignal.init({
+          appId: "c5deb192-536d-4498-ba4b-b973d50d5ba6",
+          serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/push/onesignal/" },
+        });
+      } catch (error) {
+        console.error("OneSignal initialization/worker setup failed:", error);
+      }
+    });
+  }
 </script>
 
 <style id="professional-stories-overrides">
@@ -8714,12 +8713,68 @@ window.addEventListener("unhandledrejection", function(event) {
   }
 });
 
-const SITE_URL=window.location.origin;
+const SITE_URL=window.MatchNativeBridge ? "https://match.beyondthebinarymedia.online" : window.location.origin;
 const db=window.supabase.createClient(
 "https://rxbdmgzmwhjnkcclyrcq.supabase.co",
 "sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_"
 );
 Object.defineProperty(window,"db",{configurable:true,get:()=>db});
+/* Native Android session handoff. The bundled website keeps using the same
+   Supabase client and its normal auth refresh/logout lifecycle. */
+window.__MATCH_NATIVE_SESSION_READY = Promise.resolve(null);
+if (window.MatchNativeBridge && window.__MATCH_NATIVE_INITIAL_SESSION) {
+  const nativeSession = window.__MATCH_NATIVE_INITIAL_SESSION;
+  window.__MATCH_NATIVE_INITIAL_SESSION = null;
+  window.__MATCH_NATIVE_SESSION_READY = Promise.resolve()
+    .then(() => db.auth.setSession(nativeSession))
+    .then(({ data, error }) => {
+    if (error) throw error;
+    return data?.session || null;
+  }).catch((error) => {
+    console.error("Native session handoff failed:", error);
+    window.MatchNativeBridge.postMessage(JSON.stringify({ type: "signed_out" }));
+    window.MatchNativeBridge.postMessage(JSON.stringify({ type: "push_logout" }));
+    return null;
+  });
+}
+if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === "function") {
+  db.auth.onAuthStateChange((event, session) => {
+    try {
+      if (event === "SIGNED_OUT") {
+        window.MatchNativeBridge.postMessage(JSON.stringify({ type: "signed_out" }));
+        window.MatchNativeBridge.postMessage(JSON.stringify({ type: "push_logout" }));
+      } else if (session) {
+        window.MatchNativeBridge.postMessage(JSON.stringify({ type: "session", session }));
+        if (session.user?.id) {
+          window.MatchNativeBridge.postMessage(JSON.stringify({ type: "push_login", userId: session.user.id }));
+        }
+      }
+    } catch (_) {
+      // Native session persistence is best-effort; Supabase remains authoritative.
+    }
+  });
+
+  // In the native app, use Android's notification permission and OneSignal
+  // subscription rather than the browser-only Firebase service-worker flow.
+  // The one-time push registration check is complete; keep its diagnostic UI
+  // out of the member-facing Android preview while preserving browser web push.
+  // The native app has already completed the OneSignal registration check.
+  // Remove the browser/Firebase test control entirely: it is not a native push
+  // test and must not invoke the old subscription diagnostic in the APK.
+  document.getElementById("testFirebasePush")?.remove();
+  document.getElementById("firebaseTestPushStatus")?.remove();
+
+  document.addEventListener("click", (event) => {
+    const button = event.target?.closest?.("#enablePushNotifications");
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    button.disabled = true;
+    const status = document.getElementById("pushNotificationStatus");
+    if (status) status.textContent = "Requesting Android notification permission...";
+    window.MatchNativeBridge.postMessage(JSON.stringify({ type: "push_permission" }));
+  }, true);
+}
 // Resolve private B2 profile photos through the authenticated Edge Function.
 // Legacy Supabase storage paths continue using the existing public bucket URL.
 const profilePhotoUrlCache = new Map();
@@ -10870,6 +10925,23 @@ function renderAdminMemberDirectory() {
   const flag=adminPromotionalFlagByMember.get(m.id);
   if(flag){const chip=document.createElement("span");chip.className="admin-member-chip status-suspended";chip.textContent="Pending review";chips.appendChild(chip);}
   card.append(avatar,main,chips);
+  // Make the full directory card open the member preview, not only the avatar.
+  card.tabIndex=0;
+  card.setAttribute("role","button");
+  card.setAttribute("aria-label","Open "+(m.display_name||"member")+" profile details");
+  card.style.cursor="pointer";
+  card.addEventListener("click",ev=>{
+    if(ev.target.closest("button,a,input,select,textarea,label"))return;
+    openAdminMemberPreview(m);
+  });
+  card.addEventListener("keydown",ev=>{
+    if((ev.key==="Enter"||ev.key===" ")&&ev.target===card){
+      ev.preventDefault();
+      openAdminMemberPreview(m);
+    }
+  });
+  name.style.cursor="pointer";
+  name.title="Open member details";
   if(adminMemberDirectoryFilter==="flagged"&&flag){
     const flagInfo=document.createElement("p");flagInfo.className="admin-member-meta";flagInfo.style.gridColumn="1/-1";
     flagInfo.textContent="Reason: "+flag.reason+(flag.note?" · "+flag.note:"")+" · Flagged by: "+(adminFlaggedByNames.get(flag.flagged_by)||"Member");
@@ -12369,12 +12441,94 @@ function isMatchNotificationSoundEnabled() {
   return localStorage.getItem("matchNotificationSoundEnabled_" + userId) !== "false";
 }
 
+function playMatchSpark(audio) {
+  const master = audio.createGain();
+  master.gain.value = 1.0;
+  master.connect(audio.destination);
+
+  const notes = [523.25, 659.25, 783.99];
+  const pitch = 0.891;
+  const baseTime = audio.currentTime;
+
+  notes.forEach((note, index) => {
+    const startAt = baseTime + index * 0.085;
+    const frequency = note * pitch;
+
+    const main = audio.createOscillator();
+    const mainGain = audio.createGain();
+    main.type = "sine";
+    main.frequency.setValueAtTime(frequency, startAt);
+    mainGain.gain.setValueAtTime(0.0001, startAt);
+    mainGain.gain.linearRampToValueAtTime(0.32, startAt + 0.012);
+    mainGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.420);
+    main.connect(mainGain);
+    mainGain.connect(master);
+    main.start(startAt);
+    main.stop(startAt + 0.425);
+
+    const harmonic = audio.createOscillator();
+    const harmonicGain = audio.createGain();
+    harmonic.type = "triangle";
+    harmonic.frequency.setValueAtTime(frequency * 2, startAt);
+    harmonicGain.gain.setValueAtTime(0.0001, startAt);
+    harmonicGain.gain.linearRampToValueAtTime(0.075, startAt + 0.012);
+    harmonicGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.420 * 0.45);
+    harmonic.connect(harmonicGain);
+    harmonicGain.connect(master);
+    harmonic.start(startAt);
+    harmonic.stop(startAt + 0.420 * 0.45 + 0.005);
+  });
+}
+
+function playMessageSound(audio) {
+  const master = audio.createGain();
+  master.gain.value = 1.0;
+  master.connect(audio.destination);
+
+  const startAt = audio.currentTime;
+  const duration = 0.073;
+  const pitch = 0.891;
+
+  const noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * duration), audio.sampleRate);
+  const noiseData = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < noiseData.length; i += 1) {
+    noiseData[i] = Math.random() * 2 - 1;
+  }
+
+  const noise = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const noiseGain = audio.createGain();
+  noise.buffer = noiseBuffer;
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(920 * pitch, startAt);
+  filter.Q.setValueAtTime(3.2, startAt);
+  noiseGain.gain.setValueAtTime(0.0001, startAt);
+  noiseGain.gain.linearRampToValueAtTime(0.24, startAt + 0.002);
+  noiseGain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(master);
+  noise.start(startAt);
+  noise.stop(startAt + duration);
+
+  const tone = audio.createOscillator();
+  const toneGain = audio.createGain();
+  tone.type = "triangle";
+  tone.frequency.setValueAtTime(310 * pitch, startAt);
+  tone.frequency.exponentialRampToValueAtTime(165 * pitch, startAt + duration);
+  toneGain.gain.setValueAtTime(0.0001, startAt);
+  toneGain.gain.linearRampToValueAtTime(0.22, startAt + 0.002);
+  toneGain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  tone.connect(toneGain);
+  toneGain.connect(master);
+  tone.start(startAt);
+  tone.stop(startAt + duration);
+}
+
 function playMatchSound(type) {
   if (!isMatchNotificationSoundEnabled()) return;
   try {
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
-
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
 
     if (!notificationSoundContext) {
@@ -12382,39 +12536,15 @@ function playMatchSound(type) {
     }
 
     const audio = notificationSoundContext;
-
     if (audio.state === "suspended") {
-      audio.resume();
+      audio.resume().catch(() => {});
     }
 
-    const notes = type === "like"
-      ? [880, 1174]
-      : [587, 784];
-
-    notes.forEach((frequency, index) => {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-
-      oscillator.type = "sine";
-      oscillator.frequency.value = frequency;
-
-      gain.gain.setValueAtTime(0.0001, audio.currentTime);
-      gain.gain.exponentialRampToValueAtTime(
-        0.12,
-        audio.currentTime + 0.03
-      );
-      gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        audio.currentTime + 0.22
-      );
-
-      oscillator.connect(gain);
-      gain.connect(audio.destination);
-
-      const start = audio.currentTime + index * 0.16;
-      oscillator.start(start);
-      oscillator.stop(start + 0.24);
-    });
+    if (type === "message") {
+      playMessageSound(audio);
+    } else {
+      playMatchSpark(audio);
+    }
   } catch (error) {
     console.warn("Notification sound unavailable:", error);
   }
@@ -13587,28 +13717,32 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
   window.matchModerationInterval = setInterval(() => {
     if (currentUser?.id === user.id) enforceMemberModeration(user);
   }, 45000);
-  // Associate this device's OneSignal push subscription with the signed-in Match member.
-  // This lets server-side notification events target only the intended member.
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  window.matchOneSignalIdentityReady = new Promise((resolve) => {
-    let settled = false;
-    const finish = (value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(identityTimeout);
-      resolve(value);
-    };
-    const identityTimeout = setTimeout(() => finish(false), 7000);
-    window.OneSignalDeferred.push(async function (OneSignal) {
-      try {
-        await OneSignal.login(String(user.id));
-        finish(true);
-      } catch (pushIdentityError) {
-        console.warn("Push identity could not be linked:", pushIdentityError);
-        finish(false);
-      }
+  // The native Android shell links this same member ID through the Android OneSignal SDK.
+  // Keep the website's browser SDK path unchanged for normal web visitors.
+  if (window.MatchNativeBridge) {
+    window.matchOneSignalIdentityReady = Promise.resolve(true);
+  } else {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.matchOneSignalIdentityReady = new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(identityTimeout);
+        resolve(value);
+      };
+      const identityTimeout = setTimeout(() => finish(false), 7000);
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          await OneSignal.login(String(user.id));
+          finish(true);
+        } catch (pushIdentityError) {
+          console.warn("Push identity could not be linked:", pushIdentityError);
+          finish(false);
+        }
+      });
     });
-  });
+  }
   // Returning members are invited to move this device from OneSignal to
   // Firebase. If they already granted browser permission, the button will
   // register Firebase without showing another browser permission prompt.
@@ -18386,6 +18520,12 @@ function applyAppTheme(theme) {
 
   try {
     localStorage.setItem("theMatchTheme", requestedTheme);
+    if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === "function") {
+      window.MatchNativeBridge.postMessage(JSON.stringify({
+        type: "theme_changed",
+        theme: selectedTheme
+      }));
+    }
   } catch (error) {
     console.warn("Could not save theme preference:", error);
   }
@@ -24719,11 +24859,13 @@ if (event === "SIGNED_OUT") {
   currentUser = null;
   window.matchNativePushPendingUserId = "";
   window.matchNativePushLogout?.();
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  window.OneSignalDeferred.push(async function (OneSignal) {
-    try { await OneSignal.logout(); }
-    catch (pushLogoutError) { console.warn("Push identity could not be cleared:", pushLogoutError); }
-  });
+  if (!window.MatchNativeBridge) {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      try { await OneSignal.logout(); }
+      catch (pushLogoutError) { console.warn("Push identity could not be cleared:", pushLogoutError); }
+    });
+  }
 }
 if(event==="PASSWORD_RECOVERY"){
 $("resetForm").classList.add("hidden");
@@ -24740,6 +24882,7 @@ show("reset");
 
 (async function init() {
   try {
+    await window.__MATCH_NATIVE_SESSION_READY;
     const { data, error } = await db.auth.getSession();
     if (error) throw error;
 

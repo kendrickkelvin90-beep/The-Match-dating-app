@@ -36,3 +36,15 @@ Members who previously blocked notifications must enable them in Android **Setti
 - Push notifications are sent only for newly inserted rows in `public.notifications`.
 - The app's existing in-app unread count and read/unread behavior remain unchanged.
 - Android Chrome PWA icons show a dot, not a numeric count. Numeric app-icon badges require a native Android app and launcher support.
+
+## Native Android app (APK)
+
+The Android app uses the native OneSignal SDK, not the browser service-worker push path. The existing OneSignal app currently has web push platforms configured, but Android FCM is not configured yet. Native Android push delivery therefore remains disabled until the following setup is completed.
+
+1. In the Firebase project used for The Match, register an Android app with package name `com.beyondthebinary.match`.
+2. Download that Android app's `google-services.json`. It is Firebase client configuration, not the private service-account key.
+3. In OneSignal, open **The Match → Settings → Push & In-App → Google Android (FCM)** and configure Firebase Cloud Messaging v1 with a service-account private-key JSON from the same Firebase project.
+4. Keep the service-account private key out of GitHub and out of the APK. Upload it only through OneSignal's secure credential setup.
+5. Add the Android `google-services.json` to the native app module and enable the Google Services Gradle plugin before enabling Android push in the app build.
+
+The current native branch intentionally does not contain `google-services.json` or an FCM service-account key. Do not mark Android push as production-ready until OneSignal reports the Android platform configured and a real-device notification test succeeds.

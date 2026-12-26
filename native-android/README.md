@@ -1,54 +1,48 @@
-# The Match native Android foundation
+# The Match Android website-parity preview
 
-This is an independent Kotlin + Jetpack Compose Android application. It is deliberately separate from the existing Capacitor website package.
+## Current app architecture
 
-## Current scope
+The Android app uses native Jetpack Compose screens for the welcome page, email/password sign-in, account creation, password recovery, and password update. After a successful native sign-in, it opens the existing The Match website bundle inside a secured Android WebView.
 
-- Native Android activity and Compose UI.
-- Native navigation between a welcome screen and a clearly labelled foundation-preview screen.
-- Existing Android application ID and version identity retained.
-- A typed native registration-answer model that mirrors the existing signup metadata keys and option values.
-- Validation for adult eligibility, safety commitment, all three legal/privacy consents, required onboarding answers, and phone/recovery-email formatting.
-- Native email/password sign-in and account creation using the existing Supabase Auth project.
-- A native quick-setup form that preserves the existing registration-answer keys and member-selected values, including separate age, safety, Terms, Privacy, and sensitive-data consents.
-- External-browser Turnstile handoff for signup and password recovery, with random request state, five-minute expiry, one-time callback consumption, and server-side Supabase CAPTCHA validation.
-- Encrypted session persistence using an AES-GCM key protected by Android Keystore, startup refresh when a session is near expiry, and local sign-out.
-- Post-auth bootstrap that saves pending registration answers and private contact details to the existing member tables, creates the member's empty profile row when missing, and checks active account moderation restrictions.
-- A native Forgot Password request screen.
-- A signed-in native member home with a Discover feed backed by the existing `discover_profiles_secure` RPC.
-- Native Like and Pass actions that submit through the existing authenticated `likes` and `profile_passes` tables, leaving lane, reciprocal-preference, block, and moderation enforcement on the server.
-- A native profile editor for display name, bio, and city, reading and updating only the signed-in member's profile row through the authenticated Supabase REST API.
-- Native profile-photo selection and upload through the existing authenticated `b2-media` Edge Function, with image moderation, private B2 object paths, signed photo reads, up to seven photos, and owner-scoped RPC for choosing the main photo.
-- A basic native account tab that keeps the private dating-lane assignment hidden.
-- Unit tests for registration validation, session expiry, and CAPTCHA callback validation.
+The website bundle is built from the repository's existing `index.html`, root-level static files, and the `assets`, `icons`, `images`, `fonts`, `media`, and other configured static directories by `copy-web.js`. Internal website pages therefore use the same website interface and feature code rather than a separate, reduced set of Android pages.
 
-## Not yet implemented
+The website currently contains the main member and admin sections, including Discover, Nearby, Matches, Likes, Messages and chat, member profiles, calls, discovery preferences, settings, Premium, referrals, notifications, events, and admin tools. Availability of a page or control in the bundle does not by itself prove its live backend operation or device behavior; those still require testing.
 
-This remains an implementation preview, **not a replacement APK and not ready for member distribution**. Email/password sign-in and signup, CAPTCHA handoff, session storage, member bootstrap, and the first server-backed Discover/Like/Pass flow are implemented in this branch. They still require real-device and live-account verification. Google sign-in, native password-reset completion, safe profile-photo deletion, Nearby, chat, notifications, and full one-account/device enforcement still need native implementation or explicit server-side verification. Profile editing and photo add/view/main-photo selection are implemented in code but still require CI, authenticated live-account/RLS checks, storage moderation verification, and real-device testing. Profile text editing is implemented but still requires authenticated live-account/RLS verification and real-device testing. Do not describe the app as complete until those modules and release tests are finished.
+## Native authentication and appearance
 
-The existing website remains unchanged. The native project is kept on its own branch and does not replace the existing Capacitor package or release workflow.
+- Email/password sign-in and account creation use the existing Supabase Auth project.
+- Signup keeps the existing registration-answer metadata and consent validation.
+- Password recovery uses the app's registered `thematch://password-recovery` callback.
+- Google sign-in uses Supabase OAuth with PKCE and the `thematch://oauth-callback` app callback.
+- The Google OAuth redirect URL `thematch://oauth-callback` must be added to the Supabase Auth URL Configuration allow list. The Google provider must remain enabled and correctly configured in Supabase and Google Cloud before this flow can work end-to-end.
+- Native welcome, sign-in, signup, and recovery screens support dark and light themes. The preference is saved on the device and synchronised with the website's `theMatchTheme` preference when the WebView starts or the website theme is changed.
+- The native app does not add a CAPTCHA widget to its sign-in or signup screens.
 
-## Supabase connection
+## WebView security and device integration
 
-Native sign-in and signup call the existing project's Auth endpoints over HTTPS. Signup sends the member's answers under the existing `registration_answers` metadata object and submits the Turnstile token. Password recovery sends the member's email and one-time CAPTCHA token. Requests use the project's public publishable key; **no service-role key or CAPTCHA secret is included in the APK**.
+- The website is bundled in the APK and served using AndroidX WebViewAssetLoader on the Match website origin.
+- The native bridge accepts messages only from the bundled HTTPS origin and main frame.
+- The native session is handed to the website at startup and refreshed session values are saved in encrypted native storage.
+- Website logout clears the native session and OneSignal identity.
+- File selection, camera/microphone permissions, and geolocation are mediated by Android permission prompts.
+- External HTTP(S) destinations are opened outside the bundled app view.
+- Browser service-worker push registration is disabled inside the native WebView to avoid conflict with native push.
 
-Access and refresh tokens are encrypted at rest with AES-GCM using an Android Keystore-managed key. Passwords are not persisted. A refresh is attempted on startup when the stored access token is near expiry; a transient refresh failure does not erase the encrypted refresh token.
+## Known integration requirements and verification still outstanding
 
-The reset email currently uses the existing Supabase project's configured default redirect. Completing the password change inside the native app still requires a separate verified recovery-link/App Link flow and must be implemented before the native app replaces the website.
+- Android push delivery is not ready until the Firebase Android app for package `com.beyondthebinary.match` is configured, its `google-services.json` is supplied securely to the build, and the OneSignal FCM v1 credentials are configured. Never commit private service-account keys.
+- Google OAuth must be tested with the Supabase redirect allow list configured.
+- Device testing is still required for sign-in, signup, Google sign-in, recovery, session refresh, logout, every main member/admin page, uploads, camera/microphone, Nearby location, Android Back behavior, and both themes.
+- Automated CI can validate website bundle creation, JavaScript syntax, native unit tests, and APK assembly. It cannot prove that every live backend action or every Android device interaction works.
+- The current work is on the `native-android-website-parity` development branch and draft PR #557. It is not merged or released, and the production website, member database, and existing release pipeline must remain untouched until separately approved.
 
-## Build and test
+## Build and validation
 
-Requires JDK 17+ and Gradle 8.9, Android SDK platform 35, and Android build tools. From this directory:
+Requires JDK 21, Gradle 8.9, Android SDK platform 35, and Android build tools. From the `native-android` directory:
 
 ```sh
 gradle testDebugUnitTest
 gradle assembleDebug
 ```
 
-The separate GitHub Actions workflow runs the unit tests before assembling the preview APK. The current Capacitor APK workflow is intentionally not changed, so this work cannot alter the website or existing Android release pipeline.
-
-## CAPTCHA handoff
-
-The dedicated browser page was merged in PR #549 at `/native-captcha/`. Debug builds open the already-tested Cloudflare Pages preview alias; release builds use the production custom domain. The app opens that page using Android's external browser intent; it does not embed a WebView. The browser returns the one-time token to `thematch://captcha-callback`. The app checks the expected random state, token format, and five-minute age, consumes the pending state before sending the request, and lets Supabase Auth validate the token using the secret already configured in Supabase.
-
-The custom URI scheme is a development handoff. Before public release, replace or supplement it with a verified Android App Link using the final release signing certificate fingerprint. Do not treat a callback as verified merely because the browser opened the app.
+The `.github/workflows/native-android-foundation.yml` workflow runs native unit tests before assembling and uploading the preview APK.

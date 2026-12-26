@@ -21497,6 +21497,15 @@ openingChatMessages.dataset.hasLoadedConversation = "false";
 openingChatMessages.dataset.loading = "true";
     activeChatUserId = userId;
     window.activeChatUserId = userId;
+
+    // Reveal the full-screen chat shell before any auxiliary setup or network work.
+    // If a later step fails, the member still sees the chat header and recovery state.
+    const chatShellAtOpen = $("chatPage");
+    if (chatShellAtOpen) {
+      chatShellAtOpen.classList.remove("hidden");
+      chatShellAtOpen.style.removeProperty("display");
+    }
+    show("chatPage", false);
     // Optimistically clear this conversation from the shared tab count before
     // waiting for the read-receipt and refreshed-count requests.
     if (unreadConversationIdsCache instanceof Set && unreadConversationIdsCache.delete(userId)) {
@@ -21718,7 +21727,25 @@ if (conversationListNode && activeConversationNode instanceof HTMLElement) {
     const input = $("chatMessageInput");
     const sendButton = $("sendChatMessage");
 
-    if (chatPage) show("chatPage", false);
+    // Do not call the full navigation routine from inside its own error handler:
+    // reveal this page directly so a navigation-side exception cannot hide recovery.
+    if (chatPage) {
+      panels.forEach(pageId => {
+        const panel = $(pageId);
+        if (!panel) return;
+        const active = pageId === "chatPage";
+        panel.classList.toggle("hidden", !active);
+        if (active) panel.style.removeProperty("display");
+        else panel.style.setProperty("display", "none", "important");
+      });
+      chatPage.classList.remove("hidden");
+      Object.assign(chatPage.style, {
+        display: "flex", position: "fixed", inset: "0",
+        zIndex: "1000", width: "100vw", height: "100dvh",
+        flexDirection: "column", overflow: "hidden"
+      });
+      currentPage = "chatPage";
+    }
     if (chatContent && conversation && conversation.parentElement !== chatContent) {
       chatContent.replaceChildren(conversation);
     }

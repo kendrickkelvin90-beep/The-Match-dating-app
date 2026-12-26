@@ -30,7 +30,6 @@
 <link rel="icon" type="image/png" href="/icons/file_00000000194481f48390cd96271ae5c9.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
 
   <style>
@@ -6987,7 +6986,6 @@ body.light-theme #firebaseMigrationInvite button:focus-visible {
 <form id="resetForm">
 <label for="resetEmail">Email address</label>
 <input id="resetEmail" type="email" autocomplete="email" required>
-<div id="resetTurnstile" style="min-height:65px;margin-top:14px;" aria-label="Security verification"></div>
 <button class="btn primary" type="submit">Send reset link</button>
 </form>
 <form id="newPasswordForm" class="hidden">
@@ -12215,78 +12213,21 @@ $("authForm").onsubmit = async e => {
 
 
 
-let resetTurnstileWidgetId = null;
-let resetTurnstileToken = "";
-
-function renderResetTurnstile() {
-  if (resetTurnstileWidgetId !== null || !window.turnstile) return;
-  resetTurnstileWidgetId = window.turnstile.render("#resetTurnstile", {
-    sitekey: "0x4AAAAAAHB2dGDzxnm-9iPW",
-    callback: token => {
-      resetTurnstileToken = token;
-      status("resetStatus", "Verification complete. Tap Send reset link.");
-    },
-    "expired-callback": () => {
-      resetTurnstileToken = "";
-      status("resetStatus", "Verification expired. Please verify again.", true);
-    },
-    "error-callback": () => {
-      resetTurnstileToken = "";
-      status("resetStatus", "Verification could not load. Please try again.", true);
-    },
-    theme: "auto",
-    size: "normal"
-  });
-}
-
-$("forgot").onclick = () => {
-  $("resetEmail").value = $("email").value.trim();
-  status("resetStatus", "");
-  $("resetForm").classList.remove("hidden");
-  $("newPasswordForm").classList.add("hidden");
-  show("reset");
-  if (window.turnstile) renderResetTurnstile();
-  else {
-    const waitForTurnstile = setInterval(() => {
-      if (!window.turnstile) return;
-      clearInterval(waitForTurnstile);
-      renderResetTurnstile();
-    }, 100);
-    setTimeout(() => clearInterval(waitForTurnstile), 10000);
-  }
-};
-
 $("resetBack").onclick=()=>show("welcome");
 
 $("resetForm").onsubmit=async e=>{
   e.preventDefault();
-  if (!window.turnstile) {
-    status("resetStatus", "Security verification is still loading. Please wait and try again.", true);
-    return;
-  }
-  if (!resetTurnstileWidgetId) renderResetTurnstile();
-  if (!resetTurnstileToken) {
-    status("resetStatus", "Please complete the security verification before requesting your reset link.", true);
-    return;
-  }
   const button = $("resetForm").querySelector('button[type="submit"]');
   button.disabled = true;
   try {
     const r = await db.auth.resetPasswordForEmail(
       $("resetEmail").value.trim(),
-      {
-        redirectTo: SITE_URL,
-        captchaToken: resetTurnstileToken
-      }
+      { redirectTo: SITE_URL }
     );
     if (r.error) throw r.error;
     status("resetStatus","If the account exists, a reset email has been sent. Check inbox and spam.");
-    resetTurnstileToken = "";
-    if (resetTurnstileWidgetId !== null) window.turnstile.reset(resetTurnstileWidgetId);
   } catch(e) {
     status("resetStatus",friendly(e),true);
-    resetTurnstileToken = "";
-    if (resetTurnstileWidgetId !== null) window.turnstile.reset(resetTurnstileWidgetId);
   } finally {
     button.disabled = false;
   }

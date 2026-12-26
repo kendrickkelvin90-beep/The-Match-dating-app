@@ -40,6 +40,10 @@ const adapter = {
     }
     globalThis.localStorage.removeItem(String(key));
   },
+  async setTheme(theme) {
+    const plugin = await nativePlugin();
+    if (plugin) await plugin.setLaunchTheme({ theme: String(theme) });
+  },
   async setLaunchTheme(theme) {
     const plugin = await nativePlugin();
     if (plugin) await plugin.setLaunchTheme({ theme: String(theme) });

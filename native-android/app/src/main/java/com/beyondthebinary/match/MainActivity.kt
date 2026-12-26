@@ -116,7 +116,8 @@ class MainActivity : ComponentActivity() {
                     onLogin = ::startLogin,
                     onSignup = ::startSignup,
                     onStartPasswordReset = ::startPasswordReset,
-                    onSignOut = ::signOut
+                    onSignOut = ::signOut,
+                    onUpdatePassword = ::updatePassword
                 )
             }
         }
@@ -387,6 +388,33 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun updatePassword(password: String, confirm: String, onSuccess: () -> Unit) {
+        if (password.length < 8) {
+            showResetStatus("Your password must be at least 8 characters.", true)
+            return
+        }
+        if (password != confirm) {
+            showResetStatus("Your passwords do not match.", true)
+            return
+        }
+        val recoveryToken = passwordRecoveryToken.value
+        if (recoveryToken.isNullOrBlank()) {
+            showResetStatus("Your password-reset session is missing or expired. Request a new link.", true)
+            return
+        }
+        authBusy.value = true
+        supabaseAuth.updatePassword(recoveryToken, password) { result ->
+            authBusy.value = false
+            result.onSuccess {
+                passwordRecoveryToken.value = null
+                showResetStatus("Your password has been updated. Sign in with your new password.")
+                onSuccess()
+            }.onFailure { error ->
+                showResetStatus(error.message ?: "We couldn't update your password.", true)
+            }
+        }
+    }
+
     private fun handleSignupResult(result: SignUpResult) {
         val session = result.session
         if (session == null) {
@@ -409,7 +437,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun showResetStatus(message: String, isError: Boolean = false) {
+    private fun showResetStatus(message: String?, isError: Boolean = false) {
         resetStatusIsError.value = isError
         resetStatus.value = message
     }
@@ -449,7 +477,8 @@ private fun MatchNativeApp(
     onLogin: (String, String) -> Unit,
     onSignup: (String, String, RegistrationAnswers) -> Unit,
     onStartPasswordReset: (String) -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onUpdatePassword: (String, String, () -> Unit) -> Unit
 ) {
     val nav = rememberNavController()
     val initialRoute = when {
@@ -520,16 +549,10 @@ private fun MatchNativeApp(
             composable("password-update") {
                 PasswordUpdateScreen(
                     onSubmit = { password, confirm ->
-                        if (password.length < 8) showResetStatus("Your password must be at least 8 characters.", true)
-                        else if (password != confirm) showResetStatus("Your passwords do not match.", true)
-                        else {
-                            authBusy.value = true
-                            auth.updatePassword(passwordRecoveryToken.orEmpty(), password) { result ->
-                                authBusy.value = false
-                                result.onSuccess {
-                                    showResetStatus("Your password has been updated. Return to sign in with your new password.")
-                                    nav.navigate("login") { popUpTo("welcome") { inclusive = false }; launchSingleTop = true }
-                                }.onFailure { error -> showResetStatus(error.message ?: "We couldn't update your password.", true) }
+                        onUpdatePassword(password, confirm) {
+                            nav.navigate("login") {
+                                popUpTo("welcome") { inclusive = false }
+                                launchSingleTop = true
                             }
                         }
                     },

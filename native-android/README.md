@@ -38,6 +38,6 @@ The separate GitHub Actions workflow runs the unit tests before assembling the p
 
 ## CAPTCHA handoff
 
-The dedicated browser page is proposed in PR #549 at `/native-captcha/`. The app opens that page using Android's external browser intent; it does not embed a WebView. The browser returns the one-time token to `thematch://captcha-callback`. The app checks the expected random state, token format, and five-minute age, consumes the pending state before sending the request, and lets Supabase Auth validate the token using the secret already configured in Supabase.
+The dedicated browser page is proposed in PR #549 at `/native-captcha/`. Debug builds open the already-tested Cloudflare Pages preview alias; release builds use the production custom domain after PR #549 is deployed. The app opens that page using Android's external browser intent; it does not embed a WebView. The browser returns the one-time token to `thematch://captcha-callback`. The app checks the expected random state, token format, and five-minute age, consumes the pending state before sending the request, and lets Supabase Auth validate the token using the secret already configured in Supabase.
 
 The custom URI scheme is a development handoff. Before public release, replace or supplement it with a verified Android App Link using the final release signing certificate fingerprint. Do not treat a callback as verified merely because the browser opened the app.

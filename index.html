@@ -8881,6 +8881,7 @@ async function deleteB2Upload(category, storagePath) {
 // CAPTCHA widget integration removed from client auth forms.
 const $=id=>document.getElementById(id);
 let loginMode=false,currentUser=null,approxLocation=null;
+window.matchGetCurrentUserId = () => currentUser?.id || null;
 
 // Retain rendered page DOM in memory for the active account.
 const matchPageMemoryCache = { userId: null, loaded: new Set(), pending: new Map() };
@@ -9986,6 +9987,8 @@ function profileDetailsAreComplete() {
     bio.toLowerCase() !== "no description added yet."
   );
 }
+
+window.matchIsProfileReady = () => hasRequiredProfilePhotos && profileDetailsAreComplete();
 
 function show(id, addToHistory = true) {
   const publicPages = ["welcome", "onboarding", "auth", "reset"];
@@ -27907,7 +27910,7 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
  const percent=document.getElementById('profileStepPercent');
  const hint=document.getElementById('profileStepHint');
  const hints=['Start with the basics so members know who you are.','Pick interests and lifestyle details that feel like you. These are optional.','Choose what matters in a connection. You can leave preferences open.'];
- const progressKey=()=>currentUser?.id ? 'theMatchProfileStep:'+currentUser.id : null;
+ const progressKey=()=>{const userId=window.matchGetCurrentUserId?.();return userId?'theMatchProfileStep:'+userId:null;};
  let current=1;
  function showStep(next){
   current=Math.max(1,Math.min(3,next));
@@ -27953,10 +27956,11 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
   const key=progressKey();
   let step=1;
   if(key){try{step=Number(localStorage.getItem(key)||1);}catch(_){}}
+  if(window.matchIsProfileReady?.()!==true) step=1;
   showStep(Number.isInteger(step)&&step>=1&&step<=3?step:1);
   return current;
  };
- if(window.__matchResumeProfileStepPending||currentUser?.id) window.matchResumeProfileStep();
+ if(window.__matchResumeProfileStepPending||window.matchGetCurrentUserId?.()) window.matchResumeProfileStep();
  else showStep(1);
 })();
 </script>

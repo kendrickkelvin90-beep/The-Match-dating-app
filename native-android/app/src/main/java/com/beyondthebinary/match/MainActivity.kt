@@ -84,7 +84,6 @@ class MainActivity : ComponentActivity() {
             MatchNativeTheme {
                 MatchNativeApp(
                     session = authSession.value,
-                    auth = supabaseAuth,
                     startOnRecovery = startOnRecovery.value,
                     startOnSignup = startOnSignup.value,
                     passwordRecoveryToken = passwordRecoveryToken.value,
@@ -96,7 +95,8 @@ class MainActivity : ComponentActivity() {
                     onLogin = ::startLogin,
                     onSignup = ::startSignup,
                     onStartPasswordReset = ::startPasswordReset,
-                    onSignOut = ::signOut,
+                    onWebsiteSignOut = ::handleWebsiteSignOut,
+                    onSessionUpdated = ::persistWebsiteSession,
                     onUpdatePassword = ::updatePassword
                 )
             }
@@ -302,6 +302,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun handleWebsiteSignOut() {
+        runOnUiThread {
+            sessionStore.clear()
+            authSession.value = null
+        }
+    }
+
+    private fun persistWebsiteSession(session: AuthSession) {
+        runOnUiThread {
+            runCatching { sessionStore.save(session) }
+                .onSuccess { authSession.value = session }
+                .onFailure {
+                    showAuthStatus("Your session could not be securely refreshed. Please sign in again.", true)
+                }
+        }
+    }
+
     private fun showResetStatus(message: String?, isError: Boolean = false) {
         resetStatusIsError.value = isError
         resetStatus.value = message
@@ -330,7 +347,6 @@ private fun MatchNativeTheme(content: @Composable () -> Unit) {
 @Composable
 private fun MatchNativeApp(
     session: AuthSession?,
-    auth: SupabaseAuth,
     startOnRecovery: Boolean,
     startOnSignup: Boolean,
     passwordRecoveryToken: String?,
@@ -342,7 +358,8 @@ private fun MatchNativeApp(
     onLogin: (String, String) -> Unit,
     onSignup: (String, String, RegistrationAnswers) -> Unit,
     onStartPasswordReset: (String) -> Unit,
-    onSignOut: () -> Unit,
+    onWebsiteSignOut: () -> Unit,
+    onSessionUpdated: (AuthSession) -> Unit,
     onUpdatePassword: (String, String, () -> Unit) -> Unit
 ) {
     val nav = rememberNavController()
@@ -428,7 +445,11 @@ private fun MatchNativeApp(
             }
             composable("signed-in") {
                 session?.let { memberSession ->
-                    NativeMemberHomeScreen(session = memberSession, auth = auth, onSignOut = onSignOut)
+                    MatchWebsiteScreen(
+                        session = memberSession,
+                        onWebsiteSignOut = onWebsiteSignOut,
+                        onSessionUpdated = onSessionUpdated
+                    )
                 }
             }
         }

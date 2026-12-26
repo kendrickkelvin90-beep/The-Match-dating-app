@@ -128,7 +128,7 @@ public class MatchSecureStoragePlugin extends Plugin {
         if (theme == null) theme = "system";
         if (!"light".equals(theme) && !"dark".equals(theme)) theme = "system";
         getContext().getSharedPreferences("match_app_preferences", android.content.Context.MODE_PRIVATE)
-            .edit().putString("theme", theme).apply();
+            .edit().putString("theme_preference", theme).commit();
         call.resolve();
     }
 

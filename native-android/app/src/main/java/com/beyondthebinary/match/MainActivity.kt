@@ -47,6 +47,7 @@ import com.beyondthebinary.match.auth.AuthSession
 import com.beyondthebinary.match.auth.AuthSessionStore
 import com.beyondthebinary.match.auth.CaptchaHandoff
 import com.beyondthebinary.match.auth.RegistrationAnswers
+import com.beyondthebinary.match.auth.MemberRestrictedException
 import com.beyondthebinary.match.auth.SignUpResult
 import com.beyondthebinary.match.auth.SupabaseAuth
 
@@ -123,22 +124,56 @@ class MainActivity : ComponentActivity() {
     private fun restoreSession() {
         val saved = sessionStore.load() ?: return
         if (!saved.isExpired()) {
-            authSession.value = saved
+            completeMemberBootstrap(saved, "Welcome back.")
             return
         }
-        supabaseAuth.refreshSession(saved.refreshToken) { result ->
+        supabaseAuth.refreshSession(saved.refreshToken, saved.registrationAnswers) { result ->
             result.onSuccess { refreshed ->
-                runCatching { sessionStore.save(refreshed) }
-                    .onSuccess { authSession.value = refreshed }
-                    .onFailure {
-                        sessionStore.clear()
-                        authSession.value = null
-                    }
+                completeMemberBootstrap(refreshed, "Welcome back.")
             }.onFailure {
                 // Keep the encrypted refresh token so a temporary network failure
                 // does not silently sign the member out. Retry on the next launch.
                 authSession.value = null
                 showAuthStatus("We couldn't refresh your session. Check your connection and sign in again.", true)
+            }
+        }
+    }
+
+    private fun completeMemberBootstrap(session: AuthSession, successMessage: String?) {
+        authBusy.value = true
+        runCatching { sessionStore.save(session) }
+            .onFailure {
+                authBusy.value = false
+                showAuthStatus("We couldn't securely save your session. Please sign in again.", true)
+                return
+            }
+
+        supabaseAuth.bootstrapMember(session) { result ->
+            authBusy.value = false
+            result.onSuccess { readySession ->
+                runCatching { sessionStore.save(readySession) }
+                    .onSuccess {
+                        authSession.value = readySession
+                        showAuthStatus(successMessage)
+                    }
+                    .onFailure {
+                        sessionStore.clear()
+                        authSession.value = null
+                        showAuthStatus("We couldn't securely save your session. Please sign in again.", true)
+                    }
+            }.onFailure { error ->
+                authSession.value = null
+                if (error is MemberRestrictedException) {
+                    sessionStore.clear()
+                    supabaseAuth.signOut(session.accessToken) {}
+                    showAuthStatus(error.message ?: "This account cannot access The Match.", true)
+                } else {
+                    // Keep the encrypted session so profile/onboarding setup can retry.
+                    showAuthStatus(
+                        "Your account is signed in, but setup could not finish. Check your connection and sign in again.",
+                        true
+                    )
+                }
             }
         }
     }
@@ -154,15 +189,7 @@ class MainActivity : ComponentActivity() {
         supabaseAuth.signIn(email, password) { result ->
             authBusy.value = false
             result.onSuccess { session ->
-                runCatching { sessionStore.save(session) }
-                    .onSuccess {
-                        authSession.value = session
-                        showAuthStatus("Signed in successfully.")
-                    }
-                    .onFailure {
-                        sessionStore.clear()
-                        showAuthStatus("We couldn't securely save your session. Please try again.", true)
-                    }
+                completeMemberBootstrap(session, "Signed in successfully.")
             }.onFailure { error ->
                 showAuthStatus(error.message ?: "We couldn't sign you in. Please try again.", true)
             }
@@ -297,15 +324,7 @@ class MainActivity : ComponentActivity() {
             )
             return
         }
-        runCatching { sessionStore.save(session) }
-            .onSuccess {
-                authSession.value = session
-                showAuthStatus("Your account is ready.")
-            }
-            .onFailure {
-                sessionStore.clear()
-                showAuthStatus("Your account was created, but we couldn't securely save the session. Please sign in.", true)
-            }
+        completeMemberBootstrap(session, "Your account is ready.")
     }
 
     private fun signOut() {

@@ -162,9 +162,7 @@ fun NativeSignupScreen(
         ConsentRow("I have read and understood the Privacy Policy.", privacy) { privacy = it }
         ConsentRow("I explicitly consent to the use of sensitive information I choose to provide, including sexual orientation, as explained in the Privacy Policy.", sensitive) { sensitive = it }
 
-        val validation = answers.validationError()
         if (localError != null) AuthMessage(localError, true)
-        else if (validation != null) AuthMessage(validation, true)
         AuthMessage(message, isError)
         Button(
             onClick = {

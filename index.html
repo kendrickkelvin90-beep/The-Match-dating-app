@@ -6986,12 +6986,15 @@ body.light-theme #firebaseMigrationInvite button:focus-visible {
 <h2>Reset password</h2>
 <form id="resetForm">
 <label for="resetEmail">Email address</label>
-<input id="resetEmail" type="email" required>
+<input id="resetEmail" type="email" autocomplete="email" required>
+<div id="resetTurnstile" style="min-height:65px;margin-top:14px;" aria-label="Security verification"></div>
 <button class="btn primary" type="submit">Send reset link</button>
 </form>
 <form id="newPasswordForm" class="hidden">
 <label for="newPassword">New password</label>
-<input id="newPassword" type="password" minlength="8" required>
+<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required>
+<label for="confirmNewPassword">Confirm new password</label>
+<input id="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" required>
 <button class="btn primary" type="submit">Save new password</button>
 </form>
 <p class="status" id="resetStatus"></p>
@@ -8174,7 +8177,6 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   <div class="member-card" id="settingsAccountCard">
     <h3>👤 Account</h3>
     <button class="btn secondary" id="settingsEditProfile" type="button">Edit my profile</button>
-    <button class="btn secondary" id="settingsPasswordReset" type="button">Reset my password</button>
     <label for="appThemeSelect">App appearance</label>
     <select id="appThemeSelect" style="width:100%;margin:8px 0 12px">
       <option value="dark">Dark theme</option>
@@ -12213,39 +12215,110 @@ $("authForm").onsubmit = async e => {
 
 
 
+let resetTurnstileWidgetId = null;
+let resetTurnstileToken = "";
+
+function renderResetTurnstile() {
+  if (resetTurnstileWidgetId !== null || !window.turnstile) return;
+  resetTurnstileWidgetId = window.turnstile.render("#resetTurnstile", {
+    sitekey: "0x4AAAAAAHB2dGDzxnm-9iPW",
+    callback: token => {
+      resetTurnstileToken = token;
+      status("resetStatus", "Verification complete. Tap Send reset link.");
+    },
+    "expired-callback": () => {
+      resetTurnstileToken = "";
+      status("resetStatus", "Verification expired. Please verify again.", true);
+    },
+    "error-callback": () => {
+      resetTurnstileToken = "";
+      status("resetStatus", "Verification could not load. Please try again.", true);
+    },
+    theme: "auto",
+    size: "normal"
+  });
+}
+
 $("forgot").onclick = () => {
-  // Open the dedicated password-reset screen without relying on the
-  // removed CAPTCHA renderer, which previously threw a ReferenceError.
   $("resetEmail").value = $("email").value.trim();
   status("resetStatus", "");
   $("resetForm").classList.remove("hidden");
   $("newPasswordForm").classList.add("hidden");
   show("reset");
+  if (window.turnstile) renderResetTurnstile();
+  else {
+    const waitForTurnstile = setInterval(() => {
+      if (!window.turnstile) return;
+      clearInterval(waitForTurnstile);
+      renderResetTurnstile();
+    }, 100);
+    setTimeout(() => clearInterval(waitForTurnstile), 10000);
+  }
 };
 
 $("resetBack").onclick=()=>show("welcome");
 
 $("resetForm").onsubmit=async e=>{
-e.preventDefault();
-try{
-let r = await db.auth.resetPasswordForEmail(
-  $("resetEmail").value.trim(),
-  {
-    redirectTo: SITE_URL
+  e.preventDefault();
+  if (!window.turnstile) {
+    status("resetStatus", "Security verification is still loading. Please wait and try again.", true);
+    return;
   }
-);
-if(r.error)throw r.error;
-status("resetStatus","If the account exists, a reset email has been sent. Check inbox and spam.");
-}catch(e){status("resetStatus",friendly(e),true);}
+  if (!resetTurnstileWidgetId) renderResetTurnstile();
+  if (!resetTurnstileToken) {
+    status("resetStatus", "Please complete the security verification before requesting your reset link.", true);
+    return;
+  }
+  const button = $("resetForm").querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const r = await db.auth.resetPasswordForEmail(
+      $("resetEmail").value.trim(),
+      {
+        redirectTo: SITE_URL,
+        captchaToken: resetTurnstileToken
+      }
+    );
+    if (r.error) throw r.error;
+    status("resetStatus","If the account exists, a reset email has been sent. Check inbox and spam.");
+    resetTurnstileToken = "";
+    if (resetTurnstileWidgetId !== null) window.turnstile.reset(resetTurnstileWidgetId);
+  } catch(e) {
+    status("resetStatus",friendly(e),true);
+    resetTurnstileToken = "";
+    if (resetTurnstileWidgetId !== null) window.turnstile.reset(resetTurnstileWidgetId);
+  } finally {
+    button.disabled = false;
+  }
 };
 $("newPasswordForm").onsubmit=async e=>{
-e.preventDefault();
-try{
-let r=await db.auth.updateUser({password:$("newPassword").value});
-if(r.error)throw r.error;
-status("resetStatus","Password updated. You can log in now.");
-$("newPasswordForm").classList.add("hidden");
-}catch(e){status("resetStatus",friendly(e),true);}
+  e.preventDefault();
+  const password = $("newPassword").value;
+  const confirmation = $("confirmNewPassword").value;
+  if (password.length < 8) {
+    status("resetStatus", "Your password must contain at least 8 characters.", true);
+    return;
+  }
+  if (password !== confirmation) {
+    status("resetStatus", "The passwords do not match. Please try again.", true);
+    return;
+  }
+  const button = $("newPasswordForm").querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const r = await db.auth.updateUser({password});
+    if(r.error) throw r.error;
+    status("resetStatus","Password updated. Return to login and sign in with your new password.");
+    $("newPasswordForm").classList.add("hidden");
+    $("newPassword").value = "";
+    $("confirmNewPassword").value = "";
+    await db.auth.signOut();
+    show("welcome");
+  } catch(e) {
+    status("resetStatus",friendly(e),true);
+  } finally {
+    button.disabled = false;
+  }
 };
 
 function kmBetween(a,b,c,d){
@@ -19328,18 +19401,7 @@ show("premium");
 await $("refreshPremiumRequests").onclick();
 };
 
-$("settingsPasswordReset").onclick=()=>{
-if(!currentUser){
-show("welcome");
-return;
-}
 
-$("resetEmail").value=currentUser.email||"";
-$("resetForm").classList.remove("hidden");
-$("newPasswordForm").classList.add("hidden");
-status("resetStatus","");
-show("reset");
-};
 
 function openMatchLogoutModal() {
   if (!currentUser) {

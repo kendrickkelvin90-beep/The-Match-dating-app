@@ -13,7 +13,7 @@
     "android:open": "cap open android",
     "build": "node copy-web.js && node scripts/build-native-push.mjs",
     "sync": "npm run build && cap sync android",
-    "prepare:android": "node scripts/prepare-android-notifications.mjs"
+    "prepare:android": "node scripts/prepare-android-launcher.mjs && node scripts/prepare-android-notifications.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
@@ -21,7 +21,8 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/splash-screen": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2",
-    "@onesignal/capacitor-plugin": "^1.3.0"
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/local-notifications": "^9.0.1"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

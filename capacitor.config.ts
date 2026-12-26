@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.beyondthebinary.match',
-  appName: 'Match',
+  appName: 'The Match',
   webDir: 'www',
   plugins: {
     StatusBar: {

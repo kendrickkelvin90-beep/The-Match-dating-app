@@ -26,7 +26,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://seo-images.the-match-a9g.pages.dev/images/the-match-social-preview.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/icons/file_00000000194481f48390cd96271ae5c9.png">
+  <link rel="apple-touch-icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
 <link rel="icon" type="image/png" href="/icons/file_00000000194481f48390cd96271ae5c9.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -18515,7 +18516,7 @@ $("testFirebasePush")?.addEventListener("click", async () => {
       statusEl.textContent = accepted > 1
         ? "Firebase accepted the test for " + accepted + " registrations. If multiple alerts reached this phone, duplicate registrations are a likely cause; no registrations have been removed."
         : accepted === 1
-          ? "Firebase accepted one test for this browser registration only. Other registered devices were not notified."
+          ? "Firebase accepted one test for this device registration only. Other registered devices were not notified."
           : "Firebase returned no accepted registrations. Check the device registration before testing again.";
     }
   } catch (error) {

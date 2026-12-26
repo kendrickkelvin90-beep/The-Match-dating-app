@@ -1,0 +1,185 @@
+name: Android native FCM release
+
+on:
+  push:
+    branches:
+      - android-push
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Build and verify The Match Android push APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out android-push
+        uses: actions/checkout@v4
+        with:
+          ref: android-push
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Report secret availability without exposing values
+        id: signing
+        env:
+          MATCH_GOOGLE_SERVICES_JSON: ${{ secrets.MATCH_GOOGLE_SERVICES_JSON }}
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        run: |
+          report() {
+            if [ -n "$1" ]; then
+              echo "- $2: present" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $2: missing" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          }
+          report "$MATCH_GOOGLE_SERVICES_JSON" "MATCH_GOOGLE_SERVICES_JSON"
+          report "$MATCH_KEYSTORE_PASSWORD" "MATCH_KEYSTORE_PASSWORD"
+          if [ -n "$MATCH_KEYSTORE_PASSWORD" ] && [ -s keystore/match-release.jks.enc ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build bundled web app and native FCM bridge
+        run: npm run build
+
+      - name: Generate Capacitor Android project
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Set The Match Android release version
+        run: node scripts/set-android-version.mjs
+
+      - name: Install ImageMagick for launcher icon generation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+
+      - name: Prepare notification channels, M icon and original sound
+        run: npm run prepare:android
+
+      - name: Add Firebase Android client configuration
+        env:
+          MATCH_GOOGLE_SERVICES_JSON: ${{ secrets.MATCH_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$MATCH_GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::MATCH_GOOGLE_SERVICES_JSON is missing; an FCM-ready APK cannot be built."
+            exit 1
+          fi
+          printf '%s' "$MATCH_GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('android/app/google-services.json','utf8'));if(j.project_info?.project_id!=='the-match-c362c')process.exit(2);const app=j.client?.some(c=>c.client_info?.android_client_info?.package_name==='com.beyondthebinary.match');if(!app)process.exit(3);console.log('Firebase project and Android package verified.');"
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses || true
+
+      - name: Build debug APK for preview
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload debug preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Match-android-push-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Decrypt the permanent release keystore
+        if: ${{ steps.signing.outputs.available == 'true' }}
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        run: |
+          set +x
+          umask 077
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in keystore/match-release.jks.enc \
+            -out android/app/match-release.keystore \
+            -pass env:MATCH_KEYSTORE_PASSWORD
+          keytool -list -keystore android/app/match-release.keystore \
+            -storepass "$MATCH_KEYSTORE_PASSWORD" >/dev/null
+          echo "Permanent encrypted release keystore decrypted and verified."
+
+      - name: Configure release signing
+        if: ${{ steps.signing.outputs.available == 'true' }}
+        run: |
+          test -s android/app/match-release.keystore
+          cat > "$RUNNER_TEMP/match-signing.init.gradle" <<'GRADLE'
+          allprojects { appProject ->
+              appProject.plugins.withId("com.android.application") {
+                  def androidComponents = appProject.extensions.findByName("androidComponents")
+                  if (androidComponents == null) throw new GradleException("Android Components extension was not found.")
+                  androidComponents.finalizeDsl { androidDsl ->
+                      def releaseSigning = androidDsl.signingConfigs.findByName("release")
+                      if (releaseSigning == null) releaseSigning = androidDsl.signingConfigs.create("release")
+                      releaseSigning.storeFile = new File(appProject.projectDir, "match-release.keystore")
+                      releaseSigning.storePassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
+                      releaseSigning.keyAlias = "match"
+                      releaseSigning.keyPassword = System.getenv("MATCH_KEYSTORE_PASSWORD")
+                      androidDsl.buildTypes.getByName("release").signingConfig = releaseSigning
+                      if (!releaseSigning.storeFile.isFile()) throw new GradleException("Release keystore file is missing at " + releaseSigning.storeFile)
+                      println("MATCH_RELEASE_SIGNING_FILE=" + releaseSigning.storeFile.absolutePath)
+                      println("MATCH_RELEASE_SIGNING_ALIAS=" + releaseSigning.keyAlias)
+                      println("MATCH_RELEASE_SIGNING_PASSWORD_PRESENT=" + (releaseSigning.storePassword != null && !releaseSigning.storePassword.isEmpty()))
+                  }
+              }
+          }
+          GRADLE
+          echo "A temporary Gradle init script will bind the verified keystore to the final release variant."
+
+      - name: Build signed release APK
+        if: ${{ steps.signing.outputs.available == 'true' }}
+        working-directory: android
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon -I "$RUNNER_TEMP/match-signing.init.gradle" assembleRelease
+
+      - name: Verify signed APK identity and certificate
+        if: ${{ steps.signing.outputs.available == 'true' }}
+        working-directory: android
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APKANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          test -s "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          APP_ID="$("$APKANALYZER" manifest application-id "$APK")"
+          VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK")"
+          VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK")"
+          echo "Application ID: $APP_ID"
+          echo "Version name: $VERSION_NAME"
+          echo "Version code: $VERSION_CODE"
+          test "$APP_ID" = "com.beyondthebinary.match"
+          test "$VERSION_NAME" = "1.0.1"
+          test "$VERSION_CODE" = "2"
+          echo "Signed APK identity and signature verification passed."
+ 
+      - name: Upload signed release APK
+        if: ${{ steps.signing.outputs.available == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Match-android-push-release
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary Firebase and signing files
+        if: always()
+        run: |
+          rm -f android/app/google-services.json android/app/match-release.keystore

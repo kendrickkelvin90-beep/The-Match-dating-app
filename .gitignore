@@ -1,0 +1,7 @@
+# Generated Capacitor Android project and local signing material
+android/
+android/app/google-services.json
+android/app/*.keystore
+android/keystore.properties
+*.jks
+*.keystore

@@ -13626,6 +13626,18 @@ if (!navigator.onLine) {
       $("profilePronouns").value = cached.pronouns || "";
       currentMemberCommunity = cached.community || "";
       hasRequiredProfilePhotos = true;
+      if (window.matchModerationInterval) clearInterval(window.matchModerationInterval);
+      window.matchModerationInterval = setInterval(() => {
+        if (currentUser?.id === user.id) void enforceMemberModeration(user);
+      }, 45000);
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try { await OneSignal.login(String(user.id)); }
+        catch (identityError) { console.warn("Offline-restored push identity could not be linked yet:", identityError); }
+      });
+      window.addEventListener("online", () => {
+        if (currentUser?.id === user.id) window.location.reload();
+      }, { once: true });
       show("discover", false);
       status("discoverStatus", "You're offline. Your saved session is available; reconnect to load profiles.");
       const offlineList = $("profileList");

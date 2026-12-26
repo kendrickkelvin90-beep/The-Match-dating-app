@@ -488,8 +488,10 @@ private fun MatchNativeApp(
                 session?.let { memberSession ->
                     MatchWebsiteScreen(
                         session = memberSession,
+                        lightTheme = isLightTheme,
                         onWebsiteSignOut = onWebsiteSignOut,
-                        onSessionUpdated = onSessionUpdated
+                        onSessionUpdated = onSessionUpdated,
+                        onThemeUpdated = { onThemeUpdated(it) }
                     )
                 }
             }
@@ -543,10 +545,10 @@ private fun WelcomeScreen(
             onClick = onCreateAccount,
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF241B24), contentColor = MatchCream)
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
         ) { Text("Create account", fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.weight(1f))
-        Text("Native Android app preview", color = MatchMuted, fontSize = 11.sp)
+        Text("Native Android app preview", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
     }
 }
 
@@ -560,7 +562,7 @@ private fun ForgotPasswordScreen(
     var email by rememberSaveable { mutableStateOf("") }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(MatchBlack).padding(horizontal = 24.dp, vertical = 28.dp),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 24.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.Start
     ) {
@@ -589,7 +591,7 @@ private fun ForgotPasswordScreen(
             enabled = email.trim().contains("@"),
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MatchBlack)
+            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text("Send reset link", fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(12.dp))
         Text("We’ll send a secure password-reset link to your email.", color = MatchMuted, fontSize = 12.sp)
@@ -598,7 +600,7 @@ private fun ForgotPasswordScreen(
             Text(message, color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold, fontSize = 13.sp)
         }
         Spacer(Modifier.height(18.dp))
-        TextButton(onClick = onBack) { Text("Back", color = MatchCream) }
+        TextButton(onClick = onBack) { Text("Back", color = MaterialTheme.colorScheme.onBackground) }
     }
 }
 

@@ -1,10 +1,11 @@
 import { registerPlugin } from "@capacitor/core";
 
 const NativeSecureStorage = registerPlugin("MatchSecureStorage");
-const isCapacitorOrigin = globalThis.location?.protocol === "capacitor:";
+const isPotentialAndroidApp = globalThis.location?.hostname === "localhost" &&
+  (globalThis.location?.protocol === "https:" || globalThis.location?.protocol === "capacitor:");
 
 async function nativePlugin() {
-  if (!isCapacitorOrigin) return null;
+  if (!isPotentialAndroidApp) return null;
   for (let attempt = 0; attempt < 60; attempt += 1) {
     if (globalThis.Capacitor?.isNativePlatform?.() === true &&
         globalThis.Capacitor?.getPlatform?.() === "android") {
@@ -17,12 +18,18 @@ async function nativePlugin() {
 
 const adapter = {
   async getItem(key) {
+    const storageKey = String(key);
     const plugin = await nativePlugin();
-    if (plugin) {
-      const result = await plugin.get({ key: String(key) });
-      return result?.value == null ? null : String(result.value);
-    }
-    return globalThis.localStorage.getItem(String(key));
+    if (!plugin) return globalThis.localStorage.getItem(storageKey);
+    const result = await plugin.get({ key: storageKey });
+    if (result?.value != null) return String(result.value);
+
+    // Migrate an existing WebView session into Keystore encryption on first upgrade.
+    const legacyValue = globalThis.localStorage.getItem(storageKey);
+    if (legacyValue == null) return null;
+    await plugin.set({ key: storageKey, value: legacyValue });
+    globalThis.localStorage.removeItem(storageKey);
+    return legacyValue;
   },
   async setItem(key, value) {
     const plugin = await nativePlugin();
@@ -42,11 +49,11 @@ const adapter = {
   },
   async setTheme(theme) {
     const plugin = await nativePlugin();
-    if (plugin) await plugin.setLaunchTheme({ theme: String(theme) });
+    if (plugin) await plugin.setTheme({ theme: theme === "light" || theme === "dark" ? theme : "system" });
   },
   async setLaunchTheme(theme) {
     const plugin = await nativePlugin();
-    if (plugin) await plugin.setLaunchTheme({ theme: String(theme) });
+    if (plugin) await plugin.setLaunchTheme({ theme: theme === "light" || theme === "dark" ? theme : "system" });
   }
 };
 

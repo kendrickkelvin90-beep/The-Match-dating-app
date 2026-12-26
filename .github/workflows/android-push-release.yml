@@ -64,6 +64,9 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Set The Match Android release version
+        run: node scripts/set-android-version.mjs
+
       - name: Install ImageMagick for launcher icon generation
         run: |
           sudo apt-get update

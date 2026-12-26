@@ -142,9 +142,8 @@ internal fun NativeAuthScreen(
                 style = MaterialTheme.typography.bodySmall
             )
         }
-        val validationMessage = localError ?: if (isSignup) answers.validationError() else null
-        if (!validationMessage.isNullOrBlank()) {
-            Text(validationMessage, color = MaterialTheme.colorScheme.error)
+        if (!localError.isNullOrBlank()) {
+            Text(localError!!, color = MaterialTheme.colorScheme.error)
         }
         if (!status.isNullOrBlank()) {
             Text(status, color = if (statusIsError) MaterialTheme.colorScheme.error else NativeMatchGold)

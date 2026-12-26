@@ -51,7 +51,33 @@ data class ProfileInput(
     val city: String,
     val bio: String,
     val pronouns: String
-)
+) {
+    fun validationError(): String? {
+        val name = displayName.trim()
+        val location = city.trim()
+        val description = bio.trim()
+        if (name.length !in 2..60 || name.equals("member", true) || name.equals("unknown", true) ||
+            name.equals("not listed", true) || name.none { it.isLetter() }
+        ) return "Enter a display name that people can recognise."
+        if (age !in 18..120) return "The Match is for adults aged 18 and above."
+        if (location.isBlank() || location.length > 100 || location.equals("not listed", true)) {
+            return "Enter the city where you are based."
+        }
+        if (description.isBlank() || description.length > 500 ||
+            description.equals("not listed", true) ||
+            description.equals("no description added yet.", true)
+        ) return "Add a short profile bio (up to 500 characters)."
+        if (PHONE_NUMBER_PATTERN.containsMatchIn(description)) {
+            return "Please don't include a phone number in your public profile bio."
+        }
+        if (pronouns.trim().length > 40) return "Keep pronouns under 40 characters."
+        return null
+    }
+
+    private companion object {
+        val PHONE_NUMBER_PATTERN = Regex("""(?<!\\w)\\+?\\d[\\d\\s().-]{6,}\\d(?!\\w)""")
+    }
+}
 
 class NativeProfileRepository(private val contentResolver: ContentResolver) {
     private val executor = Executors.newSingleThreadExecutor()

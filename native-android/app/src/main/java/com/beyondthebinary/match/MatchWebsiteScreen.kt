@@ -190,6 +190,7 @@ private fun createMatchWebView(
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.databaseEnabled = true
+        settings.setGeolocationEnabled(true)
         settings.allowFileAccess = false
         // File inputs receive user-selected content:// URIs from Android's picker.
         settings.allowContentAccess = true

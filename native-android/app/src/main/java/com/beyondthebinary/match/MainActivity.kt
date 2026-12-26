@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private val authBusy = mutableStateOf(false)
     private val authSession = mutableStateOf<AuthSession?>(null)
     private val startOnRecovery = mutableStateOf(false)
+    private val startOnSignup = mutableStateOf(false)
 
     private lateinit var supabaseAuth: SupabaseAuth
     private lateinit var sessionStore: AuthSessionStore
@@ -87,7 +88,10 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.rgb(9, 7, 10)
         window.decorView.systemUiVisibility = 0
 
-        startOnRecovery.value = isCaptchaCallback(intent) && handoffPreferences.getString("action", "recovery") == "recovery"
+        val isCallback = isCaptchaCallback(intent)
+        val callbackAction = handoffPreferences.getString("action", "recovery")
+        startOnRecovery.value = isCallback && callbackAction == "recovery"
+        startOnSignup.value = isCallback && callbackAction == "signup"
         handleCaptchaCallback(intent)
         restoreSession()
 
@@ -96,6 +100,7 @@ class MainActivity : ComponentActivity() {
                 MatchNativeApp(
                     session = authSession.value,
                     startOnRecovery = startOnRecovery.value,
+                    startOnSignup = startOnSignup.value,
                     resetMessage = resetStatus.value,
                     resetMessageIsError = resetStatusIsError.value,
                     authMessage = authStatus.value,
@@ -179,6 +184,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun signIn(emailInput: String, password: String) {
+        startOnRecovery.value = false
+        startOnSignup.value = false
         val email = emailInput.trim()
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || password.isBlank()) {
             showAuthStatus("Enter your email address and password.", isError = true)
@@ -197,6 +204,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startSignup(emailInput: String, password: String, answers: RegistrationAnswers) {
+        startOnRecovery.value = false
+        startOnSignup.value = false
         val email = emailInput.trim()
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             showAuthStatus("Enter a valid email address.", true)
@@ -366,6 +375,7 @@ private fun MatchNativeTheme(content: @Composable () -> Unit) {
 private fun MatchNativeApp(
     session: AuthSession?,
     startOnRecovery: Boolean,
+    startOnSignup: Boolean,
     resetMessage: String?,
     resetMessageIsError: Boolean,
     authMessage: String?,
@@ -379,12 +389,13 @@ private fun MatchNativeApp(
     val nav = rememberNavController()
     val initialRoute = when {
         startOnRecovery -> "forgot-password"
+        startOnSignup -> "signup"
         session != null -> "signed-in"
         else -> "welcome"
     }
 
     LaunchedEffect(session?.userId) {
-        if (session != null && nav.currentDestination?.route != "signed-in") {
+        if (session != null && !startOnRecovery && !startOnSignup && nav.currentDestination?.route != "signed-in") {
             nav.navigate("signed-in") {
                 popUpTo("welcome") { inclusive = true }
                 launchSingleTop = true
@@ -402,7 +413,9 @@ private fun MatchNativeApp(
             composable("welcome") {
                 WelcomeScreen(
                     onSignIn = { nav.navigate("login") },
-                    onCreateAccount = { nav.navigate("signup") }
+                    onCreateAccount = { nav.navigate("signup") },
+                    message = authMessage,
+                    messageIsError = authMessageIsError
                 )
             }
             composable("login") {
@@ -440,7 +453,12 @@ private fun MatchNativeApp(
 }
 
 @Composable
-private fun WelcomeScreen(onSignIn: () -> Unit, onCreateAccount: () -> Unit) {
+private fun WelcomeScreen(
+    onSignIn: () -> Unit,
+    onCreateAccount: () -> Unit,
+    message: String?,
+    messageIsError: Boolean
+) {
     Column(
         modifier = Modifier.fillMaxSize().background(MatchBlack).padding(horizontal = 28.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center,
@@ -450,6 +468,15 @@ private fun WelcomeScreen(onSignIn: () -> Unit, onCreateAccount: () -> Unit) {
         Text("THE MATCH", color = MatchCream, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
         Spacer(Modifier.height(14.dp))
         Text("Meaningful connections begin here.", color = MatchMuted, fontSize = 16.sp, textAlign = TextAlign.Center)
+        if (!message.isNullOrBlank()) {
+            Spacer(Modifier.height(14.dp))
+            Text(
+                message,
+                color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center
+            )
+        }
         Spacer(Modifier.weight(1f))
         Button(
             onClick = onSignIn,

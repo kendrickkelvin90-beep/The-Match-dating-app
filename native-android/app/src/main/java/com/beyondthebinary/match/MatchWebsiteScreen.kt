@@ -106,10 +106,15 @@ fun MatchWebsiteScreen(
                 onThemeUpdated = onThemeUpdated,
                 onBackStackChanged = { canGoBack = it },
                 onRequestPushPermission = { target ->
-                    OneSignalManager.checkPushRegistration()
-                    val status = "Android notification setup is handled by the system prompt. If notifications are blocked, enable them in Android settings."
-                    val script = "(function(){var s=document.getElementById('pushNotificationStatus');if(s)s.textContent=" + JSONObject.quote(status) + ";})()"
-                    target.post { target.evaluateJavascript(script, null) }
+                    OneSignalManager.requestPushPermission { granted ->
+                        val status = if (granted) {
+                            "Notification permission granted. OneSignal is registering this device; check Subscriptions again shortly."
+                        } else {
+                            "Notification permission was not granted. Enable notifications for The Match in Android Settings, then try again."
+                        }
+                        val script = "(function(){var s=document.getElementById('pushNotificationStatus');if(s)s.textContent=" + JSONObject.quote(status) + ";})()"
+                        target.post { target.evaluateJavascript(script, null) }
+                    }
                 },
                 onChooseFiles = { callback ->
                     pendingFileChooser?.onReceiveValue(null)

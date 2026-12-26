@@ -24,8 +24,13 @@ await build({
 });
 const htmlPath = "www/index.html";
 let html = fs.readFileSync(htmlPath, "utf8");
-if (!html.includes('src="/native-push.js"')) {
-  html = html.replace(/<\/body>/i, '<script src="/native-push.js" defer></script>\n</body>');
-  fs.writeFileSync(htmlPath, html);
+if (!html.includes('src="/native-secure-storage.js"')) {
+  const head = html.match(/<head\\b[^>]*>/i);
+  if (!head) throw new Error("The web bundle has no head element for secure auth storage.");
+  html = html.replace(head[0], head[0] + '\\n<script src="/native-secure-storage.js"></script>');
 }
-console.log("Built native-only OneSignal bridge. It exits without initializing on PWA/web.");
+if (!html.includes('src="/native-push.js"')) {
+  html = html.replace(/<\\/body>/i, '<script src="/native-push.js" defer></script>\\n</body>');
+}
+fs.writeFileSync(htmlPath, html);
+console.log("Built Android secure auth storage and native FCM bridge.");

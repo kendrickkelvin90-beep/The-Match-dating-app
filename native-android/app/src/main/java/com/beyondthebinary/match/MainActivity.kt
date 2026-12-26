@@ -574,7 +574,7 @@ private fun ForgotPasswordScreen(
         Spacer(Modifier.height(10.dp))
         Text(
             "Enter the email address connected to your account. We'll help you request a secure reset link.",
-            color = MatchMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp
         )
         Spacer(Modifier.height(24.dp))
@@ -596,7 +596,7 @@ private fun ForgotPasswordScreen(
             colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text("Send reset link", fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(12.dp))
-        Text("We’ll send a secure password-reset link to your email.", color = MatchMuted, fontSize = 12.sp)
+        Text("We’ll send a secure password-reset link to your email.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         if (!message.isNullOrBlank()) {
             Spacer(Modifier.height(18.dp))
             Text(message, color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold, fontSize = 13.sp)
@@ -615,9 +615,9 @@ private fun PasswordUpdateScreen(
 ) {
     var password by rememberSaveable { mutableStateOf("") }
     var confirm by rememberSaveable { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().background(MatchBlack).padding(24.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp), verticalArrangement = Arrangement.Center) {
         MatchLogo(Modifier.fillMaxWidth(), 130.dp)
-        Text("Choose a new password", color = MatchCream, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Choose a new password", color = MaterialTheme.colorScheme.onBackground, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(18.dp))
         OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("New password") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
@@ -628,7 +628,7 @@ private fun PasswordUpdateScreen(
         Spacer(Modifier.height(18.dp))
         Button(onClick = { onSubmit(password, confirm) }, enabled = !busy && password.isNotBlank() && confirm.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(54.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MatchBlack)) {
+            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MaterialTheme.colorScheme.onPrimary)) {
             Text(if (busy) "Updating…" else "Save new password")
         }
     }

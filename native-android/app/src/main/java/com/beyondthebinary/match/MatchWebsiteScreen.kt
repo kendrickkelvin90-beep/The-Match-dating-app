@@ -1,10 +1,20 @@
 package com.beyondthebinary.match
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -33,11 +43,97 @@ fun MatchWebsiteScreen(
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
+    var pendingFileChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
+    var pendingWebPermission by remember { mutableStateOf<PermissionRequest?>(null) }
+    var pendingGeolocation by remember { mutableStateOf<Pair<String, GeolocationPermissions.Callback>?>(null) }
+
+    val fileChooserLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val callback = pendingFileChooser
+        if (callback != null) {
+            val data = result.data
+            val uris = when {
+                result.resultCode != android.app.Activity.RESULT_OK -> null
+                data?.clipData != null -> Array(data.clipData!!.itemCount) { index -> data.clipData!!.getItemAt(index).uri }
+                data?.data != null -> arrayOf(data.data!!)
+                else -> null
+            }
+            callback.onReceiveValue(uris)
+            pendingFileChooser = null
+        }
+    }
+
+    val mediaPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val request = pendingWebPermission
+        if (request != null) {
+            val grantedResources = request.resources.filter { resource ->
+                when (resource) {
+                    PermissionRequest.RESOURCE_VIDEO_CAPTURE -> grants[Manifest.permission.CAMERA] == true ||
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                    PermissionRequest.RESOURCE_AUDIO_CAPTURE -> grants[Manifest.permission.RECORD_AUDIO] == true ||
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                    else -> false
+                }
+            }
+            if (grantedResources.size == request.resources.size) request.grant(grantedResources.toTypedArray()) else request.deny()
+            pendingWebPermission = null
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val pending = pendingGeolocation
+        if (pending != null) {
+            val allowed = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            pending.second.invoke(pending.first, allowed, false)
+            pendingGeolocation = null
+        }
+    }
 
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { viewContext ->
-            createMatchWebView(viewContext, session, onWebsiteSignOut, onSessionUpdated) { canGoBack = it }.also { created ->
+            createMatchWebView(
+                context = viewContext,
+                session = session,
+                onWebsiteSignOut = onWebsiteSignOut,
+                onSessionUpdated = onSessionUpdated,
+                onBackStackChanged = { canGoBack = it },
+                onChooseFiles = { callback ->
+                    pendingFileChooser?.onReceiveValue(null)
+                    pendingFileChooser = callback
+                    val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                        type = "*/*"
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
+                    fileChooserLauncher.launch(Intent.createChooser(intent, "Choose files"))
+                },
+                onRequestMediaPermissions = { request ->
+                    pendingWebPermission?.deny()
+                    pendingWebPermission = request
+                    val permissions = buildList {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE in request.resources) add(Manifest.permission.CAMERA)
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE in request.resources) add(Manifest.permission.RECORD_AUDIO)
+                    }.distinct()
+                    if (permissions.isEmpty()) {
+                        request.deny()
+                        pendingWebPermission = null
+                    } else mediaPermissionLauncher.launch(permissions.toTypedArray())
+                },
+                onRequestLocationPermission = { origin, callback ->
+                    val fine = ContextCompat.checkSelfPermission(viewContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    val coarse = ContextCompat.checkSelfPermission(viewContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    if (fine || coarse) callback.invoke(origin, true, false) else {
+                        pendingGeolocation = origin to callback
+                        locationPermissionLauncher.launch(arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        ))
+                    }
+                }
+            ).also { created ->
                 webView = created
                 created.loadUrl("$MATCH_ASSET_ORIGIN/index.html")
             }
@@ -64,7 +160,10 @@ private fun createMatchWebView(
     session: AuthSession,
     onWebsiteSignOut: () -> Unit,
     onSessionUpdated: (AuthSession) -> Unit,
-    onBackStackChanged: (Boolean) -> Unit
+    onBackStackChanged: (Boolean) -> Unit,
+    onChooseFiles: (ValueCallback<Array<Uri>>) -> Unit,
+    onRequestMediaPermissions: (PermissionRequest) -> Unit,
+    onRequestLocationPermission: (String, GeolocationPermissions.Callback) -> Unit
 ): WebView {
     val assetLoader = WebViewAssetLoader.Builder()
         .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context))
@@ -95,6 +194,43 @@ private fun createMatchWebView(
                     val updated = payload.optJSONObject("session")?.let { parseWebSession(it, session) }
                     if (updated != null) onSessionUpdated(updated)
                 }
+            }
+        }
+
+        webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: FileChooserParams
+            ): Boolean {
+                onChooseFiles(filePathCallback)
+                return true
+            }
+
+            override fun onPermissionRequest(request: PermissionRequest) {
+                if (request.origin.scheme != "https" || request.origin.host != MATCH_ASSET_HOST) {
+                    request.deny()
+                    return
+                }
+                val alreadyGranted = request.resources.all { resource ->
+                    when (resource) {
+                        PermissionRequest.RESOURCE_VIDEO_CAPTURE ->
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                        PermissionRequest.RESOURCE_AUDIO_CAPTURE ->
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                        else -> false
+                    }
+                }
+                if (alreadyGranted) request.grant(request.resources) else onRequestMediaPermissions(request)
+            }
+
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                val parsed = runCatching { Uri.parse(origin) }.getOrNull()
+                if (parsed?.scheme != "https" || parsed.host != MATCH_ASSET_HOST) {
+                    callback.invoke(origin, false, false)
+                    return
+                }
+                onRequestLocationPermission(origin, callback)
             }
         }
 

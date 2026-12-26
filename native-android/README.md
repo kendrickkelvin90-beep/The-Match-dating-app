@@ -9,19 +9,25 @@ This is an independent Kotlin + Jetpack Compose Android application. It is delib
 - Existing Android application ID and version identity retained.
 - A typed native registration-answer model that mirrors the existing signup metadata keys and option values.
 - Validation for adult eligibility, safety commitment, all three legal/privacy consents, required onboarding answers, and phone/recovery-email formatting.
-- A native Forgot Password screen connected to the existing Supabase Auth project.
-- External-browser Turnstile handoff with a random request state, five-minute expiry, one-time callback consumption, and Supabase Auth CAPTCHA token submission.
-- Unit tests for the registration contract and CAPTCHA callback validation.
+- Native email/password sign-in and account creation using the existing Supabase Auth project.
+- A native quick-setup form that preserves the existing registration-answer keys and member-selected values, including separate age, safety, Terms, Privacy, and sensitive-data consents.
+- External-browser Turnstile handoff for signup and password recovery, with random request state, five-minute expiry, one-time callback consumption, and server-side Supabase CAPTCHA validation.
+- Encrypted session persistence using an AES-GCM key protected by Android Keystore, startup refresh when a session is near expiry, and local sign-out.
+- Post-auth bootstrap that saves pending registration answers and private contact details to the existing member tables, creates the member's empty profile row when missing, and checks active account moderation restrictions.
+- A native Forgot Password request screen.
+- Unit tests for registration validation, session expiry, and CAPTCHA callback validation.
 
 ## Not yet implemented
 
-This remains a foundation preview, **not a replacement APK and not ready for member distribution**. Native sign-in, signup, secure session storage/refresh, email confirmation, Google sign-in, native password-reset completion, member profiles, Discover, chat, permissions, and push notifications are not yet connected.
+This remains a foundation preview, **not a replacement APK and not ready for member distribution**. The current milestone adds email/password sign-in and signup requests, but still needs real-device verification and full post-auth integration. Email confirmation, Google sign-in, native password-reset completion, profile creation/completion, member profiles, Discover, chat, permissions, push notifications, and the existing one-account/device and account-restriction checks still need native implementation or verified server-side enforcement.
 
-The registration model is not a claim that signup is connected. The existing website remains unchanged.
+The existing website remains unchanged. The native project is kept on its own branch and does not replace the existing Capacitor package or release workflow.
 
 ## Supabase connection
 
-The native password-recovery screen calls the existing project's Auth recovery endpoint over HTTPS. It sends only the member's email and the one-time Turnstile token, authenticated with the project's public publishable key. The publishable key is expected to be present in a client application; **no service-role key or CAPTCHA secret is included in the APK**.
+Native sign-in and signup call the existing project's Auth endpoints over HTTPS. Signup sends the member's answers under the existing `registration_answers` metadata object and submits the Turnstile token. Password recovery sends the member's email and one-time CAPTCHA token. Requests use the project's public publishable key; **no service-role key or CAPTCHA secret is included in the APK**.
+
+Access and refresh tokens are encrypted at rest with AES-GCM using an Android Keystore-managed key. Passwords are not persisted. A refresh is attempted on startup when the stored access token is near expiry; a transient refresh failure does not erase the encrypted refresh token.
 
 The reset email currently uses the existing Supabase project's configured default redirect. Completing the password change inside the native app still requires a separate verified recovery-link/App Link flow and must be implemented before the native app replaces the website.
 
@@ -38,6 +44,6 @@ The separate GitHub Actions workflow runs the unit tests before assembling the p
 
 ## CAPTCHA handoff
 
-The dedicated browser page is proposed in PR #549 at `/native-captcha/`. Debug builds open the already-tested Cloudflare Pages preview alias; release builds use the production custom domain after PR #549 is deployed. The app opens that page using Android's external browser intent; it does not embed a WebView. The browser returns the one-time token to `thematch://captcha-callback`. The app checks the expected random state, token format, and five-minute age, consumes the pending state before sending the request, and lets Supabase Auth validate the token using the secret already configured in Supabase.
+The dedicated browser page was merged in PR #549 at `/native-captcha/`. Debug builds open the already-tested Cloudflare Pages preview alias; release builds use the production custom domain. The app opens that page using Android's external browser intent; it does not embed a WebView. The browser returns the one-time token to `thematch://captcha-callback`. The app checks the expected random state, token format, and five-minute age, consumes the pending state before sending the request, and lets Supabase Auth validate the token using the secret already configured in Supabase.
 
 The custom URI scheme is a development handoff. Before public release, replace or supplement it with a verified Android App Link using the final release signing certificate fingerprint. Do not treat a callback as verified merely because the browser opened the app.

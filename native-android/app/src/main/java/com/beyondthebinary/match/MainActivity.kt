@@ -266,9 +266,22 @@ private fun MatchNativeApp(
     resetMessage: String?,
     resetMessageIsError: Boolean,
     startOnRecovery: Boolean,
-    onStartPasswordReset: (String) -> Unit
+    onStartPasswordReset: (String) -> Unit,
+    authStatus: String?,
+    authStatusIsError: Boolean,
+    authBusy: Boolean,
+    signedInEmail: String?,
+    onSubmitAuth: (String, String, Boolean, RegistrationAnswers) -> Unit
 ) {
     val nav = rememberNavController()
+    LaunchedEffect(signedInEmail) {
+        if (!signedInEmail.isNullOrBlank()) {
+            nav.navigate("foundation") {
+                popUpTo("welcome") { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+    }
     Surface(modifier = Modifier.fillMaxSize(), color = MatchBlack) {
         NavHost(navController = nav, startDestination = if (startOnRecovery) "forgot-password" else "welcome") {
             composable("welcome") {

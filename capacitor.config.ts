@@ -11,8 +11,9 @@ const config: CapacitorConfig = {
       overlaysWebView: false,
     },
     SplashScreen: {
-      launchAutoHide: true,
-      backgroundColor: '#080808',
+      launchAutoHide: false,
+      launchShowDuration: 0,
+      launchFadeOutDuration: 180,
       showSpinner: false,
     },
   },

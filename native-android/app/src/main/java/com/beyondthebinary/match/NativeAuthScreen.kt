@@ -80,16 +80,16 @@ internal fun NativeAuthScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 26.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("THE MATCH", color = MatchGold, fontWeight = FontWeight.Bold)
+        Text("THE MATCH", color = NativeMatchGold, fontWeight = FontWeight.Bold)
         Text(
             if (isSignup) "Create your account" else "Welcome back",
-            color = MatchCream,
+            color = NativeMatchCream,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
         Text(
             if (isSignup) "Create your account and complete the required private setup." else "Sign in with the email address and password for your account.",
-            color = MatchMuted
+            color = NativeMatchMuted
         )
         OutlinedTextField(
             value = email, onValueChange = { email = it; localError = null },
@@ -110,7 +110,7 @@ internal fun NativeAuthScreen(
                 label = { Text("Confirm password") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
             )
-            Text("Quick account setup", color = MatchGold, fontWeight = FontWeight.SemiBold)
+            Text("Quick account setup", color = NativeMatchGold, fontWeight = FontWeight.SemiBold)
             ConsentRow("I confirm that I am 18 years old or older.", age) { age = it }
             ConsentRow("I agree to respect consent, boundaries, privacy and other members.", safety) { safety = it }
             ConsentRow("I agree to the Terms of Service and Community Guidelines.", terms) { terms = it }
@@ -135,7 +135,7 @@ internal fun NativeAuthScreen(
             )
             Text(
                 "Your orientation is private and is not inferred from your gender or dating preferences.",
-                color = MatchMuted,
+                color = NativeMatchMuted,
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -144,7 +144,7 @@ internal fun NativeAuthScreen(
             Text(validationMessage, color = MaterialTheme.colorScheme.error)
         }
         if (!status.isNullOrBlank()) {
-            Text(status, color = if (statusIsError) MaterialTheme.colorScheme.error else MatchGold)
+            Text(status, color = if (statusIsError) MaterialTheme.colorScheme.error else NativeMatchGold)
         }
         Button(
             onClick = {
@@ -164,17 +164,17 @@ internal fun NativeAuthScreen(
         }
         if (!isSignup) {
             TextButton(onClick = onForgotPassword, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Forgot password?", color = MatchGold)
+                Text("Forgot password?", color = NativeMatchGold)
             }
         }
         TextButton(
             onClick = { isSignup = !isSignup; localError = null },
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text(if (isSignup) "Already registered? Log in" else "New here? Create an account", color = MatchCream)
+            Text(if (isSignup) "Already registered? Log in" else "New here? Create an account", color = NativeMatchCream)
         }
         TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Back", color = MatchMuted)
+            Text("Back", color = NativeMatchMuted)
         }
     }
 }
@@ -186,7 +186,7 @@ private fun ConsentRow(label: String, checked: Boolean, onCheckedChange: (Boolea
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        Text(label, color = MatchCream, style = MaterialTheme.typography.bodySmall)
+        Text(label, color = NativeMatchCream, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -199,7 +199,7 @@ private fun OptionPicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column {
-        Text(label, color = MatchMuted, style = MaterialTheme.typography.labelMedium)
+        Text(label, color = NativeMatchMuted, style = MaterialTheme.typography.labelMedium)
         androidx.compose.foundation.layout.Box {
             OutlinedTextField(
                 value = selected,

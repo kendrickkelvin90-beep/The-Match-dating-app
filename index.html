@@ -18462,6 +18462,12 @@ function applyAppTheme(theme) {
 
   try {
     localStorage.setItem("theMatchTheme", requestedTheme);
+    if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === "function") {
+      window.MatchNativeBridge.postMessage(JSON.stringify({
+        type: "theme_changed",
+        theme: selectedTheme
+      }));
+    }
   } catch (error) {
     console.warn("Could not save theme preference:", error);
   }

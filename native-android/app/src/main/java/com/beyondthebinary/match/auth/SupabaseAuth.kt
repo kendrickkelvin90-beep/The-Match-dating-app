@@ -57,8 +57,7 @@ class SupabaseAuth {
             .put("email", email.trim())
             .put("password", password)
             .put("data", metadata)
-            .put("email_redirect_to", "https://match.beyondthebinarymedia.online/")
-        authRequest("/auth/v1/signup", payload, onComplete)
+        authRequest("/auth/v1/signup?redirect_to=https%3A%2F%2Fmatch.beyondthebinarymedia.online%2F", payload, onComplete)
     }
 
     fun requestPasswordReset(

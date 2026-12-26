@@ -8741,6 +8741,14 @@ if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === 
   // In the native app, use Android's notification permission and OneSignal
   // subscription rather than the browser-only Firebase service-worker flow.
   document.addEventListener("click", (event) => {
+    const testButton = event.target?.closest?.("#testFirebasePush");
+    if (testButton) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const testStatus = document.getElementById("firebaseTestPushStatus");
+      if (testStatus) testStatus.textContent = "Android push testing is waiting for Firebase FCM setup in OneSignal.";
+      return;
+    }
     const button = event.target?.closest?.("#enablePushNotifications");
     if (!button) return;
     event.preventDefault();

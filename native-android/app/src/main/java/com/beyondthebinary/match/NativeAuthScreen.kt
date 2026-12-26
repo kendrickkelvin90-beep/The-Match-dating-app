@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.beyondthebinary.match.auth.RegistrationAnswers
@@ -101,7 +102,8 @@ internal fun NativeAuthScreen(
             value = password, onValueChange = { password = it; localError = null },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("Password (at least 8 characters)") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation = PasswordVisualTransformation()
         )
         if (isSignup) {
             OutlinedTextField(

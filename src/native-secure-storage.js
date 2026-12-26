@@ -7,8 +7,16 @@ const NativeSecureStorage = registerPlugin("MatchSecureStorage");
 const adapter = nativeAndroid
   ? {
       async getItem(key) {
-        const result = await NativeSecureStorage.get({ key: String(key) });
-        return result?.value == null ? null : String(result.value);
+        const storageKey = String(key);
+        const result = await NativeSecureStorage.get({ key: storageKey });
+        if (result?.value != null) return String(result.value);
+
+        // One-time migration for members upgrading from the previous WebView localStorage session.
+        const legacyValue = globalThis.localStorage.getItem(storageKey);
+        if (legacyValue == null) return null;
+        await NativeSecureStorage.set({ key: storageKey, value: legacyValue });
+        globalThis.localStorage.removeItem(storageKey);
+        return legacyValue;
       },
       async setItem(key, value) {
         await NativeSecureStorage.set({ key: String(key), value: String(value) });

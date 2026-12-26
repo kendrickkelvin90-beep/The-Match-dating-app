@@ -13743,7 +13743,8 @@ if (!navigator.onLine) {
       $("bio").value = cached.bio || "";
       $("profilePronouns").value = cached.pronouns || "";
       currentMemberCommunity = cached.community || "";
-      window.matchProfileDraftNeedsSave = false;
+      const offlineDraftRestored = await restoreProfileDraft(user.id);
+      window.matchProfileDraftNeedsSave = offlineDraftRestored;
       hasRequiredProfilePhotos = true;
       if (window.matchModerationInterval) clearInterval(window.matchModerationInterval);
       window.matchModerationInterval = setInterval(() => {
@@ -13757,17 +13758,24 @@ if (!navigator.onLine) {
       window.addEventListener("online", () => {
         if (currentUser?.id === user.id) window.location.reload();
       }, { once: true });
-      show("discover", false);
-      status("discoverStatus", "You're offline. Your saved session is available; reconnect to load profiles.");
-      const offlineList = $("profileList");
-      offlineList?.replaceChildren();
-      if (offlineList) {
-        const skeleton = document.createElement("div");
-        skeleton.className = "tm-discover-card-skeleton";
-        skeleton.setAttribute("role", "status");
-        skeleton.setAttribute("aria-label", "Discover is waiting for a connection");
-        skeleton.innerHTML = '<div class="tm-discover-skeleton-photo"></div><div class="tm-discover-skeleton-copy"><i></i><i></i><i></i></div><div class="tm-discover-skeleton-actions"><i></i><i></i><i></i></div>';
-        offlineList.appendChild(skeleton);
+      if (offlineDraftRestored) {
+        show("profile", false);
+        if (window.matchResumeProfileStep) window.matchResumeProfileStep();
+        else window.__matchResumeProfileStepPending = true;
+        status("profileStatus", "You're offline. Your saved profile draft is restored; reconnect to finish saving it.");
+      } else {
+        show("discover", false);
+        status("discoverStatus", "You're offline. Your saved session is available; reconnect to load profiles.");
+        const offlineList = $("profileList");
+        offlineList?.replaceChildren();
+        if (offlineList) {
+          const skeleton = document.createElement("div");
+          skeleton.className = "tm-discover-card-skeleton";
+          skeleton.setAttribute("role", "status");
+          skeleton.setAttribute("aria-label", "Discover is waiting for a connection");
+          skeleton.innerHTML = '<div class="tm-discover-skeleton-photo"></div><div class="tm-discover-skeleton-copy"><i></i><i></i><i></i></div><div class="tm-discover-skeleton-actions"><i></i><i></i><i></i></div>';
+          offlineList.appendChild(skeleton);
+        }
       }
       return;
     }
@@ -13950,8 +13958,8 @@ status("profileStatus","Your profile is loaded. Check your details and save when
 
   // Determine completion from saved server data before restoring any unsaved draft.
   const savedProfileDetailsAreComplete = profileDetailsAreComplete();
-  window.matchProfileDraftNeedsSave = !savedProfileDetailsAreComplete;
-  await restoreProfileDraft(user.id);
+  const restoredProfileDraft = await restoreProfileDraft(user.id);
+  window.matchProfileDraftNeedsSave = !savedProfileDetailsAreComplete || restoredProfileDraft;
 
   await loadMyPhotos();
   window.dispatchEvent(new Event('match:profile-loaded'));
@@ -13959,7 +13967,7 @@ status("profileStatus","Your profile is loaded. Check your details and save when
   // Members can access The Match only after both requirements are met:
   // at least two saved profile photos and all required profile details.
   const savedProfileIsReady =
-    hasRequiredProfilePhotos && savedProfileDetailsAreComplete;
+    hasRequiredProfilePhotos && savedProfileDetailsAreComplete && !restoredProfileDraft;
 
   if (savedProfileIsReady) {
     try {

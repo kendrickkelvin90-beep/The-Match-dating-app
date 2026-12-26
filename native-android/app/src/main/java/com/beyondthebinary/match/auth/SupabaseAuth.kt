@@ -88,9 +88,8 @@ class SupabaseAuth {
         executor.execute {
             val result = runCatching {
                 enforceMemberModeration(session)
-                val current = persistPendingRegistrationAnswers(session)
-                ensureProfileRow(current)
-                current
+                ensureProfileRow(session)
+                persistPendingRegistrationAnswers(session)
             }
             mainHandler.post { onComplete(result) }
         }
@@ -169,6 +168,20 @@ class SupabaseAuth {
             prefer = "resolution=merge-duplicates,return=minimal"
         )
 
+        val identityUpdate = JSONObject()
+        pending["gender_identity"]?.let { identityUpdate.put("gender_identity", it) }
+        pending["interested_in"]?.let { identityUpdate.put("interested_in", it) }
+        if (identityUpdate.length() > 0) {
+            identityUpdate.put("updated_at", now)
+            requestRest(
+                method = "PATCH",
+                path = "/rest/v1/profiles?id=eq.${session.userId}",
+                accessToken = session.accessToken,
+                body = identityUpdate,
+                prefer = "return=minimal"
+            )
+        }
+
         if (phoneNumber != null || recoveryEmail != null) {
             val privateDetails = JSONObject()
                 .put("user_id", session.userId)
@@ -211,7 +224,9 @@ class SupabaseAuth {
             path = "/rest/v1/profiles",
             body = JSONObject()
                 .put("id", session.userId)
-                .put("display_name", "Member"),
+                .put("display_name", "Member")
+                .put("gender_identity", session.registrationAnswers["gender_identity"] ?: "")
+                .put("interested_in", session.registrationAnswers["interested_in"] ?: ""),
             accessToken = session.accessToken,
             prefer = "return=minimal"
         )

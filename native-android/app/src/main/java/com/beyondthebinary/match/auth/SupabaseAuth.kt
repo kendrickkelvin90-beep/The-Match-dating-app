@@ -21,8 +21,8 @@ class SupabaseAuth {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    fun signIn(email: String, password: String, onComplete: (Result<AuthSession>) -> Unit) {
-        val body = JSONObject().put("email", email.trim()).put("password", password)
+    fun signIn(email: String, password: String, captchaToken: String, onComplete: (Result<AuthSession>) -> Unit) {
+        val body = JSONObject().put("email", email.trim()).put("password", password).put("captcha_token", captchaToken)
         executeJson("/auth/v1/token?grant_type=password", body, null) { result ->
             onComplete(result.map(::parseSession))
         }
@@ -99,6 +99,7 @@ class SupabaseAuth {
     fun requestPasswordReset(
         email: String,
         captchaToken: String,
+        redirectTo: String,
         onComplete: (Result<Unit>) -> Unit
     ) {
         executor.execute {
@@ -118,6 +119,7 @@ class SupabaseAuth {
                     val body = JSONObject()
                         .put("email", email.trim())
                         .put("captcha_token", captchaToken)
+                        .put("redirect_to", redirectTo)
                         .toString()
                         .toByteArray(Charsets.UTF_8)
                     connection.outputStream.use { it.write(body) }
@@ -130,6 +132,34 @@ class SupabaseAuth {
                 } finally {
                     connection.disconnect()
                 }
+            }
+            mainHandler.post { onComplete(result) }
+        }
+    }
+
+    fun updatePassword(accessToken: String, newPassword: String, onComplete: (Result<Unit>) -> Unit) {
+        executor.execute {
+            val result = runCatching {
+                val endpoint = URL(BuildConfig.SUPABASE_URL.trimEnd('/') + "/auth/v1/user")
+                val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "PUT"
+                    connectTimeout = 20_000
+                    readTimeout = 20_000
+                    doOutput = true
+                    setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    connection.outputStream.use {
+                        it.write(JSONObject().put("password", newPassword).toString().toByteArray(Charsets.UTF_8))
+                    }
+                    val status = connection.responseCode
+                    val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                    val responseBody = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    if (status !in 200..299) throw IllegalStateException(friendlyAuthError(responseBody, status))
+                } finally { connection.disconnect() }
             }
             mainHandler.post { onComplete(result) }
         }

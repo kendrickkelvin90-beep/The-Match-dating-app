@@ -6778,8 +6778,35 @@ body.light-theme #firebaseMigrationInvite button:focus-visible {
 }
 </style>
 
+<style id="match-discover-skeleton">
+#profileList .tm-discover-card-skeleton{width:100%;min-height:430px;max-height:68vh;aspect-ratio:4/5;overflow:hidden;border:1px solid rgba(210,173,104,.2);border-radius:24px;background:#111;display:flex;flex-direction:column}
+#profileList .tm-discover-skeleton-photo{flex:1 1 auto;min-height:280px;background:linear-gradient(110deg,#171717 8%,#242424 18%,#171717 33%);background-size:220% 100%;animation:tmSkeletonShimmer 1.35s linear infinite}
+#profileList .tm-discover-skeleton-copy{display:grid;gap:10px;padding:18px}
+#profileList .tm-discover-skeleton-copy i{display:block;height:12px;width:58%;border-radius:8px;background:#292929}
+#profileList .tm-discover-skeleton-copy i:first-child{height:18px;width:42%}
+#profileList .tm-discover-skeleton-copy i:last-child{width:76%}
+#profileList .tm-discover-skeleton-actions{display:flex;justify-content:space-evenly;padding:0 18px 18px}
+#profileList .tm-discover-skeleton-actions i{width:48px;height:48px;border-radius:50%;background:#252525}
+body.light-theme #profileList .tm-discover-card-skeleton{background:#f5f2eb;border-color:#e8dfcd}
+body.light-theme #profileList .tm-discover-skeleton-photo{background:linear-gradient(110deg,#e9e5dc 8%,#f8f6f0 18%,#e9e5dc 33%);background-size:220% 100%}
+body.light-theme #profileList .tm-discover-skeleton-copy i,body.light-theme #profileList .tm-discover-skeleton-actions i{background:#e4dfd4}
+@keyframes tmSkeletonShimmer{to{background-position-x:-220%}}
+@media(prefers-reduced-motion:reduce){#profileList .tm-discover-skeleton-photo{animation:none}}
+</style>
 </head>
 <body>
+<script id="match-theme-boot">
+(function(){
+  let preference="system";
+  try{preference=localStorage.getItem("theMatchTheme")||"system";}catch(_){}
+  const theme=preference==="light"||preference==="dark"?preference:
+    (window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
+  document.documentElement.dataset.matchTheme=theme;
+  window.__matchInitialTheme=theme;
+  document.body.classList.toggle("light-theme",theme==="light");
+})();
+</script>
+
 <div id="stars" aria-hidden="true"></div>
 
 <div id="matchLogoutModal" class="match-confirm-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="matchLogoutTitle" aria-describedby="matchLogoutMessage">
@@ -8178,6 +8205,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <button class="btn secondary" id="settingsPasswordReset" type="button">Reset my password</button>
     <label for="appThemeSelect">App appearance</label>
     <select id="appThemeSelect" style="width:100%;margin:8px 0 12px">
+      <option value="system">Use device theme</option>
       <option value="dark">Dark theme</option>
       <option value="light">Light theme</option>
     </select>
@@ -8718,7 +8746,16 @@ window.addEventListener("unhandledrejection", function(event) {
 const SITE_URL=window.location.origin;
 const db=window.supabase.createClient(
 "https://rxbdmgzmwhjnkcclyrcq.supabase.co",
-"sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_"
+"sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_",
+{
+  auth: {
+    storage: window.MATCHSecureAuthStorage,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: "pkce"
+  }
+}
 );
 Object.defineProperty(window,"db",{configurable:true,get:()=>db});
 // Resolve private B2 profile photos through the authenticated Edge Function.
@@ -9919,6 +9956,7 @@ const pageHistory = [];
 let currentPage = null;
   const MIN_REQUIRED_PROFILE_PHOTOS = 2;
   let hasRequiredProfilePhotos = false;
+  window.matchHasRequiredProfilePhotos = () => hasRequiredProfilePhotos;
 
 function profileDetailsAreComplete() {
   const age = Number($("age")?.value);
@@ -13669,16 +13707,8 @@ if (ownActiveBadgeError) {
 // Keep the previous page covered while we verify the saved profile.
   // Completed members are routed directly to Discover; incomplete members
   // are sent to Profile only after the required fields/photos are checked.
-  const existingBootScreen = $("matchSessionRestoreScreen");
-  existingBootScreen?.remove();
-  const bootScreen = document.createElement("div");
-  bootScreen.id = "matchSessionRestoreScreen";
-  bootScreen.setAttribute("role", "status");
-  bootScreen.setAttribute("aria-live", "polite");
-  bootScreen.style.cssText = "position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:24px;background:#080808;color:#e6c77f;text-align:center;font-size:18px;font-weight:700;";
-  bootScreen.textContent = "Opening The Match…";
-  document.body.appendChild(bootScreen);
-  status("profileStatus","Checking your saved profile...");
+  // The Android 12+ native splash remains visible while the saved profile is checked.
+  // No in-WebView startup overlay is created.
 
 try{
 let r=await db.from("profiles")
@@ -13757,10 +13787,12 @@ status("profileStatus","Your profile is loaded. Check your details and save when
     hasRequiredProfilePhotos && profileDetailsAreComplete();
 
   if (savedProfileIsReady) {
+    try { localStorage.removeItem("theMatchProfileStep:" + user.id); } catch (_) {}
     show("discover", false);
-    status("discoverStatus", "Welcome back! Finding people for you...");
+    status("discoverStatus", "Finding people for you...");
   } else {
     show("profile", false);
+    window.matchResumeProfileStep?.();
   }
 
   // Reveal the app as soon as the saved profile has been checked.
@@ -14142,6 +14174,16 @@ let discoverLoadSequence = 0;
 async function loadNearby(){
   if(!currentUser)return;
   const discoverRequestId = ++discoverLoadSequence;
+  const list=$("profileList");
+  list.replaceChildren();
+  if (currentPage === "discover") {
+    const skeleton = document.createElement("div");
+    skeleton.className = "tm-discover-card-skeleton";
+    skeleton.setAttribute("role", "status");
+    skeleton.setAttribute("aria-label", "Loading Discover profiles");
+    skeleton.innerHTML = '<div class="tm-discover-skeleton-photo"></div><div class="tm-discover-skeleton-copy"><i></i><i></i><i></i></div><div class="tm-discover-skeleton-actions"><i></i><i></i><i></i></div>';
+    list.appendChild(skeleton);
+  }
 
   // Re-read the signed-in member's private community before every feed load.
   // This prevents a stale in-memory blank value from locking a valid account.
@@ -14152,8 +14194,6 @@ async function loadNearby(){
   }
 
   if (discoverRequestId !== discoverLoadSequence) return;
-  const list=$("profileList");
-  list.replaceChildren();
 
   // Keep Stories at the top of Discover. Move secondary tools below the active
   // profile so the first card follows Stories without an extra toolbar block.
@@ -14168,6 +14208,7 @@ async function loadNearby(){
     );
   }
   if (!["lgbtq","straight"].includes(currentMemberCommunity)) {
+    list.replaceChildren();
     status("discoverStatus","Select your private sexual orientation in your profile to enter the correct dating lane. It stays hidden from other members.",true);
     return;
   }
@@ -18355,21 +18396,16 @@ function applyAppTheme(theme) {
     selectedTheme === "light"
   );
 
+  document.documentElement.dataset.matchTheme = selectedTheme;
+  window.dispatchEvent(new CustomEvent("match:theme-changed", { detail: { theme: selectedTheme } }));
   const themeSelect = $("appThemeSelect");
   if (themeSelect) {
-    themeSelect.value = selectedTheme;
+    themeSelect.value = requestedTheme;
   }
 
-  const themeColor = document.querySelector(
-    'meta[name="theme-color"]'
-  );
-
-  if (themeColor) {
-    themeColor.setAttribute(
-      "content",
-      selectedTheme === "light" ? "#ffffff" : "#10050a"
-    );
-  }
+  document.querySelectorAll('meta[name="theme-color"]').forEach(themeColor => {
+    themeColor.setAttribute("content", selectedTheme === "light" ? "#ffffff" : "#10050a");
+  });
 
   try {
     localStorage.setItem("theMatchTheme", requestedTheme);
@@ -18378,10 +18414,10 @@ function applyAppTheme(theme) {
   }
 }
 
-let savedAppTheme = "light";
+let savedAppTheme = "system";
 
 try {
-  savedAppTheme = localStorage.getItem("theMatchTheme") || "light";
+  savedAppTheme = localStorage.getItem("theMatchTheme") || "system";
 } catch (error) {
   console.warn("Could not read saved theme preference:", error);
 }
@@ -18399,7 +18435,7 @@ $("appThemeSelect").addEventListener("change", event => {
     "settingsStatus",
     event.target.value === "light"
       ? "Light theme enabled."
-      : "Dark theme enabled."
+      : event.target.value === "dark" ? "Dark theme enabled." : "Following your device theme."
   );
 });
 
@@ -24766,6 +24802,9 @@ show("reset");
     if (shareAuthIntent === "login") openAuth(true);
     else if (shareAuthIntent === "signup") startOnboarding();
     else show("welcome", false);
+  } finally {
+    window.__matchBootReady = true;
+    window.dispatchEvent(new Event("match:boot-ready"));
   }
 })();
 
@@ -27789,9 +27828,12 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
  const percent=document.getElementById('profileStepPercent');
  const hint=document.getElementById('profileStepHint');
  const hints=['Start with the basics so members know who you are.','Pick interests and lifestyle details that feel like you. These are optional.','Choose what matters in a connection. You can leave preferences open.'];
+ const progressKey=()=>window.currentUser?.id ? 'theMatchProfileStep:'+window.currentUser.id : null;
  let current=1;
  function showStep(next){
   current=Math.max(1,Math.min(3,next));
+  const key=progressKey();
+  if(key){try{localStorage.setItem(key,String(current));}catch(_){}}
   steps.forEach(step=>step.hidden=Number(step.dataset.profileStep)!==current);
   form.querySelectorAll('.profile-step-actions').forEach(actions=>{
    const panel=actions.previousElementSibling;
@@ -27816,11 +27858,25 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
   const next=event.target.closest('[data-profile-next]');
   if(!next||current!==1)return;
   const invalid=Array.from(steps[0].querySelectorAll('[required]')).find(field=>!field.checkValidity());
-  if(invalid){event.preventDefault();event.stopPropagation();invalid.reportValidity();}
+  if(invalid){event.preventDefault();event.stopPropagation();invalid.reportValidity();return;}
+  if(typeof window.matchHasRequiredProfilePhotos==='function'&&!window.matchHasRequiredProfilePhotos()){
+    event.preventDefault();event.stopPropagation();
+    const photoStatus=document.getElementById('photoStatus');
+    if(photoStatus)photoStatus.textContent='Add your main photo and at least one more photo before continuing.';
+    document.getElementById('photoFiles')?.focus();
+  }
  },true);
  const lifestyleStep=form.querySelector('[data-profile-step="2"]');
  const presentation=form.querySelector('#genderPresentationSection');
  if(lifestyleStep&&presentation)lifestyleStep.appendChild(presentation);
+ window.matchSetProfileStep=showStep;
+ window.matchResumeProfileStep=()=>{
+  const key=progressKey();
+  let step=1;
+  if(key){try{step=Number(localStorage.getItem(key)||1);}catch(_){}}
+  showStep(Number.isInteger(step)&&step>=1&&step<=3?step:1);
+  return current;
+ };
  showStep(1);
 })();
 </script>

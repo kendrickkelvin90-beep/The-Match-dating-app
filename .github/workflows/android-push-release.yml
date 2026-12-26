@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - android-push
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:

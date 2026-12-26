@@ -36,7 +36,7 @@ android {
 val copyMatchWebsiteAssets by tasks.registering(Copy::class) {
     val websiteBundle = rootProject.projectDir.parentFile.resolve("www")
     from(websiteBundle)
-    into(matchWebsiteAssetsDir.map { it.dir("assets/match") })
+    into(matchWebsiteAssetsDir)
     doFirst {
         require(websiteBundle.resolve("index.html").isFile) {
             "The Match website bundle is missing. Run node copy-web.js from the repository root first."

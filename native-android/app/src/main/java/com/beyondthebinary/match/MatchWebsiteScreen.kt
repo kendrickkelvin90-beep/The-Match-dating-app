@@ -109,9 +109,9 @@ fun MatchWebsiteScreen(
                 onRequestPushPermission = { target ->
                     coroutineScope.launch {
                         val accepted = runCatching { OneSignal.Notifications.requestPermission(true) }.getOrDefault(false)
-                        val status = if (accepted) "Push notifications are enabled on this device."
+                        val status = if (accepted) "Android notification permission is on. Delivery still needs Firebase FCM setup for The Match."
                             else "Notifications were not enabled. You can allow them in Android settings."
-                        val buttonText = if (accepted) "Notifications enabled" else "Retry"
+                        val buttonText = if (accepted) "Permission granted" else "Retry"
                         val script = "(function(){var s=document.getElementById('pushNotificationStatus');if(s)s.textContent=" + JSONObject.quote(status) + ";var b=document.getElementById('enablePushNotifications');if(b){b.disabled=false;b.textContent=" + JSONObject.quote(buttonText) + ";}})();"
                         target.post { target.evaluateJavascript(script, null) }
                     }

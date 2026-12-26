@@ -228,6 +228,9 @@
   }
 
   async function enable() {
+    if (globalThis.MatchNativeBridge) {
+      throw new Error("Android push is managed by the native app notification service.");
+    }
     if (!("Notification" in window) || !("serviceWorker" in navigator)) {
       throw new Error("This browser does not support web push notifications. Please use Chrome.");
     }
@@ -263,6 +266,9 @@
   let lastMigratedUserId = "";
 
   async function migrateIfPermissionGranted() {
+    if (globalThis.MatchNativeBridge) {
+      return { migrated: false, needsConsent: false, reason: "native-app" };
+    }
     if (migrationInProgress || !("Notification" in window) ||
         !("serviceWorker" in navigator)) {
       return { migrated: false, needsConsent: false, reason: "unsupported" };

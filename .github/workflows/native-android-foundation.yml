@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Build native Compose preview
+    name: Test and build native Compose preview
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +31,9 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - name: Run native unit tests
+        working-directory: native-android
+        run: gradle --no-daemon testDebugUnitTest
       - name: Assemble native debug APK
         working-directory: native-android
         run: gradle --no-daemon assembleDebug

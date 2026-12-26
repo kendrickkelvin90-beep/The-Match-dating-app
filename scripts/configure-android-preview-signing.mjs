@@ -25,17 +25,17 @@ if (!gradle.includes("signingConfigs.preview")) {
   gradle = gradle.slice(0, androidOpen) + signingConfig + gradle.slice(androidOpen);
 }
 
-const buildTypesMatch = gradle.match(/buildTypes\\s*\\{/);
+const buildTypesMatch = gradle.match(/buildTypes\s*\{/);
 if (!buildTypesMatch) {
   throw new Error("Could not find Android buildTypes configuration.");
 }
-const debugMatch = gradle.match(/buildTypes\\s*\\{\\s*debug\\s*\\{/);
+const debugMatch = gradle.match(/buildTypes\s*\{\s*debug\s*\{/);
 if (debugMatch) {
   const insertAt = debugMatch.index + debugMatch[0].length;
   const debugBody = gradle.slice(insertAt);
-  if (!/^\\s*signingConfig\\s+signingConfigs\\.preview\\b/.test(debugBody)) {
+  if (!/^\s*signingConfig\s+signingConfigs\.preview\b/.test(debugBody)) {
     gradle = gradle.slice(0, insertAt) +
-      `\\n            signingConfig signingConfigs.preview` +
+      `\n            signingConfig signingConfigs.preview` +
       gradle.slice(insertAt);
   }
 } else {

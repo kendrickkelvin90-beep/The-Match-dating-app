@@ -13,6 +13,7 @@ This is an independent Kotlin + Jetpack Compose Android application. It is delib
 - A native quick-setup form that preserves the existing registration-answer keys and member-selected values, including separate age, safety, Terms, Privacy, and sensitive-data consents.
 - External-browser Turnstile handoff for signup and password recovery, with random request state, five-minute expiry, one-time callback consumption, and server-side Supabase CAPTCHA validation.
 - Encrypted session persistence using an AES-GCM key protected by Android Keystore, startup refresh when a session is near expiry, and local sign-out.
+- Post-auth bootstrap that saves pending registration answers and private contact details to the existing member tables, creates the member's empty profile row when missing, and checks active account moderation restrictions.
 - A native Forgot Password request screen.
 - Unit tests for registration validation, session expiry, and CAPTCHA callback validation.
 

@@ -31,10 +31,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beyondthebinary.match.auth.RegistrationAnswers
@@ -42,6 +45,16 @@ import com.beyondthebinary.match.auth.RegistrationAnswers
 private val AuthGold = Color(0xFFD5B36A)
 private val AuthCream = Color(0xFFF5F0E8)
 private val AuthMuted = Color(0xFFAAA2A8)
+
+@Composable
+fun MatchLogo(modifier: Modifier = Modifier, height: Dp = 150.dp) {
+    Image(
+        painter = painterResource(id = R.drawable.the_match_logo),
+        contentDescription = "The Match",
+        contentScale = ContentScale.Fit,
+        modifier = modifier.height(height)
+    )
+}
 
 @Composable
 fun NativeLoginScreen(
@@ -58,8 +71,8 @@ fun NativeLoginScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text("THE MATCH", color = AuthGold, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-        Spacer(Modifier.height(22.dp))
+        MatchLogo(modifier = Modifier.fillMaxWidth(), height = 132.dp)
+        Spacer(Modifier.height(18.dp))
         Text("Welcome back", color = AuthCream, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("Sign in securely to continue.", color = AuthMuted, fontSize = 14.sp)
         Spacer(Modifier.height(24.dp))
@@ -134,7 +147,7 @@ fun NativeSignupScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("THE MATCH", color = AuthGold, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+        MatchLogo(modifier = Modifier.fillMaxWidth(), height = 120.dp)
         Text("Create your account", color = AuthCream, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Quick account setup. Your orientation answer stays private and is never inferred from your gender.", color = AuthMuted, fontSize = 13.sp)
         OutlinedTextField(email, { email = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -232,8 +245,8 @@ fun NativeSignedInScreen(email: String?, onSignOut: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("THE MATCH", color = AuthGold, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-        Spacer(Modifier.height(20.dp))
+        MatchLogo(modifier = Modifier.fillMaxWidth(), height = 130.dp)
+        Spacer(Modifier.height(16.dp))
         Text("You're signed in", color = AuthCream, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Text(email.orEmpty(), color = AuthMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(22.dp))

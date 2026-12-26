@@ -123,6 +123,15 @@ public class MatchSecureStoragePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setTheme(PluginCall call) {
+        String theme = call.getString("theme", "system");
+        if (!"light".equals(theme) && !"dark".equals(theme)) theme = "system";
+        getContext().getSharedPreferences("match_app_preferences", android.content.Context.MODE_PRIVATE)
+            .edit().putString("theme", theme).apply();
+        call.resolve();
+    }
+
+    @PluginMethod
     public void remove(PluginCall call) {
         String key = requireKey(call);
         if (key == null) return;
@@ -196,4 +205,36 @@ if (stylePattern.test(styles)) {
   styles = styles.replace("</resources>", `    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">${splashItems}\n    </style>\n</resources>`);
 }
 fs.writeFileSync(stylesPath, styles);
-console.log("Prepared Android Keystore-backed Supabase session storage and adaptive light/dark Android 12 splash.");
+
+const splashVector = (fill) => '<?xml version="1.0" encoding="utf-8"?>\n' +
+  '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n' +
+  '    <path android:fillColor="' + fill + '" android:pathData="M18,82 L18,26 L54,61 L90,26 L90,82 L76,82 L76,55 L54,76 L32,55 L32,82 Z" />\n' +
+  '</vector>\n';
+fs.writeFileSync(path.join(drawable, "match_splash_logo_light.xml"), splashVector("#171717"));
+fs.writeFileSync(path.join(drawable, "match_splash_logo_dark.xml"), splashVector("#FFFFFF"));
+
+const splashStyles = '    <style name="MatchSplashLight" parent="Theme.SplashScreen">\n' +
+  '        <item name="windowSplashScreenBackground">#FFFFFF</item>\n' +
+  '        <item name="windowSplashScreenAnimatedIcon">@drawable/match_splash_logo_light</item>\n' +
+  '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n' +
+  '    </style>\n' +
+  '    <style name="MatchSplashDark" parent="Theme.SplashScreen">\n' +
+  '        <item name="windowSplashScreenBackground">#080808</item>\n' +
+  '        <item name="windowSplashScreenAnimatedIcon">@drawable/match_splash_logo_dark</item>\n' +
+  '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n' +
+  '    </style>\n';
+if (!styles.includes('name="MatchSplashLight"')) {
+  styles = styles.replace("</resources>", splashStyles + "</resources>");
+}
+fs.writeFileSync(stylesPath, styles);
+
+const mainActivityMarker = '        registerPlugin(MatchSecureStoragePlugin.class);\n        super.onCreate(savedInstanceState);';
+const mainActivityTheme = '        String savedTheme = getSharedPreferences("match_app_preferences", MODE_PRIVATE).getString("theme", "system");\n' +
+  '        boolean systemNight = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;\n' +
+  '        boolean lightTheme = "light".equals(savedTheme) || ("system".equals(savedTheme) && !systemNight);\n' +
+  '        setTheme(lightTheme ? R.style.MatchSplashLight : R.style.MatchSplashDark);\n' +
+  mainActivityMarker;
+if (!activity.includes(mainActivityMarker)) throw new Error("Registered MainActivity marker missing.");
+activity = activity.replace(mainActivityMarker, mainActivityTheme);
+fs.writeFileSync(activityPath, activity);
+console.log("Prepared Android Keystore-backed Supabase session storage and saved-choice-aware Android 12 splash.");

@@ -8759,7 +8759,6 @@ const db=window.supabase.createClient(
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
-    flowType: "pkce"
   }
 }
 );
@@ -18477,6 +18476,7 @@ function applyAppTheme(theme) {
 
   try {
     localStorage.setItem("theMatchTheme", requestedTheme);
+    void window.MATCHSecureAuthStorage?.setTheme?.(requestedTheme);
   } catch (error) {
     console.warn("Could not save theme preference:", error);
   }
@@ -27897,7 +27897,7 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
  const percent=document.getElementById('profileStepPercent');
  const hint=document.getElementById('profileStepHint');
  const hints=['Start with the basics so members know who you are.','Pick interests and lifestyle details that feel like you. These are optional.','Choose what matters in a connection. You can leave preferences open.'];
- const progressKey=()=>window.currentUser?.id ? 'theMatchProfileStep:'+window.currentUser.id : null;
+ const progressKey=()=>currentUser?.id ? 'theMatchProfileStep:'+currentUser.id : null;
  let current=1;
  function showStep(next){
   current=Math.max(1,Math.min(3,next));
@@ -27946,7 +27946,7 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
   showStep(Number.isInteger(step)&&step>=1&&step<=3?step:1);
   return current;
  };
- if(window.__matchResumeProfileStepPending||window.currentUser?.id) window.matchResumeProfileStep();
+ if(window.__matchResumeProfileStepPending||currentUser?.id) window.matchResumeProfileStep();
  else showStep(1);
 })();
 </script>

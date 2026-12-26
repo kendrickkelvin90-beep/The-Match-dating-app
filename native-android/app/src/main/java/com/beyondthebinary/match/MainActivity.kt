@@ -1,6 +1,10 @@
 package com.beyondthebinary.match
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.util.Patterns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -12,23 +16,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.beyondthebinary.match.auth.CaptchaHandoff
+import com.beyondthebinary.match.auth.SupabaseAuth
 
 private val MatchBlack = Color(0xFF09070A)
 private val MatchGold = Color(0xFFD5B36A)
@@ -36,12 +50,114 @@ private val MatchCream = Color(0xFFF5F0E8)
 private val MatchMuted = Color(0xFFAAA2A8)
 
 class MainActivity : ComponentActivity() {
+    private val resetStatus = mutableStateOf<String?>(null)
+    private val resetStatusIsError = mutableStateOf(false)
+    private lateinit var supabaseAuth: SupabaseAuth
+
+    private val handoffPreferences by lazy {
+        getSharedPreferences("native_captcha_handoff", MODE_PRIVATE)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        supabaseAuth = SupabaseAuth()
         window.statusBarColor = android.graphics.Color.rgb(9, 7, 10)
         window.navigationBarColor = android.graphics.Color.rgb(9, 7, 10)
         window.decorView.systemUiVisibility = 0
-        setContent { MatchNativeTheme { MatchNativeApp() } }
+
+        handleCaptchaCallback(intent)
+
+        setContent {
+            MatchNativeTheme {
+                MatchNativeApp(
+                    resetMessage = resetStatus.value,
+                    resetMessageIsError = resetStatusIsError.value,
+                    onStartPasswordReset = ::startPasswordReset
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleCaptchaCallback(intent)
+    }
+
+    override fun onDestroy() {
+        if (::supabaseAuth.isInitialized) supabaseAuth.close()
+        super.onDestroy()
+    }
+
+    private fun startPasswordReset(emailInput: String) {
+        val email = emailInput.trim()
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            showResetStatus("Enter a valid email address.", isError = true)
+            return
+        }
+
+        val state = CaptchaHandoff.createState()
+        handoffPreferences.edit()
+            .putString("state", state)
+            .putLong("created_at", System.currentTimeMillis())
+            .putString("email", email)
+            .apply()
+
+        showResetStatus("Complete the security check in your browser, then return to The Match.")
+        try {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(CaptchaHandoff.challengeUrl(state)))
+            )
+        } catch (_: ActivityNotFoundException) {
+            handoffPreferences.edit().clear().apply()
+            showResetStatus("No browser is available to complete the security check.", isError = true)
+        }
+    }
+
+    private fun handleCaptchaCallback(callbackIntent: Intent?) {
+        val callback = callbackIntent?.data ?: return
+        if (!callback.scheme.equals(CaptchaHandoff.CALLBACK_SCHEME, ignoreCase = true) ||
+            !callback.host.equals(CaptchaHandoff.CALLBACK_HOST, ignoreCase = true)
+        ) return
+
+        val expectedState = handoffPreferences.getString("state", null)
+        val createdAt = handoffPreferences.getLong("created_at", 0L)
+        val email = handoffPreferences.getString("email", null)
+        val token = expectedState?.let {
+            CaptchaHandoff.readToken(callback.toString(), it)
+        }
+
+        if (expectedState == null || email.isNullOrBlank() || token == null ||
+            !CaptchaHandoff.isFresh(createdAt, System.currentTimeMillis())
+        ) {
+            handoffPreferences.edit().clear().apply()
+            showResetStatus(
+                "That security check expired or could not be verified. Please start again.",
+                isError = true
+            )
+            return
+        }
+
+        // Consume the pending state before making the request so the callback cannot be replayed.
+        handoffPreferences.edit().clear().apply()
+        showResetStatus("Security check complete. Sending your reset request…")
+        supabaseAuth.requestPasswordReset(email, token) { result ->
+            result.onSuccess {
+                showResetStatus(
+                    "If the account exists, a reset email has been sent. Check your inbox and spam."
+                )
+            }.onFailure { error ->
+                showResetStatus(
+                    error.message ?: "We couldn't send the reset request. Please try again.",
+                    isError = true
+                )
+            }
+        }
+    }
+
+    private fun showResetStatus(message: String, isError: Boolean = false) {
+        resetStatusIsError.value = isError
+        resetStatus.value = message
     }
 }
 
@@ -60,18 +176,42 @@ private fun MatchNativeTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MatchNativeApp() {
+private fun MatchNativeApp(
+    resetMessage: String?,
+    resetMessageIsError: Boolean,
+    onStartPasswordReset: (String) -> Unit
+) {
     val nav = rememberNavController()
     Surface(modifier = Modifier.fillMaxSize(), color = MatchBlack) {
         NavHost(navController = nav, startDestination = "welcome") {
-            composable("welcome") { WelcomeScreen(onContinue = { nav.navigate("foundation") }) }
-            composable("foundation") { FoundationScreen(onBack = { nav.popBackStack() }) }
+            composable("welcome") {
+                WelcomeScreen(
+                    onContinue = { nav.navigate("foundation") },
+                    onForgotPassword = {
+                        nav.navigate("forgot-password") { launchSingleTop = true }
+                    }
+                )
+            }
+            composable("forgot-password") {
+                ForgotPasswordScreen(
+                    onBack = { nav.popBackStack() },
+                    onSubmit = onStartPasswordReset,
+                    message = resetMessage,
+                    messageIsError = resetMessageIsError
+                )
+            }
+            composable("foundation") {
+                FoundationScreen(onBack = { nav.popBackStack() })
+            }
         }
     }
 }
 
 @Composable
-private fun WelcomeScreen(onContinue: () -> Unit) {
+private fun WelcomeScreen(
+    onContinue: () -> Unit,
+    onForgotPassword: () -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxSize().background(MatchBlack).padding(horizontal = 28.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center,
@@ -95,12 +235,78 @@ private fun WelcomeScreen(onContinue: () -> Unit) {
         ) {
             Text("Continue", fontWeight = FontWeight.SemiBold)
         }
-        Spacer(Modifier.height(12.dp))
+        TextButton(onClick = onForgotPassword) {
+            Text("Forgot password?", color = MatchGold)
+        }
         Text(
             "Native Android foundation preview",
             color = MatchMuted,
             fontSize = 11.sp
         )
+    }
+}
+
+@Composable
+private fun ForgotPasswordScreen(
+    onBack: () -> Unit,
+    onSubmit: (String) -> Unit,
+    message: String?,
+    messageIsError: Boolean
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(MatchBlack).padding(horizontal = 24.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.Start
+    ) {
+        Text("THE MATCH", color = MatchGold, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+        Spacer(Modifier.height(22.dp))
+        Text("Reset your password", color = MatchCream, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Enter the email address connected to your account. We'll help you request a secure reset link.",
+            color = MatchMuted,
+            fontSize = 14.sp
+        )
+        Spacer(Modifier.height(24.dp))
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("Email address") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            shape = RoundedCornerShape(14.dp)
+        )
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = { onSubmit(email) },
+            enabled = email.trim().contains("@"),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MatchGold, contentColor = MatchBlack)
+        ) {
+            Text("Continue to security check", fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Only the CAPTCHA opens in your browser. You never enter your password there.",
+            color = MatchMuted,
+            fontSize = 12.sp
+        )
+        if (!message.isNullOrBlank()) {
+            Spacer(Modifier.height(18.dp))
+            Text(
+                message,
+                color = if (messageIsError) MaterialTheme.colorScheme.error else MatchGold,
+                fontSize = 13.sp
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        TextButton(onClick = onBack) {
+            Text("Back", color = MatchCream)
+        }
     }
 }
 

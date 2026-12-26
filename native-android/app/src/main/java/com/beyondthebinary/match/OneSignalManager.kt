@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import java.lang.ref.WeakReference
 import android.util.Log
+import androidx.core.app.NotificationManagerCompat
 import com.onesignal.OneSignal
 import com.onesignal.debug.LogLevel
 import com.onesignal.user.subscriptions.IPushSubscriptionObserver
@@ -100,6 +101,35 @@ object OneSignalManager {
             Log.i("MatchOneSignal", "Android notification permission result: $granted")
             onResult(granted)
         }
+    }
+
+    /**
+     * Reports the actual native OneSignal device subscription state.
+     * This is a diagnostic only; it never sends a push or exposes the token.
+     */
+    fun getPushSubscriptionStatus(context: Context): String {
+        if (!initialized) {
+            return "OneSignal has not initialized in this app yet. Close and reopen The Match, then check again."
+        }
+
+        val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val subscription = OneSignal.User.pushSubscription
+        val subscriptionId = subscription.id.orEmpty()
+        val tokenPresent = !subscription.token.isNullOrBlank()
+        val optedIn = subscription.optedIn
+
+        if (!notificationsEnabled) {
+            return "Android notifications are disabled for The Match. Enable them in Android Settings, then tap Turn on notifications."
+        }
+        if (subscriptionId.isBlank() || !tokenPresent) {
+            return "Android permission is enabled, but OneSignal has not finished registering this device yet. Keep The Match open briefly and check again."
+        }
+        if (!optedIn) {
+            return "OneSignal has a device record, but this device is not subscribed. Tap Turn on notifications and allow notifications."
+        }
+        return "This device is subscribed to OneSignal. Subscription ID ends in " +
+            subscriptionId.takeLast(8) +
+            ". This check confirms registration; it does not send a test notification."
     }
 
     fun setVerboseLogging(enabled: Boolean) {

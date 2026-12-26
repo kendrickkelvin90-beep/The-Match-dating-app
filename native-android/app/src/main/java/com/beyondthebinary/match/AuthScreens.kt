@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beyondthebinary.match.auth.RegistrationAnswers
 
-private val AuthGold = Color(0xFFD5B36A)
 
 @Composable
 fun MatchLogo(modifier: Modifier = Modifier, height: Dp = 150.dp) {
@@ -89,7 +88,7 @@ fun NativeLoginScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
         )
         TextButton(onClick = onForgotPassword, modifier = Modifier.align(Alignment.End)) {
-            Text("Forgot password?", color = AuthGold)
+            Text("Forgot password?", color = MaterialTheme.colorScheme.primary)
         }
         AuthMessage(message, isError)
         Spacer(Modifier.height(12.dp))
@@ -97,7 +96,7 @@ fun NativeLoginScreen(
             onClick = { onSubmit(email, password) },
             enabled = !busy && email.contains("@") && password.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = MaterialTheme.colorScheme.onPrimary)
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text(if (busy) "Signing in…" else "Sign in", fontWeight = FontWeight.SemiBold) }
         Text("OR", modifier = Modifier.align(Alignment.CenterHorizontally), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         OutlinedButton(onClick = onGoogleSignIn, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp)) {
@@ -195,7 +194,7 @@ fun NativeSignupScreen(
             },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = MaterialTheme.colorScheme.onPrimary)
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
         ) { Text(if (busy) "Preparing secure signup…" else "Create account", fontWeight = FontWeight.SemiBold) }
         Text("OR", modifier = Modifier.align(Alignment.CenterHorizontally), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         OutlinedButton(onClick = onGoogleSignIn, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp)) {
@@ -241,7 +240,7 @@ private fun AuthMessage(message: String?, isError: Boolean) {
     if (!message.isNullOrBlank()) {
         Text(
             message,
-            color = if (isError) MaterialTheme.colorScheme.error else AuthGold,
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             fontSize = 13.sp
         )
     }
@@ -261,7 +260,7 @@ fun NativeSignedInScreen(email: String?, onSignOut: () -> Unit) {
         Spacer(Modifier.height(22.dp))
         Text("Your secure account connection is active. Member discovery, profiles and chat are the next native modules.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = AuthGold, contentColor = MaterialTheme.colorScheme.onPrimary)) {
+        Button(onClick = onSignOut, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) {
             Text("Sign out")
         }
     }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -88,13 +89,17 @@ fun NativeProfilePhotoManager(session: AuthSession) {
         colors = CardDefaults.cardColors(containerColor = Color(0xFF171218))
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text("Profile photos", color = Color(0xFFD5B36A), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                Text("Add up to seven JPG, PNG or WebP photos. Each photo can be up to 5 MB and is checked before storage.", color = Color(0xFFAAA2A8), fontSize = 12.sp)
+                Text("${photos.size}/7", color = Color(0xFFD5B36A), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
+            Text("Add up to seven JPG, PNG or WebP photos. Each photo can be up to 5 MB and is checked before storage.", color = Color(0xFFAAA2A8), fontSize = 12.sp)
             if (loading) {
                 CircularProgressIndicator(color = Color(0xFFD5B36A))
             } else if (photos.isEmpty()) {

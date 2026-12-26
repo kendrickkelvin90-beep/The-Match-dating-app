@@ -8175,7 +8175,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
   <div class="member-card" id="settingsAccountCard">
     <h3>👤 Account</h3>
     <button class="btn secondary" id="settingsEditProfile" type="button">Edit my profile</button>
-    <button class="btn secondary" id="settingsPasswordReset" type="button">Reset my password</button>
+    
     <label for="appThemeSelect">App appearance</label>
     <select id="appThemeSelect" style="width:100%;margin:8px 0 12px">
       <option value="dark">Dark theme</option>
@@ -19329,18 +19329,7 @@ show("premium");
 await $("refreshPremiumRequests").onclick();
 };
 
-$("settingsPasswordReset").onclick=()=>{
-if(!currentUser){
-show("welcome");
-return;
-}
 
-$("resetEmail").value=currentUser.email||"";
-$("resetForm").classList.remove("hidden");
-$("newPasswordForm").classList.add("hidden");
-status("resetStatus","");
-show("reset");
-};
 
 function openMatchLogoutModal() {
   if (!currentUser) {

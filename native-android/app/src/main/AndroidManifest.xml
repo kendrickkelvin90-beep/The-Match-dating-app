@@ -5,6 +5,8 @@
     <application
         android:allowBackup="false"
         android:label="The Match"
+        android:icon="@drawable/the_match_logo"
+        android:roundIcon="@drawable/the_match_logo"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity

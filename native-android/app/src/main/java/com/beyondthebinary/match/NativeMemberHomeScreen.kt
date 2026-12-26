@@ -105,18 +105,7 @@ fun NativeMemberHomeScreen(
         Spacer(Modifier.height(12.dp))
 
         if (selectedTab == "Profile") {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MemberSurface)
-            ) {
-                Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Account", color = MemberGold, fontWeight = FontWeight.SemiBold)
-                    Text(session.email ?: "Email unavailable", color = MemberCream, fontSize = 17.sp)
-                    Text("Your account is connected securely. Your private dating-lane assignment is never displayed here.", color = MemberMuted, fontSize = 13.sp)
-                    Text("Profile editing and photo management are still being connected to the native app.", color = MemberMuted, fontSize = 13.sp)
-                }
-            }
+            NativeProfileEditor(session = session)
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),

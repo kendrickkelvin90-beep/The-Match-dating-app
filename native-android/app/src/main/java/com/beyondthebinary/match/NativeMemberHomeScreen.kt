@@ -106,7 +106,11 @@ fun NativeMemberHomeScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        if (selectedTab == "Settings") {\n            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {\n                NativeNotificationSettingsScreen(session = session)\n            }\n        } else if (selectedTab == "Profile") {
+        if (selectedTab == "Settings") {
+            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                NativeNotificationSettingsScreen(session = session)
+            }
+        } else if (selectedTab == "Profile") {
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
             ) {

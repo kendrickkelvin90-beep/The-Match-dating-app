@@ -8720,6 +8720,21 @@ const db=window.supabase.createClient(
 "sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_"
 );
 Object.defineProperty(window,"db",{configurable:true,get:()=>db});
+/* Native Android session handoff. The bundled website keeps using the same
+   Supabase client and its normal auth refresh/logout lifecycle. */
+if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === "function") {
+  db.auth.onAuthStateChange((event, session) => {
+    try {
+      if (event === "SIGNED_OUT") {
+        window.MatchNativeBridge.postMessage(JSON.stringify({ type: "signed_out" }));
+      } else if (session) {
+        window.MatchNativeBridge.postMessage(JSON.stringify({ type: "session", session }));
+      }
+    } catch (_) {
+      // Native session persistence is best-effort; Supabase remains authoritative.
+    }
+  });
+}
 // Resolve private B2 profile photos through the authenticated Edge Function.
 // Legacy Supabase storage paths continue using the existing public bucket URL.
 const profilePhotoUrlCache = new Map();

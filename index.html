@@ -18478,7 +18478,9 @@ function applyAppTheme(theme) {
 
   try {
     localStorage.setItem("theMatchTheme", requestedTheme);
-    void window.MATCHSecureAuthStorage?.setTheme?.(requestedTheme);
+    void window.MATCHSecureAuthStorage?.setTheme?.(requestedTheme).catch(error => {
+      console.warn("The Android launch theme preference could not be saved:", error);
+    });
   } catch (error) {
     console.warn("Could not save theme preference:", error);
   }

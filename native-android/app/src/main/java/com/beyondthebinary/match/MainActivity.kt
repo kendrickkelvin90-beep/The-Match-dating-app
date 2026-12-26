@@ -52,6 +52,7 @@ private val MatchMuted = Color(0xFFAAA2A8)
 class MainActivity : ComponentActivity() {
     private val resetStatus = mutableStateOf<String?>(null)
     private val resetStatusIsError = mutableStateOf(false)
+    private val startOnRecovery = mutableStateOf(false)
     private lateinit var supabaseAuth: SupabaseAuth
 
     private val handoffPreferences by lazy {
@@ -65,6 +66,7 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.rgb(9, 7, 10)
         window.decorView.systemUiVisibility = 0
 
+        startOnRecovery.value = isCaptchaCallback(intent)
         handleCaptchaCallback(intent)
 
         setContent {
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
                 MatchNativeApp(
                     resetMessage = resetStatus.value,
                     resetMessageIsError = resetStatusIsError.value,
+                    startOnRecovery = startOnRecovery.value,
                     onStartPasswordReset = ::startPasswordReset
                 )
             }
@@ -81,6 +84,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (isCaptchaCallback(intent)) startOnRecovery.value = true
         handleCaptchaCallback(intent)
     }
 
@@ -112,6 +116,12 @@ class MainActivity : ComponentActivity() {
             handoffPreferences.edit().clear().apply()
             showResetStatus("No browser is available to complete the security check.", isError = true)
         }
+    }
+
+    private fun isCaptchaCallback(callbackIntent: Intent?): Boolean {
+        val data = callbackIntent?.data ?: return false
+        return data.scheme.equals(CaptchaHandoff.CALLBACK_SCHEME, ignoreCase = true) &&
+            data.host.equals(CaptchaHandoff.CALLBACK_HOST, ignoreCase = true)
     }
 
     private fun handleCaptchaCallback(callbackIntent: Intent?) {
@@ -179,11 +189,12 @@ private fun MatchNativeTheme(content: @Composable () -> Unit) {
 private fun MatchNativeApp(
     resetMessage: String?,
     resetMessageIsError: Boolean,
+    startOnRecovery: Boolean,
     onStartPasswordReset: (String) -> Unit
 ) {
     val nav = rememberNavController()
     Surface(modifier = Modifier.fillMaxSize(), color = MatchBlack) {
-        NavHost(navController = nav, startDestination = "welcome") {
+        NavHost(navController = nav, startDestination = if (startOnRecovery) "forgot-password" else "welcome") {
             composable("welcome") {
                 WelcomeScreen(
                     onContinue = { nav.navigate("foundation") },

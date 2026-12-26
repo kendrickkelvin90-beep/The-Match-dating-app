@@ -1,5 +1,5 @@
 (function () {
-  if (!window.Capacitor || !('serviceWorker' in navigator)) return;
+  if ((!window.Capacitor && !window.MatchNativeBridge) || !('serviceWorker' in navigator)) return;
 
   // The native shell must not install a web service worker.
   // The existing OneSignal web-worker initialization is consequently skipped

@@ -43,6 +43,15 @@ class SupabaseAuth {
         onComplete = onComplete
     )
 
+    fun refreshSession(
+        refreshToken: String,
+        onComplete: (Result<NativeAuthResult>) -> Unit
+    ) = authRequest(
+        path = "/auth/v1/token?grant_type=refresh_token",
+        payload = JSONObject().put("refresh_token", refreshToken),
+        onComplete = onComplete
+    )
+
     fun signUp(
         email: String,
         password: String,

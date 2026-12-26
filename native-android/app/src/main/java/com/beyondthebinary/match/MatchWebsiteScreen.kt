@@ -36,7 +36,6 @@ import org.json.JSONObject
 
 private const val MATCH_ASSET_HOST = "match.beyondthebinarymedia.online"
 private const val MATCH_ASSET_ORIGIN = "https://match.beyondthebinarymedia.online"
-private const val MATCH_SUPABASE_STORAGE_KEY = "sb-rxbdmgzmwhjnkcclyrcq-auth-token"
 
 /** Hosts the existing Match website bundle after native authentication. */
 @Composable
@@ -281,23 +280,10 @@ private fun createMatchWebView(
 }
 
 private fun buildInitialSessionScript(session: AuthSession): String {
-    val expiresAtSeconds = session.expiresAtMillis / 1000L
-    val expiresInSeconds = ((session.expiresAtMillis - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
-    val user = JSONObject()
-        .put("id", session.userId)
-        .put("email", session.email ?: JSONObject.NULL)
-        .put("aud", "authenticated")
-        .put("role", "authenticated")
-        .put("app_metadata", JSONObject().put("provider", "email").put("providers", org.json.JSONArray().put("email")))
-        .put("user_metadata", JSONObject())
-    val storedSession = JSONObject()
+    val nativeSession = JSONObject()
         .put("access_token", session.accessToken)
         .put("refresh_token", session.refreshToken)
-        .put("token_type", session.tokenType.ifBlank { "bearer" })
-        .put("expires_in", expiresInSeconds)
-        .put("expires_at", expiresAtSeconds)
-        .put("user", user)
-    return "(function(){try{localStorage.setItem('$MATCH_SUPABASE_STORAGE_KEY',${JSONObject.quote(storedSession.toString())});}catch(_){}})();"
+    return "(function(){window.__MATCH_NATIVE_INITIAL_SESSION=" + nativeSession.toString() + ";})();"
 }
 
 private fun parseWebSession(value: JSONObject, previous: AuthSession): AuthSession? {

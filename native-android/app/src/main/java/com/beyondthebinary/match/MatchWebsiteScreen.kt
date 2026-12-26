@@ -22,6 +22,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +30,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import com.beyondthebinary.match.auth.AuthSession
+import com.onesignal.OneSignal
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 private const val MATCH_ASSET_HOST = "appassets.androidplatform.net"
@@ -43,6 +46,7 @@ fun MatchWebsiteScreen(
     onSessionUpdated: (AuthSession) -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
     var pendingFileChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
@@ -102,6 +106,16 @@ fun MatchWebsiteScreen(
                 onWebsiteSignOut = onWebsiteSignOut,
                 onSessionUpdated = onSessionUpdated,
                 onBackStackChanged = { canGoBack = it },
+                onRequestPushPermission = { target ->
+                    coroutineScope.launch {
+                        val accepted = runCatching { OneSignal.Notifications.requestPermission(true) }.getOrDefault(false)
+                        val status = if (accepted) "Push notifications are enabled on this device."
+                            else "Notifications were not enabled. You can allow them in Android settings."
+                        val buttonText = if (accepted) "Notifications enabled" else "Retry"
+                        val script = "(function(){var s=document.getElementById('pushNotificationStatus');if(s)s.textContent=" + "status" + ";var b=document.getElementById('enablePushNotifications');if(b){b.disabled=false;b.textContent=" + "buttonText" + ";}})();"
+                        target.post { target.evaluateJavascript(script, null) }
+                    }
+                },
                 onChooseFiles = { callback ->
                     pendingFileChooser?.onReceiveValue(null)
                     pendingFileChooser = callback
@@ -163,6 +177,7 @@ private fun createMatchWebView(
     onWebsiteSignOut: () -> Unit,
     onSessionUpdated: (AuthSession) -> Unit,
     onBackStackChanged: (Boolean) -> Unit,
+    onRequestPushPermission: (WebView) -> Unit,
     onChooseFiles: (ValueCallback<Array<Uri>>) -> Unit,
     onRequestMediaPermissions: (PermissionRequest) -> Unit,
     onRequestLocationPermission: (String, GeolocationPermissions.Callback) -> Unit
@@ -192,6 +207,12 @@ private fun createMatchWebView(
                 ?: return@addWebMessageListener
             when (payload.optString("type")) {
                 "signed_out" -> onWebsiteSignOut()
+                "push_logout" -> runCatching { OneSignal.logout() }
+                "push_login" -> {
+                    val userId = payload.optString("userId")
+                    if (userId == session.userId) runCatching { OneSignal.login(userId) }
+                }
+                "push_permission" -> onRequestPushPermission(this)
                 "session" -> {
                     val updated = payload.optJSONObject("session")?.let { parseWebSession(it, session) }
                     if (updated != null) onSessionUpdated(updated)

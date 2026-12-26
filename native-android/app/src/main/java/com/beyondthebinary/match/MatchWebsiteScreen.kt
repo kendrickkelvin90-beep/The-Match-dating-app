@@ -38,7 +38,7 @@ fun MatchWebsiteScreen(
         factory = { viewContext ->
             createMatchWebView(viewContext, session, onWebsiteSignOut, onSessionUpdated).also { created ->
                 webView = created
-                created.loadUrl("$MATCH_ASSET_ORIGIN/assets/match/index.html")
+                created.loadUrl("$MATCH_ASSET_ORIGIN/index.html")
             }
         },
         update = { }
@@ -65,7 +65,7 @@ private fun createMatchWebView(
     onSessionUpdated: (AuthSession) -> Unit
 ): WebView {
     val assetLoader = WebViewAssetLoader.Builder()
-        .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+        .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context))
         .build()
 
     return WebView(context).apply {

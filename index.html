@@ -9994,7 +9994,7 @@ window.matchIsProfileStepOneReady = () => {
   const age = Number($("age")?.value);
   const gender = $("gender")?.value?.trim() || "";
   const interest = $("interest")?.value?.trim() || "";
-  return hasRequiredProfilePhotos && /[\\p{L}]/u.test(displayName) &&
+  return hasRequiredProfilePhotos && /[\p{L}]/u.test(displayName) &&
     Number.isFinite(age) && age >= 18 && age <= 120 && !!gender && !!interest;
 };
 

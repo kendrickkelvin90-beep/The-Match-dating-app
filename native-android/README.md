@@ -18,12 +18,13 @@ This is an independent Kotlin + Jetpack Compose Android application. It is delib
 - A signed-in native member home with a Discover feed backed by the existing `discover_profiles_secure` RPC.
 - Native Like and Pass actions that submit through the existing authenticated `likes` and `profile_passes` tables, leaving lane, reciprocal-preference, block, and moderation enforcement on the server.
 - A native profile editor for display name, bio, and city, reading and updating only the signed-in member's profile row through the authenticated Supabase REST API.
+- Native profile-photo selection and upload through the existing authenticated `b2-media` Edge Function, with image moderation, private B2 object paths, signed photo reads, up to seven photos, and owner-scoped RPC for choosing the main photo.
 - A basic native account tab that keeps the private dating-lane assignment hidden.
 - Unit tests for registration validation, session expiry, and CAPTCHA callback validation.
 
 ## Not yet implemented
 
-This remains an implementation preview, **not a replacement APK and not ready for member distribution**. Email/password sign-in and signup, CAPTCHA handoff, session storage, member bootstrap, and the first server-backed Discover/Like/Pass flow are implemented in this branch. They still require real-device and live-account verification. Google sign-in, native password-reset completion, profile photo selection/upload/display/deletion, Nearby, chat, notifications, and full one-account/device enforcement still need native implementation or explicit server-side verification. Profile text editing is implemented but still requires authenticated live-account/RLS verification and real-device testing. Do not describe the app as complete until those modules and release tests are finished.
+This remains an implementation preview, **not a replacement APK and not ready for member distribution**. Email/password sign-in and signup, CAPTCHA handoff, session storage, member bootstrap, and the first server-backed Discover/Like/Pass flow are implemented in this branch. They still require real-device and live-account verification. Google sign-in, native password-reset completion, safe profile-photo deletion, Nearby, chat, notifications, and full one-account/device enforcement still need native implementation or explicit server-side verification. Profile editing and photo add/view/main-photo selection are implemented in code but still require CI, authenticated live-account/RLS checks, storage moderation verification, and real-device testing. Profile text editing is implemented but still requires authenticated live-account/RLS verification and real-device testing. Do not describe the app as complete until those modules and release tests are finished.
 
 The existing website remains unchanged. The native project is kept on its own branch and does not replace the existing Capacitor package or release workflow.
 

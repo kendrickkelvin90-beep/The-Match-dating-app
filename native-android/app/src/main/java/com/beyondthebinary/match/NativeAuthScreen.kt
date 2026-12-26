@@ -26,10 +26,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.beyondthebinary.match.auth.RegistrationAnswers
+
+private val NativeNativeMatchGold = Color(0xFFD5B36A)
+private val NativeNativeMatchCream = Color(0xFFF5F0E8)
+private val NativeNativeMatchMuted = Color(0xFFAAA2A8)
 
 @Composable
 internal fun NativeAuthScreen(

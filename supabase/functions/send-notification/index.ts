@@ -667,6 +667,7 @@ Deno.serve(async (req: Request) => {
               contents: { en: body || "You have a new notification." },
               chrome_web_icon: new URL(NOTIFICATION_ICON_PATH, APP_URL).toString(),
               chrome_web_badge: new URL(NOTIFICATION_BADGE_PATH, APP_URL).toString(),
+              small_icon: "ic_stat_onesignal_default",
               url: notificationUrl,
               data: {
                 notification_id: notificationId,

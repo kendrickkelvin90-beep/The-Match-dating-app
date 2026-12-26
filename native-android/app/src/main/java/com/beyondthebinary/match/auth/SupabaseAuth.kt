@@ -28,6 +28,19 @@ class SupabaseAuth {
         }
     }
 
+    fun exchangeOAuthCode(
+        authCode: String,
+        codeVerifier: String,
+        onComplete: (Result<AuthSession>) -> Unit
+    ) {
+        val body = JSONObject()
+            .put("auth_code", authCode)
+            .put("code_verifier", codeVerifier)
+        executeJson("/auth/v1/token?grant_type=pkce", body, null) { result ->
+            onComplete(result.map(::parseSession))
+        }
+    }
+
     fun signUp(
         email: String,
         password: String,

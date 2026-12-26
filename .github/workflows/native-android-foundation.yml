@@ -10,8 +10,20 @@ on:
       - native-android-member-experience
       - native-android-mainline-integration
       - native-android-profile-management
+      - native-android-website-parity
     paths:
       - "native-android/**"
+      - "index.html"
+      - "*.js"
+      - "*.css"
+      - "*.html"
+      - "*.json"
+      - "assets/**"
+      - "icons/**"
+      - "images/**"
+      - "fonts/**"
+      - "media/**"
+      - "uploads/**"
       - ".github/workflows/native-android-foundation.yml"
   pull_request:
     branches:
@@ -21,6 +33,17 @@ on:
       - native-android-auth-core
     paths:
       - "native-android/**"
+      - "index.html"
+      - "*.js"
+      - "*.css"
+      - "*.html"
+      - "*.json"
+      - "assets/**"
+      - "icons/**"
+      - "images/**"
+      - "fonts/**"
+      - "media/**"
+      - "uploads/**"
       - ".github/workflows/native-android-foundation.yml"
   workflow_dispatch:
 
@@ -33,10 +56,15 @@ concurrency:
 
 jobs:
   build:
-    name: Test and build native Compose preview
+    name: Test and build native-auth website-parity preview
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build the existing website bundle
+        run: node copy-web.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -53,10 +81,14 @@ jobs:
       - name: Run native unit tests
         working-directory: native-android
         run: gradle --no-daemon testDebugUnitTest
+      # The installed-preview branch is test-only: do not assemble or upload APK artifacts.
+      # APK packaging remains available on the other native branches when explicitly needed.
       - name: Assemble native debug APK
+        if: github.ref != 'refs/heads/native-android-website-parity'
         working-directory: native-android
         run: gradle --no-daemon assembleDebug
       - name: Upload native preview APK
+        if: github.ref != 'refs/heads/native-android-website-parity'
         uses: actions/upload-artifact@v4
         with:
           name: The-Match-native-foundation-preview

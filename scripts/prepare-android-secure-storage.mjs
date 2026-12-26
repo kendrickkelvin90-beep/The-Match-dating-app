@@ -178,15 +178,15 @@ const splashItems = `
         <item name="windowSplashScreenBackground">@color/match_splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>`;
-const stylePattern = /<style\\s+name=["']AppTheme\\.NoActionBarLaunch["'][^>]*>[\\s\\S]*?<\\/style>/;
+const stylePattern = /<style\s+name=["']AppTheme\.NoActionBarLaunch["'][^>]*>[\s\S]*?<\/style>/;
 if (stylePattern.test(styles)) {
   styles = styles.replace(stylePattern, (block) => {
-    const opening = block.match(/<style\\s+name=["']AppTheme\\.NoActionBarLaunch["'][^>]*>/)[0]
+    const opening = block.match(/<style\s+name=["']AppTheme\.NoActionBarLaunch["'][^>]*>/)[0]
       .replace(/parent=["'][^"']*["']/, 'parent="Theme.SplashScreen"')
       .replace(/>$/, ' parent="Theme.SplashScreen">')
-      .replace(/ parent="Theme\\.SplashScreen" parent="Theme\\.SplashScreen"/, ' parent="Theme.SplashScreen"');
+      .replace(/ parent="Theme\.SplashScreen" parent="Theme\.SplashScreen"/, ' parent="Theme.SplashScreen"');
     const body = block.slice(block.indexOf(">") + 1, block.lastIndexOf("</style>"))
-      .replace(/<item\\s+name=["'](?:windowSplashScreenBackground|windowSplashScreenAnimatedIcon|postSplashScreenTheme|android:background)["'][^>]*>[\\s\\S]*?<\\/item>/g, "");
+      .replace(/<item\s+name=["'](?:windowSplashScreenBackground|windowSplashScreenAnimatedIcon|postSplashScreenTheme|android:background)["'][^>]*>[\s\S]*?<\/item>/g, "");
     return opening + splashItems + body + "</style>";
   });
 } else {

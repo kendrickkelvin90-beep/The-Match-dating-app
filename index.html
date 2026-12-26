@@ -13598,7 +13598,13 @@ currentUser=user;
 window.matchNativePushPendingUserId = user.id;
 window.matchNativePushSetUser?.(user.id);
 refreshProfileShareStatus();
-await persistPendingRegistrationAnswers(user);
+try {
+  await persistPendingRegistrationAnswers(user);
+} catch (registrationSaveError) {
+  // Do not send a confirmed member back to Sign in because optional onboarding
+  // metadata could not be synchronized. Keep the answers for a later retry.
+  console.warn("Pending registration answers could not be synchronized yet:", registrationSaveError);
+}
 try {
   await loadCurrentMemberOrientation();
 } catch (orientationError) {

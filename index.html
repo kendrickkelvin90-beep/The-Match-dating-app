@@ -21488,23 +21488,37 @@ async function openChat(userId, userName){
     return;
   }
 
+  // Capture the page to return to and reveal the chat shell before touching
+  // conversation-specific DOM. A missing optional child must never leave the
+  // member looking at an empty screen.
+  const pageBeforeChat = panels.find(page => {
+    const panel = $(page);
+    return panel && !panel.classList.contains("hidden");
+  });
+  window.chatReturnPage =
+    pageBeforeChat && pageBeforeChat !== "chatPage" ? pageBeforeChat : "messages";
+  const chatShellBeforeSetup = $("chatPage");
+  if (chatShellBeforeSetup) {
+    chatShellBeforeSetup.classList.remove("hidden");
+    chatShellBeforeSetup.style.removeProperty("display");
+  }
+
   try{
-    $("messagesStatus").textContent = "";
-$("chatPageStatus").textContent = "";
-const openingChatMessages = $("chatMessages");
-openingChatMessages.replaceChildren();
-openingChatMessages.dataset.hasLoadedConversation = "false";
-openingChatMessages.dataset.loading = "true";
+    const messagesStatusNode = $("messagesStatus");
+    const chatStatusNode = $("chatPageStatus");
+    if (messagesStatusNode) messagesStatusNode.textContent = "";
+    if (chatStatusNode) chatStatusNode.textContent = "";
+    const openingChatMessages = $("chatMessages");
+    if (openingChatMessages) {
+      openingChatMessages.replaceChildren();
+      openingChatMessages.dataset.hasLoadedConversation = "false";
+      openingChatMessages.dataset.loading = "true";
+    }
     activeChatUserId = userId;
     window.activeChatUserId = userId;
 
     // Reveal the full-screen chat shell before any auxiliary setup or network work.
     // If a later step fails, the member still sees the chat header and recovery state.
-    const chatShellAtOpen = $("chatPage");
-    if (chatShellAtOpen) {
-      chatShellAtOpen.classList.remove("hidden");
-      chatShellAtOpen.style.removeProperty("display");
-    }
     show("chatPage", false);
     // Optimistically clear this conversation from the shared tab count before
     // waiting for the read-receipt and refreshed-count requests.
@@ -21541,14 +21555,7 @@ openingChatMessages.dataset.loading = "true";
     $("chatPartnerLocation").textContent = "";
 
    
-        const currentPage = panels.find(page => {
-      const panel = $(page);
-      return panel && !panel.classList.contains("hidden");
-    });
-    window.chatReturnPage =
-      currentPage && currentPage !== "chatPage"
-        ? currentPage
-        : "messages";
+        // chatReturnPage was captured before revealing the chat shell.
 
  
     const chatContent = $("chatPageContent");
@@ -21781,7 +21788,8 @@ if (conversationListNode && activeConversationNode instanceof HTMLElement) {
 
     const statusNode = $("chatPageStatus");
     if (statusNode) {
-      statusNode.textContent = "This conversation could not be opened. Please go back and try again.";
+      const reason = error && typeof error.message === "string" ? error.message : "Unknown opening error";
+      statusNode.textContent = "This conversation could not be opened (" + reason + "). Please go back and try again.";
       statusNode.style.display = "block";
       statusNode.style.visibility = "visible";
       statusNode.setAttribute("role", "alert");

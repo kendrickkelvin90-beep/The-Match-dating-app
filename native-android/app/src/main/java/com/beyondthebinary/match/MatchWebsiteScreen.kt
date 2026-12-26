@@ -116,6 +116,13 @@ fun MatchWebsiteScreen(
                         target.post { target.evaluateJavascript(script, null) }
                     }
                 },
+                onCheckPushStatus = { target ->
+                    val status = OneSignalManager.getPushSubscriptionStatus(viewContext)
+                    val script = "(function(){var s=document.getElementById('firebaseTestPushStatus');if(s)s.textContent=" +
+                        JSONObject.quote(status) +
+                        ";var b=document.getElementById('testFirebasePush');if(b){b.disabled=false;b.textContent='Check Android push status';}})()"
+                    target.post { target.evaluateJavascript(script, null) }
+                },
                 onChooseFiles = { callback ->
                     pendingFileChooser?.onReceiveValue(null)
                     pendingFileChooser = callback
@@ -180,6 +187,7 @@ private fun createMatchWebView(
     onThemeUpdated: (Boolean) -> Unit,
     onBackStackChanged: (Boolean) -> Unit,
     onRequestPushPermission: (WebView) -> Unit,
+    onCheckPushStatus: (WebView) -> Unit,
     onChooseFiles: (ValueCallback<Array<Uri>>) -> Unit,
     onRequestMediaPermissions: (PermissionRequest) -> Unit,
     onRequestLocationPermission: (String, GeolocationPermissions.Callback) -> Unit
@@ -218,6 +226,7 @@ private fun createMatchWebView(
                     if (userId == session.userId) OneSignalManager.login(userId)
                 }
                 "push_permission" -> onRequestPushPermission(this)
+                "push_status" -> onCheckPushStatus(this)
                 "theme_changed" -> onThemeUpdated(payload.optString("theme") == "light")
                 "history_changed" -> onBackStackChanged(payload.optBoolean("canGoBack", false))
                 "open_external" -> {

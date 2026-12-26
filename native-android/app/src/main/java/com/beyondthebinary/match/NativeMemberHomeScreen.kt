@@ -83,13 +83,13 @@ fun NativeMemberHomeScreen(
         ) {
             Column {
                 Text("THE MATCH", color = MemberGold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text(if (selectedTab == "Discover") "Discover" else "Your account", color = MemberCream, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text(when (selectedTab) { "Discover" -> "Discover"; "Profile" -> "Your profile"; else -> "Settings" }, color = MemberCream, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             }
             TextButton(onClick = onSignOut) { Text("Sign out", color = MemberMuted) }
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Discover", "Profile").forEach { tab ->
+            listOf("Discover", "Profile", "Settings").forEach { tab ->
                 if (selectedTab == tab) {
                     Button(
                         onClick = { selectedTab = tab },
@@ -106,7 +106,7 @@ fun NativeMemberHomeScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        if (selectedTab == "Profile") {
+        if (selectedTab == "Settings") {\n            Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {\n                NativeNotificationSettingsScreen(session = session)\n            }\n        } else if (selectedTab == "Profile") {
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
             ) {

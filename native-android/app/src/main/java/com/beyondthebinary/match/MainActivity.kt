@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
         showResetStatus("Complete the security check in your browser, then return to The Match.")
         try {
             startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(CaptchaHandoff.challengeUrl(state)))
+                Intent(Intent.ACTION_VIEW, Uri.parse(CaptchaHandoff.challengeUrl(state, usePreview = BuildConfig.DEBUG)))
             )
         } catch (_: ActivityNotFoundException) {
             handoffPreferences.edit().clear().apply()

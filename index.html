@@ -8721,6 +8721,22 @@ const db=window.supabase.createClient(
 Object.defineProperty(window,"db",{configurable:true,get:()=>db});
 /* Native Android session handoff. The bundled website keeps using the same
    Supabase client and its normal auth refresh/logout lifecycle. */
+window.__MATCH_NATIVE_SESSION_READY = Promise.resolve(null);
+if (window.MatchNativeBridge && window.__MATCH_NATIVE_INITIAL_SESSION) {
+  const nativeSession = window.__MATCH_NATIVE_INITIAL_SESSION;
+  window.__MATCH_NATIVE_INITIAL_SESSION = null;
+  window.__MATCH_NATIVE_SESSION_READY = Promise.resolve(
+    db.auth.setSession(nativeSession)
+  ).then(({ data, error }) => {
+    if (error) throw error;
+    return data?.session || null;
+  }).catch((error) => {
+    console.error("Native session handoff failed:", error);
+    window.MatchNativeBridge.postMessage(JSON.stringify({ type: "signed_out" }));
+    window.MatchNativeBridge.postMessage(JSON.stringify({ type: "push_logout" }));
+    return null;
+  });
+}
 if (window.MatchNativeBridge && typeof window.MatchNativeBridge.postMessage === "function") {
   db.auth.onAuthStateChange((event, session) => {
     try {
@@ -24785,6 +24801,7 @@ show("reset");
 
 (async function init() {
   try {
+    await window.__MATCH_NATIVE_SESSION_READY;
     const { data, error } = await db.auth.getSession();
     if (error) throw error;
 

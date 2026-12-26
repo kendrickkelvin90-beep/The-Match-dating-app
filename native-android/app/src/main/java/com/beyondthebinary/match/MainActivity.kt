@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
         startOnRecovery.value = isCaptchaCallback(intent)
         handleCaptchaCallback(intent)
+        restoreStoredSession()
 
         setContent {
             MatchNativeTheme {
@@ -105,6 +106,32 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         if (::supabaseAuth.isInitialized) supabaseAuth.close()
         super.onDestroy()
+    }
+
+    private fun restoreStoredSession() {
+        val stored = runCatching { sessionStore.load() }.getOrNull() ?: return
+        if (stored.refreshToken.isBlank()) {
+            sessionStore.clear()
+            return
+        }
+        supabaseAuth.refreshSession(stored.refreshToken) { result ->
+            result.onSuccess { refreshed ->
+                val session = refreshed.session
+                if (session == null) {
+                    sessionStore.clear()
+                } else {
+                    runCatching { sessionStore.save(session) }.onSuccess {
+                        signedInEmail.value = session.email.ifBlank { stored.email }
+                    }.onFailure {
+                        authStatusIsError.value = true
+                        authStatus.value = "Your session could not be securely restored. Please log in again."
+                    }
+                }
+            }.onFailure { error ->
+                authStatusIsError.value = true
+                authStatus.value = error.message ?: "Connect to the internet and log in again to restore your session."
+            }
+        }
     }
 
     private fun submitNativeAuth(

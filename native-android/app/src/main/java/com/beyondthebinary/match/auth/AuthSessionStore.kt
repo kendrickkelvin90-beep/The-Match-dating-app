@@ -30,6 +30,9 @@ class AuthSessionStore(context: Context) {
             .put("expires_at", session.expiresAtMillis)
             .put("user_id", session.userId)
             .put("email", session.email)
+            .put("registration_answers", JSONObject().apply {
+                session.registrationAnswers.forEach { (key, value) -> put(key, value) }
+            })
             .toString()
             .toByteArray(Charsets.UTF_8)
 
@@ -66,7 +69,16 @@ class AuthSessionStore(context: Context) {
                 tokenType = json.optString("token_type", "bearer"),
                 expiresAtMillis = json.optLong("expires_at", 0L),
                 userId = userId,
-                email = json.optString("email").takeIf { it.isNotBlank() && it != "null" }
+                email = json.optString("email").takeIf { it.isNotBlank() && it != "null" },
+                registrationAnswers = json.optJSONObject("registration_answers")?.let { answers ->
+                    buildMap {
+                        val keys = answers.keys()
+                        while (keys.hasNext()) {
+                            val key = keys.next()
+                            put(key, answers.optString(key))
+                        }
+                    }
+                }.orEmpty()
             )
         } catch (_: Exception) {
             clear()

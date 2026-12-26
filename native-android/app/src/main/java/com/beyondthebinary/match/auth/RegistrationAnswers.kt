@@ -36,19 +36,19 @@ data class RegistrationAnswers(
     }
 
     /** Exact metadata keys expected by the current Supabase signup contract. */
-    fun toMetadata(): Map<String, String> = mapOf(
-        "age_confirmed" to ageConfirmed,
-        "safety_commitment" to safetyCommitment,
-        "terms_accepted" to termsAccepted,
-        "privacy_acknowledged" to privacyAcknowledged,
-        "sensitive_data_consent" to sensitiveDataConsent,
-        "gender_identity" to genderIdentity,
-        "interested_in" to interestedIn,
-        "sexual_orientation" to sexualOrientation,
-        "relationship_goal" to relationshipGoal,
-        "phone_number" to phoneNumber.trim(),
-        "recovery_email" to recoveryEmail.trim()
-    )
+    fun toMetadata(): Map<String, String> = buildMap {
+        put("age_confirmed", ageConfirmed)
+        put("safety_commitment", safetyCommitment)
+        put("terms_accepted", termsAccepted)
+        put("privacy_acknowledged", privacyAcknowledged)
+        put("sensitive_data_consent", sensitiveDataConsent)
+        put("gender_identity", genderIdentity)
+        put("interested_in", interestedIn)
+        put("sexual_orientation", sexualOrientation)
+        put("relationship_goal", relationshipGoal)
+        put("phone_number", phoneNumber.trim())
+        if (recoveryEmail.isNotBlank()) put("recovery_email", recoveryEmail.trim())
+    }
 
     companion object {
         val GENDER_IDENTITIES = setOf(

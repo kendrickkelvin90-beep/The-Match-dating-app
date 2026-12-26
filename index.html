@@ -8725,9 +8725,9 @@ window.__MATCH_NATIVE_SESSION_READY = Promise.resolve(null);
 if (window.MatchNativeBridge && window.__MATCH_NATIVE_INITIAL_SESSION) {
   const nativeSession = window.__MATCH_NATIVE_INITIAL_SESSION;
   window.__MATCH_NATIVE_INITIAL_SESSION = null;
-  window.__MATCH_NATIVE_SESSION_READY = Promise.resolve(
-    db.auth.setSession(nativeSession)
-  ).then(({ data, error }) => {
+  window.__MATCH_NATIVE_SESSION_READY = Promise.resolve()
+    .then(() => db.auth.setSession(nativeSession))
+    .then(({ data, error }) => {
     if (error) throw error;
     return data?.session || null;
   }).catch((error) => {

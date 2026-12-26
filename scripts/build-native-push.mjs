@@ -5,6 +5,15 @@ if (!fs.existsSync("www/index.html")) {
   throw new Error("www/index.html is missing; run the web bundle step first.");
 }
 await build({
+  entryPoints: ["src/native-secure-storage.js"],
+  bundle: true,
+  platform: "browser",
+  format: "iife",
+  target: ["es2020"],
+  outfile: "www/native-secure-storage.js",
+  minify: true
+});
+await build({
   entryPoints: ["src/native-push.js"],
   bundle: true,
   platform: "browser",

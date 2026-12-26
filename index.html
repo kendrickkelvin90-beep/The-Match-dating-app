@@ -13792,7 +13792,8 @@ status("profileStatus","Your profile is loaded. Check your details and save when
     status("discoverStatus", "Finding people for you...");
   } else {
     show("profile", false);
-    window.matchResumeProfileStep?.();
+    if (window.matchResumeProfileStep) window.matchResumeProfileStep();
+    else window.__matchResumeProfileStepPending = true;
   }
 
   // Reveal the app as soon as the saved profile has been checked.
@@ -27877,7 +27878,8 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
   showStep(Number.isInteger(step)&&step>=1&&step<=3?step:1);
   return current;
  };
- showStep(1);
+ if(window.__matchResumeProfileStepPending||window.currentUser?.id) window.matchResumeProfileStep();
+ else showStep(1);
 })();
 </script>
 

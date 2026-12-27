@@ -169,10 +169,10 @@ jobs:
           # Inspect the APK's packaged resource paths. Adaptive icons are compiled
           # binary XML files under res/, so verify their actual APK entries directly.
           APK_FILES="$("$APKANALYZER" files list "$APK")"
-          printf '%s' "$APK_FILES" | grep -q '/res/mipmap-anydpi-v26/ic_launcher.xml'
-          printf '%s' "$APK_FILES" | grep -q '/res/mipmap-anydpi-v26/match_splash_icon.xml'
-          printf '%s' "$APK_FILES" | grep -q '/res/drawable-nodpi/ic_launcher_foreground.png'
-          printf '%s' "$APK_FILES" | grep -q '/res/mipmap-xxxhdpi/ic_launcher.png'
+          printf '%s' "$APK_FILES" | grep -Eq '(^|/)res/mipmap-anydpi-v26/ic_launcher.xml'
+          printf '%s' "$APK_FILES" | grep -Eq '(^|/)res/mipmap-anydpi-v26/match_splash_icon.xml'
+          printf '%s' "$APK_FILES" | grep -Eq '(^|/)res/drawable-nodpi/ic_launcher_foreground.png'
+          printf '%s' "$APK_FILES" | grep -Eq '(^|/)res/mipmap-xxxhdpi/ic_launcher.png'
           unzip -p "$APK" assets/capacitor.plugins.json | grep -q 'LiveUpdatePlugin'
           echo "Verified launcher manifest reference, compiled Match adaptive launcher/splash resources, signing certificate and live-update bridge."
           test -s www/native-live-update.js

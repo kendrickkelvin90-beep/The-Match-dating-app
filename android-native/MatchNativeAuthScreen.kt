@@ -87,6 +87,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     when (state.mode) {
                         "login" -> "login"
                         "signup" -> "signup_credentials"
+                        "google_setup" -> "signup_profile"
                         else -> "welcome"
                     }
                 )
@@ -108,6 +109,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             var privacyAcknowledged by remember { mutableStateOf(false) }
             var sensitiveConsent by remember { mutableStateOf(false) }
             var captchaToken by remember { mutableStateOf("") }
+            val googleSetup = remember(state.mode) { state.mode == "google_setup" }
             var showPassword by remember { mutableStateOf(false) }
 
             val age = remember(birthDate) { ageFromBirthDate(birthDate) }
@@ -172,13 +174,9 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(14.dp))
                         TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
                         Spacer(Modifier.height(12.dp))
-                        if (state.biometricEnabled) {
-                            Text("Biometric unlock is enabled for this device.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-                        } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = state.biometricEnabled, onCheckedChange = { enabled -> state.biometricEnabled = enabled; callbacks.onBiometricPreferenceChanged(enabled) })
-                                Text("Enable biometric unlock on this device (optional)")
-                            }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = state.biometricEnabled, onCheckedChange = { enabled -> state.biometricEnabled = enabled; callbacks.onBiometricPreferenceChanged(enabled) })
+                            Text("Enable biometric unlock on this device (optional)")
                         }
                         PrimaryAction(if (state.loading) "Signing in…" else "Sign in", enabled = emailValid && password.isNotEmpty() && captchaToken.isNotBlank() && !state.loading) {
                             state.status = ""; state.loading = true
@@ -277,9 +275,11 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         StepLabel("STEP 5 OF 5 · SECURITY CHECK")
                         Text("Your profile setup will begin immediately after your email is confirmed.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
                         Spacer(Modifier.height(14.dp))
-                        TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
-                        Spacer(Modifier.height(16.dp))
-                        PrimaryAction(if (state.loading) "Creating account…" else "Create account", enabled = captchaToken.isNotBlank() && !state.loading) {
+                        if (!googleSetup) {
+                            TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
+                            Spacer(Modifier.height(16.dp))
+                        }
+                        PrimaryAction(if (state.loading) "Finishing…" else if (googleSetup) "Finish account setup" else "Create account", enabled = (googleSetup || captchaToken.isNotBlank()) && !state.loading) {
                             state.status = ""; state.loading = true
                             val answers = Bundle().apply {
                                 putString("age_confirmed", "yes")
@@ -297,11 +297,13 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 putString("recovery_email", recoveryEmail.trim())
                             }
                             callbacks.onSubmit(Bundle().apply {
-                                putString("mode", "signup")
-                                putString("email", email.trim())
-                                putString("password", password)
-                                putString("confirmPassword", confirmPassword)
-                                putString("captchaToken", captchaToken)
+                                putString("mode", if (googleSetup) "google_setup" else "signup")
+                                if (!googleSetup) {
+                                    putString("email", email.trim())
+                                    putString("password", password)
+                                    putString("confirmPassword", confirmPassword)
+                                    putString("captchaToken", captchaToken)
+                                }
                                 putString("displayName", displayName.trim())
                                 putString("birthDate", birthDate)
                                 putInt("age", age ?: 0)

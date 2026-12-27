@@ -12,6 +12,7 @@ const html = read("index.html");
 const secureBridge = read("src/native-secure-storage.js");
 const authBridge = read("src/native-auth.js");
 const nativeScreen = read("android-native/MatchNativeAuthScreen.kt");
+const nativePlugin = read("android-native/MatchNativeAuthPlugin.java");
 const gradle = read("android/app/build.gradle");
 const rootGradle = read("android/build.gradle");
 const activity = read("android/app/src/main/java/com/beyondthebinary/match/MainActivity.java");
@@ -38,6 +39,8 @@ requireMatch(activity, /registerPlugin\(MatchSecureStoragePlugin\.class\)/, "Mai
 requireMatch(activity, /registerPlugin\(MatchNativeAuthPlugin\.class\)/, "MainActivity does not register native authentication.");
 requireMatch(activity, /registerPlugin\(MatchNativePhotoPickerPlugin\.class\)/, "MainActivity does not register the existing native photo picker.");
 requireMatch(rootGradle, /compose-compiler-gradle-plugin:2\.5\.0/, "Compose compiler plugin is not aligned with the AGP 9 built-in Kotlin version.");
+requireMatch(nativePlugin, /private JSObject bundleToJson\(Bundle bundle\)[\s\S]*?json\.put\(key,\s*value\);[\s\S]*?return json;/, "Native auth payload serialization is incomplete.");
+if (/catch\s*\(JSONException/.test(nativePlugin)) throw new Error("Native auth payload serialization contains an unreachable JSONException catch that breaks Java compilation.");
 
 const kotlinAndroidApplications = (gradle.match(/(?:apply\s+plugin\s*:\s*['"]org\.jetbrains\.kotlin\.android['"]|id\s*\(?\s*['"]org\.jetbrains\.kotlin\.android['"])/g) || []).length;
 const composeApplications = (gradle.match(/(?:apply\s+plugin\s*:\s*['"]org\.jetbrains\.kotlin\.plugin\.compose['"]|id\s*\(?\s*['"]org\.jetbrains\.kotlin\.plugin\.compose['"])/g) || []).length;
@@ -48,4 +51,4 @@ if (compileSdkDeclarations !== 1 || !/kotlin\s*\{[\s\S]*?compilerOptions\s*\{[\s
   throw new Error("Expected exactly one compileSdkVersion 35 declaration.");
 }
 
-console.log("Native auth source checks passed: secure Supabase sessions, CAPTCHA handoff, profile identity, Google exchange, email confirmation UI, moderation, onboarding resume, and Gradle plugin/SDK configuration.");
+console.log("Native auth source checks passed: secure Supabase sessions, CAPTCHA handoff, profile identity, Google exchange, email confirmation UI, moderation, onboarding resume, payload serialization, and Gradle plugin/SDK configuration.");

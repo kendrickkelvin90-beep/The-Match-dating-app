@@ -18,6 +18,7 @@ const rootGradle = read("android/build.gradle");
 const styles = read("android/app/src/main/res/values/styles.xml");
 const launcherScript = read("scripts/prepare-android-launcher.mjs");
 const manifest = read("android/app/src/main/AndroidManifest.xml");
+const adaptiveSplash = read("android/app/src/main/res/mipmap-anydpi-v26/match_splash_icon.xml");
 const activity = read("android/app/src/main/java/com/beyondthebinary/match/MainActivity.java");
 
 requireMatch(html, /storage:\s*matchAuthStorage/, "Supabase is not configured to use the Android secure storage adapter.");
@@ -43,7 +44,7 @@ requireMatch(activity, /registerPlugin\(MatchNativeAuthPlugin\.class\)/, "MainAc
 requireMatch(activity, /SplashScreen\.installSplashScreen\(this\)/, "Android system splash screen is not installed.");
 requireMatch(styles, /parent="Theme\.SplashScreen"/, "The launch theme is not based on AndroidX Theme.SplashScreen.");
 requireMatch(styles, /windowSplashScreenBackground">#090207<\/item>/, "The Android system splash background does not match the logo.");
-requireMatch(styles, /windowSplashScreenAnimatedIcon">@drawable\/match_splash_icon<\/item>/, "Android 12+ is not using the approved Match splash logo.");
+requireMatch(styles, /windowSplashScreenAnimatedIcon">@mipmap\/match_splash_icon<\/item>/, "Android 12+ is not using the adaptive Match splash icon.");
 requireMatch(styles, /postSplashScreenTheme">@style\/AppTheme\.NoActionBar<\/item>/, "The splash does not restore the normal app theme.");
 requireMatch(activity, /WebSettings\.LOAD_DEFAULT/, "The existing WebView HTTP cache is not enabled.");
 requireMatch(authBridge, /session_restore_start[\s\S]*session_restore_complete/, "Session restore timing instrumentation is missing.");
@@ -54,7 +55,7 @@ requireMatch(activity, /process_start_elapsed_realtime_ms=/, "Android process st
 requireMatch(activity, /first_screen_ready_ms=/, "First rendered screen timing is missing.");
 requireMatch(launcherScript, /file_00000000194481f48390cd96271ae5c9\.png/, "The launcher icon is not generated from the approved Match logo.");
 requireMatch(manifest, /android:theme="@style\/AppTheme\.NoActionBarLaunch"/, "The Android activity is not using the branded splash theme.");
-if (!fs.existsSync("android/app/src/main/res/drawable-nodpi/match_splash_icon.png")) throw new Error("The approved Match splash PNG was not generated.");
+if (!/background android:drawable="@color\/match_launcher_background"/.test(adaptiveSplash) || !/foreground android:drawable="@drawable\/ic_launcher_foreground"/.test(adaptiveSplash)) throw new Error("The Android splash icon is not an adaptive Match foreground/background pair.");
 if (!fs.existsSync("android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png")) throw new Error("The approved Match launcher icon was not generated.");
 for (const stale of ["android/app/src/main/res/drawable/splash_logo.xml", "android/app/src/main/res/drawable-night/splash_logo.xml", "android/app/src/main/res/drawable/splash_logo_light.xml", "android/app/src/main/res/drawable/splash_logo_dark.xml", "android/app/src/main/res/drawable/match_splash_logo_light.xml", "android/app/src/main/res/drawable/match_splash_logo_dark.xml"]) if (fs.existsSync(stale)) throw new Error("Obsolete placeholder splash drawable remains: " + stale);
 if (/applySavedLaunchTheme|MatchSplashLight|MatchSplashDark/.test(activity)) throw new Error("Obsolete alternate splash theme logic remains in MainActivity.");

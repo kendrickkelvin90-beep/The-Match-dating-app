@@ -11877,6 +11877,15 @@ async function prepareNativeAuthListeners() {
   await window.MATCHNativeAuth.addListener("cancel", () => show("welcome"));
 }
 
+// Register native auth event handlers as soon as the app bridge is available.
+// The native Welcome screen opens Compose directly, so waiting for openAuth()
+// would leave its Sign in button emitting events before JavaScript subscribes.
+if (window.MATCHNativeAuth?.isAvailable?.()) {
+  void prepareNativeAuthListeners().catch(nativeAuthError => {
+    console.error("Native authentication listeners could not be prepared:", nativeAuthError);
+  });
+}
+
 function openAuth(isLogin){
 loginMode=isLogin;
 $("authTitle").textContent=isLogin?"Welcome back":"Create your account";

@@ -32,9 +32,15 @@ public class MatchNativeAuthPlugin extends Plugin {
         super.load();
         // A signed-out install has no encrypted Supabase session key. Show native
         // Welcome immediately while the existing bundled WebView continues loading.
-        boolean hasEncryptedSession = getContext()
-            .getSharedPreferences("match_keystore_encrypted_storage", android.content.Context.MODE_PRIVATE)
-            .contains("sb-rxbdmgzmwhjnkcclyrcq-auth-token");
+        android.content.SharedPreferences encryptedSessions = getContext()
+            .getSharedPreferences("match_keystore_encrypted_storage", android.content.Context.MODE_PRIVATE);
+        boolean hasEncryptedSession = false;
+        for (String storedKey : encryptedSessions.getAll().keySet()) {
+            if (storedKey.endsWith("-auth-token")) {
+                hasEncryptedSession = true;
+                break;
+            }
+        }
         if (hasEncryptedSession) return;
         getActivity().runOnUiThread(() -> {
             if (nativeBootCompleted) return;

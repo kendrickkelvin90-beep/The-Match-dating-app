@@ -110,6 +110,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             var pronouns by remember { mutableStateOf("") }
             var role by remember { mutableStateOf("") }
             var interests by remember { mutableStateOf(setOf<String>()) }
+            var lgbtqLifestyle by remember { mutableStateOf(false) }
             var smoking by remember { mutableStateOf("Prefer not to say") }
             var drinking by remember { mutableStateOf("Prefer not to say") }
             var activity by remember { mutableStateOf("Prefer not to say") }
@@ -413,6 +414,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         StepLabel("PROFILE · INTERESTS")
                         val choices = listOf("Music","Movies & TV","Travel","Food & cooking","Fitness","Gym","Football","Basketball","Gaming","Reading","Art & design","Photography","Fashion","Nature & hiking","Dancing","Nightlife","Volunteering","Technology","Business","Spirituality","Pets","Beach & outdoors","Comedy","Podcasts","Cars","Board games","Live events","Gardening","Running","Swimming","Cycling","Yoga","Volleyball","Tennis","Badminton","Boxing & martial arts","Cooking & baking","Street food","Cafés","Concerts & festivals","Anime & manga","Writing & poetry","Languages","Camping","Road trips","Fashion & beauty","Home decor","DIY & crafts","History & museums","Startups & entrepreneurship")
                         Text("Choose up to 10 interests")
+                        FilterChip(selected = lgbtqLifestyle, onClick = { lgbtqLifestyle = !lgbtqLifestyle }, label = { Text("LGBTQ+ lifestyle") })
                         choices.forEach { item -> FilterChip(selected = interests.contains(item), onClick = { interests = if (interests.contains(item)) interests - item else if (interests.size < 10) interests + item else interests }, label = { Text(item) }) }
                         PrimaryAction("Continue") { page = "profile_lifestyle" }
                     }
@@ -491,6 +493,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 putString("pronouns", pronouns)
                                 putString("sexual_role", role)
                                 putStringArrayList("interests", ArrayList(interests))
+                                putBoolean("lgbtq_lifestyle", lgbtqLifestyle)
                                 putString("smoking", smoking)
                                 putString("drinking", drinking)
                                 putString("activity_level", activity)

@@ -25,7 +25,7 @@ requireMatch(html, /signInWithIdToken\(\{\s*provider:\s*"google",\s*token:\s*idT
 requireMatch(html, /if\s*\(!loginMode\s*&&\s*!result\.data\.session\)[\s\S]*?MATCHNativeAuth\.setStatus/, "Native email-confirmation instructions are not shown in the Compose screen.");
 requireMatch(html, /profilePatch\.display_name\s*=\s*displayName/, "Native display name is not persisted to profiles.display_name.");
 requireMatch(html, /profilePatch\.age\s*=\s*profileAge/, "Native age is not persisted to profiles.age.");
-requireMatch(html, /date_of_birth[\s\S]*?member_onboarding/, "The exact date of birth is not retained in private onboarding answers.");
+requireMatch(html, /const answers = \{ \.\.\.pending \}[\s\S]*?answers,\s*safety_accepted:/, "Registration answers are not persisted to the member onboarding record.");
 requireMatch(html, /window\.Capacitor\?\.isNativePlatform\?\.\(\)[\s\S]*?return false;/, "Native moderation checks do not fail closed when the moderation lookup fails.");
 requireMatch(html, /status\s*===\s*"banned"[\s\S]*?status\s*===\s*"suspended"/, "Banned and active suspension checks are missing.");
 requireMatch(html, /matchResumeProfileStep/, "Incomplete profiles do not resume through the existing missing-step flow.");

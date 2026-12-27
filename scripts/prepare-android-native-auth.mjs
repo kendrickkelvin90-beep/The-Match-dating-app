@@ -189,7 +189,7 @@ if (!activity.includes("SplashScreen.installSplashScreen(this)")) {
     onCreateMarker,
     "SplashScreen splashScreen = SplashScreen.installSplashScreen(this);\n        splashScreen.setKeepOnScreenCondition(() -> !matchNativeBootReady);\n        " +
       onCreateMarker +
-      "\n        if (getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.INVISIBLE);\n        }"
+      "\n        if (getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.INVISIBLE);\n        }\n        // Bound the splash wait if the web session bridge never reports readiness.\n        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {\n            if (!matchNativeBootReady) {\n                matchNativeBootReady = true;\n                if (getBridge() != null && getBridge().getWebView() != null) {\n                    getBridge().getWebView().setVisibility(View.VISIBLE);\n                }\n            }\n        }, 12000);"
   );
   activity = activity.replace(
     /\n\s*}\s*$/,

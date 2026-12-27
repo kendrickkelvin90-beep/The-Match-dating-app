@@ -14,6 +14,15 @@ await build({
   minify: true
 });
 await build({
+  entryPoints: ["src/native-auth.js"],
+  bundle: true,
+  platform: "browser",
+  format: "iife",
+  target: ["es2020"],
+  outfile: "www/native-auth.js",
+  minify: true
+});
+await build({
   entryPoints: ["src/native-push.js"],
   bundle: true,
   platform: "browser",
@@ -28,6 +37,11 @@ if (!html.includes('src="/native-secure-storage.js"')) {
   const head = html.match(/<head\b[^>]*>/i);
   if (!head) throw new Error("The web bundle has no head element for secure auth storage.");
   html = html.replace(head[0], head[0] + '\n<script src="/native-secure-storage.js"></script>');
+}
+if (!html.includes('src="/native-auth.js"')) {
+  const head = html.match(/<head\\b[^>]*>/i);
+  if (!head) throw new Error("The web bundle has no head element for native auth.");
+  html = html.replace(head[0], head[0] + '\\n<script src="/native-auth.js"></script>');
 }
 if (!html.includes('src="/native-push.js"')) {
   html = html.replace(/<\/body>/i, '<script src="/native-push.js" defer></script>\n</body>');

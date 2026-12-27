@@ -13412,7 +13412,7 @@ async function showMissingOrientationSetup() {
         updated_at: new Date().toISOString()
       }, { onConflict: "user_id" });
       if (saveError) throw saveError;
-      await loadCurrentMemberOrientation();
+      await withMatchTimeout(() => loadCurrentMemberOrientation(), 7000, "Member preferences verification");
       if (!["lgbtq", "straight"].includes(currentMemberCommunity)) {
         throw new Error("We saved your answer, but could not confirm your dating lane. Please refresh and try again.");
       }
@@ -13758,8 +13758,19 @@ function bindProfileDraftPersistence() {
 
 bindProfileDraftPersistence();
 
+function withMatchTimeout(task, milliseconds, label) {
+  let timer;
+  const operation = typeof task === "function" ? Promise.resolve().then(task) : Promise.resolve(task);
+  return Promise.race([
+    operation,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(label + " timed out. Please check your connection and try again.")), milliseconds);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
+
 async function showProfile(user, restoreToDiscover = false){
-if (!(await enforceMemberModeration(user))) return;
+if (!(await withMatchTimeout(() => enforceMemberModeration(user), 10000, "Account status verification"))) return;
 if (currentUser?.id !== user?.id) {
   resetMatchPageMemoryCache(user?.id || null);
   // Do not carry the previous account's photo-readiness flag into this session.
@@ -13770,7 +13781,7 @@ window.matchNativePushPendingUserId = user.id;
 window.matchNativePushSetUser?.(user.id);
 refreshProfileShareStatus();
 try {
-  await persistPendingRegistrationAnswers(user);
+  await withMatchTimeout(() => persistPendingRegistrationAnswers(user), 7000, "Registration details synchronization");
 } catch (registrationSaveError) {
   // Do not send a confirmed member back to Sign in because optional onboarding
   // metadata could not be synchronized. Keep the answers for a later retry.
@@ -13886,7 +13897,7 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
     }, 1800);
   }
   loadPushNotificationPreferences(user.id);
-  if (!(await enforceVerificationGracePeriod(user))) return;
+  if (!(await withMatchTimeout(() => enforceVerificationGracePeriod(user), 10000, "Verification status check"))) return;
   // Re-check while the member remains signed in. Otherwise an already-open
   // session could outlive the 14-day period without reaching the next renewal.
   if (window.matchVerificationGraceInterval) clearInterval(window.matchVerificationGraceInterval);
@@ -14029,7 +14040,10 @@ appendOwnActiveBadge();
 
   // Determine completion from saved server data before restoring any unsaved draft.
   const savedProfileDetailsAreComplete = profileDetailsAreComplete();
-  const restoredProfileDraft = await restoreProfileDraft(user.id);
+  const restoredProfileDraft = await withMatchTimeout(() => restoreProfileDraft(user.id), 5000, "Profile draft restoration").catch(draftError => {
+    console.warn("Profile draft restoration is still pending; keeping the member on Profile:", draftError);
+    return true;
+  });
   window.matchProfileDraftNeedsSave = !savedProfileDetailsAreComplete || restoredProfileDraft;
 
   // Profile-photo records determine access; resolving their private media URLs is

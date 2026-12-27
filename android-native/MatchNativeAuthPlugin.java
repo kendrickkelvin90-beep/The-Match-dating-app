@@ -17,7 +17,6 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import org.json.JSONException;
 import java.util.concurrent.Executor;
 
 @CapacitorPlugin(name = "MatchNativeAuth")
@@ -111,14 +110,10 @@ public class MatchNativeAuthPlugin extends Plugin {
         JSObject json = new JSObject();
         for (String key : bundle.keySet()) {
             Object value = bundle.get(key);
-            try {
-                if (value instanceof Bundle) {
-                    json.put(key, bundleToJson((Bundle) value));
-                } else {
-                    json.put(key, value);
-                }
-            } catch (JSONException ignored) {
-                // The payload is assembled locally from known primitive fields.
+            if (value instanceof Bundle) {
+                json.put(key, bundleToJson((Bundle) value));
+            } else {
+                json.put(key, value);
             }
         }
         return json;

@@ -86,7 +86,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                 mutableStateOf(
                     when (state.mode) {
                         "login" -> "login"
-                        "signup" -> "signup_credentials"
+                        "signup" -> "signup_age"
                         "google_setup" -> "signup_profile"
                         else -> "welcome"
                     }
@@ -172,6 +172,43 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                 Spacer(Modifier.height(14.dp))
                 Text("M", color = MatchGold, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(12.dp))
+                if (page != "welcome" && page != "login") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            page = when (page) {
+                                "signup_safety" -> "signup_age"
+                                "signup_identity" -> "signup_safety"
+                                "signup_orientation" -> "signup_identity"
+                                "signup_contact" -> "signup_orientation"
+                                "signup_credentials" -> "signup_contact"
+                                "profile_basics" -> "signup_credentials"
+                                "profile_interests" -> "profile_basics"
+                                "profile_lifestyle" -> "profile_interests"
+                                "profile_preferences" -> "profile_lifestyle"
+                                "profile_details" -> "profile_preferences"
+                                else -> "welcome"
+                            }
+                        }) { Text("←", fontSize = 24.sp) }
+                        Spacer(Modifier.weight(1f))
+                        Text("Create your profile", style = MaterialTheme.typography.labelMedium)
+                    }
+                    val progress = when (page) {
+                        "signup_age" -> 0.08f
+                        "signup_safety" -> 0.16f
+                        "signup_identity" -> 0.24f
+                        "signup_orientation" -> 0.32f
+                        "signup_contact" -> 0.40f
+                        "signup_credentials" -> 0.48f
+                        "profile_basics" -> 0.58f
+                        "profile_interests" -> 0.68f
+                        "profile_lifestyle" -> 0.78f
+                        "profile_preferences" -> 0.88f
+                        "profile_details" -> 0.96f
+                        else -> 1f
+                    }
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = MatchGold)
+                    Spacer(Modifier.height(12.dp))
+                }
 
                 when (page) {
                     "welcome" -> {
@@ -232,7 +269,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(displayName, { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Your name") }, singleLine = true)
                         Spacer(Modifier.height(18.dp))
-                        PrimaryAction("Continue", enabled = emailValid && passwordValid && displayName.trim().isNotEmpty()) { page = "signup_profile"; state.status = ""; state.isError = false }
+                        PrimaryAction("Continue", enabled = emailValid && passwordValid && displayName.trim().isNotEmpty()) { page = "profile_basics"; state.status = ""; state.isError = false }
                         TextButton(onClick = { page = "login" }) { Text("Already registered? Sign in") }
                         TextButton(onClick = { page = "welcome" }) { Text("Back") }
                     }
@@ -430,6 +467,33 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 putString("relationship_goal", relationshipGoal)
                                 putString("phone_number", phoneNumber.trim())
                                 putString("recovery_email", recoveryEmail.trim())
+                                putString("pronouns", pronouns)
+                                putString("sexual_role", role)
+                                putStringArrayList("interests", ArrayList(interests))
+                                putString("smoking", smoking)
+                                putString("drinking", drinking)
+                                putString("activity_level", activity)
+                                putString("pets", pets)
+                                putString("children", children)
+                                putBoolean("share_interests", shareInterests)
+                                putBoolean("share_lifestyle", shareLifestyle)
+                                putString("partner_smoking", partnerSmoking)
+                                putString("partner_drinking", partnerDrinking)
+                                putString("partner_activity_level", partnerActivity)
+                                putString("partner_pets", partnerPets)
+                                putString("partner_children", partnerChildren)
+                                putString("partner_relationship_intention", partnerIntention)
+                                putString("communication_style", communication)
+                                putString("languages", languages)
+                                putString("education_level", education)
+                                putString("occupation", occupation)
+                                putString("favorite_music", favoriteMusic)
+                                putString("favorite_movies", favoriteMovies)
+                                putString("favorite_food", favoriteFood)
+                                putBoolean("share_profile_extras", shareExtras)
+                                putStringArrayList("gender_presentation", ArrayList(presentation))
+                                putString("city", city)
+                                putString("bio", bio)
                             }
                             callbacks.onSubmit(Bundle().apply {
                                 putString("mode", if (googleSetup) "google_setup" else "signup")

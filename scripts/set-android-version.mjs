@@ -16,4 +16,4 @@ fs.writeFileSync(gradlePath, gradle);
 if (!/versionCode\s+8\b/.test(gradle) || !/versionName\s+"1\.0\.7"/.test(gradle)) {
   throw new Error("Android version update verification failed.");
 }
-console.log("Verified The Match Android versionName 1.0.6 and versionCode 8.");
+console.log("Verified The Match Android versionName 1.0.7 and versionCode 8.");

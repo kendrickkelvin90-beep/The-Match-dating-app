@@ -13970,10 +13970,10 @@ void db.rpc("get_active_profile_badge_ids", { p_user_ids: [user.id] })
   // No in-WebView startup overlay is created.
 
 try{
-let r=await db.from("profiles")
+let r=await withMatchTimeout(() => db.from("profiles")
   .select("id,display_name,gender_identity,interested_in,pronouns,bio,city,avatar_url,created_at,updated_at,age,location_sharing,is_verified,sexual_roles,gender_presentation,discovery_role_preferences,verification_level,verification_grace_started_at,nearby_current_city,nearby_current_state")
   .eq("id",user.id)
-  .maybeSingle();
+  .maybeSingle(), 10000, "Profile details loading");
 if(r.error)throw r.error;
 if(r.data){
 let p=r.data;
@@ -14008,12 +14008,12 @@ status("profileStatus","Your profile is loaded. Check your details and save when
 }else{
   $("displayName").value=fallback;
 
-  const { error: createProfileError } = await db
+  const { error: createProfileError } = await withMatchTimeout(() => db
     .from("profiles")
     .insert({
       id: user.id,
       display_name: fallback
-    });
+    }), 10000, "Profile creation");
 
   if(createProfileError){
     console.error("Profile creation failed:", createProfileError);

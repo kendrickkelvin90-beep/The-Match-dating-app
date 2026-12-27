@@ -12260,7 +12260,7 @@ $("authForm").onsubmit = async e => {
     email,
     password,
     options: {
-      emailRedirectTo: SITE_URL,
+      emailRedirectTo: window.MATCHNativeAuth?.isAvailable?.() ? "https://match.beyondthebinarymedia.online" : SITE_URL,
       captchaToken: nativeCaptchaToken,
       data: {
         referral_code: new URLSearchParams(window.location.search)
@@ -12275,10 +12275,11 @@ $("authForm").onsubmit = async e => {
     if (result.error) throw result.error;
 
     if (!loginMode && !result.data.session) {
-      status(
-        "authStatus",
-        "Account created! Please check your inbox and click the confirmation link. If you can't find it, check your Spam or Junk folder too, as confirmation emails can sometimes land there. After confirming, return here to log in."
-      );
+      const confirmationMessage = "Account created! Please check your inbox and click the confirmation link. If you can't find it, check your Spam or Junk folder too, as confirmation emails can sometimes land there. After confirming, return here to log in.";
+      status("authStatus", confirmationMessage);
+      if (window.MATCHNativeAuth?.isAvailable?.()) {
+        await window.MATCHNativeAuth.setStatus({ message: confirmationMessage, error: false, loading: false });
+      }
       return;
     }
 
@@ -12343,6 +12344,12 @@ $("authForm").onsubmit = async e => {
     } else {
       const oldAppealPanel = $("suspensionAppealPanel"); if (oldAppealPanel) oldAppealPanel.hidden = true;
       status("authStatus", friendly(error), true);
+    }
+    if (window.MATCHNativeAuth?.isAvailable?.()) {
+      const nativeMessage = isRestrictedLogin
+        ? "This account is restricted. Access is blocked; contact support if you need a review."
+        : friendly(error);
+      await window.MATCHNativeAuth.setStatus({ message: nativeMessage, error: true, loading: false });
     }
   } finally {
     button.disabled = false;

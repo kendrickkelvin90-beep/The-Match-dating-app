@@ -11814,6 +11814,7 @@ async function prepareNativeAuthListeners() {
     $("email").value = String(payload?.email || "");
     $("password").value = String(payload?.password || "");
     $("confirmPassword").value = String(payload?.confirmPassword || "");
+    window.MATCHNativeAuthCaptchaToken = String(payload?.captchaToken || "");
     $("authForm").requestSubmit();
   });
   await window.MATCHNativeAuth.addListener("google", () => $("googleSignIn")?.click());
@@ -12198,6 +12199,10 @@ $("authForm").onsubmit = async e => {
   try {
     const email = $("email").value.trim();
     const password = $("password").value;
+    const nativeCaptchaToken = window.MATCHNativeAuth?.isAvailable?.()
+      ? (window.MATCHNativeAuthCaptchaToken || undefined)
+      : undefined;
+    window.MATCHNativeAuthCaptchaToken = "";
 
     if (!loginMode) {
       const confirmPassword = $("confirmPassword").value;
@@ -12219,7 +12224,7 @@ $("authForm").onsubmit = async e => {
   ? await db.auth.signInWithPassword({
       email,
       password,
-      options: {}
+      options: { captchaToken: nativeCaptchaToken }
     })
   
 : await db.auth.signUp({
@@ -12227,6 +12232,7 @@ $("authForm").onsubmit = async e => {
     password,
     options: {
       emailRedirectTo: SITE_URL,
+      captchaToken: nativeCaptchaToken,
       data: {
         referral_code: new URLSearchParams(window.location.search)
           .get("ref")

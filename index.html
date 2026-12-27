@@ -14017,11 +14017,11 @@ status("profileStatus","Your profile is loaded. Check your details and save when
 }catch(e){status("profileStatus","Could not load profile: "+friendly(e),true);}
 appendOwnActiveBadge();
 
-  try {
-    await loadMyDatingDetails();
-  } catch (datingDetailsError) {
+  // Dating interests and lifestyle details are optional profile enrichment.
+  // Load them without blocking the required profile/photo readiness decision.
+  void loadMyDatingDetails().catch(datingDetailsError => {
     console.warn("Optional dating interests could not be loaded:", datingDetailsError);
-  }
+  });
 
   // Determine completion from saved server data before restoring any unsaved draft.
   const savedProfileDetailsAreComplete = profileDetailsAreComplete();

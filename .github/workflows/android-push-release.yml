@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - android-push
+      - android-native-auth
     paths-ignore:
       - 'live-updates/**'
   workflow_dispatch:
@@ -16,10 +17,10 @@ jobs:
     name: Build and verify The Match Android preview APK
     runs-on: ubuntu-latest
     steps:
-      - name: Check out android-push
+      - name: Check out the triggering branch
         uses: actions/checkout@v4
         with:
-          ref: android-push
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4

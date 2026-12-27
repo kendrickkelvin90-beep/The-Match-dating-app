@@ -156,7 +156,7 @@ if (!activity.includes("matchBiometricPromptShown")) {
             new BiometricPrompt.AuthenticationCallback() {
                 @Override
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                    webView.setVisibility(View.VISIBLE);
+                    matchBiometricUnlocked = true;\n                    if (matchNativeBootReady) webView.setVisibility(View.VISIBLE);
                 }
 
                 @Override
@@ -179,7 +179,7 @@ if (!activity.includes("matchBiometricPromptShown")) {
 if (!activity.includes("matchNativeBootReady")) {
   activity = activity.replace(
     /public class MainActivity[^{]*\{/,
-    match => match + "\n    private volatile boolean matchNativeBootReady = false;\n"
+    match => match + "\n    private volatile boolean matchNativeBootReady = false;\n    private volatile boolean matchBiometricUnlocked = false;\n"
   );
   const onCreateMarker = "super.onCreate(savedInstanceState);";
   if (!activity.includes(onCreateMarker)) throw new Error("MainActivity onCreate marker not found for splash coordination.");
@@ -191,7 +191,7 @@ if (!activity.includes("matchNativeBootReady")) {
   );
   activity = activity.replace(
     /\n\s*}\s*$/,
-    "\n    public void completeNativeBoot(boolean signedIn) {\n        if (signedIn && getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n\n    public void revealNativeWebContent() {\n        if (getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n}\n"
+    "\n    public void completeNativeBoot(boolean signedIn) {\n        if (signedIn && (!getSharedPreferences("match_app_preferences", MODE_PRIVATE).getBoolean("biometric_unlock_enabled", false) || matchBiometricUnlocked) && getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n\n    public void revealNativeWebContent() {\n        if ((!getSharedPreferences("match_app_preferences", MODE_PRIVATE).getBoolean("biometric_unlock_enabled", false) || matchBiometricUnlocked) && getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n}\n"
   );
 }
 

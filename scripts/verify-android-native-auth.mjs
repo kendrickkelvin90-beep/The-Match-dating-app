@@ -40,6 +40,7 @@ requireMatch(nativeScreen, /putString\("date_of_birth",\s*birthDate\)/, "Native 
 requireMatch(nativeScreen, /putInt\("age",\s*age\s*\?\:\s*0\)/, "Native sign-up does not send the computed age.");
 if (/biometric|BiometricPrompt|biometric_unlock_enabled/i.test(nativeScreen + nativePlugin)) throw new Error("Biometric sign-in code or preferences must not remain in the native auth flow.");
 requireMatch(nativeScreen, /size:'invisible'/, "Native Turnstile must run invisibly without displaying a challenge box.");
+requireMatch(nativePlugin, /preserveMessage[\s\S]*?uiState\.setLoading\(loading\)/, "Native auth cannot release the loading state without clearing the result message.");
 requireMatch(authBridge, /registerPlugin\("MatchNativeAuth"\)/, "The native authentication bridge is not registered.");
 requireMatch(activity, /registerPlugin\(MatchSecureStoragePlugin\.class\)/, "MainActivity does not register encrypted session storage.");
 requireMatch(activity, /registerPlugin\(MatchNativeAuthPlugin\.class\)/, "MainActivity does not register native authentication.");

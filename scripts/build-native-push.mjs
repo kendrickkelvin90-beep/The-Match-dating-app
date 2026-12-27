@@ -43,6 +43,10 @@ for (const script of headScripts) {
   const tag = `<script src="/${script}"></script>`;
   if (!html.includes(tag)) html = html.replace(head[0], head[0] + "\n" + tag);
 }
+// Map libraries are only needed after a member opens Nearby; keep them off first paint.
+html = html
+  .replace('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js">', '<script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js">')
+  .replace('<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js">', '<script defer src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js">');
 if (!html.includes('src="/native-push.js"')) {
   html = html.replace(/<\/body>/i, '<script src="/native-push.js" defer></script>\n</body>');
 }

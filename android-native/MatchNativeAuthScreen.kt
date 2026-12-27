@@ -198,24 +198,26 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.weight(1f))
                         Text(if (page == "login") "Sign in" else "Create your profile", style = MaterialTheme.typography.labelMedium)
                     }
-                    val progress = when (page) {
-                        "signup_age" -> 0.08f
-                        "signup_safety" -> 0.16f
-                        "signup_identity" -> 0.24f
-                        "signup_orientation" -> 0.32f
-                        "signup_contact" -> 0.40f
-                        "signup_credentials" -> 0.48f
-                        "profile_basics" -> 0.58f
-                        "profile_interests" -> 0.68f
-                        "profile_lifestyle" -> 0.78f
-                        "profile_preferences" -> 0.88f
-                        "profile_details" -> 0.94f
-                        "signup_captcha" -> 1f
-                        "profile_photos" -> 1f
-                        else -> 1f
+                    if (page != "login") {
+                        val progress = when (page) {
+                            "signup_age" -> 0.08f
+                            "signup_safety" -> 0.16f
+                            "signup_identity" -> 0.24f
+                            "signup_orientation" -> 0.32f
+                            "signup_contact" -> 0.40f
+                            "signup_credentials" -> 0.48f
+                            "profile_basics" -> 0.58f
+                            "profile_interests" -> 0.68f
+                            "profile_lifestyle" -> 0.78f
+                            "profile_preferences" -> 0.88f
+                            "profile_details" -> 0.94f
+                            "signup_captcha" -> 1f
+                            "profile_photos" -> 1f
+                            else -> 1f
+                        }
+                        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = MatchGold)
+                        Spacer(Modifier.height(12.dp))
                     }
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = MatchGold)
-                    Spacer(Modifier.height(12.dp))
                 }
 
                 when (page) {

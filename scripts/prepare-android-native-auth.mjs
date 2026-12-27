@@ -36,25 +36,25 @@ if (rootGradle.includes("dependencies {")) {
 fs.writeFileSync(rootGradlePath, rootGradle);
 
 let appGradle = fs.readFileSync(appGradlePath, "utf8");
-// Normalize generated Gradle plugin declarations to exactly one Kotlin Android
-// plugin application. Capacitor templates differ between kotlin-android and
-// org.jetbrains.kotlin.android; leaving both registers the Kotlin extension twice.
+// Capacitor's generated Groovy file can put plugin declarations on the same
+// line as the plugins block. Remove every Kotlin Android / Compose application
+// (including versioned plugin-DSL forms and aliases) before applying each once.
 appGradle = appGradle
-  .split("\n")
-  .filter(line => !/^\s*(?:apply plugin:\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android)['"]|id\s*\(?\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android)['"])/.test(line))
-  .join("\n");
-const androidBlock = appGradle.search(/\bandroid\s*\{/);
+  .replace(/(?:apply\\s+plugin\\s*:\\s*['"](?:org\\.jetbrains\\.kotlin\\.android|kotlin-android|org\\.jetbrains\\.kotlin\\.plugin\\.compose)['"])/g, "")
+  .replace(/(?:id\\s*\\(?\\s*['"](?:org\\.jetbrains\\.kotlin\\.android|kotlin-android|org\\.jetbrains\\.kotlin\\.plugin\\.compose)['"]\\)?(?:\\s+version\\s+['"][^'"]+['"])?(?:\\s+apply\\s+(?:false|true))?)/g, "")
+  .replace(/(?:alias\\s*\\(\\s*libs\\.plugins\\.(?:kotlinAndroid|kotlinCompose)\\s*\\))/g, "");
+const androidBlock = appGradle.search(/\\bandroid\\s*\\{/);
 if (androidBlock < 0) throw new Error("Generated Android app Gradle file has no android configuration block.");
-appGradle = appGradle.slice(0, androidBlock) +
-  "apply plugin: 'org.jetbrains.kotlin.android'\napply plugin: 'org.jetbrains.kotlin.plugin.compose'\n\n" +
-  appGradle.slice(androidBlock);
-// The generated Capacitor template may omit compileSdk when the root project
-// does not export the expected extension. Pin the SDK used by this build.
-const androidOpen = appGradle.search(/\bandroid\s*\{/);
+// Replace any generated compileSdk spelling/expression, then put one explicit
+// compileSdkVersion directly inside the Android block.
+appGradle = appGradle.replace(/^\\s*compileSdk(?:Version)?\\s*(?:=.*|[^\\n]*)$/gm, "");
+const androidOpen = appGradle.search(/\\bandroid\\s*\\{/);
 const openEnd = appGradle.indexOf("{", androidOpen) + 1;
-const afterOpen = appGradle.slice(openEnd);
-const withoutCompileSdk = afterOpen.replace(/^\s*compileSdk(?:Version)?\s*(?:=\s*)?(?:\d+|rootProject\.ext\.\w+|libs\.[\w.]+)\s*;?\s*/m, "\n");
-appGradle = appGradle.slice(0, openEnd) + "\n    compileSdkVersion 35" + withoutCompileSdk;
+appGradle = appGradle.slice(0, openEnd) +
+  "\\n    compileSdkVersion 35\\n" + appGradle.slice(openEnd);
+appGradle = appGradle.slice(0, androidOpen) +
+  "apply plugin: 'org.jetbrains.kotlin.android'\\napply plugin: 'org.jetbrains.kotlin.plugin.compose'\\n\\n" +
+  appGradle.slice(androidOpen);
 if (!appGradle.includes("compose true")) {
   appGradle = appGradle.replace(/\bandroid\s*\{/, match => match + "\n    buildFeatures { compose true }");
 }

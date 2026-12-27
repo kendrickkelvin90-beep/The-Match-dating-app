@@ -1,0 +1,11 @@
+# Generated Capacitor Android project and local signing material
+android/
+android/app/google-services.json
+android/app/*.keystore
+android/keystore.properties
+*.jks
+*.keystore
+
+# Live-update signing key: NEVER commit the private key
+keys/live-update-private.pem
+live-update-private.pem

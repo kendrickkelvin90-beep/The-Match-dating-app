@@ -13,9 +13,26 @@ function pemBytes(pem: string): ArrayBuffer {
   const bytes = Uint8Array.from(atob(body), c => c.charCodeAt(0));
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
-function json(body: Record<string, unknown>, status = 200) {
+const ALLOWED_ORIGINS = new Set([
+  "https://match.beyondthebinarymedia.online",
+  "https://the-match-a9g.pages.dev",
+  "https://localhost",
+  "capacitor://localhost",
+]);
+function corsHeaders(req: Request): HeadersInit {
+  const origin = req.headers.get("Origin") || "";
+  const allowed = ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/[a-z0-9-]+\.the-match-a9g\.pages\.dev$/.test(origin);
+  return {
+    ...(allowed ? { "Access-Control-Allow-Origin": origin, "Vary": "Origin" } : {}),
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+  };
+}
+function json(req: Request, body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
-    status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    status, headers: { ...corsHeaders(req), "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 async function googleToken(sa: Record<string, string>) {
@@ -43,41 +60,57 @@ async function googleToken(sa: Record<string, string>) {
   return (await response.json()).access_token as string;
 }
 Deno.serve(async req => {
-  if (req.method !== "POST") return json({ error: "POST required." }, 405);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req) });
+  if (req.method !== "POST") return json(req, { error: "POST required." }, 405);
   try {
     const auth = req.headers.get("Authorization") || "";
-    if (!auth.startsWith("Bearer ")) return json({ error: "Sign in required." }, 401);
+    if (!auth.startsWith("Bearer ")) return json(req, { error: "Sign in required." }, 401);
     const url = Deno.env.get("SUPABASE_URL")!;
     const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
     const raw = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
-    if (!raw) return json({ error: "Firebase test credentials are missing." }, 503);
+    if (!raw) return json(req, { error: "Firebase test credentials are missing." }, 503);
     const who = await fetch(url + "/auth/v1/user", { headers: { apikey: anon, Authorization: auth } });
-    if (!who.ok) return json({ error: "Your sign-in session has expired." }, 401);
+    if (!who.ok) return json(req, { error: "Your sign-in session has expired." }, 401);
     const user = await who.json();
-    if (typeof user.id !== "string") return json({ error: "Could not identify your account." }, 401);
+    if (typeof user.id !== "string") return json(req, { error: "Could not identify your account." }, 401);
+    const payload = await req.json().catch(() => ({}));
+    const requestedToken = typeof payload?.token === "string" ? payload.token.trim() : "";
     const sa = JSON.parse(raw);
-    if (sa.project_id !== "the-match-c362c") return json({ error: "Wrong Firebase project." }, 503);
+    if (sa.project_id !== "the-match-c362c") return json(req, { error: "Wrong Firebase project." }, 503);
     const bearer = await googleToken(sa);
-    const query = await fetch(
-      "https://firestore.googleapis.com/v1/projects/the-match-c362c/databases/(default)/documents:runQuery",
-      {
-        method: "POST",
-        headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json" },
-        body: JSON.stringify({ structuredQuery: {
-          from: [{ collectionId: "pushTokens" }],
-          where: { fieldFilter: {
-            field: { fieldPath: "user_id" }, op: "EQUAL", value: { stringValue: user.id },
-          } },
-          limit: 5,
-        } }),
-      },
-    );
-    if (!query.ok) throw new Error("Could not look up your registered device (" + query.status + ").");
-    const rows = await query.json();
-    const tokens = (Array.isArray(rows) ? rows : [])
-      .map((row: any) => row?.document?.fields?.token?.stringValue)
-      .filter((token: unknown): token is string => typeof token === "string" && token.length > 20);
-    if (!tokens.length) return json({ error: "No Firebase device is registered for this account. Enable notifications first." }, 404);
+    let tokens: string[] = [];
+    if (requestedToken) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(requestedToken));
+      const documentId = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      const documentUrl = "https://firestore.googleapis.com/v1/projects/the-match-c362c/databases/(default)/documents/pushTokens/" + documentId;
+      const owned = await fetch(documentUrl, { headers: { Authorization: "Bearer " + bearer } });
+      if (owned.status === 404) return json(req, { error: "This device token is not registered to your account." }, 404);
+      if (!owned.ok) throw new Error("Could not verify the requested device token (" + owned.status + ").");
+      const record = await owned.json();
+      if (record?.fields?.user_id?.stringValue !== user.id) return json(req, { error: "This device token does not belong to the signed-in account." }, 403);
+      tokens = [requestedToken];
+    } else {
+      const query = await fetch(
+        "https://firestore.googleapis.com/v1/projects/the-match-c362c/databases/(default)/documents:runQuery",
+        {
+          method: "POST",
+          headers: { Authorization: "Bearer " + bearer, "Content-Type": "application/json" },
+          body: JSON.stringify({ structuredQuery: {
+            from: [{ collectionId: "pushTokens" }],
+            where: { fieldFilter: {
+              field: { fieldPath: "user_id" }, op: "EQUAL", value: { stringValue: user.id },
+            } },
+            limit: 5,
+          } }),
+        },
+      );
+      if (!query.ok) throw new Error("Could not look up your registered device (" + query.status + ").");
+      const rows = await query.json();
+      tokens = (Array.isArray(rows) ? rows : [])
+        .map((row: any) => row?.document?.fields?.token?.stringValue)
+        .filter((token: unknown): token is string => typeof token === "string" && token.length > 20);
+    }
+    if (!tokens.length) return json(req, { error: "No Firebase device is registered for this account. Enable notifications first." }, 404);
     let accepted = 0;
     for (const token of tokens) {
       const sent = await fetch("https://fcm.googleapis.com/v1/projects/the-match-c362c/messages:send", {
@@ -87,9 +120,22 @@ Deno.serve(async req => {
           token,
           notification: {
             title: "The Match — Firebase test",
-            body: "Your device received a test push. Existing member notifications are unchanged.",
+            body: "Your Android device received one test push.",
           },
-          data: { url: "https://match.beyondthebinarymedia.online/", type: "firebase_test" },
+          android: {
+            priority: "HIGH",
+            notification: {
+              channel_id: "general",
+              icon: "ic_stat_notification",
+              color: "#C9A24B",
+            },
+          },
+          data: {
+            action_url: "/",
+            type: "firebase_test",
+            title: "The Match — Firebase test",
+            body: "Your Android device received one test push.",
+          },
           webpush: {
             fcm_options: { link: "https://match.beyondthebinarymedia.online/" },
             notification: {
@@ -102,10 +148,10 @@ Deno.serve(async req => {
       if (sent.ok) accepted++;
       else console.error("FCM rejected this account's token:", sent.status, (await sent.text()).slice(0, 300));
     }
-    if (!accepted) return json({ error: "Firebase did not accept the test for this account's registered device." }, 502);
-    return json({ success: true, accepted, message: "Firebase accepted a test push for this account only." });
+    if (!accepted) return json(req, { error: "Firebase did not accept the test for this account's registered device." }, 502);
+    return json(req, { success: true, accepted, message: "Firebase accepted a test push for this account only." });
   } catch (error) {
     console.error("Account-only Firebase test failed:", error);
-    return json({ error: "The account-only Firebase test could not be completed." }, 500);
+    return json(req, { error: "The account-only Firebase test could not be completed." }, 500);
   }
 });

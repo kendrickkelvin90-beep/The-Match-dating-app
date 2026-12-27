@@ -5,10 +5,14 @@ function corsHeaders(req: Request) {
   let allowedOrigin = "";
   try {
     const parsed = new URL(origin);
-    if (parsed.protocol === "https:" && (
-      parsed.origin === "https://match.beyondthebinarymedia.online" ||
-      parsed.hostname.endsWith(".the-match-a9g.pages.dev")
-    )) allowedOrigin = parsed.origin;
+    if (
+      parsed.origin === "https://localhost" ||
+      parsed.protocol === "capacitor:" && parsed.hostname === "localhost" ||
+      parsed.protocol === "https:" && (
+        parsed.origin === "https://match.beyondthebinarymedia.online" ||
+        parsed.hostname.endsWith(".the-match-a9g.pages.dev")
+      )
+    ) allowedOrigin = parsed.origin;
   } catch {
     // Requests without a valid browser origin are not granted CORS access.
   }
@@ -107,6 +111,12 @@ Deno.serve(async (req: Request) => {
     const token = typeof payload?.token === "string" ? payload.token.trim() : "";
     const action = payload?.action === "remove" ? "remove" : "register";
     const platform = payload?.platform === "android" ? "android" : "web";
+    const rawDeviceId = typeof payload?.device_id === "string" ? payload.device_id.trim() : "";
+    const deviceId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawDeviceId) ? rawDeviceId : "";
+    const requestOrigin = req.headers.get("Origin") || "";
+    const sourceOrigin = platform === "android"
+      ? "capacitor://localhost"
+      : (requestOrigin.startsWith("https://") ? requestOrigin : "");
     const rawOneSignalId = typeof payload?.onesignal_subscription_id === "string"
       ? payload.onesignal_subscription_id.trim()
       : "";
@@ -115,6 +125,9 @@ Deno.serve(async (req: Request) => {
       : "";
     if (!token || token.length > 8192 || token.length < 20) {
       return reply(req, { error: "A valid Firebase registration token is required." }, 400);
+    }
+    if (platform === "android" && !deviceId) {
+      return reply(req, { error: "A valid Android installation ID is required." }, 400);
     }
 
     const serviceAccount = JSON.parse(serviceAccountJson);
@@ -144,6 +157,32 @@ Deno.serve(async (req: Request) => {
       return reply(req, { success: true, removed: true });
     }
 
+    // Remove older tokens only for this signed-in member and this Android installation.
+    if (platform === "android" && deviceId) {
+      const queryResponse = await fetch("https://firestore.googleapis.com/v1/projects/the-match-c362c/databases/(default)/documents:runQuery", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ structuredQuery: {
+          from: [{ collectionId: "pushTokens" }],
+          where: { compositeFilter: { op: "AND", filters: [
+            { fieldFilter: { field: { fieldPath: "user_id" }, op: "EQUAL", value: { stringValue: user.id } } },
+            { fieldFilter: { field: { fieldPath: "device_id" }, op: "EQUAL", value: { stringValue: deviceId } } }
+          ] } }
+        } })
+      });
+      if (!queryResponse.ok) throw new Error("Could not check this Android installation's existing token: " + queryResponse.status);
+      const existingRows = await queryResponse.json();
+      const oldDocuments = Array.isArray(existingRows) ? existingRows.map((row: any) => row?.document).filter(Boolean) : [];
+      for (const oldDocument of oldDocuments) {
+        if (oldDocument?.name && oldDocument.name !== documentUrl) {
+          const removed = await fetch("https://firestore.googleapis.com/v1/" + oldDocument.name, {
+            method: "DELETE", headers: { Authorization: "Bearer " + accessToken }
+          });
+          if (!removed.ok && removed.status !== 404) throw new Error("Could not replace an older token for this installation: " + removed.status);
+        }
+      }
+    }
+
     const stored = await fetch(documentUrl, {
       method: "PATCH",
       headers: {
@@ -155,6 +194,8 @@ Deno.serve(async (req: Request) => {
           user_id: { stringValue: user.id },
           token: { stringValue: token },
           platform: { stringValue: platform },
+          device_id: { stringValue: deviceId },
+          origin: { stringValue: sourceOrigin },
           onesignal_subscription_id: { stringValue: oneSignalSubscriptionId },
           updated_at: { timestampValue: new Date().toISOString() },
         },

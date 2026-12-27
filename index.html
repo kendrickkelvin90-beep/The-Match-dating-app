@@ -26,7 +26,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://seo-images.the-match-a9g.pages.dev/images/the-match-social-preview.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/icons/file_00000000194481f48390cd96271ae5c9.png">
+  <link rel="apple-touch-icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
 <link rel="icon" type="image/png" href="/icons/file_00000000194481f48390cd96271ae5c9.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -6777,8 +6778,35 @@ body.light-theme #firebaseMigrationInvite button:focus-visible {
 }
 </style>
 
+<style id="match-discover-skeleton">
+#profileList .tm-discover-card-skeleton{width:100%;min-height:430px;max-height:68vh;aspect-ratio:4/5;overflow:hidden;border:1px solid rgba(210,173,104,.2);border-radius:24px;background:#111;display:flex;flex-direction:column}
+#profileList .tm-discover-skeleton-photo{flex:1 1 auto;min-height:280px;background:linear-gradient(110deg,#171717 8%,#242424 18%,#171717 33%);background-size:220% 100%;animation:tmSkeletonShimmer 1.35s linear infinite}
+#profileList .tm-discover-skeleton-copy{display:grid;gap:10px;padding:18px}
+#profileList .tm-discover-skeleton-copy i{display:block;height:12px;width:58%;border-radius:8px;background:#292929}
+#profileList .tm-discover-skeleton-copy i:first-child{height:18px;width:42%}
+#profileList .tm-discover-skeleton-copy i:last-child{width:76%}
+#profileList .tm-discover-skeleton-actions{display:flex;justify-content:space-evenly;padding:0 18px 18px}
+#profileList .tm-discover-skeleton-actions i{width:48px;height:48px;border-radius:50%;background:#252525}
+body.light-theme #profileList .tm-discover-card-skeleton{background:#f5f2eb;border-color:#e8dfcd}
+body.light-theme #profileList .tm-discover-skeleton-photo{background:linear-gradient(110deg,#e9e5dc 8%,#f8f6f0 18%,#e9e5dc 33%);background-size:220% 100%}
+body.light-theme #profileList .tm-discover-skeleton-copy i,body.light-theme #profileList .tm-discover-skeleton-actions i{background:#e4dfd4}
+@keyframes tmSkeletonShimmer{to{background-position-x:-220%}}
+@media(prefers-reduced-motion:reduce){#profileList .tm-discover-skeleton-photo{animation:none}}
+</style>
 </head>
 <body>
+<script id="match-theme-boot">
+(function(){
+  let preference="system";
+  try{preference=localStorage.getItem("theMatchTheme")||"system";}catch(_){}
+  const theme=preference==="light"||preference==="dark"?preference:
+    (window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
+  document.documentElement.dataset.matchTheme=theme;
+  window.__matchInitialTheme=theme;
+  document.body.classList.toggle("light-theme",theme==="light");
+})();
+</script>
+
 <div id="stars" aria-hidden="true"></div>
 
 <div id="matchLogoutModal" class="match-confirm-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="matchLogoutTitle" aria-describedby="matchLogoutMessage">
@@ -7011,7 +7039,7 @@ body.light-theme #firebaseMigrationInvite button:focus-visible {
       <div class="profile-home-identity-copy"><h3 id="profileHomeName">Your profile</h3><p id="profileHomeMeta">Your Match account</p></div>
       <span class="profile-home-status" id="profileHomePresence" data-online="false"><span class="profile-home-presence-dot" aria-hidden="true"></span><span class="profile-home-presence-label">Offline</span></span>
     </div>
-    <button type="button" id="addPhotoFromProfileHome" class="profile-home-photo-prompt" onclick="document.getElementById('photoFiles')?.click()" hidden>＋ Add a photo <small>A photo helps members recognise you</small></button>
+    <button type="button" id="addPhotoFromProfileHome" class="profile-home-photo-prompt" onclick="window.openMatchNativePhotoPicker?.()" hidden>＋ Add a photo <small>A photo helps members recognise you</small></button>
     <p class="profile-home-intro">Your profile, your way. Manage your details whenever you need to.</p>
     <button type="button" class="profile-home-action profile-home-action-primary" id="shareMyProfile"><span class="profile-home-action-icon">↗</span><span><strong>Share Profile</strong><small>Share your public profile with anyone</small></span><span class="profile-home-chevron">›</span></button>
     <button type="button" class="profile-home-action" id="disableProfileSharing" hidden><span class="profile-home-action-icon">⊘</span><span><strong>Turn off profile sharing</strong><small>Make your shared profile link unavailable</small></span><span class="profile-home-chevron">›</span></button>
@@ -8179,6 +8207,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
     <button class="btn secondary" id="settingsEditProfile" type="button">Edit my profile</button>
     <label for="appThemeSelect">App appearance</label>
     <select id="appThemeSelect" style="width:100%;margin:8px 0 12px">
+      <option value="system">Use device theme</option>
       <option value="dark">Dark theme</option>
       <option value="light">Light theme</option>
     </select>
@@ -8717,9 +8746,23 @@ window.addEventListener("unhandledrejection", function(event) {
 });
 
 const SITE_URL=window.location.origin;
+const matchAuthStorage = window.MATCHSecureAuthStorage ||
+  (window.Capacitor?.isNativePlatform?.() ? {
+    async getItem() { throw new Error("Android secure session storage is unavailable."); },
+    async setItem() { throw new Error("Android secure session storage is unavailable."); },
+    async removeItem() { throw new Error("Android secure session storage is unavailable."); }
+  } : undefined);
 const db=window.supabase.createClient(
 "https://rxbdmgzmwhjnkcclyrcq.supabase.co",
-"sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_"
+"sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_",
+{
+  auth: {
+    storage: matchAuthStorage,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  }
+}
 );
 Object.defineProperty(window,"db",{configurable:true,get:()=>db});
 // Resolve private B2 profile photos through the authenticated Edge Function.
@@ -8840,6 +8883,7 @@ async function deleteB2Upload(category, storagePath) {
 // CAPTCHA widget integration removed from client auth forms.
 const $=id=>document.getElementById(id);
 let loginMode=false,currentUser=null,approxLocation=null;
+window.matchGetCurrentUserId = () => currentUser?.id || null;
 
 // Retain rendered page DOM in memory for the active account.
 const matchPageMemoryCache = { userId: null, loaded: new Set(), pending: new Map() };
@@ -9920,6 +9964,7 @@ const pageHistory = [];
 let currentPage = null;
   const MIN_REQUIRED_PROFILE_PHOTOS = 2;
   let hasRequiredProfilePhotos = false;
+  window.matchHasRequiredProfilePhotos = () => hasRequiredProfilePhotos;
 
 function profileDetailsAreComplete() {
   const age = Number($("age")?.value);
@@ -9944,6 +9989,17 @@ function profileDetailsAreComplete() {
     bio.toLowerCase() !== "no description added yet."
   );
 }
+
+window.matchIsProfileReady = () => hasRequiredProfilePhotos && profileDetailsAreComplete();
+window.matchIsProfileStepOneReady = () => {
+  const displayName = $("displayName")?.value?.trim() || "";
+  const age = Number($("age")?.value);
+  // Step one is deliberately limited to the member's photos, display name and age.
+  // Gender and dating interests are supplied during registration and must not
+  // prevent a member from resuming at step two after confirming their email.
+  return hasRequiredProfilePhotos && /[\p{L}]/u.test(displayName) &&
+    Number.isFinite(age) && age >= 18 && age <= 120;
+};
 
 function show(id, addToHistory = true) {
   const publicPages = ["welcome", "onboarding", "auth", "reset"];
@@ -9979,7 +10035,7 @@ function show(id, addToHistory = true) {
 
   if (
     currentUser &&
-    (!hasRequiredProfilePhotos || !profileDetailsAreComplete()) &&
+    (window.matchProfileDraftNeedsSave === true || !hasRequiredProfilePhotos || !profileDetailsAreComplete()) &&
     id !== "profile" &&
     !publicPages.includes(id) &&
     !accountSafePages.includes(id)
@@ -10143,6 +10199,15 @@ function status(id, msg, error) {
 
   element.textContent = msg || "";
   element.style.color = error ? "#ff91aa" : "#ffc4d4";
+  if (id === "authStatus" && window.MATCHNativeAuth?.isAvailable?.()) {
+    void window.MATCHNativeAuth.setStatus({
+      message: msg || "",
+      error: !!error,
+      loading: msg === "Please wait..."
+    }).catch(nativeStatusError => {
+      console.warn("Native authentication status could not be updated:", nativeStatusError);
+    });
+  }
 }
 function friendly(e){
 let m=e&&e.message?e.message:"Something went wrong.";
@@ -11742,6 +11807,23 @@ $("googleSignIn").addEventListener("click", async () => {
   }
 });
 
+let matchNativeAuthListenersReady = false;
+async function prepareNativeAuthListeners() {
+  if (matchNativeAuthListenersReady || !window.MATCHNativeAuth?.isAvailable?.()) return;
+  matchNativeAuthListenersReady = true;
+  await window.MATCHNativeAuth.addListener("submit", payload => {
+    loginMode = payload?.mode !== "signup";
+    $("email").value = String(payload?.email || "");
+    $("password").value = String(payload?.password || "");
+    $("confirmPassword").value = String(payload?.confirmPassword || "");
+    window.MATCHNativeAuthCaptchaToken = String(payload?.captchaToken || "");
+    $("authForm").requestSubmit();
+  });
+  await window.MATCHNativeAuth.addListener("google", () => $("googleSignIn")?.click());
+  await window.MATCHNativeAuth.addListener("forgot", () => $("forgot")?.click());
+  await window.MATCHNativeAuth.addListener("cancel", () => show("welcome"));
+}
+
 function openAuth(isLogin){
 loginMode=isLogin;
 $("authTitle").textContent=isLogin?"Welcome back":"Create your account";
@@ -11753,6 +11835,14 @@ $("confirmPassword").value="";
 $("switch").textContent=isLogin?"New here? Create an account":"Already registered? Log in";
 status("authStatus","");
 show("auth");
+if (window.MATCHNativeAuth?.isAvailable?.()) {
+  void prepareNativeAuthListeners()
+    .then(() => window.MATCHNativeAuth.present({ mode: loginMode ? "login" : "signup" }))
+    .catch(nativeAuthError => {
+      console.error("Native authentication screen could not open:", nativeAuthError);
+      status("authStatus", "The native sign-in screen could not open. Please close and reopen the app.", true);
+    });
+}
 }
 
 document.querySelectorAll("[data-toggle-password]").forEach(button=>{
@@ -12111,6 +12201,10 @@ $("authForm").onsubmit = async e => {
   try {
     const email = $("email").value.trim();
     const password = $("password").value;
+    const nativeCaptchaToken = window.MATCHNativeAuth?.isAvailable?.()
+      ? (window.MATCHNativeAuthCaptchaToken || undefined)
+      : undefined;
+    window.MATCHNativeAuthCaptchaToken = "";
 
     if (!loginMode) {
       const confirmPassword = $("confirmPassword").value;
@@ -12132,7 +12226,7 @@ $("authForm").onsubmit = async e => {
   ? await db.auth.signInWithPassword({
       email,
       password,
-      options: {}
+      options: { captchaToken: nativeCaptchaToken }
     })
   
 : await db.auth.signUp({
@@ -12140,6 +12234,7 @@ $("authForm").onsubmit = async e => {
     password,
     options: {
       emailRedirectTo: SITE_URL,
+      captchaToken: nativeCaptchaToken,
       data: {
         referral_code: new URLSearchParams(window.location.search)
           .get("ref")
@@ -12165,23 +12260,37 @@ $("authForm").onsubmit = async e => {
       if (!(await enforceOneAccountPerDevice(user))) return;
       const savedReferralCode = user.user_metadata?.referral_code;
 
+      // Referral rewards are optional post-auth work. Never hold a successful
+      // login behind this RPC: a slow or unavailable referral service must not
+      // leave the member on "Please wait..." before profile restoration begins.
       if (savedReferralCode) {
-        const { error: referralError } = await db.rpc(
-          "apply_referral_code",
-          { p_code: savedReferralCode }
-        );
+        void (async () => {
+          try {
+            const { error: referralError } = await db.rpc(
+              "apply_referral_code",
+              { p_code: savedReferralCode }
+            );
 
-        if (referralError) {
-          console.error("Referral code application failed:", referralError);
-        } else {
-          await db.auth.updateUser({
-            data: { referral_code: null }
-          });
-        }
+            if (referralError) {
+              console.error("Referral code application failed:", referralError);
+            } else {
+              const { error: metadataError } = await db.auth.updateUser({
+                data: { referral_code: null }
+              });
+              if (metadataError) {
+                console.warn("Applied referral code but could not clear its saved metadata:", metadataError);
+              }
+            }
+          } catch (referralError) {
+            console.error("Referral code application failed:", referralError);
+          }
+        })();
       }
 
-
       await showProfile(user, loginMode);
+      if (window.MATCHNativeAuth?.isAvailable?.()) {
+        await window.MATCHNativeAuth.close();
+      }
     }
   } catch (error) {
     console.error("Signup/login error:", error);
@@ -13620,24 +13729,208 @@ window.addEventListener("match-firebase-registration-invalid", (event) => {
   }
 });
 
+function profileDraftKey(userId) {
+  return userId ? "theMatchProfileDraft:" + userId : null;
+}
+
+function captureProfileDraft() {
+  const form = $("profileForm");
+  if (!form) return [];
+  return Array.from(form.elements)
+    .filter(field => field && !field.disabled &&
+      !["file", "submit", "button", "reset", "password", "hidden"].includes(field.type) &&
+      (field.id || field.name))
+    .map(field => ({
+      id: field.id || "",
+      name: field.name || "",
+      type: field.type || "",
+      value: field.value ?? "",
+      checked: field.type === "checkbox" || field.type === "radio" ? !!field.checked : undefined
+    }));
+}
+
+async function saveProfileDraftNow(userId = currentUser?.id) {
+  const key = profileDraftKey(userId);
+  if (!key || !window.MATCHSecureAuthStorage?.setItem) return;
+  try {
+    await window.MATCHSecureAuthStorage.setItem(key, JSON.stringify({
+      version: 1,
+      fields: captureProfileDraft()
+    }));
+  } catch (error) {
+    console.warn("The Match profile draft could not be saved securely:", error);
+  }
+}
+
+async function restoreProfileDraft(userId) {
+  const key = profileDraftKey(userId);
+  if (!key || !window.MATCHSecureAuthStorage?.getItem) return false;
+  try {
+    const raw = await window.MATCHSecureAuthStorage.getItem(key);
+    if (!raw) return false;
+    const draft = JSON.parse(raw);
+    if (draft?.version !== 1 || !Array.isArray(draft.fields)) return false;
+    const form = $("profileForm");
+    if (!form) return false;
+    const controls = Array.from(form.elements);
+    for (const saved of draft.fields) {
+      let field = saved.id ? document.getElementById(saved.id) : null;
+      if (!field && saved.name) {
+        field = controls.find(candidate =>
+          candidate.name === saved.name &&
+          (saved.type === "checkbox" || saved.type === "radio"
+            ? candidate.value === saved.value
+            : true)
+        );
+      }
+      if (!field || !form.contains(field) || field.disabled) continue;
+      if (field.type === "checkbox" || field.type === "radio") {
+        field.checked = saved.checked === true;
+      } else if (typeof saved.value === "string") {
+        field.value = saved.value;
+      }
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    refreshDatingInterestCounter?.();
+    return true;
+  } catch (error) {
+    console.warn("The Match profile draft could not be restored:", error);
+    return false;
+  }
+}
+
+function bindProfileDraftPersistence() {
+  const form = $("profileForm");
+  if (!form || form.dataset.secureDraftReady === "true") return;
+  form.dataset.secureDraftReady = "true";
+  let timer = null;
+  const schedule = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      void saveProfileDraftNow();
+    }, 250);
+  };
+  form.addEventListener("input", schedule);
+  form.addEventListener("change", schedule);
+  form.addEventListener("click", event => {
+    if (event.target.closest("[data-profile-next], [data-profile-back]")) {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      void saveProfileDraftNow();
+    }
+  }, true);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      void saveProfileDraftNow();
+    }
+  });
+}
+
+bindProfileDraftPersistence();
+
+function withMatchTimeout(task, milliseconds, label) {
+  let timer;
+  const operation = typeof task === "function" ? Promise.resolve().then(task) : Promise.resolve(task);
+  return Promise.race([
+    operation,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(label + " timed out. Please check your connection and try again.")), milliseconds);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
+
 async function showProfile(user, restoreToDiscover = false){
-if (!(await enforceMemberModeration(user))) return;
-if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
+if (!(await withMatchTimeout(() => enforceMemberModeration(user), 10000, "Account status verification"))) return;
+if (currentUser?.id !== user?.id) {
+  resetMatchPageMemoryCache(user?.id || null);
+  // Never let one account's profile details or photo readiness flash for another.
+  hasRequiredProfilePhotos = false;
+  ["displayName", "age", "gender", "interest", "profilePronouns", "city", "bio"].forEach(id => {
+    const field = $(id);
+    if (field) field.value = "";
+  });
+  $("profilePhotos")?.replaceChildren();
+}
 currentUser=user;
 window.matchNativePushPendingUserId = user.id;
 window.matchNativePushSetUser?.(user.id);
 refreshProfileShareStatus();
-await persistPendingRegistrationAnswers(user);
 try {
-  await loadCurrentMemberOrientation();
+  await withMatchTimeout(() => persistPendingRegistrationAnswers(user), 7000, "Registration details synchronization");
+} catch (registrationSaveError) {
+  // Do not send a confirmed member back to Sign in because optional onboarding
+  // metadata could not be synchronized. Keep the answers for a later retry.
+  console.warn("Pending registration answers could not be synchronized yet:", registrationSaveError);
+}
+try {
+  await withMatchTimeout(() => loadCurrentMemberOrientation(), 7000, "Member preferences verification");
 } catch (orientationError) {
   console.warn("Member orientation could not be loaded; member discovery remains locked until it can be verified.", orientationError);
   currentMemberOrientation = "";
-  currentMemberOrientationMissing = false;
+  // Fail closed when the private orientation cannot be verified. The member
+  // must complete or re-confirm this step before accessing Discover.
+  currentMemberOrientationMissing = true;
   currentMemberCommunity = "";
   currentMemberLegacyCommunity = "";
   currentMemberGenderIdentity = "";
   currentMemberInterestedIn = "";
+}
+
+// When offline, restore the previously verified profile shell from encrypted device storage.
+if (!navigator.onLine) {
+  try {
+    const cached = JSON.parse(await window.MATCHSecureAuthStorage?.getItem("theMatchProfileCache:" + user.id) || "null");
+    if (cached?.ready === true) {
+      $("displayName").value = cached.displayName || "";
+      $("age").value = cached.age || "";
+      $("gender").value = cached.gender || "";
+      $("interest").value = cached.interest || "";
+      $("city").value = cached.city || "";
+      $("bio").value = cached.bio || "";
+      $("profilePronouns").value = cached.pronouns || "";
+      currentMemberCommunity = cached.community || "";
+      const offlineDraftRestored = await restoreProfileDraft(user.id);
+      window.matchProfileDraftNeedsSave = offlineDraftRestored;
+      hasRequiredProfilePhotos = true;
+      if (window.matchModerationInterval) clearInterval(window.matchModerationInterval);
+      window.matchModerationInterval = setInterval(() => {
+        if (currentUser?.id === user.id) void enforceMemberModeration(user);
+      }, 45000);
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try { await OneSignal.login(String(user.id)); }
+        catch (identityError) { console.warn("Offline-restored push identity could not be linked yet:", identityError); }
+      });
+      window.addEventListener("online", () => {
+        if (currentUser?.id === user.id) window.location.reload();
+      }, { once: true });
+      if (offlineDraftRestored) {
+        show("profile", false);
+        if (window.matchResumeProfileStep) window.matchResumeProfileStep();
+        else window.__matchResumeProfileStepPending = true;
+        status("profileStatus", "You're offline. Your saved profile draft is restored; reconnect to finish saving it.");
+      } else {
+        show("discover", false);
+        status("discoverStatus", "You're offline. Your saved session is available; reconnect to load profiles.");
+        const offlineList = $("profileList");
+        offlineList?.replaceChildren();
+        if (offlineList) {
+          const skeleton = document.createElement("div");
+          skeleton.className = "tm-discover-card-skeleton";
+          skeleton.setAttribute("role", "status");
+          skeleton.setAttribute("aria-label", "Discover is waiting for a connection");
+          skeleton.innerHTML = '<div class="tm-discover-skeleton-photo"></div><div class="tm-discover-skeleton-copy"><i></i><i></i><i></i></div><div class="tm-discover-skeleton-actions"><i></i><i></i><i></i></div>';
+          offlineList.appendChild(skeleton);
+        }
+      }
+      return;
+    }
+  } catch (offlineRestoreError) {
+    console.warn("The offline profile shell could not be restored:", offlineRestoreError);
+  }
 }
 const queerRoleSection = $("queerRolePreferencesSection");
 if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbtq";
@@ -13684,7 +13977,7 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
     }, 1800);
   }
   loadPushNotificationPreferences(user.id);
-  if (!(await enforceVerificationGracePeriod(user))) return;
+  if (!(await withMatchTimeout(() => enforceVerificationGracePeriod(user), 10000, "Verification status check"))) return;
   // Re-check while the member remains signed in. Otherwise an already-open
   // session could outlive the 14-day period without reaching the next renewal.
   if (window.matchVerificationGraceInterval) clearInterval(window.matchVerificationGraceInterval);
@@ -13708,55 +14001,59 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
   startOnlinePresence(user).catch(error => {
   console.warn("Online presence could not start:", error);
 });
-    try {
-      const { error: expiryNoticeError } = await db.rpc("notify_expired_premium");
+    // These enrichments are optional presentation/notification work. Run them
+    // after authentication without holding the first Discover/Profile frame.
+    void db.rpc("notify_expired_premium").then(({ error: expiryNoticeError }) => {
       if (expiryNoticeError) {
         console.warn("Premium expiry notification check failed:", expiryNoticeError.message);
       }
-    } catch (expiryNoticeError) {
+    }).catch(expiryNoticeError => {
       console.warn("Premium expiry notification check failed:", expiryNoticeError);
-    }
-    await loadNotificationBadge();
-
-    await checkMatchAdmin();
+    });
+    void loadNotificationBadge().catch(notificationError => {
+      console.warn("Notification badge could not be loaded:", notificationError);
+    });
+    void checkMatchAdmin().catch(adminCheckError => {
+      console.warn("Admin status could not be loaded:", adminCheckError);
+    });
 // Never derive a public greeting or profile name from the member's email.
 let fallback="Member";
 $("greeting").textContent="Welcome! ❤️";
 // Show the signed-in member's own active Special Profile Badge on My Profile.
 // This is display-only: it never purchases, consumes, or changes inventory.
-const { data: ownActiveBadgeRows, error: ownActiveBadgeError } = await db.rpc(
-  "get_active_profile_badge_ids",
-  { p_user_ids: [user.id] }
-);
-if (ownActiveBadgeError) {
-  console.warn("Your Special Profile Badge status could not be loaded:", ownActiveBadgeError);
-} else if ((ownActiveBadgeRows || []).some(row => row.user_id === user.id)) {
+let ownActiveBadgeAvailable = false;
+const appendOwnActiveBadge = () => {
+  if (!ownActiveBadgeAvailable || currentUser?.id !== user.id) return;
+  const greeting = $("greeting");
+  if (!greeting || greeting.querySelector(".tm-own-special-profile-badge")) return;
   const ownSpecialBadge = document.createElement("span");
   ownSpecialBadge.className = "tm-special-profile-badge tm-own-special-profile-badge";
   ownSpecialBadge.textContent = " SPECIAL";
   ownSpecialBadge.title = "Your active Special Profile Badge";
   ownSpecialBadge.setAttribute("aria-label", "Your active Special Profile Badge");
-  $("greeting").appendChild(ownSpecialBadge);
-}
+  greeting.appendChild(ownSpecialBadge);
+};
+void db.rpc("get_active_profile_badge_ids", { p_user_ids: [user.id] })
+  .then(({ data: ownActiveBadgeRows, error: ownActiveBadgeError }) => {
+    if (ownActiveBadgeError) {
+      console.warn("Your Special Profile Badge status could not be loaded:", ownActiveBadgeError);
+    } else {
+      ownActiveBadgeAvailable = (ownActiveBadgeRows || []).some(row => row.user_id === user.id);
+      appendOwnActiveBadge();
+    }
+  })
+  .catch(badgeError => console.warn("Your Special Profile Badge status could not be loaded:", badgeError));
 // Keep the previous page covered while we verify the saved profile.
   // Completed members are routed directly to Discover; incomplete members
   // are sent to Profile only after the required fields/photos are checked.
-  const existingBootScreen = $("matchSessionRestoreScreen");
-  existingBootScreen?.remove();
-  const bootScreen = document.createElement("div");
-  bootScreen.id = "matchSessionRestoreScreen";
-  bootScreen.setAttribute("role", "status");
-  bootScreen.setAttribute("aria-live", "polite");
-  bootScreen.style.cssText = "position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:24px;background:#080808;color:#e6c77f;text-align:center;font-size:18px;font-weight:700;";
-  bootScreen.textContent = "Opening The Match…";
-  document.body.appendChild(bootScreen);
-  status("profileStatus","Checking your saved profile...");
+  // The Android 12+ native splash remains visible while the saved profile is checked.
+  // No in-WebView startup overlay is created.
 
 try{
-let r=await db.from("profiles")
+let r=await withMatchTimeout(() => db.from("profiles")
   .select("id,display_name,gender_identity,interested_in,pronouns,bio,city,avatar_url,created_at,updated_at,age,location_sharing,is_verified,sexual_roles,gender_presentation,discovery_role_preferences,verification_level,verification_grace_started_at,nearby_current_city,nearby_current_state")
   .eq("id",user.id)
-  .maybeSingle();
+  .maybeSingle(), 10000, "Profile details loading");
 if(r.error)throw r.error;
 if(r.data){
 let p=r.data;
@@ -13791,12 +14088,12 @@ status("profileStatus","Your profile is loaded. Check your details and save when
 }else{
   $("displayName").value=fallback;
 
-  const { error: createProfileError } = await db
+  const { error: createProfileError } = await withMatchTimeout(() => db
     .from("profiles")
     .insert({
       id: user.id,
       display_name: fallback
-    });
+    }), 10000, "Profile creation");
 
   if(createProfileError){
     console.error("Profile creation failed:", createProfileError);
@@ -13813,31 +14110,73 @@ status("profileStatus","Your profile is loaded. Check your details and save when
   }
 }
 }catch(e){status("profileStatus","Could not load profile: "+friendly(e),true);}
-  
-  try {
-    await loadMyDatingDetails();
-  } catch (datingDetailsError) {
-    console.warn("Optional dating interests could not be loaded:", datingDetailsError);
-  }
+appendOwnActiveBadge();
 
-  await loadMyPhotos();
+  // Dating interests and lifestyle details are optional profile enrichment.
+  // Load them without blocking the required profile/photo readiness decision.
+  void loadMyDatingDetails().catch(datingDetailsError => {
+    console.warn("Optional dating interests could not be loaded:", datingDetailsError);
+  });
+
+  // Determine completion from saved server data before restoring any unsaved draft.
+  const savedProfileDetailsAreComplete = profileDetailsAreComplete();
+  const restoredProfileDraft = await withMatchTimeout(() => restoreProfileDraft(user.id), 5000, "Profile draft restoration").catch(draftError => {
+    console.warn("Profile draft restoration is still pending; keeping the member on Profile:", draftError);
+    return true;
+  });
+  window.matchProfileDraftNeedsSave = !savedProfileDetailsAreComplete || restoredProfileDraft;
+
+  // Profile-photo records determine access; resolving their private media URLs is
+  // presentation work and must not hold login on a slow storage response.
+  let photoLoadTimer;
+  const photoLoadResult = await Promise.race([
+    loadMyPhotos().then(() => "loaded"),
+    new Promise(resolve => {
+      photoLoadTimer = setTimeout(() => resolve("timed-out"), 7000);
+    })
+  ]);
+  if (photoLoadTimer) clearTimeout(photoLoadTimer);
+  if (photoLoadResult === "timed-out") {
+    console.warn("Profile photo presentation is still loading; the required-photo check will finish in the background.");
+  }
   window.dispatchEvent(new Event('match:profile-loaded'));
 
   // Members can access The Match only after both requirements are met:
   // at least two saved profile photos and all required profile details.
   const savedProfileIsReady =
-    hasRequiredProfilePhotos && profileDetailsAreComplete();
+    hasRequiredProfilePhotos && savedProfileDetailsAreComplete && !restoredProfileDraft;
 
   if (savedProfileIsReady) {
+    try {
+      await window.MATCHSecureAuthStorage?.setItem("theMatchProfileCache:" + user.id, JSON.stringify({
+        ready: true,
+        displayName: $("displayName").value,
+        age: $("age").value,
+        gender: $("gender").value,
+        interest: $("interest").value,
+        city: $("city").value,
+        bio: $("bio").value,
+        pronouns: $("profilePronouns").value,
+        community: currentMemberCommunity
+      }));
+    } catch (profileCacheError) {
+      console.warn("The Match profile cache could not be saved securely:", profileCacheError);
+    }
+    try { localStorage.removeItem("theMatchProfileStep:" + user.id); } catch (_) {}
     show("discover", false);
-    status("discoverStatus", "Welcome back! Finding people for you...");
+    status("discoverStatus", "Finding people for you...");
   } else {
+    try { await window.MATCHSecureAuthStorage?.removeItem("theMatchProfileCache:" + user.id); } catch (_) {}
     show("profile", false);
+    if (window.matchResumeProfileStep) window.matchResumeProfileStep();
+    else window.__matchResumeProfileStepPending = true;
   }
 
-  // Reveal the app as soon as the saved profile has been checked.
-  // Nearby and Stories are secondary feeds: a slow or stalled feed request
-  // must never keep every page hidden behind the startup screen.
+  // The app shell is now routed to Discover or the member's missing profile step.
+  // Release Android's native splash now; secondary verification and Nearby/Stories
+  // requests continue after the first visible frame.
+  window.__matchBootReady = true;
+  window.dispatchEvent(new Event("match:boot-ready"));
   $("matchSessionRestoreScreen")?.remove();
 
   // Existing accounts with no saved orientation get a one-time private completion step.
@@ -14028,6 +14367,13 @@ if (lifestyleFlag !== !!onboardingRecord?.answers?.lgbtq_lifestyle || shareLifes
 }
 
 // All required profile, dating-detail, and onboarding writes have succeeded.
+window.matchProfileDraftNeedsSave = false;
+try {
+  await window.MATCHSecureAuthStorage?.removeItem("theMatchProfileDraft:" + currentUser.id);
+  localStorage.removeItem("theMatchProfileStep:" + currentUser.id);
+} catch (draftCleanupError) {
+  console.warn("The completed profile draft could not be cleared:", draftCleanupError);
+}
 // Navigate immediately; non-essential feeds must never hold the profile save open.
 show("discover");
 status("discoverStatus", "Profile saved successfully.");
@@ -14214,6 +14560,16 @@ let discoverLoadSequence = 0;
 async function loadNearby(){
   if(!currentUser)return;
   const discoverRequestId = ++discoverLoadSequence;
+  const list=$("profileList");
+  list.replaceChildren();
+  if (currentPage === "discover") {
+    const skeleton = document.createElement("div");
+    skeleton.className = "tm-discover-card-skeleton";
+    skeleton.setAttribute("role", "status");
+    skeleton.setAttribute("aria-label", "Loading Discover profiles");
+    skeleton.innerHTML = '<div class="tm-discover-skeleton-photo"></div><div class="tm-discover-skeleton-copy"><i></i><i></i><i></i></div><div class="tm-discover-skeleton-actions"><i></i><i></i><i></i></div>';
+    list.appendChild(skeleton);
+  }
 
   // Re-read the signed-in member's private community before every feed load.
   // This prevents a stale in-memory blank value from locking a valid account.
@@ -14224,8 +14580,6 @@ async function loadNearby(){
   }
 
   if (discoverRequestId !== discoverLoadSequence) return;
-  const list=$("profileList");
-  list.replaceChildren();
 
   // Keep Stories at the top of Discover. Move secondary tools below the active
   // profile so the first card follows Stories without an extra toolbar block.
@@ -14240,6 +14594,7 @@ async function loadNearby(){
     );
   }
   if (!["lgbtq","straight"].includes(currentMemberCommunity)) {
+    list.replaceChildren();
     status("discoverStatus","Select your private sexual orientation in your profile to enter the correct dating lane. It stays hidden from other members.",true);
     return;
   }
@@ -18427,33 +18782,31 @@ function applyAppTheme(theme) {
     selectedTheme === "light"
   );
 
+  document.documentElement.dataset.matchTheme = selectedTheme;
+  window.dispatchEvent(new CustomEvent("match:theme-changed", { detail: { theme: selectedTheme } }));
   const themeSelect = $("appThemeSelect");
   if (themeSelect) {
-    themeSelect.value = selectedTheme;
+    themeSelect.value = requestedTheme;
   }
 
-  const themeColor = document.querySelector(
-    'meta[name="theme-color"]'
-  );
-
-  if (themeColor) {
-    themeColor.setAttribute(
-      "content",
-      selectedTheme === "light" ? "#ffffff" : "#10050a"
-    );
-  }
+  document.querySelectorAll('meta[name="theme-color"]').forEach(themeColor => {
+    themeColor.setAttribute("content", selectedTheme === "light" ? "#ffffff" : "#10050a");
+  });
 
   try {
     localStorage.setItem("theMatchTheme", requestedTheme);
+    void window.MATCHSecureAuthStorage?.setTheme?.(requestedTheme).catch(error => {
+      console.warn("The Android launch theme preference could not be saved:", error);
+    });
   } catch (error) {
     console.warn("Could not save theme preference:", error);
   }
 }
 
-let savedAppTheme = "light";
+let savedAppTheme = "system";
 
 try {
-  savedAppTheme = localStorage.getItem("theMatchTheme") || "light";
+  savedAppTheme = localStorage.getItem("theMatchTheme") || "system";
 } catch (error) {
   console.warn("Could not read saved theme preference:", error);
 }
@@ -18471,7 +18824,7 @@ $("appThemeSelect").addEventListener("change", event => {
     "settingsStatus",
     event.target.value === "light"
       ? "Light theme enabled."
-      : "Dark theme enabled."
+      : event.target.value === "dark" ? "Dark theme enabled." : "Following your device theme."
   );
 });
 
@@ -18588,7 +18941,7 @@ $("testFirebasePush")?.addEventListener("click", async () => {
       statusEl.textContent = accepted > 1
         ? "Firebase accepted the test for " + accepted + " registrations. If multiple alerts reached this phone, duplicate registrations are a likely cause; no registrations have been removed."
         : accepted === 1
-          ? "Firebase accepted one test for this browser registration only. Other registered devices were not notified."
+          ? "Firebase accepted one test for this device registration only. Other registered devices were not notified."
           : "Firebase returned no accepted registrations. Check the device registration before testing again.";
     }
   } catch (error) {
@@ -23187,7 +23540,8 @@ button.textContent = "➤";
           ? "Your main photo is saved. Upload one more profile photo to continue."
           : "Please make sure your main photo and at least one additional photo are saved.";
       status("photoStatus", message, true);
-    } else if (!hadRequiredPhotos && currentPage === "profile") {
+    } else if (!hadRequiredPhotos && currentPage === "profile" &&
+      window.matchProfileDraftNeedsSave !== true && profileDetailsAreComplete()) {
       show("discover", false);
     }
 
@@ -23320,7 +23674,12 @@ del.setAttribute("aria-label", "Delete photo");
 
       const openPicker=()=>{
         const picker=$("photoFiles");
-        if(picker && !picker.disabled) picker.click();
+        if(!picker || picker.disabled) return;
+        if(window.MATCHNativePhotoPicker?.isAvailable?.()) {
+          void window.openMatchNativePhotoPicker?.();
+        } else {
+          picker.click();
+        }
       };
 
       add.onclick=openPicker;
@@ -23346,14 +23705,56 @@ del.setAttribute("aria-label", "Delete photo");
 }
 
 
-async function uploadSelectedPhotos(){
+async function openMatchNativePhotoPicker(){
+  const nativePicker = window.MATCHNativePhotoPicker;
+  if(!nativePicker?.isAvailable?.()) {
+    $("photoFiles")?.click();
+    return;
+  }
+  if(!currentUser) {
+    status("photoStatus","Please sign in first.",true);
+    return;
+  }
+  try {
+    const {data:existing,error}=await db.from("profile_photos")
+      .select("id").eq("user_id",currentUser.id);
+    if(error) throw error;
+    const remaining = Math.max(0, 7 - (existing?.length || 0));
+    if(!remaining) {
+      status("photoStatus","You can add up to 7 profile photos.",true);
+      return;
+    }
+    status("photoStatus","Choose photos from your device…");
+    const result = await nativePicker.pickPhotos({maxItems:remaining});
+    const items = Array.isArray(result?.items) ? result.items : [];
+    if(!items.length) {
+      status("photoStatus","");
+      return;
+    }
+    const files = items.map((item,index) => {
+      const binary = atob(String(item.base64 || ""));
+      const bytes = new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+      return new File([bytes], String(item.name || ("profile-photo-"+(index+1)+".jpg")), {
+        type:String(item.mimeType || "image/jpeg")
+      });
+    });
+    await uploadSelectedPhotos(files);
+  } catch(error) {
+    console.error("Native profile photo picker failed:",error);
+    status("photoStatus",friendly(error),true);
+  }
+}
+window.openMatchNativePhotoPicker = openMatchNativePhotoPicker;
+
+async function uploadSelectedPhotos(selectedFiles){
   if(!currentUser){
     status("photoStatus","Please sign in first.",true);
     return;
   }
 
   const input=$("photoFiles");
-  const files=Array.from(input.files||[]);
+  const files=Array.isArray(selectedFiles) ? selectedFiles : Array.from(input.files||[]);
 
   if(!files.length)return;
 
@@ -24800,7 +25201,8 @@ show("reset");
 (async function init() {
   try {
     const { data, error } = await db.auth.getSession();
-    if (error) throw error;
+    if (error && (navigator.onLine || !data?.session)) throw error;
+    if (error && data?.session) console.warn("Session refresh is unavailable; continuing with the saved session while offline:", error);
 
     if (data.session && data.session.user) {
       const user = data.session.user;
@@ -24827,6 +25229,9 @@ show("reset");
     if (shareAuthIntent === "login") openAuth(true);
     else if (shareAuthIntent === "signup") startOnboarding();
     else show("welcome", false);
+  } finally {
+    window.__matchBootReady = true;
+    window.dispatchEvent(new Event("match:boot-ready"));
   }
 })();
 
@@ -27850,9 +28255,12 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
  const percent=document.getElementById('profileStepPercent');
  const hint=document.getElementById('profileStepHint');
  const hints=['Start with the basics so members know who you are.','Pick interests and lifestyle details that feel like you. These are optional.','Choose what matters in a connection. You can leave preferences open.'];
+ const progressKey=()=>{const userId=window.matchGetCurrentUserId?.();return userId?'theMatchProfileStep:'+userId:null;};
  let current=1;
  function showStep(next){
   current=Math.max(1,Math.min(3,next));
+  const key=progressKey();
+  if(key){try{localStorage.setItem(key,String(current));}catch(_){}}
   steps.forEach(step=>step.hidden=Number(step.dataset.profileStep)!==current);
   form.querySelectorAll('.profile-step-actions').forEach(actions=>{
    const panel=actions.previousElementSibling;
@@ -27877,12 +28285,36 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
   const next=event.target.closest('[data-profile-next]');
   if(!next||current!==1)return;
   const invalid=Array.from(steps[0].querySelectorAll('[required]')).find(field=>!field.checkValidity());
-  if(invalid){event.preventDefault();event.stopPropagation();invalid.reportValidity();}
+  if(invalid){event.preventDefault();event.stopPropagation();invalid.reportValidity();return;}
+  if(typeof window.matchHasRequiredProfilePhotos==='function'&&!window.matchHasRequiredProfilePhotos()){
+    event.preventDefault();event.stopPropagation();
+    const photoStatus=document.getElementById('photoStatus');
+    if(photoStatus)photoStatus.textContent='Add your main photo and at least one more photo before continuing.';
+    document.getElementById('photoFiles')?.focus();
+  }
  },true);
  const lifestyleStep=form.querySelector('[data-profile-step="2"]');
  const presentation=form.querySelector('#genderPresentationSection');
  if(lifestyleStep&&presentation)lifestyleStep.appendChild(presentation);
- showStep(1);
+ window.matchSetProfileStep=showStep;
+ window.matchResumeProfileStep=()=>{
+  const key=progressKey();
+  let step=1;
+  if(key){try{step=Number(localStorage.getItem(key)||1);}catch(_){}}
+  if(window.matchIsProfileStepOneReady?.()!==true) {
+   step=1;
+  } else {
+   const city=document.getElementById('city')?.value?.trim()||'';
+   const bio=document.getElementById('bio')?.value?.trim()||'';
+   // City and bio are the required fields in step two. A stale saved step
+   // three must not bypass them when a member returns to an unfinished profile.
+   if(!city||!bio) step=2;
+  }
+  showStep(Number.isInteger(step)&&step>=1&&step<=3?step:1);
+  return current;
+ };
+ if(window.__matchResumeProfileStepPending||window.matchGetCurrentUserId?.()) window.matchResumeProfileStep();
+ else showStep(1);
 })();
 </script>
 

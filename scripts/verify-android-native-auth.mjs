@@ -13,6 +13,7 @@ const secureBridge = read("src/native-secure-storage.js");
 const authBridge = read("src/native-auth.js");
 const nativeScreen = read("android-native/MatchNativeAuthScreen.kt");
 const gradle = read("android/app/build.gradle");
+const rootGradle = read("android/build.gradle");
 const activity = read("android/app/src/main/java/com/beyondthebinary/match/MainActivity.java");
 
 requireMatch(html, /storage:\s*matchAuthStorage/, "Supabase is not configured to use the Android secure storage adapter.");
@@ -36,6 +37,7 @@ requireMatch(authBridge, /registerPlugin\("MatchNativeAuth"\)/, "The native auth
 requireMatch(activity, /registerPlugin\(MatchSecureStoragePlugin\.class\)/, "MainActivity does not register encrypted session storage.");
 requireMatch(activity, /registerPlugin\(MatchNativeAuthPlugin\.class\)/, "MainActivity does not register native authentication.");
 requireMatch(activity, /registerPlugin\(MatchNativePhotoPickerPlugin\.class\)/, "MainActivity does not register the existing native photo picker.");
+requireMatch(rootGradle, /compose-compiler-gradle-plugin:2\.5\.0/, "Compose compiler plugin is not aligned with the AGP 9 built-in Kotlin version.");
 
 const kotlinAndroidApplications = (gradle.match(/(?:apply\s+plugin\s*:\s*['"]org\.jetbrains\.kotlin\.android['"]|id\s*\(?\s*['"]org\.jetbrains\.kotlin\.android['"])/g) || []).length;
 const composeApplications = (gradle.match(/(?:apply\s+plugin\s*:\s*['"]org\.jetbrains\.kotlin\.plugin\.compose['"]|id\s*\(?\s*['"]org\.jetbrains\.kotlin\.plugin\.compose['"])/g) || []).length;

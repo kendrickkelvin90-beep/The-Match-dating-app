@@ -13576,19 +13576,23 @@ document.querySelectorAll('input[name="datingInterest"]').forEach(input => {
 async function persistPendingRegistrationAnswers(user) {
   const pending = user?.user_metadata?.registration_answers;
   if (!user?.id || !pending || typeof pending !== "object" || !Object.keys(pending).length) return;
-
   const answers = { ...pending };
   const phoneNumber = answers.phone_number || null;
   const recoveryEmail = answers.recovery_email || null;
   const displayName = String(answers.display_name || "").trim();
   const profileAge = Number(answers.age);
-  // Keep the exact date of birth in the member's private onboarding JSON,
-  // never in the public profiles row. The public profile stores only age.
-  delete answers.phone_number;
-  delete answers.recovery_email;
-  delete answers.display_name;
-  delete answers.age;
-
+  const genderIdentity = String(answers.gender_identity || "").trim();
+  const interestedIn = String(answers.interested_in || "").trim();
+  const orientation = String(answers.sexual_orientation || "").trim();
+  const role = String(answers.sexual_role || "").trim();
+  const presentation = Array.isArray(answers.gender_presentation) ? answers.gender_presentation : [];
+  const interests = Array.isArray(answers.interests) ? answers.interests : [];
+  const languages = [...new Set(String(answers.languages || "").split(",").map(value => value.trim()).filter(Boolean))];
+  if (!Number.isInteger(profileAge) || profileAge < 18 || profileAge > 120) throw new Error("The Match is for adults aged 18 and above.");
+  if (!answers.date_of_birth || !/^\d{4}-\d{2}-\d{2}$/.test(String(answers.date_of_birth))) throw new Error("Please provide a valid date of birth.");
+  if (!genderIdentity || !interestedIn || !orientation) throw new Error("Please complete your private dating preferences before continuing.");
+  if (interests.length > 10 || languages.length > 8) throw new Error("Please check your interests and languages selections.");
+  const lane = deriveDatingLaneFromMember(orientation, "", genderIdentity, interestedIn);
   const now = new Date().toISOString();
   const { error: onboardingError } = await db.from("member_onboarding").upsert({
     user_id: user.id,
@@ -13601,35 +13605,61 @@ async function persistPendingRegistrationAnswers(user) {
     updated_at: now
   }, { onConflict: "user_id" });
   if (onboardingError) throw onboardingError;
-
-  if (displayName || (Number.isInteger(profileAge) && profileAge >= 18)) {
-    const profilePatch = { id: user.id };
-    if (displayName) profilePatch.display_name = displayName;
-    if (Number.isInteger(profileAge) && profileAge >= 18 && profileAge <= 120) {
-      profilePatch.age = profileAge;
-    }
-    const { error: profileError } = await db.from("profiles").upsert(profilePatch, { onConflict: "id" });
-    if (profileError) throw profileError;
-  }
-
+  const profilePatch = {
+    id: user.id,
+    display_name: displayName,
+    age: profileAge,
+    gender_identity: genderIdentity,
+    interested_in: interestedIn,
+    pronouns: answers.pronouns || null,
+    sexual_roles: lane === "lgbtq" && role ? [role] : [],
+    gender_presentation: presentation,
+    city: String(answers.city || "").trim(),
+    bio: String(answers.bio || "").trim()
+  };
+  if (!profilePatch.city || !profilePatch.bio || !displayName) throw new Error("Please complete your name, city and profile description.");
+  const { error: profileError } = await db.from("profiles").upsert(profilePatch, { onConflict: "id" });
+  if (profileError) throw profileError;
+  const partnerPreferences = {
+    smoking: answers.partner_smoking || "any",
+    drinking: answers.partner_drinking || "any",
+    activity_level: answers.partner_activity_level || "any",
+    pets: answers.partner_pets || "any",
+    children: answers.partner_children || "any",
+    relationship_intention: answers.partner_relationship_intention || "any"
+  };
+  const { error: datingDetailsError } = await db.from("member_dating_details").upsert({
+    user_id: user.id,
+    interests,
+    smoking: answers.smoking || "Prefer not to say",
+    drinking: answers.drinking || "Prefer not to say",
+    activity_level: answers.activity_level || "Prefer not to say",
+    pets: answers.pets || "Prefer not to say",
+    children: answers.children || "Prefer not to say",
+    share_interests: answers.share_interests === true,
+    share_lifestyle: answers.share_lifestyle === true,
+    relationship_intention: answers.dating_relationship_intention || "Still figuring it out",
+    communication_style: answers.communication_style || "Prefer not to say",
+    languages,
+    education_level: answers.education_level || "Prefer not to say",
+    occupation: String(answers.occupation || "").trim(),
+    favorite_music: String(answers.favorite_music || "").trim(),
+    favorite_movies: String(answers.favorite_movies || "").trim(),
+    favorite_food: String(answers.favorite_food || "").trim(),
+    share_profile_extras: answers.share_profile_extras === true,
+    partner_preferences: partnerPreferences,
+    partner_preference_modes: {}
+  }, { onConflict: "user_id" });
+  if (datingDetailsError) throw datingDetailsError;
   if (phoneNumber || recoveryEmail) {
     const { error: detailsError } = await db.from("member_private_details").upsert({
-      user_id: user.id,
-      phone_number: phoneNumber,
-      recovery_email: recoveryEmail,
-      updated_at: now
+      user_id: user.id, phone_number: phoneNumber, recovery_email: recoveryEmail, updated_at: now
     }, { onConflict: "user_id" });
     if (detailsError) throw detailsError;
   }
-
-  const { error: metadataError } = await db.auth.updateUser({
-    data: { registration_answers: null }
-  });
-  if (metadataError) {
-    console.warn("Registration answers were saved, but temporary metadata could not be cleared:", metadataError);
-  }
+  const { error: metadataError } = await db.auth.updateUser({ data: { registration_answers: null } });
+  if (metadataError) console.warn("Registration answers were saved, but temporary metadata could not be cleared:", metadataError);
 }
-
 function friendlyFirebasePushError(error) {
   const message = String(error?.message || "");
   if (/failed-service-worker-registration|unsupported MIME|service.?worker/i.test(message)) {

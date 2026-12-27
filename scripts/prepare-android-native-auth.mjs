@@ -40,20 +40,20 @@ let appGradle = fs.readFileSync(appGradlePath, "utf8");
 // line as the plugins block. Remove every Kotlin Android / Compose application
 // (including versioned plugin-DSL forms and aliases) before applying each once.
 appGradle = appGradle
-  .replace(/(?:apply\\s+plugin\\s*:\\s*['"](?:org\\.jetbrains\\.kotlin\\.android|kotlin-android|org\\.jetbrains\\.kotlin\\.plugin\\.compose)['"])/g, "")
-  .replace(/(?:id\\s*\\(?\\s*['"](?:org\\.jetbrains\\.kotlin\\.android|kotlin-android|org\\.jetbrains\\.kotlin\\.plugin\\.compose)['"]\\)?(?:\\s+version\\s+['"][^'"]+['"])?(?:\\s+apply\\s+(?:false|true))?)/g, "")
-  .replace(/(?:alias\\s*\\(\\s*libs\\.plugins\\.(?:kotlinAndroid|kotlinCompose)\\s*\\))/g, "");
-const androidBlock = appGradle.search(/\\bandroid\\s*\\{/);
+  .replace(/(?:apply\s+plugin\s*:\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android|org\.jetbrains\.kotlin\.plugin\.compose)['"])/g, "")
+  .replace(/(?:id\s*\(?\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android|org\.jetbrains\.kotlin\.plugin\.compose)['"]\)?(?:\s+version\s+['"][^'"]+['"])?(?:\s+apply\s+(?:false|true))?)/g, "")
+  .replace(/(?:alias\s*\(\s*libs\.plugins\.(?:kotlinAndroid|kotlinCompose)\s*\))/g, "");
+const androidBlock = appGradle.search(/\bandroid\s*\{/);
 if (androidBlock < 0) throw new Error("Generated Android app Gradle file has no android configuration block.");
 // Replace any generated compileSdk spelling/expression, then put one explicit
 // compileSdkVersion directly inside the Android block.
-appGradle = appGradle.replace(/^\\s*compileSdk(?:Version)?\\s*(?:=.*|[^\\n]*)$/gm, "");
-const androidOpen = appGradle.search(/\\bandroid\\s*\\{/);
+appGradle = appGradle.replace(/^\s*compileSdk(?:Version)?\s*(?:=.*|[^\n]*)$/gm, "");
+const androidOpen = appGradle.search(/\bandroid\s*\{/);
 const openEnd = appGradle.indexOf("{", androidOpen) + 1;
 appGradle = appGradle.slice(0, openEnd) +
-  "\\n    compileSdkVersion 35\\n" + appGradle.slice(openEnd);
+  "\n    compileSdkVersion 35\n" + appGradle.slice(openEnd);
 appGradle = appGradle.slice(0, androidOpen) +
-  "apply plugin: 'org.jetbrains.kotlin.android'\\napply plugin: 'org.jetbrains.kotlin.plugin.compose'\\n\\n" +
+  "apply plugin: 'org.jetbrains.kotlin.android'\napply plugin: 'org.jetbrains.kotlin.plugin.compose'\n\n" +
   appGradle.slice(androidOpen);
 if (!appGradle.includes("compose true")) {
   appGradle = appGradle.replace(/\bandroid\s*\{/, match => match + "\n    buildFeatures { compose true }");

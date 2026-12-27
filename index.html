@@ -13906,36 +13906,40 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
   startOnlinePresence(user).catch(error => {
   console.warn("Online presence could not start:", error);
 });
-    try {
-      const { error: expiryNoticeError } = await db.rpc("notify_expired_premium");
+    // These enrichments are optional presentation/notification work. Run them
+    // after authentication without holding the first Discover/Profile frame.
+    void db.rpc("notify_expired_premium").then(({ error: expiryNoticeError }) => {
       if (expiryNoticeError) {
         console.warn("Premium expiry notification check failed:", expiryNoticeError.message);
       }
-    } catch (expiryNoticeError) {
+    }).catch(expiryNoticeError => {
       console.warn("Premium expiry notification check failed:", expiryNoticeError);
-    }
-    await loadNotificationBadge();
-
-    await checkMatchAdmin();
+    });
+    void loadNotificationBadge().catch(notificationError => {
+      console.warn("Notification badge could not be loaded:", notificationError);
+    });
+    void checkMatchAdmin().catch(adminCheckError => {
+      console.warn("Admin status could not be loaded:", adminCheckError);
+    });
 // Never derive a public greeting or profile name from the member's email.
 let fallback="Member";
 $("greeting").textContent="Welcome! ❤️";
 // Show the signed-in member's own active Special Profile Badge on My Profile.
 // This is display-only: it never purchases, consumes, or changes inventory.
-const { data: ownActiveBadgeRows, error: ownActiveBadgeError } = await db.rpc(
-  "get_active_profile_badge_ids",
-  { p_user_ids: [user.id] }
-);
-if (ownActiveBadgeError) {
-  console.warn("Your Special Profile Badge status could not be loaded:", ownActiveBadgeError);
-} else if ((ownActiveBadgeRows || []).some(row => row.user_id === user.id)) {
-  const ownSpecialBadge = document.createElement("span");
-  ownSpecialBadge.className = "tm-special-profile-badge tm-own-special-profile-badge";
-  ownSpecialBadge.textContent = " SPECIAL";
-  ownSpecialBadge.title = "Your active Special Profile Badge";
-  ownSpecialBadge.setAttribute("aria-label", "Your active Special Profile Badge");
-  $("greeting").appendChild(ownSpecialBadge);
-}
+void db.rpc("get_active_profile_badge_ids", { p_user_ids: [user.id] })
+  .then(({ data: ownActiveBadgeRows, error: ownActiveBadgeError }) => {
+    if (ownActiveBadgeError) {
+      console.warn("Your Special Profile Badge status could not be loaded:", ownActiveBadgeError);
+    } else if ((ownActiveBadgeRows || []).some(row => row.user_id === user.id) && currentUser?.id === user.id) {
+      const ownSpecialBadge = document.createElement("span");
+      ownSpecialBadge.className = "tm-special-profile-badge tm-own-special-profile-badge";
+      ownSpecialBadge.textContent = " SPECIAL";
+      ownSpecialBadge.title = "Your active Special Profile Badge";
+      ownSpecialBadge.setAttribute("aria-label", "Your active Special Profile Badge");
+      $("greeting").appendChild(ownSpecialBadge);
+    }
+  })
+  .catch(badgeError => console.warn("Your Special Profile Badge status could not be loaded:", badgeError));
 // Keep the previous page covered while we verify the saved profile.
   // Completed members are routed directly to Discover; incomplete members
   // are sent to Profile only after the required fields/photos are checked.

@@ -39,10 +39,10 @@ requireMatch(activity, /registerPlugin\(MatchNativePhotoPickerPlugin\.class\)/, 
 
 const kotlinAndroidApplications = (gradle.match(/(?:apply\s+plugin\s*:\s*['"]org\.jetbrains\.kotlin\.android['"]|id\s*\(?\s*['"]org\.jetbrains\.kotlin\.android['"])/g) || []).length;
 const composeApplications = (gradle.match(/(?:apply\s+plugin\s*:\s*['"]org\.jetbrains\.kotlin\.plugin\.compose['"]|id\s*\(?\s*['"]org\.jetbrains\.kotlin\.plugin\.compose['"])/g) || []).length;
-const compileSdkDeclarations = (gradle.match(/^\s*compileSdk(?:Version)?\s+/gm) || []).length;
-if (kotlinAndroidApplications !== 1) throw new Error("Expected exactly one Kotlin Android plugin application; found " + kotlinAndroidApplications + ".");
+const compileSdkDeclarations = (gradle.match(/^\s*compileSdk\s*=\s*35\s*$/gm) || []).length;
+if (kotlinAndroidApplications !== 0) throw new Error("AGP 9 built-in Kotlin support must not be combined with the legacy Kotlin Android plugin; found " + kotlinAndroidApplications + " application(s).");
 if (composeApplications !== 1) throw new Error("Expected exactly one Kotlin Compose compiler plugin application; found " + composeApplications + ".");
-if (compileSdkDeclarations !== 1 || !/^\s*compileSdkVersion\s+35\s*$/m.test(gradle)) {
+if (compileSdkDeclarations !== 1) {
   throw new Error("Expected exactly one compileSdkVersion 35 declaration.");
 }
 

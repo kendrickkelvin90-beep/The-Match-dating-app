@@ -10208,11 +10208,14 @@ function status(id, msg, error) {
   }
 }
 function friendly(e){
-let m=e&&e.message?e.message:"Something went wrong.";
-if(/invalid login credentials/i.test(m))return"Incorrect email or password.";
-if(/email not confirmed/i.test(m))return"Please confirm your email first.";
-if(/already registered/i.test(m))return"This email is already registered. Please log in.";
-return m;
+const m=String(e?.message || "");
+const code=String(e?.code || "");
+if(/invalid login credentials|invalid_grant/i.test(m) || code === "invalid_credentials") return "Incorrect email or password.";
+if(/email not confirmed|email_not_confirmed/i.test(m) || code === "email_not_confirmed") return "Please confirm your email using the link we sent you, then sign in.";
+if(/already registered|user already registered/i.test(m) || code === "user_already_exists") return "This email is already registered. Please sign in instead.";
+if(/banned|user is banned|user_banned|suspended|account restricted/i.test(m+" "+code)) return "This account is restricted. Contact The Match Support if you believe this is a mistake.";
+if(/network|fetch failed|failed to fetch|offline|connection|timeout|internet/i.test(m)) return "You appear to be offline. Check your internet connection and try again.";
+return "We couldn't complete that request. Please try again.";
 }
 
 for(let i=0;i<28;i++){
@@ -12378,6 +12381,9 @@ $("authForm").onsubmit = async e => {
     }
   } finally {
     button.disabled = false;
+    if (window.MATCHNativeAuth?.isAvailable?.()) {
+      await window.MATCHNativeAuth.setStatus({ message: "", error: false, loading: false });
+    }
   }
 };
 

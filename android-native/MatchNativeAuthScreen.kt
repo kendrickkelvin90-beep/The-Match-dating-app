@@ -1,0 +1,455 @@
+package com.beyondthebinary.match
+
+import android.annotation.SuppressLint
+import android.app.DatePickerDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import java.util.Calendar
+
+class MatchNativeAuthState {
+    var mode by mutableStateOf("welcome")
+    var status by mutableStateOf("")
+    var isError by mutableStateOf(false)
+    var loading by mutableStateOf(false)
+    var biometricEnabled by mutableStateOf(false)
+}
+
+interface MatchNativeAuthCallbacks {
+    fun onSubmit(payload: Map<String, Any?>)
+    fun onGoogle()
+    fun onForgot()
+    fun onCancel()
+    fun onBiometricPreferenceChanged(enabled: Boolean)
+}
+
+private val MatchGold = Color(0xFFD8B56A)
+private val MatchPink = Color(0xFFFF5C91)
+private val MatchCream = Color(0xFFF7F3E9)
+private val MatchDeepTeal = Color(0xFF123C3B)
+private val MatchInk = Color(0xFF09090B)
+
+@Composable
+fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAuthCallbacks) {
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val scheme = if (dark) darkColorScheme(
+        primary = MatchGold,
+        secondary = MatchPink,
+        background = MatchInk,
+        surface = Color(0xFF171619),
+        onPrimary = Color(0xFF17130A),
+        onBackground = MatchCream,
+        onSurface = MatchCream
+    ) else lightColorScheme(
+        primary = MatchDeepTeal,
+        secondary = MatchGold,
+        background = MatchCream,
+        surface = Color.White,
+        onPrimary = Color.White,
+        onBackground = Color(0xFF201E19),
+        onSurface = Color(0xFF201E19)
+    )
+
+    MaterialTheme(colorScheme = scheme) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            var page by remember(state.mode) {
+                mutableStateOf(
+                    when (state.mode) {
+                        "login" -> "login"
+                        "signup" -> "signup_credentials"
+                        else -> "welcome"
+                    }
+                )
+            }
+            var email by remember { mutableStateOf("") }
+            var password by remember { mutableStateOf("") }
+            var confirmPassword by remember { mutableStateOf("") }
+            var displayName by remember { mutableStateOf("") }
+            var birthDate by remember { mutableStateOf("") }
+            var gender by remember { mutableStateOf("") }
+            var interestedIn by remember { mutableStateOf("") }
+            var orientation by remember { mutableStateOf("") }
+            var relationshipGoal by remember { mutableStateOf("") }
+            var phoneNumber by remember { mutableStateOf("") }
+            var recoveryEmail by remember { mutableStateOf("") }
+            var ageConfirmed by remember { mutableStateOf(false) }
+            var safetyAccepted by remember { mutableStateOf(false) }
+            var termsAccepted by remember { mutableStateOf(false) }
+            var privacyAcknowledged by remember { mutableStateOf(false) }
+            var sensitiveConsent by remember { mutableStateOf(false) }
+            var captchaToken by remember { mutableStateOf("") }
+            var showPassword by remember { mutableStateOf(false) }
+
+            val age = remember(birthDate) { ageFromBirthDate(birthDate) }
+            val passwordScore = remember(password) {
+                listOf(
+                    password.length >= 8,
+                    password.any { it.isLowerCase() } && password.any { it.isUpperCase() },
+                    password.any { it.isDigit() },
+                    password.any { !it.isLetterOrDigit() },
+                    password.length >= 12
+                ).count { it }
+            }
+            val emailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+            val passwordValid = password.length >= 8 && password == confirmPassword
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "THE MATCH",
+                    color = if (dark) MatchGold else MatchDeepTeal,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 4.sp
+                )
+                Spacer(Modifier.height(14.dp))
+                Text("♥", color = MatchPink, fontSize = 38.sp)
+                Spacer(Modifier.height(12.dp))
+
+                when (page) {
+                    "welcome" -> {
+                        Text("One world. Every connection.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(10.dp))
+                        Text("Closer to people. Closer to possibility.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
+                        Spacer(Modifier.height(22.dp))
+                        Text("Meet adults who are ready for meaningful connections.", style = MaterialTheme.typography.bodyLarge)
+                        Spacer(Modifier.height(26.dp))
+                        PrimaryAction("Create an account", onClick = {
+                            state.status = ""; state.isError = false; page = "signup_credentials"
+                        })
+                        Spacer(Modifier.height(10.dp))
+                        SecondaryAction("Sign in", onClick = {
+                            state.status = ""; state.isError = false; page = "login"
+                        })
+                        Spacer(Modifier.height(18.dp))
+                        Text("Adults 18+ only.", color = MatchPink, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(18.dp))
+                        LegalLinks()
+                    }
+
+                    "login" -> {
+                        ScreenTitle("Welcome back", "Sign in to continue to The Match.")
+                        OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } })
+                        Spacer(Modifier.height(14.dp))
+                        TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
+                        Spacer(Modifier.height(12.dp))
+                        if (state.biometricEnabled) {
+                            Text("Biometric unlock is enabled for this device.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = false, onCheckedChange = { enabled -> state.biometricEnabled = enabled; callbacks.onBiometricPreferenceChanged(enabled) })
+                                Text("Enable biometric unlock on this device (optional)")
+                            }
+                        }
+                        PrimaryAction(if (state.loading) "Signing in…" else "Sign in", enabled = emailValid && password.isNotEmpty() && captchaToken.isNotBlank() && !state.loading) {
+                            state.status = ""; state.loading = true
+                            callbacks.onSubmit(mapOf("mode" to "login", "email" to email.trim(), "password" to password, "captchaToken" to captchaToken))
+                            captchaToken = ""
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        SecondaryAction("Continue with Google", onClick = callbacks::onGoogle)
+                        TextButton(onClick = callbacks::onForgot) { Text("Forgot password?") }
+                        TextButton(onClick = { page = "signup_credentials"; state.status = ""; state.isError = false }) { Text("New here? Create an account") }
+                        TextButton(onClick = { page = "welcome"; state.status = ""; state.isError = false }) { Text("Back") }
+                    }
+
+                    "signup_credentials" -> {
+                        ScreenTitle("Create your account", "Start with your account details.")
+                        StepLabel("STEP 1 OF 5 · ACCOUNT")
+                        OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password · at least 8 characters") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } })
+                        Spacer(Modifier.height(6.dp))
+                        LinearProgressIndicator(progress = { passwordScore / 5f }, modifier = Modifier.fillMaxWidth(), color = when { passwordScore >= 4 -> MatchDeepTeal; passwordScore >= 2 -> MatchGold; else -> MatchPink })
+                        Text(when { password.length < 8 -> "Weak · use at least 8 characters"; passwordScore >= 4 -> "Strong password"; passwordScore >= 2 -> "Getting stronger"; else -> "Add uppercase, numbers or symbols" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(displayName, { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Your name") }, singleLine = true)
+                        Spacer(Modifier.height(18.dp))
+                        PrimaryAction("Continue", enabled = emailValid && passwordValid && displayName.trim().isNotEmpty()) { page = "signup_profile"; state.status = ""; state.isError = false }
+                        TextButton(onClick = { page = "login" }) { Text("Already registered? Sign in") }
+                        TextButton(onClick = { page = "welcome" }) { Text("Back") }
+                    }
+
+                    "signup_profile" -> {
+                        ScreenTitle("A little about you", "These details help us keep The Match safe and relevant.")
+                        StepLabel("STEP 2 OF 5 · PROFILE BASICS")
+                        OutlinedButton(onClick = {
+                            val today = Calendar.getInstance()
+                            val picker = DatePickerDialog(
+                                LocalContext.current,
+                                { _, year, month, day ->
+                                    birthDate = "%04d-%02d-%02d".format(year, month + 1, day)
+                                    ageConfirmed = false
+                                },
+                                today.get(Calendar.YEAR) - 18,
+                                today.get(Calendar.MONTH),
+                                today.get(Calendar.DAY_OF_MONTH)
+                            )
+                            picker.datePicker.maxDate = System.currentTimeMillis()
+                            picker.show()
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (birthDate.isBlank()) "Choose your date of birth" else "Date of birth · $birthDate")
+                        }
+                        if (birthDate.isNotBlank()) {
+                            Text(if ((age ?: 0) >= 18) "Age: $age · eligible to continue" else "The Match is for adults aged 18 and above.", color = if ((age ?: 0) >= 18) MaterialTheme.colorScheme.primary else MatchPink)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        ChoiceField("I am", gender, listOf("Man", "Woman", "Non-binary", "Trans man", "Trans woman", "Genderqueer", "Prefer to self-describe", "Prefer not to say")) { gender = it }
+                        Spacer(Modifier.height(10.dp))
+                        ChoiceField("Interested in", interestedIn, listOf("Men", "Women", "Men and women", "All genders", "Non-binary people", "Not sure yet")) { interestedIn = it }
+                        Spacer(Modifier.height(18.dp))
+                        PrimaryAction("Continue", enabled = (age ?: 0) >= 18 && gender.isNotBlank() && interestedIn.isNotBlank()) { page = "signup_safety"; state.status = ""; state.isError = false }
+                        TextButton(onClick = { page = "signup_credentials" }) { Text("Back") }
+                    }
+
+                    "signup_safety" -> {
+                        ScreenTitle("Safety comes first", "Please confirm each requirement before creating your account.")
+                        StepLabel("STEP 3 OF 5 · AGE & CONSENT")
+                        ConsentRow(ageConfirmed, { ageConfirmed = it }, "I confirm that I am 18 years old or older.")
+                        ConsentRow(safetyAccepted, { safetyAccepted = it }, "I will respect consent, boundaries, privacy and other members.")
+                        ConsentRow(termsAccepted, { termsAccepted = it }, "I agree to the Terms of Service and Community Guidelines.")
+                        TextButton(onClick = { openLegal(LocalContext.current, "terms") }) { Text("Read Terms and Community Guidelines") }
+                        ConsentRow(privacyAcknowledged, { privacyAcknowledged = it }, "I have read and understood the Privacy Policy.")
+                        TextButton(onClick = { openLegal(LocalContext.current, "privacy") }) { Text("Read Privacy Policy") }
+                        ConsentRow(sensitiveConsent, { sensitiveConsent = it }, "I explicitly consent to the use of sensitive information I choose to provide, including sexual orientation, for the dating and safety features explained in the Privacy Policy.")
+                        Spacer(Modifier.height(18.dp))
+                        PrimaryAction("Continue", enabled = (age ?: 0) >= 18 && ageConfirmed && safetyAccepted && termsAccepted && privacyAcknowledged && sensitiveConsent) { page = "signup_preferences"; state.status = ""; state.isError = false }
+                        TextButton(onClick = { page = "signup_profile" }) { Text("Back") }
+                    }
+
+                    "signup_preferences" -> {
+                        ScreenTitle("Your dating preferences", "Your orientation is private and is used to support appropriate discovery.")
+                        StepLabel("STEP 4 OF 5 · PREFERENCES")
+                        ChoiceField("Sexual orientation", orientation, listOf("Straight / heterosexual", "Gay", "Lesbian", "Bisexual", "Pansexual", "Queer", "Asexual", "Questioning", "Another orientation", "Prefer not to say")) { orientation = it }
+                        Spacer(Modifier.height(10.dp))
+                        ChoiceField("What kind of connection are you looking for?", relationshipGoal, listOf("A relationship", "Dating", "Friendship", "Something casual", "Still figuring it out")) { relationshipGoal = it }
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(phoneNumber, { phoneNumber = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Phone number · optional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                        OutlinedTextField(recoveryEmail, { recoveryEmail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Recovery email · optional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        Spacer(Modifier.height(18.dp))
+                        PrimaryAction("Continue", enabled = orientation.isNotBlank() && relationshipGoal.isNotBlank() && (phoneNumber.isBlank() || phoneNumber.matches(Regex("^\\+?[0-9\\s()-]{7,20}$"))) && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) { page = "signup_captcha"; state.status = ""; state.isError = false }
+                        TextButton(onClick = { page = "signup_safety" }) { Text("Back") }
+                    }
+
+                    "signup_captcha" -> {
+                        ScreenTitle("Secure your account", "Complete the security check to finish creating your account.")
+                        StepLabel("STEP 5 OF 5 · SECURITY CHECK")
+                        Text("Your profile setup will begin immediately after your email is confirmed.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
+                        Spacer(Modifier.height(14.dp))
+                        TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
+                        Spacer(Modifier.height(16.dp))
+                        PrimaryAction(if (state.loading) "Creating account…" else "Create account", enabled = captchaToken.isNotBlank() && !state.loading) {
+                            state.status = ""; state.loading = true
+                            val answers = mapOf(
+                                "age_confirmed" to "yes",
+                                "safety_commitment" to "yes",
+                                "respect_boundaries" to "yes",
+                                "community_safety" to "yes",
+                                "terms_accepted" to "yes",
+                                "privacy_acknowledged" to "yes",
+                                "sensitive_data_consent" to "yes",
+                                "gender_identity" to gender,
+                                "interested_in" to interestedIn,
+                                "sexual_orientation" to orientation,
+                                "relationship_goal" to relationshipGoal,
+                                "phone_number" to phoneNumber.trim(),
+                                "recovery_email" to recoveryEmail.trim()
+                            )
+                            callbacks.onSubmit(mapOf(
+                                "mode" to "signup",
+                                "email" to email.trim(),
+                                "password" to password,
+                                "confirmPassword" to confirmPassword,
+                                "captchaToken" to captchaToken,
+                                "displayName" to displayName.trim(),
+                                "birthDate" to birthDate,
+                                "age" to (age ?: 0),
+                                "genderIdentity" to gender,
+                                "interestedIn" to interestedIn,
+                                "registrationAnswers" to answers
+                            ))
+                            captchaToken = ""
+                        }
+                        TextButton(onClick = { page = "signup_preferences" }) { Text("Back") }
+                    }
+                }
+
+                if (state.status.isNotBlank()) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        state.status,
+                        color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                if (page != "welcome") {
+                    TextButton(onClick = callbacks::onCancel) { Text("Close") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenTitle(title: String, subtitle: String) {
+    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(6.dp))
+    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
+    Spacer(Modifier.height(18.dp))
+}
+
+@Composable
+private fun StepLabel(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(12.dp))
+}
+
+@Composable
+private fun PrimaryAction(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
+        Text(label, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SecondaryAction(label: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))) {
+        Text(label)
+    }
+}
+
+@Composable
+private fun ChoiceField(label: String, selected: String, options: List<String>, onSelected: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(horizontalAlignment = Alignment.Start) {
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                    Text(selected.ifBlank { "Choose an option" }, color = MaterialTheme.colorScheme.onSurface)
+                }
+                Text("⌄")
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.fillMaxWidth(0.88f)) {
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(option) }, onClick = { onSelected(option); expanded = false })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConsentRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: String) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Text(text, modifier = Modifier.weight(1f).padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun LegalLinks() {
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = { openLegal(context, "terms") }) { Text("Terms") }
+        TextButton(onClick = { openLegal(context, "privacy") }) { Text("Privacy") }
+        TextButton(onClick = { openLegal(context, "safety") }) { Text("Safety") }
+    }
+}
+
+private fun openLegal(context: android.content.Context, section: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://match.beyondthebinarymedia.online/legal.html#$section"))
+    context.startActivity(intent)
+}
+
+private fun ageFromBirthDate(value: String): Int? {
+    if (value.isBlank()) return null
+    val parts = value.split("-")
+    if (parts.size != 3) return null
+    return try {
+        val year = parts[0].toInt()
+        val month = parts[1].toInt()
+        val day = parts[2].toInt()
+        val today = Calendar.getInstance()
+        var age = today.get(Calendar.YEAR) - year
+        val birthdayThisYear = Calendar.getInstance().apply {
+            set(Calendar.YEAR, today.get(Calendar.YEAR))
+            set(Calendar.MONTH, month - 1)
+            set(Calendar.DAY_OF_MONTH, day)
+        }
+        if (today.before(birthdayThisYear)) age--
+        age.takeIf { it in 0..120 }
+    } catch (_: Exception) { null }
+}
+
+private class TurnstileJavascriptBridge(
+    private val onToken: (String) -> Unit,
+    private val onError: () -> Unit
+) {
+    @JavascriptInterface
+    fun onToken(token: String?) {
+        Handler(Looper.getMainLooper()).post { if (!token.isNullOrBlank()) onToken(token) else onError() }
+    }
+
+    @JavascriptInterface
+    fun onError() {
+        Handler(Looper.getMainLooper()).post { onError() }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun TurnstileCaptcha(onToken: (String) -> Unit, onError: () -> Unit) {
+    AndroidView(
+        modifier = Modifier.fillMaxWidth().height(88.dp),
+        factory = { context ->
+            WebView(context).apply {
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = false
+                webViewClient = WebViewClient()
+                addJavascriptInterface(TurnstileJavascriptBridge(onToken, onError), "MatchCaptcha")
+                val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:transparent;color:#a6abb5;font:13px sans-serif;overflow:hidden}#captcha{min-height:65px}</style><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script></head><body><div id="captcha"></div><script>var widget=null;function mount(){if(!window.turnstile)return;try{widget=window.turnstile.render('#captcha',{sitekey:'0x4AAAAAAHB2dGDzxnm-9iPW',theme:'auto',callback:function(token){MatchCaptcha.onToken(token)},'expired-callback':function(){MatchCaptcha.onError()},'error-callback':function(){MatchCaptcha.onError()}})}catch(e){MatchCaptcha.onError()}}var timer=setInterval(function(){if(window.turnstile){clearInterval(timer);mount()}},150);setTimeout(function(){clearInterval(timer);if(!window.turnstile)MatchCaptcha.onError()},12000);</script></body></html>"""
+                loadDataWithBaseURL("https://match.beyondthebinarymedia.online/", html, "text/html", "UTF-8", null)
+            }
+        }
+    )
+}

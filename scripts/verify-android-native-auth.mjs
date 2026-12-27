@@ -1,0 +1,49 @@
+import fs from "node:fs";
+
+function read(path) {
+  if (!fs.existsSync(path)) throw new Error("Missing required file: " + path);
+  return fs.readFileSync(path, "utf8");
+}
+function requireMatch(source, pattern, message) {
+  if (!pattern.test(source)) throw new Error(message);
+}
+
+const html = read("index.html");
+const secureBridge = read("src/native-secure-storage.js");
+const authBridge = read("src/native-auth.js");
+const nativeScreen = read("android-native/MatchNativeAuthScreen.kt");
+const gradle = read("android/app/build.gradle");
+const activity = read("android/app/src/main/java/com/beyondthebinary/match/MainActivity.java");
+
+requireMatch(html, /storage:\s*matchAuthStorage/, "Supabase is not configured to use the Android secure storage adapter.");
+requireMatch(html, /persistSession:\s*true/, "Supabase session persistence is disabled.");
+requireMatch(secureBridge, /registerPlugin\(["']MatchSecureStorage["']\)/, "Android Keystore storage plugin is not registered.");
+requireMatch(secureBridge, /plugin\.set\(\{\s*key:\s*storageKey,\s*value:\s*legacyValue\s*\}\)/, "Legacy WebView sessions are not migrated into encrypted storage.");
+requireMatch(html, /captchaToken:\s*nativeCaptchaToken/, "The existing Supabase auth flow does not receive the native CAPTCHA token.");
+requireMatch(html, /emailRedirectTo:\s*window\.MATCHNativeAuth\?\.isAvailable\?\.\(\)\s*\?\s*"https:\/\/match\.beyondthebinarymedia\.online"\s*:\s*SITE_URL/, "Native email confirmation does not redirect to the canonical Match website.");
+requireMatch(html, /signInWithIdToken\(\{\s*provider:\s*"google",\s*token:\s*idToken\s*\}\)/, "Google Credential Manager tokens are not exchanged with Supabase.");
+requireMatch(html, /if\s*\(!loginMode\s*&&\s*!result\.data\.session\)[\s\S]*?MATCHNativeAuth\.setStatus/, "Native email-confirmation instructions are not shown in the Compose screen.");
+requireMatch(html, /display_name:\s*displayName/, "Native display name is not persisted to profiles.display_name.");
+requireMatch(html, /profilePatch\.age\s*=\s*profileAge/, "Native age is not persisted to profiles.age.");
+requireMatch(html, /date_of_birth[\s\S]*?member_onboarding/, "The exact date of birth is not retained in private onboarding answers.");
+requireMatch(html, /window\.Capacitor\?\.isNativePlatform\?\.\(\)[\s\S]*?return false;/, "Native moderation checks do not fail closed when the moderation lookup fails.");
+requireMatch(html, /status\s*===\s*"banned"[\s\S]*?status\s*===\s*"suspended"/, "Banned and active suspension checks are missing.");
+requireMatch(html, /matchResumeProfileStep/, "Incomplete profiles do not resume through the existing missing-step flow.");
+requireMatch(nativeScreen, /putString\("display_name",\s*displayName\.trim\(\)\)/, "Native sign-up does not send the member name.");
+requireMatch(nativeScreen, /putString\("date_of_birth",\s*birthDate\)/, "Native sign-up does not send the member's date of birth.");
+requireMatch(nativeScreen, /putInt\("age",\s*age\s*\?\:\s*0\)/, "Native sign-up does not send the computed age.");
+requireMatch(authBridge, /registerPlugin\("MatchNativeAuth"\)/, "The native authentication bridge is not registered.");
+requireMatch(activity, /registerPlugin\(MatchSecureStoragePlugin\.class\)/, "MainActivity does not register encrypted session storage.");
+requireMatch(activity, /registerPlugin\(MatchNativeAuthPlugin\.class\)/, "MainActivity does not register native authentication.");
+requireMatch(activity, /registerPlugin\(MatchNativePhotoPickerPlugin\.class\)/, "MainActivity does not register the existing native photo picker.");
+
+const kotlinAndroidApplications = (gradle.match(/(?:apply\s+plugin\s*:\s*['"]org\.jetbrains\.kotlin\.android['"]|id\s*\(?\s*['"]org\.jetbrains\.kotlin\.android['"])/g) || []).length;
+const composeApplications = (gradle.match(/(?:apply\s+plugin\s*:\s*['"]org\.jetbrains\.kotlin\.plugin\.compose['"]|id\s*\(?\s*['"]org\.jetbrains\.kotlin\.plugin\.compose['"])/g) || []).length;
+const compileSdkDeclarations = (gradle.match(/^\s*compileSdk(?:Version)?\s+/gm) || []).length;
+if (kotlinAndroidApplications !== 1) throw new Error("Expected exactly one Kotlin Android plugin application; found " + kotlinAndroidApplications + ".");
+if (composeApplications !== 1) throw new Error("Expected exactly one Kotlin Compose compiler plugin application; found " + composeApplications + ".");
+if (compileSdkDeclarations !== 1 || !/^\s*compileSdkVersion\s+35\s*$/m.test(gradle)) {
+  throw new Error("Expected exactly one compileSdkVersion 35 declaration.");
+}
+
+console.log("Native auth source checks passed: secure Supabase sessions, CAPTCHA handoff, profile identity, Google exchange, email confirmation UI, moderation, onboarding resume, and Gradle plugin/SDK configuration.");

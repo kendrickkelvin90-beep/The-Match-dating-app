@@ -83,7 +83,7 @@ public class MatchNativeAuthPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             if (uiState != null) {
                 uiState.setStatus(message);
-                uiState.setIsError(error);
+                uiState.setError(error);
                 uiState.setLoading(loading);
             }
             call.resolve();
@@ -185,7 +185,7 @@ public class MatchNativeAuthPlugin extends Plugin {
     private void showGoogleError() {
         if (uiState != null) {
             uiState.setLoading(false);
-            uiState.setIsError(true);
+            uiState.setError(true);
             uiState.setStatus("Google sign-in could not be completed. Check your connection and try again.");
         }
     }

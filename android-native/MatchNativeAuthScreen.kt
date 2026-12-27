@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -28,6 +29,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import java.util.Calendar
 
 class MatchNativeAuthState {
@@ -39,7 +42,7 @@ class MatchNativeAuthState {
 }
 
 interface MatchNativeAuthCallbacks {
-    fun onSubmit(payload: Map<String, Any?>)
+    fun onSubmit(payload: Bundle)
     fun onGoogle()
     fun onForgot()
     fun onCancel()
@@ -54,6 +57,7 @@ private val MatchInk = Color(0xFF09090B)
 
 @Composable
 fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAuthCallbacks) {
+    val context = LocalContext.current
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val scheme = if (dark) darkColorScheme(
         primary = MatchGold,
@@ -172,13 +176,13 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                             Text("Biometric unlock is enabled for this device.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = false, onCheckedChange = { enabled -> state.biometricEnabled = enabled; callbacks.onBiometricPreferenceChanged(enabled) })
+                                Checkbox(checked = state.biometricEnabled, onCheckedChange = { enabled -> state.biometricEnabled = enabled; callbacks.onBiometricPreferenceChanged(enabled) })
                                 Text("Enable biometric unlock on this device (optional)")
                             }
                         }
                         PrimaryAction(if (state.loading) "Signing in…" else "Sign in", enabled = emailValid && password.isNotEmpty() && captchaToken.isNotBlank() && !state.loading) {
                             state.status = ""; state.loading = true
-                            callbacks.onSubmit(mapOf("mode" to "login", "email" to email.trim(), "password" to password, "captchaToken" to captchaToken))
+                            callbacks.onSubmit(Bundle().apply { putString("mode", "login"); putString("email", email.trim()); putString("password", password); putString("captchaToken", captchaToken) })
                             captchaToken = ""
                         }
                         Spacer(Modifier.height(8.dp))
@@ -213,7 +217,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         OutlinedButton(onClick = {
                             val today = Calendar.getInstance()
                             val picker = DatePickerDialog(
-                                LocalContext.current,
+                                context,
                                 { _, year, month, day ->
                                     birthDate = "%04d-%02d-%02d".format(year, month + 1, day)
                                     ageConfirmed = false
@@ -245,9 +249,9 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         ConsentRow(ageConfirmed, { ageConfirmed = it }, "I confirm that I am 18 years old or older.")
                         ConsentRow(safetyAccepted, { safetyAccepted = it }, "I will respect consent, boundaries, privacy and other members.")
                         ConsentRow(termsAccepted, { termsAccepted = it }, "I agree to the Terms of Service and Community Guidelines.")
-                        TextButton(onClick = { openLegal(LocalContext.current, "terms") }) { Text("Read Terms and Community Guidelines") }
+                        TextButton(onClick = { openLegal(context, "terms") }) { Text("Read Terms and Community Guidelines") }
                         ConsentRow(privacyAcknowledged, { privacyAcknowledged = it }, "I have read and understood the Privacy Policy.")
-                        TextButton(onClick = { openLegal(LocalContext.current, "privacy") }) { Text("Read Privacy Policy") }
+                        TextButton(onClick = { openLegal(context, "privacy") }) { Text("Read Privacy Policy") }
                         ConsentRow(sensitiveConsent, { sensitiveConsent = it }, "I explicitly consent to the use of sensitive information I choose to provide, including sexual orientation, for the dating and safety features explained in the Privacy Policy.")
                         Spacer(Modifier.height(18.dp))
                         PrimaryAction("Continue", enabled = (age ?: 0) >= 18 && ageConfirmed && safetyAccepted && termsAccepted && privacyAcknowledged && sensitiveConsent) { page = "signup_preferences"; state.status = ""; state.isError = false }
@@ -277,34 +281,34 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(16.dp))
                         PrimaryAction(if (state.loading) "Creating account…" else "Create account", enabled = captchaToken.isNotBlank() && !state.loading) {
                             state.status = ""; state.loading = true
-                            val answers = mapOf(
-                                "age_confirmed" to "yes",
-                                "safety_commitment" to "yes",
-                                "respect_boundaries" to "yes",
-                                "community_safety" to "yes",
-                                "terms_accepted" to "yes",
-                                "privacy_acknowledged" to "yes",
-                                "sensitive_data_consent" to "yes",
-                                "gender_identity" to gender,
-                                "interested_in" to interestedIn,
-                                "sexual_orientation" to orientation,
-                                "relationship_goal" to relationshipGoal,
-                                "phone_number" to phoneNumber.trim(),
-                                "recovery_email" to recoveryEmail.trim()
-                            )
-                            callbacks.onSubmit(mapOf(
-                                "mode" to "signup",
-                                "email" to email.trim(),
-                                "password" to password,
-                                "confirmPassword" to confirmPassword,
-                                "captchaToken" to captchaToken,
-                                "displayName" to displayName.trim(),
-                                "birthDate" to birthDate,
-                                "age" to (age ?: 0),
-                                "genderIdentity" to gender,
-                                "interestedIn" to interestedIn,
-                                "registrationAnswers" to answers
-                            ))
+                            val answers = Bundle().apply {
+                                putString("age_confirmed", "yes")
+                                putString("safety_commitment", "yes")
+                                putString("respect_boundaries", "yes")
+                                putString("community_safety", "yes")
+                                putString("terms_accepted", "yes")
+                                putString("privacy_acknowledged", "yes")
+                                putString("sensitive_data_consent", "yes")
+                                putString("gender_identity", gender)
+                                putString("interested_in", interestedIn)
+                                putString("sexual_orientation", orientation)
+                                putString("relationship_goal", relationshipGoal)
+                                putString("phone_number", phoneNumber.trim())
+                                putString("recovery_email", recoveryEmail.trim())
+                            }
+                            callbacks.onSubmit(Bundle().apply {
+                                putString("mode", "signup")
+                                putString("email", email.trim())
+                                putString("password", password)
+                                putString("confirmPassword", confirmPassword)
+                                putString("captchaToken", captchaToken)
+                                putString("displayName", displayName.trim())
+                                putString("birthDate", birthDate)
+                                putInt("age", age ?: 0)
+                                putString("genderIdentity", gender)
+                                putString("interestedIn", interestedIn)
+                                putBundle("registrationAnswers", answers)
+                            })
                             captchaToken = ""
                         }
                         TextButton(onClick = { page = "signup_preferences" }) { Text("Back") }
@@ -452,4 +456,13 @@ private fun TurnstileCaptcha(onToken: (String) -> Unit, onError: () -> Unit) {
             }
         }
     )
+}
+
+
+object MatchNativeAuthComposeHost {
+    @JvmStatic
+    fun attach(view: ComposeView, state: MatchNativeAuthState, callbacks: MatchNativeAuthCallbacks) {
+        view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+        view.setContent { MatchNativeAuthScreen(state, callbacks) }
+    }
 }

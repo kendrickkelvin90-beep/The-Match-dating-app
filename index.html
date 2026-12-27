@@ -28089,7 +28089,15 @@ body.light-theme #profile #profileForm > .profile-onboarding-step > textarea{bac
   const key=progressKey();
   let step=1;
   if(key){try{step=Number(localStorage.getItem(key)||1);}catch(_){}}
-  if(window.matchIsProfileStepOneReady?.()!==true) step=1;
+  if(window.matchIsProfileStepOneReady?.()!==true) {
+   step=1;
+  } else {
+   const city=document.getElementById('city')?.value?.trim()||'';
+   const bio=document.getElementById('bio')?.value?.trim()||'';
+   // City and bio are the required fields in step two. A stale saved step
+   // three must not bypass them when a member returns to an unfinished profile.
+   if(!city||!bio) step=2;
+  }
   showStep(Number.isInteger(step)&&step>=1&&step<=3?step:1);
   return current;
  };

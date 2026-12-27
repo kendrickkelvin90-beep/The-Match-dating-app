@@ -12219,21 +12219,32 @@ $("authForm").onsubmit = async e => {
       if (!(await enforceOneAccountPerDevice(user))) return;
       const savedReferralCode = user.user_metadata?.referral_code;
 
+      // Referral rewards are optional post-auth work. Never hold a successful
+      // login behind this RPC: a slow or unavailable referral service must not
+      // leave the member on "Please wait..." before profile restoration begins.
       if (savedReferralCode) {
-        const { error: referralError } = await db.rpc(
-          "apply_referral_code",
-          { p_code: savedReferralCode }
-        );
+        void (async () => {
+          try {
+            const { error: referralError } = await db.rpc(
+              "apply_referral_code",
+              { p_code: savedReferralCode }
+            );
 
-        if (referralError) {
-          console.error("Referral code application failed:", referralError);
-        } else {
-          await db.auth.updateUser({
-            data: { referral_code: null }
-          });
-        }
+            if (referralError) {
+              console.error("Referral code application failed:", referralError);
+            } else {
+              const { error: metadataError } = await db.auth.updateUser({
+                data: { referral_code: null }
+              });
+              if (metadataError) {
+                console.warn("Applied referral code but could not clear its saved metadata:", metadataError);
+              }
+            }
+          } catch (referralError) {
+            console.error("Referral code application failed:", referralError);
+          }
+        })();
       }
-
 
       await showProfile(user, loginMode);
     }

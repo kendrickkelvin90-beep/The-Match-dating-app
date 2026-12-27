@@ -95,16 +95,6 @@ jobs:
           printf '%s' "$MATCH_GOOGLE_SERVICES_JSON" > android/app/google-services.json
           node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('android/app/google-services.json','utf8'));if(j.project_info?.project_id!=='the-match-c362c')process.exit(2);const app=j.client?.some(c=>c.client_info?.android_client_info?.package_name==='com.beyondthebinary.match');if(!app)process.exit(3);console.log('Firebase project and Android package verified.');"
 
-      - name: Accept Android SDK licenses
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_HOME" -type f -name sdkmanager | head -n 1 || true)"
-          if [ -n "$SDKMANAGER" ]; then
-            yes | "$SDKMANAGER" --licenses >/dev/null || true
-          else
-            echo "sdkmanager was not found on PATH or under ANDROID_HOME; Gradle will use the installed SDK packages."
-          fi
-
       - name: Build debug APK for preview
         working-directory: android
         env:

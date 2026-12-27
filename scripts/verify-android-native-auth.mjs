@@ -28,6 +28,7 @@ requireMatch(secureBridge, /plugin\.set\(\{\s*key:\s*storageKey,\s*value:\s*lega
 requireMatch(html, /captchaToken:\s*nativeCaptchaToken/, "The existing Supabase auth flow does not receive the native CAPTCHA token.");
 requireMatch(html, /emailRedirectTo:\s*window\.MATCHNativeAuth\?\.isAvailable\?\.\(\)\s*\?\s*"https:\/\/match\.beyondthebinarymedia\.online"\s*:\s*SITE_URL/, "Native email confirmation does not redirect to the canonical Match website.");
 requireMatch(html, /signInWithIdToken\(\{\s*provider:\s*"google",\s*token:\s*idToken\s*\}\)/, "Google Credential Manager tokens are not exchanged with Supabase.");
+requireMatch(html, /if\s*\(window\.MATCHNativeAuth\?\.isAvailable\?\.\(\)\)[\s\S]*?prepareNativeAuthListeners\(\)\.catch[\s\S]*?function openAuth\(isLogin\)/, "Native auth listeners must be registered before the native Welcome screen can emit sign-in events.");
 requireMatch(html, /if\s*\(!loginMode\s*&&\s*!result\.data\.session\)[\s\S]*?MATCHNativeAuth\.setStatus/, "Native email-confirmation instructions are not shown in the Compose screen.");
 requireMatch(html, /display_name:\s*displayName/, "Native display name is not persisted to profiles.display_name.");
 requireMatch(html, /age:\s*profileAge/, "Native age is not persisted to profiles.age.");

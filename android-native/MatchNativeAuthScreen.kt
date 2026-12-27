@@ -282,6 +282,9 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         PrimaryAction(if (state.loading) "Finishing…" else if (googleSetup) "Finish account setup" else "Create account", enabled = (googleSetup || captchaToken.isNotBlank()) && !state.loading) {
                             state.status = ""; state.loading = true
                             val answers = Bundle().apply {
+                                putString("display_name", displayName.trim())
+                                putInt("age", age ?: 0)
+                                putString("date_of_birth", birthDate)
                                 putString("age_confirmed", "yes")
                                 putString("safety_commitment", "yes")
                                 putString("respect_boundaries", "yes")

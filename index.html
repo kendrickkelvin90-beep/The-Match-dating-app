@@ -10197,6 +10197,15 @@ function status(id, msg, error) {
 
   element.textContent = msg || "";
   element.style.color = error ? "#ff91aa" : "#ffc4d4";
+  if (id === "authStatus" && window.MATCHNativeAuth?.isAvailable?.()) {
+    void window.MATCHNativeAuth.setStatus({
+      message: msg || "",
+      error: !!error,
+      loading: msg === "Please wait..."
+    }).catch(nativeStatusError => {
+      console.warn("Native authentication status could not be updated:", nativeStatusError);
+    });
+  }
 }
 function friendly(e){
 let m=e&&e.message?e.message:"Something went wrong.";
@@ -11796,6 +11805,22 @@ $("googleSignIn").addEventListener("click", async () => {
   }
 });
 
+let matchNativeAuthListenersReady = false;
+async function prepareNativeAuthListeners() {
+  if (matchNativeAuthListenersReady || !window.MATCHNativeAuth?.isAvailable?.()) return;
+  matchNativeAuthListenersReady = true;
+  await window.MATCHNativeAuth.addListener("submit", payload => {
+    loginMode = payload?.mode !== "signup";
+    $("email").value = String(payload?.email || "");
+    $("password").value = String(payload?.password || "");
+    $("confirmPassword").value = String(payload?.confirmPassword || "");
+    $("authForm").requestSubmit();
+  });
+  await window.MATCHNativeAuth.addListener("google", () => $("googleSignIn")?.click());
+  await window.MATCHNativeAuth.addListener("forgot", () => $("forgot")?.click());
+  await window.MATCHNativeAuth.addListener("cancel", () => show("welcome"));
+}
+
 function openAuth(isLogin){
 loginMode=isLogin;
 $("authTitle").textContent=isLogin?"Welcome back":"Create your account";
@@ -11807,6 +11832,14 @@ $("confirmPassword").value="";
 $("switch").textContent=isLogin?"New here? Create an account":"Already registered? Log in";
 status("authStatus","");
 show("auth");
+if (window.MATCHNativeAuth?.isAvailable?.()) {
+  void prepareNativeAuthListeners()
+    .then(() => window.MATCHNativeAuth.present({ mode: loginMode ? "login" : "signup" }))
+    .catch(nativeAuthError => {
+      console.error("Native authentication screen could not open:", nativeAuthError);
+      status("authStatus", "The native sign-in screen could not open. Please close and reopen the app.", true);
+    });
+}
 }
 
 document.querySelectorAll("[data-toggle-password]").forEach(button=>{
@@ -12247,6 +12280,9 @@ $("authForm").onsubmit = async e => {
       }
 
       await showProfile(user, loginMode);
+      if (window.MATCHNativeAuth?.isAvailable?.()) {
+        await window.MATCHNativeAuth.close();
+      }
     }
   } catch (error) {
     console.error("Signup/login error:", error);

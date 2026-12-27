@@ -177,10 +177,10 @@ jobs:
           KEY_FILE="$RUNNER_TEMP/match-live-update-private.pem"
           printf '%s\n' "$MATCH_LIVE_UPDATE_PRIVATE_KEY" > "$KEY_FILE"
           chmod 600 "$KEY_FILE"
-          openssl pkey -in "$KEY_FILE" -pubout -out "$RUNNER_TEMP/derived-public.pem"
+          openssl pkey -in "$KEY_FILE" -passin pass: -pubout -out "$RUNNER_TEMP/derived-public.pem"
           diff -u updater/keys/live-update-public.pem "$RUNNER_TEMP/derived-public.pem"
           ZIP="$RUNNER_TEMP/match-live-update/web-bundle.zip"
-          openssl dgst -sha256 -sign "$KEY_FILE" -out "$RUNNER_TEMP/bundle-signature.bin" "$ZIP"
+          openssl dgst -sha256 -sign "$KEY_FILE" -passin pass: -out "$RUNNER_TEMP/bundle-signature.bin" "$ZIP"
           CHECKSUM="$(sha256sum "$ZIP" | awk '{print $1}')"
           SIGNATURE="$(base64 -w0 "$RUNNER_TEMP/bundle-signature.bin")"
           BUNDLE_ID="match-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -203,7 +203,7 @@ jobs:
             '{schemaVersion:1,enabled:true,bundleId:$bundleId,packageId:$packageId,downloadUrl:$downloadUrl,artifactType:"zip",checksum:$checksum,signature:$signature,minNativeVersionCode:$minNativeVersionCode,maxNativeVersionCode:$maxNativeVersionCode,sourceBranch:$sourceBranch,sourceSha:$sourceSha,releaseTag:$releaseTag,notes:$notes,publishedAt:$publishedAt}' \
             > "$RUNNER_TEMP/match-live-update/manifest-unsigned.json"
           jq -cS . "$RUNNER_TEMP/match-live-update/manifest-unsigned.json" | tr -d '\n' > "$RUNNER_TEMP/match-live-update/manifest-canonical.json"
-          openssl dgst -sha256 -sign "$KEY_FILE" \
+          openssl dgst -sha256 -sign "$KEY_FILE" -passin pass: \
             -out "$RUNNER_TEMP/match-live-update/manifest-signature.bin" \
             "$RUNNER_TEMP/match-live-update/manifest-canonical.json"
           MANIFEST_SIGNATURE="$(base64 -w0 "$RUNNER_TEMP/match-live-update/manifest-signature.bin")"
@@ -279,7 +279,7 @@ jobs:
           KEY_FILE="$RUNNER_TEMP/match-live-update-private.pem"
           printf '%s\n' "$MATCH_LIVE_UPDATE_PRIVATE_KEY" > "$KEY_FILE"
           chmod 600 "$KEY_FILE"
-          openssl pkey -in "$KEY_FILE" -pubout -out "$RUNNER_TEMP/derived-public.pem"
+          openssl pkey -in "$KEY_FILE" -passin pass: -pubout -out "$RUNNER_TEMP/derived-public.pem"
           diff -u updater/keys/live-update-public.pem "$RUNNER_TEMP/derived-public.pem"
           OLD_BUNDLE_ID="$(jq -r '.bundleId' "$RUNNER_TEMP/match-rollback/manifest-unsigned.json")"
           NEW_BUNDLE_ID="rollback-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -292,7 +292,7 @@ jobs:
             "$RUNNER_TEMP/match-rollback/manifest-unsigned.json" \
             > "$RUNNER_TEMP/match-rollback/manifest-rollback-unsigned.json"
           jq -cS . "$RUNNER_TEMP/match-rollback/manifest-rollback-unsigned.json" | tr -d '\n' > "$RUNNER_TEMP/match-rollback/manifest-rollback-canonical.json"
-          openssl dgst -sha256 -sign "$KEY_FILE" \
+          openssl dgst -sha256 -sign "$KEY_FILE" -passin pass: \
             -out "$RUNNER_TEMP/match-rollback/manifest-rollback-signature.bin" \
             "$RUNNER_TEMP/match-rollback/manifest-rollback-canonical.json"
           MANIFEST_SIGNATURE="$(base64 -w0 "$RUNNER_TEMP/match-rollback/manifest-rollback-signature.bin")"

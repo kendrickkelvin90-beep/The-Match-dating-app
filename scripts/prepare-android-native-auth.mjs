@@ -36,34 +36,29 @@ if (rootGradle.includes("dependencies {")) {
 fs.writeFileSync(rootGradlePath, rootGradle);
 
 let appGradle = fs.readFileSync(appGradlePath, "utf8");
-// Capacitor templates may already apply Kotlin using the legacy kotlin-android
-// plugin id. Applying org.jetbrains.kotlin.android again registers the same
-// Kotlin extension twice and makes Gradle configuration fail.
-const hasKotlinAndroid = /(?:org\\.jetbrains\\.kotlin\\.android|kotlin-android)/.test(appGradle);
+// Capacitor templates may already apply Kotlin with the legacy kotlin-android
+// id. Applying org.jetbrains.kotlin.android again registers the Kotlin
+// extension twice and breaks Gradle configuration.
+const hasKotlinAndroid = /(?:org\.jetbrains\.kotlin\.android|kotlin-android)/.test(appGradle);
 if (!hasKotlinAndroid) {
-  appGradle = appGradle.replace(/apply plugin:\\s*['"]com\\.android\\.application['"]/, match =>
-    match + "\\napply plugin: 'org.jetbrains.kotlin.android'"
+  appGradle = appGradle.replace(/apply plugin:\s*['"]com\.android\.application['"]/, match =>
+    match + "\napply plugin: 'org.jetbrains.kotlin.android'"
   );
 }
 if (!appGradle.includes("org.jetbrains.kotlin.plugin.compose")) {
-  appGradle = appGradle.replace(/apply plugin:\\s*['"]org\\.jetbrains\\.kotlin\\.android['"]/, match =>
-    match + "\\napply plugin: 'org.jetbrains.kotlin.plugin.compose'"
+  appGradle = appGradle.replace(/apply plugin:\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android)['"]/, match =>
+    match + "\napply plugin: 'org.jetbrains.kotlin.plugin.compose'"
   );
-  if (!appGradle.includes("org.jetbrains.kotlin.plugin.compose")) {
-    appGradle = appGradle.replace(/apply plugin:\\s*['"]kotlin-android['"]/, match =>
-      match + "\\napply plugin: 'org.jetbrains.kotlin.plugin.compose'"
-    );
-  }
 }
-if (!/compileSdk(?:Version)?\\s*(?:=)?\\s*\\d+/.test(appGradle) &&
-    !/compileSdk(?:Version)?\\s+(?:rootProject\\.|libs\\.)/.test(appGradle)) {
-  appGradle = appGradle.replace(/android\\s*\\{/, match => match + "\\n    compileSdkVersion 35");
+if (!/compileSdk(?:Version)?\s*(?:=)?\s*\d+/.test(appGradle) &&
+    !/compileSdk(?:Version)?\s+(?:rootProject\.|libs\.)/.test(appGradle)) {
+  appGradle = appGradle.replace(/android\s*\{/, match => match + "\n    compileSdkVersion 35");
 }
 if (!appGradle.includes("compose true")) {
-  appGradle = appGradle.replace(/android\\s*\\{/, match => match + "\\n    buildFeatures { compose true }");
+  appGradle = appGradle.replace(/android\s*\{/, match => match + "\n    buildFeatures { compose true }");
 }
 if (!appGradle.includes("jvmTarget")) {
-  appGradle = appGradle.replace(/android\\s*\\{/, match => match + "\\n    kotlinOptions { jvmTarget = '21' }");
+  appGradle = appGradle.replace(/android\s*\{/, match => match + "\n    kotlinOptions { jvmTarget = '21' }");
 }
 const composeDependencies = [
   "implementation platform('androidx.compose:compose-bom:2025.02.00')",

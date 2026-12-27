@@ -1,8 +1,8 @@
 {
   "operation": "disabled",
   "sourceBranch": "android-push",
-  "minNativeVersionCode": 5,
-  "maxNativeVersionCode": 5,
+  "minNativeVersionCode": 6,
+  "maxNativeVersionCode": 6,
   "rollbackReleaseTag": "",
   "releaseNotes": "The Match Android web-layer update"
 }

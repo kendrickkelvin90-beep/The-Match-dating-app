@@ -39,6 +39,7 @@ requireMatch(activity, /registerPlugin\(MatchSecureStoragePlugin\.class\)/, "Mai
 requireMatch(activity, /registerPlugin\(MatchNativeAuthPlugin\.class\)/, "MainActivity does not register native authentication.");
 requireMatch(activity, /SplashScreen\.installSplashScreen\(this\)/, "Android system splash screen is not installed.");
 requireMatch(activity, /setKeepOnScreenCondition\(\(\) -> !matchNativeBootReady\)/, "Android splash is not held until the native launch decision completes.");
+requireMatch(activity, /postDelayed\(\(\) => \{[\s\S]*?if \(!matchNativeBootReady\)/, "Android splash has no bounded fallback if the web session bridge never responds.");
 requireMatch(activity, /getWebView\(\)\.setVisibility\(View\.INVISIBLE\)/, "The website WebView is not hidden during session restoration.");
 requireMatch(activity, /completeNativeBoot\(boolean signedIn\)/, "MainActivity cannot release the splash after session routing.");
 requireMatch(nativePlugin, /public void completeBoot\(PluginCall call\)/, "Native auth plugin does not receive the completed session decision.");

@@ -109,7 +109,8 @@ public class MatchNativeAuthPlugin extends Plugin {
 
     @PluginMethod
     public void present(PluginCall call) {
-        String requestedMode = call.getString("mode", "login");
+        String requestedMode = call.getString("mode");
+        if (requestedMode == null) requestedMode = "login";
         getActivity().runOnUiThread(() -> {
             if (dialog != null && dialog.isShowing()) {
                 dialog.dismiss();
@@ -278,8 +279,8 @@ public class MatchNativeAuthPlugin extends Plugin {
     @PluginMethod
     public void setStatus(PluginCall call) {
         String message = call.getString("message", "");
-        boolean error = call.getBoolean("error", false);
-        boolean loading = call.getBoolean("loading", false);
+        boolean error = Boolean.TRUE.equals(call.getBoolean("error"));
+        boolean loading = Boolean.TRUE.equals(call.getBoolean("loading"));
         getActivity().runOnUiThread(() -> {
             setStatusText(message, error);
             if (submitButton != null) submitButton.setEnabled(!loading);

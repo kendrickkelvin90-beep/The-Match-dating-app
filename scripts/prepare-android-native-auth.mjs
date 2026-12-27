@@ -16,6 +16,9 @@ import android.util.Patterns;
 import android.view.Gravity;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -37,6 +40,8 @@ public class MatchNativeAuthPlugin extends Plugin {
     private TextView titleView;
     private Button submitButton;
     private LinearLayout confirmContainer;
+    private WebView captchaView;
+    private volatile String captchaToken = "";
     private String mode = "login";
     private int gold = Color.rgb(217, 181, 108);
     private int pink = Color.rgb(255, 60, 121);
@@ -178,7 +183,40 @@ public class MatchNativeAuthPlugin extends Plugin {
                 "newPassword");
             confirmContainer.addView(confirmField, new LinearLayout.LayoutParams(-1, dp(56)));
             content.addView(confirmContainer, new LinearLayout.LayoutParams(-1, -2));
-            addGap(content, 18);
+            addGap(content, 14);
+
+            captchaToken = "";
+            captchaView = new WebView(getContext());
+            captchaView.setBackgroundColor(Color.rgb(8, 8, 10));
+            WebSettings captchaSettings = captchaView.getSettings();
+            captchaSettings.setJavaScriptEnabled(true);
+            captchaSettings.setDomStorageEnabled(false);
+            captchaView.addJavascriptInterface(new Object() {
+                @JavascriptInterface
+                public void onToken(String token) {
+                    captchaToken = token == null ? "" : token;
+                    getActivity().runOnUiThread(() -> {
+                        if (!captchaToken.isEmpty()) setStatusText("Security verification complete.", false);
+                    });
+                }
+                @JavascriptInterface
+                public void onError() {
+                    captchaToken = "";
+                    getActivity().runOnUiThread(() -> setStatusText("Security verification could not load. Check your connection and try again.", true));
+                }
+            }, "MatchCaptcha");
+            String captchaHtml = "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
+                "<style>html,body{margin:0;background:#08080a;color:#a6abb5;font:13px sans-serif;overflow:hidden}#captcha{min-height:65px}</style>" +
+                "<script src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit' async defer></script></head>" +
+                "<body><div id='captcha'></div><script>window.matchTurnstileWidget=null;" +
+                "function mount(){if(!window.turnstile)return;try{window.matchTurnstileWidget=window.turnstile.render('#captcha'," +
+                "{sitekey:'0x4AAAAAAHB2dGDzxnm-9iPW',theme:'dark',callback:function(token){MatchCaptcha.onToken(token)}," +
+                "'expired-callback':function(){MatchCaptcha.onError()},'error-callback':function(){MatchCaptcha.onError()}})}catch(e){MatchCaptcha.onError()}}" +
+                "var timer=setInterval(function(){if(window.turnstile){clearInterval(timer);mount()}},150);setTimeout(function(){clearInterval(timer);if(!window.turnstile)MatchCaptcha.onError()},12000);" +
+                "</script></body></html>";
+            captchaView.loadDataWithBaseURL("https://match.beyondthebinarymedia.online/", captchaHtml, "text/html", "UTF-8", null);
+            content.addView(captchaView, new LinearLayout.LayoutParams(-1, dp(82)));
+            addGap(content, 10);
 
             statusView = text("", 13, pink, false);
             statusView.setGravity(Gravity.CENTER);
@@ -223,12 +261,19 @@ public class MatchNativeAuthPlugin extends Plugin {
                     confirmField.requestFocus();
                     return;
                 }
+                if (captchaToken == null || captchaToken.isEmpty()) {
+                    setStatusText("Please complete the security verification.", true);
+                    return;
+                }
                 JSObject data = new JSObject();
                 data.put("mode", mode);
                 data.put("email", email);
                 data.put("password", password);
                 data.put("confirmPassword", confirmation);
+                data.put("captchaToken", captchaToken);
+                captchaToken = "";
                 notifyListeners("submit", data);
+                if (captchaView != null) captchaView.post(() -> captchaView.evaluateJavascript("try{if(window.turnstile&&window.matchTurnstileWidget!==null)window.turnstile.reset(window.matchTurnstileWidget)}catch(e){}", null));
                 setStatusText("Please wait…", false);
                 submitButton.setEnabled(false);
             });

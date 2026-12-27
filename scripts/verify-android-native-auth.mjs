@@ -37,6 +37,15 @@ requireMatch(nativeScreen, /putInt\("age",\s*age\s*\?\:\s*0\)/, "Native sign-up 
 requireMatch(authBridge, /registerPlugin\("MatchNativeAuth"\)/, "The native authentication bridge is not registered.");
 requireMatch(activity, /registerPlugin\(MatchSecureStoragePlugin\.class\)/, "MainActivity does not register encrypted session storage.");
 requireMatch(activity, /registerPlugin\(MatchNativeAuthPlugin\.class\)/, "MainActivity does not register native authentication.");
+requireMatch(activity, /SplashScreen\\.installSplashScreen\\(this\\)/, "Android system splash screen is not installed.");
+requireMatch(activity, /setKeepOnScreenCondition\\(\\(\\) -> !matchNativeBootReady\\)/, "Android splash is not held until the native launch decision completes.");
+requireMatch(activity, /getWebView\\(\\)\\.setVisibility\\(View\\.INVISIBLE\\)/, "The website WebView is not hidden during session restoration.");
+requireMatch(activity, /completeNativeBoot\\(boolean signedIn\\)/, "MainActivity cannot release the splash after session routing.");
+requireMatch(nativePlugin, /public void completeBoot\\(PluginCall call\\)/, "Native auth plugin does not receive the completed session decision.");
+requireMatch(nativePlugin, /showOverlay\\("welcome"\\)/, "Signed-out launch does not open native Welcome.");
+requireMatch(nativePlugin, /revealWebView\\(\\)/, "Signed-in launch does not reveal the preloaded website after routing.");
+requireMatch(html, /completeBoot\\(\\{ signedIn: !!currentUser \\}\\)/, "Session restoration does not report its route decision to Android.");
+requireMatch(gradle, /core-splashscreen:1\\.0\\.1/, "AndroidX SplashScreen dependency is missing.");
 requireMatch(activity, /registerPlugin\(MatchNativePhotoPickerPlugin\.class\)/, "MainActivity does not register the existing native photo picker.");
 requireMatch(rootGradle, /compose-compiler-gradle-plugin:2\.5\.0/, "Compose compiler plugin is not aligned with the AGP 9 built-in Kotlin version.");
 requireMatch(nativePlugin, /private JSObject bundleToJson\(Bundle bundle\)[\s\S]*?json\.put\(key,\s*value\);[\s\S]*?return json;/, "Native auth payload serialization is incomplete.");
@@ -51,4 +60,4 @@ if (compileSdkDeclarations !== 1 || !/kotlin\s*\{[\s\S]*?compilerOptions\s*\{[\s
   throw new Error("Expected exactly one compileSdkVersion 35 declaration.");
 }
 
-console.log("Native auth source checks passed: secure Supabase sessions, CAPTCHA handoff, profile identity, Google exchange, email confirmation UI, moderation, onboarding resume, payload serialization, and Gradle plugin/SDK configuration.");
+console.log("Native auth and launch checks passed: encrypted sessions, splash-gated route decision, hidden preloaded WebView, native signed-out Welcome, signed-in route reveal, moderation, onboarding resume, and Gradle configuration.");

@@ -179,10 +179,8 @@ if (!activity.includes("matchBiometricPromptShown")) {
 if (!activity.includes("SplashScreen.installSplashScreen(this)")) {
   if (!activity.includes("private volatile boolean matchNativeBootReady")) {
     activity = activity.replace(
-      /public class MainActivity[^{]*\{,
-  activity = activity.replace(
-    /public class MainActivity[^{]*\{/,
-    match => match + "\n    private volatile boolean matchNativeBootReady = false;\n    private volatile boolean matchBiometricUnlocked = false;\n"
+      /public class MainActivity[^{]*\{/,
+      match => match + "\n    private volatile boolean matchNativeBootReady = false;\n    private volatile boolean matchBiometricUnlocked = false;\n"
     );
   }
   const onCreateMarker = "super.onCreate(savedInstanceState);";

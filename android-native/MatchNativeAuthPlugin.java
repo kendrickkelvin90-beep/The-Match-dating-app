@@ -115,9 +115,6 @@ public class MatchNativeAuthPlugin extends Plugin {
         removeOverlay();
         uiState = new MatchNativeAuthState();
         uiState.setMode(requestedMode);
-        uiState.setBiometricEnabled(getContext()
-            .getSharedPreferences("match_app_preferences", android.content.Context.MODE_PRIVATE)
-            .getBoolean("biometric_unlock_enabled", false));
         overlay = new ComposeView(getContext());
         MatchNativeAuthCallbacks callbacks = new MatchNativeAuthCallbacks() {
             @Override public void onSubmit(Bundle payload) {
@@ -133,11 +130,6 @@ public class MatchNativeAuthPlugin extends Plugin {
                     uiState.setMode("welcome");
                 }
                 notifyListeners("cancel", new JSObject());
-            }
-            @Override public void onBiometricPreferenceChanged(boolean enabled) {
-                getContext().getSharedPreferences("match_app_preferences", android.content.Context.MODE_PRIVATE)
-                    .edit().putBoolean("biometric_unlock_enabled", enabled).apply();
-                if (uiState != null) uiState.setBiometricEnabled(enabled);
             }
         };
         MatchNativeAuthComposeHost.attach(overlay, uiState, callbacks);

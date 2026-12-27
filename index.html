@@ -11809,8 +11809,25 @@ let matchNativeAuthListenersReady = false;
 async function prepareNativeAuthListeners() {
   if (matchNativeAuthListenersReady || !window.MATCHNativeAuth?.isAvailable?.()) return;
   matchNativeAuthListenersReady = true;
-  await window.MATCHNativeAuth.addListener("submit", payload => {
+  await window.MATCHNativeAuth.addListener("submit", async payload => {
     const mode = String(payload?.mode || "login");
+    if (mode === "profile_photos") {
+      try {
+        await window.openMatchNativePhotoPicker?.();
+        await loadMyPhotos();
+        if (hasRequiredProfilePhotos && profileDetailsAreComplete()) {
+          await window.MATCHNativeAuth.close();
+          show("discover", false);
+          status("discoverStatus", "Your profile is ready. Finding people for you…");
+          void Promise.allSettled([loadNearby(), loadStories()]);
+        } else {
+          await window.MATCHNativeAuth.setStatus({ message: "Please add at least two profile photos to continue.", error: false, loading: false });
+        }
+      } catch (photoError) {
+        await window.MATCHNativeAuth.setStatus({ message: friendly(photoError), error: true, loading: false });
+      }
+      return;
+    }
     loginMode = mode === "login";
     $("email").value = String(payload?.email || "");
     $("password").value = String(payload?.password || "");
@@ -11834,7 +11851,11 @@ async function prepareNativeAuthListeners() {
       const user = data.session.user;
       if (!(await enforceOneAccountPerDevice(user))) return;
       await showProfile(user, true);
-      await window.MATCHNativeAuth.close();
+      if (!hasRequiredProfilePhotos && profileDetailsAreComplete()) {
+        await window.MATCHNativeAuth.present({ mode: "profile_photos" });
+      } else {
+        await window.MATCHNativeAuth.close();
+      }
     } catch (error) {
       console.error("Native Google sign-in failed:", error);
       status("authStatus", friendly(error), true);
@@ -12317,7 +12338,11 @@ $("authForm").onsubmit = async e => {
 
       await showProfile(user, loginMode);
       if (window.MATCHNativeAuth?.isAvailable?.()) {
-        await window.MATCHNativeAuth.close();
+        if (!hasRequiredProfilePhotos && profileDetailsAreComplete()) {
+          await window.MATCHNativeAuth.present({ mode: "profile_photos" });
+        } else {
+          await window.MATCHNativeAuth.close();
+        }
       }
     }
   } catch (error) {

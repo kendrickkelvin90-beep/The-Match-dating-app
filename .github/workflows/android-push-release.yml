@@ -162,7 +162,12 @@ jobs:
           test "$APP_ID" = "com.beyondthebinary.match"
           test "$VERSION_NAME" = "1.0.6"
           test "$VERSION_CODE" = "7"
+          APK_MANIFEST="$("$APKANALYZER" manifest print "$APK")"
+          printf '%s' "$APK_MANIFEST" | grep -q 'android:icon="@mipmap/ic_launcher"'
+          unzip -l "$APK" | grep -q 'match_splash_icon'
+          unzip -l "$APK" | grep -q 'mipmap-anydpi-v26/ic_launcher.xml'
           unzip -p "$APK" assets/capacitor.plugins.json | grep -q 'LiveUpdatePlugin'
+          echo "APK manifest points to The Match adaptive launcher icon; branded Android 12 splash PNG and adaptive icon resources are packaged."
           test -s www/native-live-update.js
 
       - name: Upload debug preview APK

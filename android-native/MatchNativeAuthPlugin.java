@@ -143,10 +143,13 @@ public class MatchNativeAuthPlugin extends Plugin {
         String message = call.getString("message", "");
         boolean error = Boolean.TRUE.equals(call.getBoolean("error"));
         boolean loading = Boolean.TRUE.equals(call.getBoolean("loading"));
+        boolean preserveMessage = Boolean.TRUE.equals(call.getBoolean("preserveMessage"));
         getActivity().runOnUiThread(() -> {
             if (uiState != null) {
-                uiState.setStatus(message);
-                uiState.setError(error);
+                if (!preserveMessage) {
+                    uiState.setStatus(message);
+                    uiState.setError(error);
+                }
                 uiState.setLoading(loading);
             }
             call.resolve();

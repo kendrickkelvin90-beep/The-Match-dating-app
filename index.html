@@ -13650,6 +13650,9 @@ async function persistPendingRegistrationAnswers(user) {
     bio: String(answers.bio || "").trim()
   };
   if (!profilePatch.city || !profilePatch.bio || !displayName) throw new Error("Please complete your name, city and profile description.");
+  if (displayName.length > 60 || !/[\\p{L}]/u.test(displayName)) throw new Error("Please enter a valid display name.");
+  if (profilePatch.city.length > 100 || profilePatch.bio.length > 1000) throw new Error("Please check your city and profile description lengths.");
+  if (profileBioHasPhoneNumber(profilePatch.bio)) throw new Error("For your safety, phone numbers are not allowed in profile details.");
   const { error: profileError } = await db.from("profiles").upsert(profilePatch, { onConflict: "id" });
   if (profileError) throw profileError;
   const partnerPreferences = {

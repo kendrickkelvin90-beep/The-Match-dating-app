@@ -13773,8 +13773,13 @@ async function showProfile(user, restoreToDiscover = false){
 if (!(await withMatchTimeout(() => enforceMemberModeration(user), 10000, "Account status verification"))) return;
 if (currentUser?.id !== user?.id) {
   resetMatchPageMemoryCache(user?.id || null);
-  // Do not carry the previous account's photo-readiness flag into this session.
+  // Never let one account's profile details or photo readiness flash for another.
   hasRequiredProfilePhotos = false;
+  ["displayName", "age", "gender", "interest", "profilePronouns", "city", "bio"].forEach(id => {
+    const field = $(id);
+    if (field) field.value = "";
+  });
+  $("profilePhotos")?.replaceChildren();
 }
 currentUser=user;
 window.matchNativePushPendingUserId = user.id;

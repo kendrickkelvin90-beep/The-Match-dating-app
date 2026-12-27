@@ -14155,6 +14155,11 @@ appendOwnActiveBadge();
   // Release Android's native splash now; secondary verification and Nearby/Stories
   // requests continue after the first visible frame.
   window.__matchBootReady = true;
+  if (window.MATCHNativeAuth?.isAvailable?.()) {
+    void window.MATCHNativeAuth.completeBoot({ signedIn: !!currentUser }).catch(error => {
+      console.error("Native launch routing could not complete:", error);
+    });
+  }
   window.dispatchEvent(new Event("match:boot-ready"));
   $("matchSessionRestoreScreen")?.remove();
 
@@ -25221,7 +25226,12 @@ show("reset");
     else show("welcome", false);
   } finally {
     window.__matchBootReady = true;
-    window.dispatchEvent(new Event("match:boot-ready"));
+  if (window.MATCHNativeAuth?.isAvailable?.()) {
+    void window.MATCHNativeAuth.completeBoot({ signedIn: !!currentUser }).catch(error => {
+      console.error("Native launch routing could not complete:", error);
+    });
+  }
+  window.dispatchEvent(new Event("match:boot-ready"));
   }
 })();
 

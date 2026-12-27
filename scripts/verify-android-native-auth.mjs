@@ -46,8 +46,8 @@ requireMatch(styles, /windowSplashScreenBackground">#090207<\/item>/, "The Andro
 requireMatch(styles, /windowSplashScreenAnimatedIcon">@drawable\/match_splash_icon<\/item>/, "Android 12+ is not using the approved Match splash logo.");
 requireMatch(styles, /postSplashScreenTheme">@style\/AppTheme\.NoActionBar<\/item>/, "The splash does not restore the normal app theme.");
 requireMatch(activity, /WebSettings\.LOAD_DEFAULT/, "The existing WebView HTTP cache is not enabled.");
-requireMatch(authBridge, /session_restore_start[\\s\\S]*session_restore_complete/, "Session restore timing instrumentation is missing.");
-requireMatch(authBridge, /page_load[\\s\\S]*route_decision/, "Page-load and route-decision timing instrumentation is missing.");
+requireMatch(authBridge, /session_restore_start[\s\S]*session_restore_complete/, "Session restore timing instrumentation is missing.");
+requireMatch(authBridge, /page_load[\s\S]*route_decision/, "Page-load and route-decision timing instrumentation is missing.");
 requireMatch(activity, /webview_created_ms=/, "Native WebView creation timing is missing.");
 requireMatch(activity, /activity_create_ms=/, "Native process-to-activity timing is missing.");
 requireMatch(launcherScript, /file_00000000194481f48390cd96271ae5c9\.png/, "The launcher icon is not generated from the approved Match logo.");

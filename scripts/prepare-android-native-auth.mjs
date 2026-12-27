@@ -123,7 +123,7 @@ if (!activity.includes("matchBiometricPromptShown")) {
     private boolean matchBiometricPromptShown = false;
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         if (matchBiometricPromptShown) return;
         boolean enabled = getSharedPreferences("match_app_preferences", MODE_PRIVATE)
@@ -144,9 +144,9 @@ if (!activity.includes("matchBiometricPromptShown")) {
         int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG
             | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
         if (BiometricManager.from(this).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
-            getSharedPreferences("match_app_preferences", MODE_PRIVATE).edit()
-                .putBoolean("biometric_unlock_enabled", false).apply();
-            webView.setVisibility(View.VISIBLE);
+            // Fail closed: never reveal the authenticated WebView when an enabled
+            // biometric/device-credential gate cannot be satisfied.
+            finish();
             return;
         }
         BiometricPrompt prompt = new BiometricPrompt(this,
@@ -159,9 +159,8 @@ if (!activity.includes("matchBiometricPromptShown")) {
 
                 @Override
                 public void onAuthenticationError(int errorCode, CharSequence errString) {
-                    getSharedPreferences("match_app_preferences", MODE_PRIVATE).edit()
-                        .putBoolean("biometric_unlock_enabled", false).apply();
-                    webView.setVisibility(View.VISIBLE);
+                    // Cancellation and lockout must not bypass the app lock.
+                    finish();
                 }
             });
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()

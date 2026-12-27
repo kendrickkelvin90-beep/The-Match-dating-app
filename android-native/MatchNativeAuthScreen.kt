@@ -134,6 +134,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             var presentation by remember { mutableStateOf(setOf<String>()) }
             var city by remember { mutableStateOf("") }
             var bio by remember { mutableStateOf("") }
+            var enableNearby by remember { mutableStateOf(false) }
             var ageConfirmed by remember { mutableStateOf(false) }
             var safetyAccepted by remember { mutableStateOf(false) }
             var termsAccepted by remember { mutableStateOf(false) }
@@ -189,6 +190,8 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 "profile_lifestyle" -> "profile_interests"
                                 "profile_preferences" -> "profile_lifestyle"
                                 "profile_details" -> "profile_preferences"
+                                "signup_captcha" -> "profile_details"
+                                "profile_photos" -> "profile_details"
                                 else -> "welcome"
                             }
                         }) { Text("←", fontSize = 24.sp) }
@@ -206,7 +209,9 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         "profile_interests" -> 0.68f
                         "profile_lifestyle" -> 0.78f
                         "profile_preferences" -> 0.88f
-                        "profile_details" -> 0.96f
+                        "profile_details" -> 0.94f
+                        "signup_captcha" -> 1f
+                        "profile_photos" -> 1f
                         else -> 1f
                     }
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = MatchGold)
@@ -260,7 +265,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
 
                     "signup_credentials" -> {
                         ScreenTitle("Create your account", "Start with your account details.")
-                        StepLabel("STEP 1 OF 5 · ACCOUNT")
+                        StepLabel("STEP 6 OF 11 · ACCOUNT")
                         OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password · at least 8 characters") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } })
@@ -270,9 +275,8 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(displayName, { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Your name") }, singleLine = true)
                         Spacer(Modifier.height(18.dp))
-                        PrimaryAction("Continue", enabled = emailValid && passwordValid && displayName.trim().isNotEmpty()) { page = "profile_basics"; state.status = ""; state.isError = false }
+                        PrimaryAction("Continue", enabled = emailValid && passwordValid) { page = "profile_basics"; state.status = ""; state.isError = false }
                         TextButton(onClick = { page = "login" }) { Text("Already registered? Sign in") }
                         TextButton(onClick = { page = "welcome" }) { Text("Back") }
                     }
@@ -451,13 +455,14 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         listOf("Stud","Femme","Stem","Masc","Androgynous","Chapstick","Butch","Other","Prefer not to say").forEach { item -> FilterChip(selected = presentation.contains(item), onClick = { presentation = if (presentation.contains(item)) presentation - item else presentation + item }, label = { Text(item) }) }
                         OutlinedTextField(city, { city = it }, modifier = Modifier.fillMaxWidth(), label = { Text("City") }, singleLine = true)
                         OutlinedTextField(bio, { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("About you") }, minLines = 3)
+                        ConsentRow(enableNearby, { enableNearby = it }, "Enable nearby discovery using my device location (optional)")
                         PrimaryAction("Continue to account security", enabled = city.isNotBlank() && bio.isNotBlank() && languages.split(",").filter { it.isNotBlank() }.size <= 8) { page = "signup_captcha" }
                     }
 
                     "signup_captcha" -> {
                         ScreenTitle("Secure your account", "Complete the security check to finish creating your account.")
-                        StepLabel("STEP 5 OF 5 · SECURITY CHECK")
-                        Text("Your profile setup will begin immediately after your email is confirmed.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
+                        StepLabel("STEP 12 · ACCOUNT SECURITY")
+                        Text("Your profile details are saved after email confirmation. You will add profile photos when you sign in.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
                         Spacer(Modifier.height(14.dp))
                         if (!googleSetup) {
                             TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
@@ -510,6 +515,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 putStringArrayList("gender_presentation", ArrayList(presentation))
                                 putString("city", city)
                                 putString("bio", bio)
+                                putBoolean("enable_nearby_discovery", enableNearby)
                             }
                             callbacks.onSubmit(Bundle().apply {
                                 putString("mode", if (googleSetup) "google_setup" else "signup")

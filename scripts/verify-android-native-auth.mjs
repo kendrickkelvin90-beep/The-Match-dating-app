@@ -58,7 +58,7 @@ for (const stale of ["android/app/src/main/res/drawable/splash_logo.xml", "andro
 if (/applySavedLaunchTheme|MatchSplashLight|MatchSplashDark/.test(activity)) throw new Error("Obsolete alternate splash theme logic remains in MainActivity.");
 requireMatch(activity, /setKeepOnScreenCondition\(\(\) -> !matchNativeBootReady\)/, "Android splash is not held until the native launch decision completes.");
 requireMatch(activity, /postDelayed\(\(\) -> \{[\s\S]*?if \(!matchNativeBootReady\)/, "Android splash has no bounded fallback if the web session bridge never responds.");
-requireMatch(activity, /getWebView\(\)\.setVisibility\(View\.INVISIBLE\)/, "The website WebView is not hidden during session restoration.");
+requireMatch(activity, /launchWebView\.setVisibility\(View\.INVISIBLE\)/, "The website WebView is not hidden during session restoration.");
 requireMatch(activity, /completeNativeBoot\(boolean signedIn\)/, "MainActivity cannot release the splash after session routing.");
 requireMatch(nativePlugin, /public void completeBoot\(PluginCall call\)/, "Native auth plugin does not receive the completed session decision.");
 requireMatch(nativePlugin, /showOverlay\("welcome"\)/, "Signed-out launch does not open native Welcome.");

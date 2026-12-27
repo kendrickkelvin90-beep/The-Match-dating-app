@@ -23,7 +23,7 @@ requireMatch(html, /captchaToken:\s*nativeCaptchaToken/, "The existing Supabase 
 requireMatch(html, /emailRedirectTo:\s*window\.MATCHNativeAuth\?\.isAvailable\?\.\(\)\s*\?\s*"https:\/\/match\.beyondthebinarymedia\.online"\s*:\s*SITE_URL/, "Native email confirmation does not redirect to the canonical Match website.");
 requireMatch(html, /signInWithIdToken\(\{\s*provider:\s*"google",\s*token:\s*idToken\s*\}\)/, "Google Credential Manager tokens are not exchanged with Supabase.");
 requireMatch(html, /if\s*\(!loginMode\s*&&\s*!result\.data\.session\)[\s\S]*?MATCHNativeAuth\.setStatus/, "Native email-confirmation instructions are not shown in the Compose screen.");
-requireMatch(html, /display_name:\s*displayName/, "Native display name is not persisted to profiles.display_name.");
+requireMatch(html, /profilePatch\.display_name\s*=\s*displayName/, "Native display name is not persisted to profiles.display_name.");
 requireMatch(html, /profilePatch\.age\s*=\s*profileAge/, "Native age is not persisted to profiles.age.");
 requireMatch(html, /date_of_birth[\s\S]*?member_onboarding/, "The exact date of birth is not retained in private onboarding answers.");
 requireMatch(html, /window\.Capacitor\?\.isNativePlatform\?\.\(\)[\s\S]*?return false;/, "Native moderation checks do not fail closed when the moderation lookup fails.");

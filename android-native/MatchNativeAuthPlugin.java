@@ -27,6 +27,31 @@ public class MatchNativeAuthPlugin extends Plugin {
     private MatchNativeAuthState uiState;
     private boolean nativeBootCompleted = false;
 
+    @Override
+    public void load() {
+        super.load();
+        // A signed-out install has no encrypted Supabase session key. Show native
+        // Welcome immediately while the existing bundled WebView continues loading.
+        boolean hasEncryptedSession = getContext()
+            .getSharedPreferences("match_keystore_encrypted_storage", android.content.Context.MODE_PRIVATE)
+            .contains("sb-rxbdmgzmwhjnkcclyrcq-auth-token");
+        if (hasEncryptedSession) return;
+        getActivity().runOnUiThread(() -> {
+            if (nativeBootCompleted) return;
+            nativeBootCompleted = true;
+            showOverlay("welcome");
+            if (overlay != null) {
+                overlay.post(() -> {
+                    if (getActivity() instanceof MainActivity) {
+                        ((MainActivity) getActivity()).completeNativeBoot(false);
+                    }
+                });
+            } else if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).completeNativeBoot(false);
+            }
+        });
+    }
+
     @PluginMethod
     public void present(PluginCall call) {
         String requestedMode = call.getString("mode", "welcome");

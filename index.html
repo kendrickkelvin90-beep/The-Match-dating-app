@@ -11816,8 +11816,8 @@ async function prepareNativeAuthListeners() {
     $("password").value = String(payload?.password || "");
     $("confirmPassword").value = String(payload?.confirmPassword || "");
     if (!loginMode && payload?.registrationAnswers && typeof payload.registrationAnswers === "object") {
-      // Carry the native onboarding answers into the existing registration
-      // metadata path; do not bypass the existing server-side validations.
+      // Carry native identity/profile answers into the existing Supabase
+      // registration metadata path; CAPTCHA still goes through auth.signUp.
       onboardingAnswers = { ...onboardingAnswers, ...payload.registrationAnswers };
     }
     window.MATCHNativeAuthCaptchaToken = String(payload?.captchaToken || "");
@@ -12176,10 +12176,15 @@ async function enforceMemberModeration(user) {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  // A temporary read/network failure must not lock existing members out.
-  // Supabase Auth bans still prevent future sign-ins and token refreshes.
+  // The native app must fail closed when moderation cannot be verified.
+  // This prevents an unavailable moderation lookup from granting app access.
+  // Keep the existing website's established transient-error behavior unchanged.
   if (error) {
     console.warn("Member moderation status could not be checked:", error.message);
+    if (window.Capacitor?.isNativePlatform?.()) {
+      status("authStatus", "We couldn't verify your account status. Check your connection and try again.", true);
+      return false;
+    }
     return true;
   }
 
@@ -13568,8 +13573,14 @@ async function persistPendingRegistrationAnswers(user) {
   const answers = { ...pending };
   const phoneNumber = answers.phone_number || null;
   const recoveryEmail = answers.recovery_email || null;
+  const displayName = String(answers.display_name || "").trim();
+  const profileAge = Number(answers.age);
+  // Keep the exact date of birth in the member's private onboarding JSON,
+  // never in the public profiles row. The public profile stores only age.
   delete answers.phone_number;
   delete answers.recovery_email;
+  delete answers.display_name;
+  delete answers.age;
 
   const now = new Date().toISOString();
   const { error: onboardingError } = await db.from("member_onboarding").upsert({
@@ -13583,6 +13594,16 @@ async function persistPendingRegistrationAnswers(user) {
     updated_at: now
   }, { onConflict: "user_id" });
   if (onboardingError) throw onboardingError;
+
+  if (displayName || (Number.isInteger(profileAge) && profileAge >= 18)) {
+    const profilePatch = { id: user.id };
+    if (displayName) profilePatch.display_name = displayName;
+    if (Number.isInteger(profileAge) && profileAge >= 18 && profileAge <= 120) {
+      profilePatch.age = profileAge;
+    }
+    const { error: profileError } = await db.from("profiles").upsert(profilePatch, { onConflict: "id" });
+    if (profileError) throw profileError;
+  }
 
   if (phoneNumber || recoveryEmail) {
     const { error: detailsError } = await db.from("member_private_details").upsert({

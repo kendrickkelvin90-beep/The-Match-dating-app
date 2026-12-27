@@ -178,20 +178,20 @@ if (!activity.includes("matchBiometricPromptShown")) {
 
 if (!activity.includes("matchNativeBootReady")) {
   activity = activity.replace(
-    /public class MainActivity[^\\{]*\\{/,
-    match => match + "\\n    private volatile boolean matchNativeBootReady = false;\\n"
+    /public class MainActivity[^{]*\{/,
+    match => match + "\n    private volatile boolean matchNativeBootReady = false;\n"
   );
   const onCreateMarker = "super.onCreate(savedInstanceState);";
   if (!activity.includes(onCreateMarker)) throw new Error("MainActivity onCreate marker not found for splash coordination.");
   activity = activity.replace(
     onCreateMarker,
-    "SplashScreen splashScreen = SplashScreen.installSplashScreen(this);\\n        splashScreen.setKeepOnScreenCondition(() -> !matchNativeBootReady);\\n        " +
+    "SplashScreen splashScreen = SplashScreen.installSplashScreen(this);\n        splashScreen.setKeepOnScreenCondition(() -> !matchNativeBootReady);\n        " +
       onCreateMarker +
-      "\\n        if (getBridge() != null && getBridge().getWebView() != null) {\\n            getBridge().getWebView().setVisibility(View.INVISIBLE);\\n        }"
+      "\n        if (getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.INVISIBLE);\n        }"
   );
   activity = activity.replace(
-    /\\n\\s*}\\s*$/,
-    "\\n    public void completeNativeBoot(boolean signedIn) {\\n        if (signedIn && getBridge() != null && getBridge().getWebView() != null) {\\n            getBridge().getWebView().setVisibility(View.VISIBLE);\\n        }\\n        matchNativeBootReady = true;\\n    }\\n\\n    public void revealNativeWebContent() {\\n        if (getBridge() != null && getBridge().getWebView() != null) {\\n            getBridge().getWebView().setVisibility(View.VISIBLE);\\n        }\\n        matchNativeBootReady = true;\\n    }\\n}\\n"
+    /\n\s*}\s*$/,
+    "\n    public void completeNativeBoot(boolean signedIn) {\n        if (signedIn && getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n\n    public void revealNativeWebContent() {\n        if (getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n}\n"
   );
 }
 

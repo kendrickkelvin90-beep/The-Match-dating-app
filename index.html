@@ -13760,7 +13760,11 @@ bindProfileDraftPersistence();
 
 async function showProfile(user, restoreToDiscover = false){
 if (!(await enforceMemberModeration(user))) return;
-if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
+if (currentUser?.id !== user?.id) {
+  resetMatchPageMemoryCache(user?.id || null);
+  // Do not carry the previous account's photo-readiness flag into this session.
+  hasRequiredProfilePhotos = false;
+}
 currentUser=user;
 window.matchNativePushPendingUserId = user.id;
 window.matchNativePushSetUser?.(user.id);
@@ -14028,7 +14032,19 @@ appendOwnActiveBadge();
   const restoredProfileDraft = await restoreProfileDraft(user.id);
   window.matchProfileDraftNeedsSave = !savedProfileDetailsAreComplete || restoredProfileDraft;
 
-  await loadMyPhotos();
+  // Profile-photo records determine access; resolving their private media URLs is
+  // presentation work and must not hold login on a slow storage response.
+  let photoLoadTimer;
+  const photoLoadResult = await Promise.race([
+    loadMyPhotos().then(() => "loaded"),
+    new Promise(resolve => {
+      photoLoadTimer = setTimeout(() => resolve("timed-out"), 7000);
+    })
+  ]);
+  if (photoLoadTimer) clearTimeout(photoLoadTimer);
+  if (photoLoadResult === "timed-out") {
+    console.warn("Profile photo presentation is still loading; the required-photo check will finish in the background.");
+  }
   window.dispatchEvent(new Event('match:profile-loaded'));
 
   // Members can access The Match only after both requirements are met:

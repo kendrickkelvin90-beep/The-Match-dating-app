@@ -25,12 +25,12 @@ on:
         description: Lowest Android versionCode allowed to use this bundle
         required: true
         type: string
-        default: '6'
+        default: '7'
       max_native_version_code:
         description: Highest Android versionCode allowed to use this bundle
         required: true
         type: string
-        default: '6'
+        default: '7'
       rollback_release_tag:
         description: Existing live-update release tag to restore (used for rollback)
         required: false

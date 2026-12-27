@@ -67,6 +67,15 @@ jobs:
             -storepass:env MATCH_KEYSTORE_PASSWORD -alias match >/dev/null
           echo "Permanent Match Android signing key verified."
 
+      - name: Report permanent Android signing certificate fingerprints
+        env:
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keytool -list -v -keystore android/app/match-release.keystore \
+            -storepass "$MATCH_KEYSTORE_PASSWORD" -alias match |
+            grep -E 'SHA1:|SHA256:'
+
       - name: Set The Match Android release version
         run: node scripts/set-android-version.mjs
 

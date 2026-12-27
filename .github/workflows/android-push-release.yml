@@ -166,11 +166,13 @@ jobs:
           # AAPT/APK Analyzer resolves compiled resource references to numeric IDs,
           # so do not expect the source XML spelling @mipmap/ic_launcher here.
           printf '%s' "$APK_MANIFEST" | grep -q 'android:icon='
-          # Android packages compiled XML and drawable resources inside resources.arsc;
-          # they are not standalone ZIP entries. Inspect the compiled resource table.
-          APK_RESOURCES="$("$APKANALYZER" resources names "$APK")"
-          printf '%s' "$APK_RESOURCES" | grep -q 'mipmap/ic_launcher'
-          printf '%s' "$APK_RESOURCES" | grep -q 'mipmap/match_splash_icon'
+          # Inspect the APK's packaged resource paths. Adaptive icons are compiled
+          # binary XML files under res/, so verify their actual APK entries directly.
+          APK_FILES="$("$APKANALYZER" files list "$APK")"
+          printf '%s' "$APK_FILES" | grep -q '/res/mipmap-anydpi-v26/ic_launcher.xml'
+          printf '%s' "$APK_FILES" | grep -q '/res/mipmap-anydpi-v26/match_splash_icon.xml'
+          printf '%s' "$APK_FILES" | grep -q '/res/drawable-nodpi/ic_launcher_foreground.png'
+          printf '%s' "$APK_FILES" | grep -q '/res/mipmap-xxxhdpi/ic_launcher.png'
           unzip -p "$APK" assets/capacitor.plugins.json | grep -q 'LiveUpdatePlugin'
           echo "Verified launcher manifest reference, compiled Match adaptive launcher/splash resources, signing certificate and live-update bridge."
           test -s www/native-live-update.js

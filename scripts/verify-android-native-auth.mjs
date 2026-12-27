@@ -37,15 +37,6 @@ requireMatch(nativeScreen, /putInt\("age",\s*age\s*\?\:\s*0\)/, "Native sign-up 
 requireMatch(authBridge, /registerPlugin\("MatchNativeAuth"\)/, "The native authentication bridge is not registered.");
 requireMatch(activity, /registerPlugin\(MatchSecureStoragePlugin\.class\)/, "MainActivity does not register encrypted session storage.");
 requireMatch(activity, /registerPlugin\(MatchNativeAuthPlugin\.class\)/, "MainActivity does not register native authentication.");
-requireMatch(activity, /SplashScreen\\.installSplashScreen\\(this\\)/, "Android system splash screen is not installed.");
-requireMatch(activity, /setKeepOnScreenCondition\\(\\(\\) -> !matchNativeBootReady\\)/, "Android splash is not held until the native launch decision completes.");
-requireMatch(activity, /getWebView\\(\\)\\.setVisibility\\(View\\.INVISIBLE\\)/, "The website WebView is not hidden during session restoration.");
-requireMatch(activity, /completeNativeBoot\\(boolean signedIn\\)/, "MainActivity cannot release the splash after session routing.");
-requireMatch(nativePlugin, /public void completeBoot\\(PluginCall call\\)/, "Native auth plugin does not receive the completed session decision.");
-requireMatch(nativePlugin, /showOverlay\\("welcome"\\)/, "Signed-out launch does not open native Welcome.");
-requireMatch(nativePlugin, /revealWebView\\(\\)/, "Signed-in launch does not reveal the preloaded website after routing.");
-requireMatch(html, /completeBoot\\(\\{ signedIn: !!currentUser \\}\\)/, "Session restoration does not report its route decision to Android.");
-requireMatch(gradle, /core-splashscreen:1\\.0\\.1/, "AndroidX SplashScreen dependency is missing.");
 requireMatch(activity, /SplashScreen\.installSplashScreen\(this\)/, "Android system splash screen is not installed.");
 requireMatch(activity, /setKeepOnScreenCondition\(\(\) -> !matchNativeBootReady\)/, "Android splash is not held until the native launch decision completes.");
 requireMatch(activity, /getWebView\(\)\.setVisibility\(View\.INVISIBLE\)/, "The website WebView is not hidden during session restoration.");

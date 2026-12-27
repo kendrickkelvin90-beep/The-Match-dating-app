@@ -108,7 +108,7 @@ jobs:
             '    <string name="default_web_client_id" translatable="false">' + webClientId + '</string>',
             '</resources>',
             ''
-          ].join('\n');
+          ].join('\n')));
           console.log('Firebase project, Android package and Google web OAuth client ID verified.');
           NODE
 

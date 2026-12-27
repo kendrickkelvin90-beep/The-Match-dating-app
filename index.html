@@ -11810,12 +11810,36 @@ async function prepareNativeAuthListeners() {
   if (matchNativeAuthListenersReady || !window.MATCHNativeAuth?.isAvailable?.()) return;
   matchNativeAuthListenersReady = true;
   await window.MATCHNativeAuth.addListener("submit", payload => {
-    loginMode = payload?.mode !== "signup";
+    const mode = String(payload?.mode || "login");
+    loginMode = mode === "login";
     $("email").value = String(payload?.email || "");
     $("password").value = String(payload?.password || "");
     $("confirmPassword").value = String(payload?.confirmPassword || "");
+    if (!loginMode && payload?.registrationAnswers && typeof payload.registrationAnswers === "object") {
+      // Carry the native onboarding answers into the existing registration
+      // metadata path; do not bypass the existing server-side validations.
+      onboardingAnswers = { ...onboardingAnswers, ...payload.registrationAnswers };
+    }
     window.MATCHNativeAuthCaptchaToken = String(payload?.captchaToken || "");
     $("authForm").requestSubmit();
+  });
+  await window.MATCHNativeAuth.addListener("googleToken", async payload => {
+    try {
+      status("authStatus", "Verifying your Google account…");
+      const idToken = String(payload?.idToken || "");
+      if (!idToken) throw new Error("Google sign-in could not be completed. Please try again.");
+      const { data, error } = await db.auth.signInWithIdToken({ provider: "google", token: idToken });
+      if (error) throw error;
+      if (!data?.session?.user) throw new Error("Google sign-in did not return an active session. Please try again.");
+      const user = data.session.user;
+      if (!(await enforceOneAccountPerDevice(user))) return;
+      await showProfile(user, true);
+      await window.MATCHNativeAuth.close();
+    } catch (error) {
+      console.error("Native Google sign-in failed:", error);
+      status("authStatus", friendly(error), true);
+      await window.MATCHNativeAuth.setStatus({ message: friendly(error), error: true, loading: false });
+    }
   });
   await window.MATCHNativeAuth.addListener("google", () => $("googleSignIn")?.click());
   await window.MATCHNativeAuth.addListener("forgot", () => $("forgot")?.click());

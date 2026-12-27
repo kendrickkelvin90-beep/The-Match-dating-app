@@ -10208,6 +10208,13 @@ function status(id, msg, error) {
   }
 }
 function friendly(e){
+let m=e&&e.message?e.message:"Something went wrong.";
+if(/invalid login credentials/i.test(m))return"Incorrect email or password.";
+if(/email not confirmed/i.test(m))return"Please confirm your email first.";
+if(/already registered/i.test(m))return"This email is already registered. Please log in.";
+return m;
+}
+function friendlyAuthError(e){
 const m=String(e?.message || "");
 const code=String(e?.code || "");
 if(/invalid login credentials|invalid_grant/i.test(m) || code === "invalid_credentials") return "Incorrect email or password.";
@@ -11861,8 +11868,8 @@ async function prepareNativeAuthListeners() {
       }
     } catch (error) {
       console.error("Native Google sign-in failed:", error);
-      status("authStatus", friendly(error), true);
-      await window.MATCHNativeAuth.setStatus({ message: friendly(error), error: true, loading: false });
+      status("authStatus", friendlyAuthError(error), true);
+      await window.MATCHNativeAuth.setStatus({ message: friendlyAuthError(error), error: true, loading: false });
     }
   });
   await window.MATCHNativeAuth.addListener("google", () => $("googleSignIn")?.click());
@@ -12371,12 +12378,12 @@ $("authForm").onsubmit = async e => {
       appealPanel.hidden = false;
     } else {
       const oldAppealPanel = $("suspensionAppealPanel"); if (oldAppealPanel) oldAppealPanel.hidden = true;
-      status("authStatus", friendly(error), true);
+      status("authStatus", friendlyAuthError(error), true);
     }
     if (window.MATCHNativeAuth?.isAvailable?.()) {
       const nativeMessage = isRestrictedLogin
         ? "This account is restricted. Access is blocked; contact support if you need a review."
-        : friendly(error);
+        : friendlyAuthError(error);
       await window.MATCHNativeAuth.setStatus({ message: nativeMessage, error: true, loading: false });
     }
   } finally {

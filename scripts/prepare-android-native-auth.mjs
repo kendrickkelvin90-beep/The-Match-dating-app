@@ -80,7 +80,8 @@ const composeDependencies = [
   "implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'",
   "implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'",
   "implementation 'androidx.biometric:biometric:1.2.0-alpha05'",
-  "implementation 'androidx.core:core-ktx:1.15.0'"
+  "implementation 'androidx.core:core-ktx:1.15.0'",
+  "implementation 'androidx.core:core-splashscreen:1.0.1'"
 ];
 for (const dependency of composeDependencies) {
   if (!appGradle.includes(dependency)) {
@@ -111,6 +112,7 @@ if (!activity.includes("MatchNativeAuthPlugin")) {
 const biometricImports = [
   "import android.view.View;",
   "import android.webkit.WebView;",
+  "import androidx.core.splashscreen.SplashScreen;",
   "import androidx.biometric.BiometricManager;",
   "import androidx.biometric.BiometricPrompt;",
   "import androidx.core.content.ContextCompat;"
@@ -173,5 +175,25 @@ if (!activity.includes("matchBiometricPromptShown")) {
 `;
   activity = activity.replace(/\n\s*}\s*$/, "\n" + biometricCode + "\n}\n");
 }
+
+if (!activity.includes("matchNativeBootReady")) {
+  activity = activity.replace(
+    /public class MainActivity[^\\{]*\\{/,
+    match => match + "\\n    private volatile boolean matchNativeBootReady = false;\\n"
+  );
+  const onCreateMarker = "super.onCreate(savedInstanceState);";
+  if (!activity.includes(onCreateMarker)) throw new Error("MainActivity onCreate marker not found for splash coordination.");
+  activity = activity.replace(
+    onCreateMarker,
+    "SplashScreen splashScreen = SplashScreen.installSplashScreen(this);\\n        splashScreen.setKeepOnScreenCondition(() -> !matchNativeBootReady);\\n        " +
+      onCreateMarker +
+      "\\n        if (getBridge() != null && getBridge().getWebView() != null) {\\n            getBridge().getWebView().setVisibility(View.INVISIBLE);\\n        }"
+  );
+  activity = activity.replace(
+    /\\n\\s*}\\s*$/,
+    "\\n    public void completeNativeBoot(boolean signedIn) {\\n        if (signedIn && getBridge() != null && getBridge().getWebView() != null) {\\n            getBridge().getWebView().setVisibility(View.VISIBLE);\\n        }\\n        matchNativeBootReady = true;\\n    }\\n\\n    public void revealNativeWebContent() {\\n        if (getBridge() != null && getBridge().getWebView() != null) {\\n            getBridge().getWebView().setVisibility(View.VISIBLE);\\n        }\\n        matchNativeBootReady = true;\\n    }\\n}\\n"
+  );
+}
+
 fs.writeFileSync(activityPath, activity);
 console.log("Prepared The Match Compose authentication, Google Credential Manager, CAPTCHA, Keystore session bridge and optional biometric unlock.");

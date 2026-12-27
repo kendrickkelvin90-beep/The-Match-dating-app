@@ -1,0 +1,315 @@
+name: Publish The Match Android web update
+
+on:
+  push:
+    branches:
+      - android-push
+    paths:
+      - 'live-updates/publish-request.json'
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Publish a new web bundle or roll back to an earlier release
+        required: true
+        type: choice
+        options:
+          - publish
+          - rollback
+        default: publish
+      source_branch:
+        description: Branch containing the web app to publish (used for publish)
+        required: true
+        type: string
+        default: android-push
+      min_native_version_code:
+        description: Lowest Android versionCode allowed to use this bundle
+        required: true
+        type: string
+        default: '5'
+      max_native_version_code:
+        description: Highest Android versionCode allowed to use this bundle
+        required: true
+        type: string
+        default: '5'
+      rollback_release_tag:
+        description: Existing live-update release tag to restore (used for rollback)
+        required: false
+        type: string
+        default: ''
+      release_notes:
+        description: Short description of this web update
+        required: false
+        type: string
+        default: 'The Match Android web-layer update'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: the-match-android-live-update
+  cancel-in-progress: false
+
+jobs:
+  publish-or-rollback:
+    name: Publish or roll back a signed web bundle (no APK build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the Android updater branch
+        uses: actions/checkout@v4
+        with:
+          ref: android-push
+          path: updater
+
+      - name: Resolve publish request
+        id: request
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_OPERATION: ${{ inputs.operation }}
+          INPUT_SOURCE_BRANCH: ${{ inputs.source_branch }}
+          INPUT_MIN_NATIVE_VERSION_CODE: ${{ inputs.min_native_version_code }}
+          INPUT_MAX_NATIVE_VERSION_CODE: ${{ inputs.max_native_version_code }}
+          INPUT_ROLLBACK_RELEASE_TAG: ${{ inputs.rollback_release_tag }}
+          INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            {
+              echo "operation=$INPUT_OPERATION"
+              echo "source_branch=$INPUT_SOURCE_BRANCH"
+              echo "min_native_version_code=$INPUT_MIN_NATIVE_VERSION_CODE"
+              echo "max_native_version_code=$INPUT_MAX_NATIVE_VERSION_CODE"
+              echo "rollback_release_tag=$INPUT_ROLLBACK_RELEASE_TAG"
+              echo "release_notes=$INPUT_RELEASE_NOTES"
+            } >> "$GITHUB_OUTPUT"
+          else
+            jq -r '
+              "operation=" + (.operation // "disabled"),
+              "source_branch=" + (.sourceBranch // "android-push"),
+              "min_native_version_code=" + ((.minNativeVersionCode // 5) | tostring),
+              "max_native_version_code=" + ((.maxNativeVersionCode // 5) | tostring),
+              "rollback_release_tag=" + (.rollbackReleaseTag // ""),
+              "release_notes=" + (.releaseNotes // "The Match Android web-layer update")
+            ' updater/live-updates/publish-request.json >> "$GITHUB_OUTPUT"
+          fi
+          case "$(sed -n 's/^operation=//p' "$GITHUB_OUTPUT" | tail -n 1)" in
+            publish|rollback|disabled) ;;
+            *) echo "::error::Request operation must be publish, rollback or disabled."; exit 1 ;;
+          esac
+
+      - name: Skip because no web update was requested
+        if: steps.request.outputs.operation == 'disabled'
+        run: echo "No live update requested. Change live-updates/publish-request.json to publish or rollback when ready."
+
+      - name: Check out the selected web source branch
+        if: steps.request.outputs.operation == 'publish'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.request.outputs.source_branch }}
+          path: source
+
+      - name: Set up Node.js 24
+        if: steps.request.outputs.operation == 'publish'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install web and native bridge build dependencies
+        if: steps.request.outputs.operation == 'publish'
+        working-directory: source
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund \
+            esbuild@^0.27.2 \
+            @capacitor/core@^9.2.0 \
+            @capacitor/app@^9.0.2 \
+            @capacitor/push-notifications@^9.0.2 \
+            @capacitor/local-notifications@^9.0.1 \
+            @capacitor/splash-screen@^9.0.2 \
+            @capacitor/status-bar@^9.0.2 \
+            @capawesome/capacitor-live-update@^9.1.0
+
+      - name: Add the exact native bridges shipped in the APK
+        if: steps.request.outputs.operation == 'publish'
+        run: |
+          set -euo pipefail
+          mkdir -p source/src source/scripts
+          cp updater/src/native-secure-storage.js source/src/
+          cp updater/src/native-auth.js source/src/
+          cp updater/src/native-photo-picker.js source/src/
+          cp updater/src/native-push.js source/src/
+          cp updater/src/native-live-update.js source/src/
+          cp updater/scripts/build-native-push.mjs source/scripts/
+
+      - name: Build the selected branch as an Android web bundle
+        if: steps.request.outputs.operation == 'publish'
+        working-directory: source
+        run: |
+          set -euo pipefail
+          node copy-web.js
+          node scripts/build-native-push.mjs
+          test -s www/index.html
+          test -s www/native-live-update.js
+          mkdir -p "$RUNNER_TEMP/match-live-update"
+          (cd www && zip -X -qr "$RUNNER_TEMP/match-live-update/web-bundle.zip" .)
+
+      - name: Sign the web bundle and its compatibility manifest
+        if: steps.request.outputs.operation == 'publish'
+        env:
+          MATCH_LIVE_UPDATE_PRIVATE_KEY: ${{ secrets.MATCH_LIVE_UPDATE_PRIVATE_KEY }}
+          MIN_NATIVE_VERSION_CODE: ${{ steps.request.outputs.min_native_version_code }}
+          MAX_NATIVE_VERSION_CODE: ${{ steps.request.outputs.max_native_version_code }}
+          SOURCE_BRANCH: ${{ steps.request.outputs.source_branch }}
+          RELEASE_NOTES: ${{ steps.request.outputs.release_notes }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MATCH_LIVE_UPDATE_PRIVATE_KEY:-}" ]; then
+            echo "::error::Add the repository Actions secret MATCH_LIVE_UPDATE_PRIVATE_KEY before publishing."
+            exit 1
+          fi
+          [[ "$MIN_NATIVE_VERSION_CODE" =~ ^[0-9]+$ ]]
+          [[ "$MAX_NATIVE_VERSION_CODE" =~ ^[0-9]+$ ]]
+          if [ "$MIN_NATIVE_VERSION_CODE" -gt "$MAX_NATIVE_VERSION_CODE" ]; then
+            echo "::error::Minimum native versionCode cannot exceed maximum native versionCode."
+            exit 1
+          fi
+          KEY_FILE="$RUNNER_TEMP/match-live-update-private.pem"
+          printf '%s\n' "$MATCH_LIVE_UPDATE_PRIVATE_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          openssl pkey -in "$KEY_FILE" -pubout -out "$RUNNER_TEMP/derived-public.pem"
+          diff -u updater/keys/live-update-public.pem "$RUNNER_TEMP/derived-public.pem"
+          ZIP="$RUNNER_TEMP/match-live-update/web-bundle.zip"
+          openssl dgst -sha256 -sign "$KEY_FILE" -out "$RUNNER_TEMP/bundle-signature.bin" "$ZIP"
+          CHECKSUM="$(sha256sum "$ZIP" | awk '{print $1}')"
+          SIGNATURE="$(base64 -w0 "$RUNNER_TEMP/bundle-signature.bin")"
+          BUNDLE_ID="match-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          RELEASE_TAG="match-web-update-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          SOURCE_SHA="$(git -C source rev-parse HEAD)"
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/the-match-web-bundle.zip"
+          jq -n \
+            --arg bundleId "$BUNDLE_ID" \
+            --arg packageId "com.beyondthebinary.match" \
+            --arg downloadUrl "$DOWNLOAD_URL" \
+            --arg checksum "$CHECKSUM" \
+            --arg signature "$SIGNATURE" \
+            --arg sourceBranch "$SOURCE_BRANCH" \
+            --arg sourceSha "$SOURCE_SHA" \
+            --arg releaseTag "$RELEASE_TAG" \
+            --arg notes "$RELEASE_NOTES" \
+            --arg publishedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --argjson minNativeVersionCode "$MIN_NATIVE_VERSION_CODE" \
+            --argjson maxNativeVersionCode "$MAX_NATIVE_VERSION_CODE" \
+            '{schemaVersion:1,enabled:true,bundleId:$bundleId,packageId:$packageId,downloadUrl:$downloadUrl,artifactType:"zip",checksum:$checksum,signature:$signature,minNativeVersionCode:$minNativeVersionCode,maxNativeVersionCode:$maxNativeVersionCode,sourceBranch:$sourceBranch,sourceSha:$sourceSha,releaseTag:$releaseTag,notes:$notes,publishedAt:$publishedAt}' \
+            > "$RUNNER_TEMP/match-live-update/manifest-unsigned.json"
+          jq -cS . "$RUNNER_TEMP/match-live-update/manifest-unsigned.json" | tr -d '\n' > "$RUNNER_TEMP/match-live-update/manifest-canonical.json"
+          openssl dgst -sha256 -sign "$KEY_FILE" \
+            -out "$RUNNER_TEMP/match-live-update/manifest-signature.bin" \
+            "$RUNNER_TEMP/match-live-update/manifest-canonical.json"
+          MANIFEST_SIGNATURE="$(base64 -w0 "$RUNNER_TEMP/match-live-update/manifest-signature.bin")"
+          jq --arg manifestSignature "$MANIFEST_SIGNATURE" \
+            '. + {manifestSignature:$manifestSignature}' \
+            "$RUNNER_TEMP/match-live-update/manifest-unsigned.json" \
+            > "$RUNNER_TEMP/match-live-update/manifest.json"
+          gh release create "$RELEASE_TAG" \
+            "$ZIP#the-match-web-bundle.zip" \
+            "$RUNNER_TEMP/match-live-update/manifest.json#manifest.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_SHA" \
+            --title "$RELEASE_TAG" \
+            --notes "$RELEASE_NOTES"
+          cp "$RUNNER_TEMP/match-live-update/manifest.json" updater/live-updates/latest.json
+          git -C updater config user.name "github-actions[bot]"
+          git -C updater config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C updater add live-updates/latest.json
+          git -C updater commit -m "Publish Android web update $BUNDLE_ID"
+          git -C updater push origin HEAD:android-push
+          {
+            echo "## The Match Android web update published"
+            echo "- Bundle: $BUNDLE_ID"
+            echo "- Source: $SOURCE_BRANCH ($SOURCE_SHA)"
+            echo "- Native versionCode range: $MIN_NATIVE_VERSION_CODE–$MAX_NATIVE_VERSION_CODE"
+            echo "- Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG"
+            echo "- No APK was built."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Download the selected previous release manifest
+        if: steps.request.outputs.operation == 'rollback'
+        env:
+          ROLLBACK_RELEASE_TAG: ${{ steps.request.outputs.rollback_release_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ROLLBACK_RELEASE_TAG:-}" ]; then
+            echo "::error::Enter the earlier live-update release tag to roll back to."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/match-rollback"
+          gh release download "$ROLLBACK_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern manifest.json --dir "$RUNNER_TEMP/match-rollback"
+          test -s "$RUNNER_TEMP/match-rollback/manifest.json"
+          jq -e '.schemaVersion == 1 and .packageId == "com.beyondthebinary.match" and .enabled == true and (.manifestSignature | length > 100)' \
+            "$RUNNER_TEMP/match-rollback/manifest.json" >/dev/null
+          jq 'del(.manifestSignature)' "$RUNNER_TEMP/match-rollback/manifest.json" > "$RUNNER_TEMP/match-rollback/manifest-unsigned.json"
+          jq -cS . "$RUNNER_TEMP/match-rollback/manifest-unsigned.json" | tr -d '\n' > "$RUNNER_TEMP/match-rollback/manifest-canonical.json"
+          jq -r '.manifestSignature' "$RUNNER_TEMP/match-rollback/manifest.json" | base64 -d > "$RUNNER_TEMP/match-rollback/manifest-signature.bin"
+          openssl dgst -sha256 -verify updater/keys/live-update-public.pem \
+            -signature "$RUNNER_TEMP/match-rollback/manifest-signature.bin" \
+            "$RUNNER_TEMP/match-rollback/manifest-canonical.json"
+
+      - name: Re-sign and publish the restored release pointer
+        if: steps.request.outputs.operation == 'rollback'
+        env:
+          MATCH_LIVE_UPDATE_PRIVATE_KEY: ${{ secrets.MATCH_LIVE_UPDATE_PRIVATE_KEY }}
+          MIN_NATIVE_VERSION_CODE: ${{ steps.request.outputs.min_native_version_code }}
+          MAX_NATIVE_VERSION_CODE: ${{ steps.request.outputs.max_native_version_code }}
+          ROLLBACK_RELEASE_TAG: ${{ steps.request.outputs.rollback_release_tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MATCH_LIVE_UPDATE_PRIVATE_KEY:-}" ]; then
+            echo "::error::Add the repository Actions secret MATCH_LIVE_UPDATE_PRIVATE_KEY before publishing a rollback."
+            exit 1
+          fi
+          [[ "$MIN_NATIVE_VERSION_CODE" =~ ^[0-9]+$ ]]
+          [[ "$MAX_NATIVE_VERSION_CODE" =~ ^[0-9]+$ ]]
+          if [ "$MIN_NATIVE_VERSION_CODE" -gt "$MAX_NATIVE_VERSION_CODE" ]; then
+            echo "::error::Minimum native versionCode cannot exceed maximum native versionCode."
+            exit 1
+          fi
+          KEY_FILE="$RUNNER_TEMP/match-live-update-private.pem"
+          printf '%s\n' "$MATCH_LIVE_UPDATE_PRIVATE_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          openssl pkey -in "$KEY_FILE" -pubout -out "$RUNNER_TEMP/derived-public.pem"
+          diff -u updater/keys/live-update-public.pem "$RUNNER_TEMP/derived-public.pem"
+          OLD_BUNDLE_ID="$(jq -r '.bundleId' "$RUNNER_TEMP/match-rollback/manifest-unsigned.json")"
+          NEW_BUNDLE_ID="rollback-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          jq \
+            --arg bundleId "$NEW_BUNDLE_ID" \
+            --arg rollbackFrom "$OLD_BUNDLE_ID" \
+            --argjson minNativeVersionCode "$MIN_NATIVE_VERSION_CODE" \
+            --argjson maxNativeVersionCode "$MAX_NATIVE_VERSION_CODE" \
+            '.bundleId=$bundleId | .rollbackFrom=$rollbackFrom | .minNativeVersionCode=$minNativeVersionCode | .maxNativeVersionCode=$maxNativeVersionCode | .publishedAt=(now|todate)' \
+            "$RUNNER_TEMP/match-rollback/manifest-unsigned.json" \
+            > "$RUNNER_TEMP/match-rollback/manifest-rollback-unsigned.json"
+          jq -cS . "$RUNNER_TEMP/match-rollback/manifest-rollback-unsigned.json" | tr -d '\n' > "$RUNNER_TEMP/match-rollback/manifest-rollback-canonical.json"
+          openssl dgst -sha256 -sign "$KEY_FILE" \
+            -out "$RUNNER_TEMP/match-rollback/manifest-rollback-signature.bin" \
+            "$RUNNER_TEMP/match-rollback/manifest-rollback-canonical.json"
+          MANIFEST_SIGNATURE="$(base64 -w0 "$RUNNER_TEMP/match-rollback/manifest-rollback-signature.bin")"
+          jq --arg manifestSignature "$MANIFEST_SIGNATURE" \
+            '. + {manifestSignature:$manifestSignature}' \
+            "$RUNNER_TEMP/match-rollback/manifest-rollback-unsigned.json" \
+            > updater/live-updates/latest.json
+          git -C updater config user.name "github-actions[bot]"
+          git -C updater config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C updater add live-updates/latest.json
+          git -C updater commit -m "Roll back Android web update to $ROLLBACK_RELEASE_TAG"
+          git -C updater push origin HEAD:android-push
+          {
+            echo "## The Match Android web update rolled back"
+            echo "- Restored release: $ROLLBACK_RELEASE_TAG"
+            echo "- New local bundle ID: $NEW_BUNDLE_ID"
+            echo "- Native versionCode range: $MIN_NATIVE_VERSION_CODE–$MAX_NATIVE_VERSION_CODE"
+            echo "- Devices download it in the background and activate it at their next launch."
+            echo "- No APK was built."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -10,10 +10,10 @@ const nameMatches = gradle.match(/versionName\s+["'][^"']+["']/g) ?? [];
 if (codeMatches.length !== 1 || nameMatches.length !== 1) {
   throw new Error(`Expected exactly one Android versionCode and versionName; found ${codeMatches.length} and ${nameMatches.length}.`);
 }
-gradle = gradle.replace(/versionCode\s+\d+/, "versionCode 4");
-gradle = gradle.replace(/versionName\s+["'][^"']+["']/, 'versionName "1.0.3"');
+gradle = gradle.replace(/versionCode\s+\d+/, "versionCode 5");
+gradle = gradle.replace(/versionName\s+["'][^"']+["']/, 'versionName "1.0.4"');
 fs.writeFileSync(gradlePath, gradle);
-if (!/versionCode\s+4\b/.test(gradle) || !/versionName\s+"1\.0\.3"/.test(gradle)) {
+if (!/versionCode\s+5\b/.test(gradle) || !/versionName\s+"1\.0\.4"/.test(gradle)) {
   throw new Error("Android version update verification failed.");
 }
-console.log("Verified The Match Android versionName 1.0.3 and versionCode 4.");
+console.log("Verified The Match Android versionName 1.0.4 and versionCode 5.");

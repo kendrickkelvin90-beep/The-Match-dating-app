@@ -7036,7 +7036,7 @@ body.light-theme #profileList .tm-discover-skeleton-copy i,body.light-theme #pro
       <div class="profile-home-identity-copy"><h3 id="profileHomeName">Your profile</h3><p id="profileHomeMeta">Your Match account</p></div>
       <span class="profile-home-status" id="profileHomePresence" data-online="false"><span class="profile-home-presence-dot" aria-hidden="true"></span><span class="profile-home-presence-label">Offline</span></span>
     </div>
-    <button type="button" id="addPhotoFromProfileHome" class="profile-home-photo-prompt" onclick="document.getElementById('photoFiles')?.click()" hidden>＋ Add a photo <small>A photo helps members recognise you</small></button>
+    <button type="button" id="addPhotoFromProfileHome" class="profile-home-photo-prompt" onclick="window.openMatchNativePhotoPicker?.()" hidden>＋ Add a photo <small>A photo helps members recognise you</small></button>
     <p class="profile-home-intro">Your profile, your way. Manage your details whenever you need to.</p>
     <button type="button" class="profile-home-action profile-home-action-primary" id="shareMyProfile"><span class="profile-home-action-icon">↗</span><span><strong>Share Profile</strong><small>Share your public profile with anyone</small></span><span class="profile-home-chevron">›</span></button>
     <button type="button" class="profile-home-action" id="disableProfileSharing" hidden><span class="profile-home-action-icon">⊘</span><span><strong>Turn off profile sharing</strong><small>Make your shared profile link unavailable</small></span><span class="profile-home-chevron">›</span></button>
@@ -23612,7 +23612,12 @@ del.setAttribute("aria-label", "Delete photo");
 
       const openPicker=()=>{
         const picker=$("photoFiles");
-        if(picker && !picker.disabled) picker.click();
+        if(!picker || picker.disabled) return;
+        if(window.MATCHNativePhotoPicker?.isAvailable?.()) {
+          void window.openMatchNativePhotoPicker?.();
+        } else {
+          picker.click();
+        }
       };
 
       add.onclick=openPicker;
@@ -23638,14 +23643,56 @@ del.setAttribute("aria-label", "Delete photo");
 }
 
 
-async function uploadSelectedPhotos(){
+async function openMatchNativePhotoPicker(){
+  const nativePicker = window.MATCHNativePhotoPicker;
+  if(!nativePicker?.isAvailable?.()) {
+    $("photoFiles")?.click();
+    return;
+  }
+  if(!currentUser) {
+    status("photoStatus","Please sign in first.",true);
+    return;
+  }
+  try {
+    const {data:existing,error}=await db.from("profile_photos")
+      .select("id").eq("user_id",currentUser.id);
+    if(error) throw error;
+    const remaining = Math.max(0, 7 - (existing?.length || 0));
+    if(!remaining) {
+      status("photoStatus","You can add up to 7 profile photos.",true);
+      return;
+    }
+    status("photoStatus","Choose photos from your device…");
+    const result = await nativePicker.pickPhotos({maxItems:remaining});
+    const items = Array.isArray(result?.items) ? result.items : [];
+    if(!items.length) {
+      status("photoStatus","");
+      return;
+    }
+    const files = items.map((item,index) => {
+      const binary = atob(String(item.base64 || ""));
+      const bytes = new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+      return new File([bytes], String(item.name || ("profile-photo-"+(index+1)+".jpg")), {
+        type:String(item.mimeType || "image/jpeg")
+      });
+    });
+    await uploadSelectedPhotos(files);
+  } catch(error) {
+    console.error("Native profile photo picker failed:",error);
+    status("photoStatus",friendly(error),true);
+  }
+}
+window.openMatchNativePhotoPicker = openMatchNativePhotoPicker;
+
+async function uploadSelectedPhotos(selectedFiles){
   if(!currentUser){
     status("photoStatus","Please sign in first.",true);
     return;
   }
 
   const input=$("photoFiles");
-  const files=Array.from(input.files||[]);
+  const files=Array.isArray(selectedFiles) ? selectedFiles : Array.from(input.files||[]);
 
   if(!files.length)return;
 

@@ -25,12 +25,12 @@ on:
         description: Lowest Android versionCode allowed to use this bundle
         required: true
         type: string
-        default: '5'
+        default: '6'
       max_native_version_code:
         description: Highest Android versionCode allowed to use this bundle
         required: true
         type: string
-        default: '5'
+        default: '6'
       rollback_release_tag:
         description: Existing live-update release tag to restore (used for rollback)
         required: false
@@ -85,8 +85,8 @@ jobs:
             jq -r '
               "operation=" + (.operation // "disabled"),
               "source_branch=" + (.sourceBranch // "android-push"),
-              "min_native_version_code=" + ((.minNativeVersionCode // 5) | tostring),
-              "max_native_version_code=" + ((.maxNativeVersionCode // 5) | tostring),
+              "min_native_version_code=" + ((.minNativeVersionCode // 6) | tostring),
+              "max_native_version_code=" + ((.maxNativeVersionCode // 6) | tostring),
               "rollback_release_tag=" + (.rollbackReleaseTag // ""),
               "release_notes=" + (.releaseNotes // "The Match Android web-layer update")
             ' updater/live-updates/publish-request.json >> "$GITHUB_OUTPUT"

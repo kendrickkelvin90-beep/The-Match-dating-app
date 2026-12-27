@@ -13926,17 +13926,25 @@ let fallback="Member";
 $("greeting").textContent="Welcome! ❤️";
 // Show the signed-in member's own active Special Profile Badge on My Profile.
 // This is display-only: it never purchases, consumes, or changes inventory.
+let ownActiveBadgeAvailable = false;
+const appendOwnActiveBadge = () => {
+  if (!ownActiveBadgeAvailable || currentUser?.id !== user.id) return;
+  const greeting = $("greeting");
+  if (!greeting || greeting.querySelector(".tm-own-special-profile-badge")) return;
+  const ownSpecialBadge = document.createElement("span");
+  ownSpecialBadge.className = "tm-special-profile-badge tm-own-special-profile-badge";
+  ownSpecialBadge.textContent = " SPECIAL";
+  ownSpecialBadge.title = "Your active Special Profile Badge";
+  ownSpecialBadge.setAttribute("aria-label", "Your active Special Profile Badge");
+  greeting.appendChild(ownSpecialBadge);
+};
 void db.rpc("get_active_profile_badge_ids", { p_user_ids: [user.id] })
   .then(({ data: ownActiveBadgeRows, error: ownActiveBadgeError }) => {
     if (ownActiveBadgeError) {
       console.warn("Your Special Profile Badge status could not be loaded:", ownActiveBadgeError);
-    } else if ((ownActiveBadgeRows || []).some(row => row.user_id === user.id) && currentUser?.id === user.id) {
-      const ownSpecialBadge = document.createElement("span");
-      ownSpecialBadge.className = "tm-special-profile-badge tm-own-special-profile-badge";
-      ownSpecialBadge.textContent = " SPECIAL";
-      ownSpecialBadge.title = "Your active Special Profile Badge";
-      ownSpecialBadge.setAttribute("aria-label", "Your active Special Profile Badge");
-      $("greeting").appendChild(ownSpecialBadge);
+    } else {
+      ownActiveBadgeAvailable = (ownActiveBadgeRows || []).some(row => row.user_id === user.id);
+      appendOwnActiveBadge();
     }
   })
   .catch(badgeError => console.warn("Your Special Profile Badge status could not be loaded:", badgeError));
@@ -14007,7 +14015,8 @@ status("profileStatus","Your profile is loaded. Check your details and save when
   }
 }
 }catch(e){status("profileStatus","Could not load profile: "+friendly(e),true);}
-  
+appendOwnActiveBadge();
+
   try {
     await loadMyDatingDetails();
   } catch (datingDetailsError) {

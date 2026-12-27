@@ -13,7 +13,7 @@ if (codeMatches.length !== 1 || nameMatches.length !== 1) {
 gradle = gradle.replace(/versionCode\s+\d+/, "versionCode 6");
 gradle = gradle.replace(/versionName\s+["'][^"']+["']/, 'versionName "1.0.5"');
 fs.writeFileSync(gradlePath, gradle);
-if (!/versionCode\s+5\b/.test(gradle) || !/versionName\s+"1\.0\.4"/.test(gradle)) {
+if (!/versionCode\s+6\b/.test(gradle) || !/versionName\s+"1\.0\.5"/.test(gradle)) {
   throw new Error("Android version update verification failed.");
 }
-console.log("Verified The Match Android versionName 1.0.4 and versionCode 6.");
+console.log("Verified The Match Android versionName 1.0.5 and versionCode 6.");

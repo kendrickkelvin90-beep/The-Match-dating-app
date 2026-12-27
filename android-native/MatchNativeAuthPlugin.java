@@ -1,7 +1,9 @@
 package com.beyondthebinary.match;
 
 import android.os.Bundle;
+import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebView;
 import androidx.compose.ui.platform.ComposeView;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
@@ -23,55 +25,79 @@ import java.util.concurrent.Executor;
 public class MatchNativeAuthPlugin extends Plugin {
     private ComposeView overlay;
     private MatchNativeAuthState uiState;
+    private boolean nativeBootCompleted = false;
 
     @PluginMethod
     public void present(PluginCall call) {
         String requestedMode = call.getString("mode", "welcome");
         getActivity().runOnUiThread(() -> {
-            removeOverlay();
-            uiState = new MatchNativeAuthState();
-            uiState.setMode(requestedMode);
-            uiState.setBiometricEnabled(getContext()
-                .getSharedPreferences("match_app_preferences", android.content.Context.MODE_PRIVATE)
-                .getBoolean("biometric_unlock_enabled", false));
-
-            overlay = new ComposeView(getContext());
-            MatchNativeAuthCallbacks callbacks = new MatchNativeAuthCallbacks() {
-                @Override
-                public void onSubmit(Bundle payload) {
-                    notifyListeners("submit", bundleToJson(payload));
-                }
-
-                @Override
-                public void onGoogle() {
-                    startGoogleCredentialFlow();
-                }
-
-                @Override
-                public void onForgot() {
-                    notifyListeners("forgot", new JSObject());
-                }
-
-                @Override
-                public void onCancel() {
-                    notifyListeners("cancel", new JSObject());
-                    removeOverlay();
-                }
-
-                @Override
-                public void onBiometricPreferenceChanged(boolean enabled) {
-                    getContext().getSharedPreferences("match_app_preferences", android.content.Context.MODE_PRIVATE)
-                        .edit().putBoolean("biometric_unlock_enabled", enabled).apply();
-                    if (uiState != null) uiState.setBiometricEnabled(enabled);
-                }
-            };
-            MatchNativeAuthComposeHost.attach(overlay, uiState, callbacks);
-            getActivity().addContentView(overlay, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            ));
+            showOverlay(requestedMode);
             call.resolve();
         });
+    }
+
+    @PluginMethod
+    public void completeBoot(PluginCall call) {
+        boolean signedIn = Boolean.TRUE.equals(call.getBoolean("signedIn"));
+        getActivity().runOnUiThread(() -> {
+            if (!nativeBootCompleted) {
+                nativeBootCompleted = true;
+                if (signedIn) {
+                    removeOverlay();
+                    revealWebView();
+                } else {
+                    showOverlay("welcome");
+                    if (overlay != null) {
+                        overlay.post(() -> {
+                            if (getActivity() instanceof MainActivity) {
+                                ((MainActivity) getActivity()).completeNativeBoot(false);
+                            }
+                        });
+                    } else if (getActivity() instanceof MainActivity) {
+                        ((MainActivity) getActivity()).completeNativeBoot(false);
+                    }
+                }
+            } else if (signedIn) {
+                removeOverlay();
+                revealWebView();
+            }
+            call.resolve();
+        });
+    }
+
+    private void showOverlay(String requestedMode) {
+        removeOverlay();
+        uiState = new MatchNativeAuthState();
+        uiState.setMode(requestedMode);
+        uiState.setBiometricEnabled(getContext()
+            .getSharedPreferences("match_app_preferences", android.content.Context.MODE_PRIVATE)
+            .getBoolean("biometric_unlock_enabled", false));
+        overlay = new ComposeView(getContext());
+        MatchNativeAuthCallbacks callbacks = new MatchNativeAuthCallbacks() {
+            @Override public void onSubmit(Bundle payload) {
+                notifyListeners("submit", bundleToJson(payload));
+            }
+            @Override public void onGoogle() { startGoogleCredentialFlow(); }
+            @Override public void onForgot() { notifyListeners("forgot", new JSObject()); }
+            @Override public void onCancel() {
+                if (uiState != null) {
+                    uiState.setStatus("");
+                    uiState.setError(false);
+                    uiState.setLoading(false);
+                    uiState.setMode("welcome");
+                }
+                notifyListeners("cancel", new JSObject());
+            }
+            @Override public void onBiometricPreferenceChanged(boolean enabled) {
+                getContext().getSharedPreferences("match_app_preferences", android.content.Context.MODE_PRIVATE)
+                    .edit().putBoolean("biometric_unlock_enabled", enabled).apply();
+                if (uiState != null) uiState.setBiometricEnabled(enabled);
+            }
+        };
+        MatchNativeAuthComposeHost.attach(overlay, uiState, callbacks);
+        getActivity().addContentView(overlay, new ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ));
     }
 
     @PluginMethod
@@ -93,8 +119,17 @@ public class MatchNativeAuthPlugin extends Plugin {
     public void close(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             removeOverlay();
+            if (nativeBootCompleted) revealWebView();
             call.resolve();
         });
+    }
+
+    private void revealWebView() {
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).revealNativeWebContent();
+        } else if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setVisibility(View.VISIBLE);
+        }
     }
 
     private void removeOverlay() {
@@ -110,11 +145,8 @@ public class MatchNativeAuthPlugin extends Plugin {
         JSObject json = new JSObject();
         for (String key : bundle.keySet()) {
             Object value = bundle.get(key);
-            if (value instanceof Bundle) {
-                json.put(key, bundleToJson((Bundle) value));
-            } else {
-                json.put(key, value);
-            }
+            if (value instanceof Bundle) json.put(key, bundleToJson((Bundle) value));
+            else json.put(key, value);
         }
         return json;
     }
@@ -131,26 +163,18 @@ public class MatchNativeAuthPlugin extends Plugin {
                 .setServerClientId(serverClientId)
                 .setAutoSelectEnabled(false)
                 .build();
-            GetCredentialRequest request = new GetCredentialRequest.Builder()
-                .addCredentialOption(googleOption)
-                .build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(googleOption).build();
             CredentialManager manager = CredentialManager.create(getContext());
             Executor executor = getActivity().getMainExecutor();
-            manager.getCredentialAsync(
-                getActivity(),
-                request,
-                null,
-                executor,
+            manager.getCredentialAsync(getActivity(), request, null, executor,
                 new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
-                    @Override
-                    public void onResult(GetCredentialResponse response) {
+                    @Override public void onResult(GetCredentialResponse response) {
                         Credential credential = response.getCredential();
                         if (credential instanceof CustomCredential &&
                             GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
                             try {
                                 GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(
-                                    ((CustomCredential) credential).getData()
-                                );
+                                    ((CustomCredential) credential).getData());
                                 JSObject token = new JSObject();
                                 token.put("idToken", google.getIdToken());
                                 notifyListeners("googleToken", token);
@@ -158,23 +182,12 @@ public class MatchNativeAuthPlugin extends Plugin {
                                     uiState.setLoading(false);
                                     uiState.setStatus("Verifying your Google account…");
                                 }
-                            } catch (Exception error) {
-                                showGoogleError();
-                            }
-                        } else {
-                            showGoogleError();
-                        }
+                            } catch (Exception error) { showGoogleError(); }
+                        } else showGoogleError();
                     }
-
-                    @Override
-                    public void onError(GetCredentialException error) {
-                        showGoogleError();
-                    }
-                }
-            );
-        } catch (Exception error) {
-            showGoogleError();
-        }
+                    @Override public void onError(GetCredentialException error) { showGoogleError(); }
+                });
+        } catch (Exception error) { showGoogleError(); }
     }
 
     private void showGoogleError() {

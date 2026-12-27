@@ -166,13 +166,16 @@ jobs:
           # AAPT/APK Analyzer resolves compiled resource references to numeric IDs,
           # so do not expect the source XML spelling @mipmap/ic_launcher here.
           printf '%s' "$APK_MANIFEST" | grep -q 'android:icon='
-          # Inspect the APK's packaged resource paths. Adaptive icons are compiled
-          # binary XML files under res/, so verify their actual APK entries directly.
-          APK_FILES="$("$APKANALYZER" files list "$APK")"
-          printf '%s' "$APK_FILES" | grep -Eq '(^|/)res/mipmap-anydpi-v26/ic_launcher.xml'
-          printf '%s' "$APK_FILES" | grep -Eq '(^|/)res/mipmap-anydpi-v26/match_splash_icon.xml'
-          printf '%s' "$APK_FILES" | grep -Eq '(^|/)res/drawable-nodpi/ic_launcher_foreground.png'
-          printf '%s' "$APK_FILES" | grep -Eq '(^|/)res/mipmap-xxxhdpi/ic_launcher.png'
+          # Verify Android's compiled resource table, not ZIP paths. AAPT2 is
+          # the supported tool for inspecting named resources in a built APK.
+          AAPT2="$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
+          test -n "$AAPT2"
+          "$AAPT2" dump resources "$APK" > apk-resources.txt
+          grep -Eq 'mipmap/ic_launcher([[:space:]]|$)' apk-resources.txt
+          grep -Eq 'mipmap/match_splash_icon([[:space:]]|$)' apk-resources.txt
+          grep -Eq 'drawable/ic_launcher_foreground([[:space:]]|$)' apk-resources.txt
+          grep -Eq 'color/match_launcher_background([[:space:]]|$)' apk-resources.txt
+          grep -Eq 'style/AppTheme\.NoActionBarLaunch([[:space:]]|$)' apk-resources.txt
           unzip -p "$APK" assets/capacitor.plugins.json | grep -q 'LiveUpdatePlugin'
           echo "Verified launcher manifest reference, compiled Match adaptive launcher/splash resources, signing certificate and live-update bridge."
           test -s www/native-live-update.js

@@ -1,5 +1,5 @@
 {
-  "operation": "disabled",
+  "operation": "publish",
   "sourceBranch": "android-push",
   "minNativeVersionCode": 6,
   "maxNativeVersionCode": 6,

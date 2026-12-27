@@ -298,6 +298,110 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         TextButton(onClick = { page = "signup_safety" }) { Text("Back") }
                     }
 
+
+                    "signup_age" -> {
+                        ScreenTitle("Your date of birth", "The Match is exclusively for adults aged 18 and over.")
+                        StepLabel("STEP 1 OF 11")
+                        OutlinedButton(onClick = {
+                            val today = Calendar.getInstance()
+                            val picker = DatePickerDialog(context, { _, year, month, day ->
+                                birthDate = "%04d-%02d-%02d".format(year, month + 1, day)
+                            }, today.get(Calendar.YEAR) - 25, today.get(Calendar.MONTH), today.get(Calendar.DAY_OF_MONTH))
+                            picker.datePicker.maxDate = System.currentTimeMillis()
+                            picker.show()
+                        }, modifier = Modifier.fillMaxWidth()) { Text(if (birthDate.isBlank()) "Choose date of birth" else birthDate) }
+                        Text(if ((age ?: 0) >= 18) "You meet the minimum age requirement." else "You must be at least 18 to join.", color = if ((age ?: 0) >= 18) MaterialTheme.colorScheme.primary else MatchPink)
+                        PrimaryAction("Continue", enabled = (age ?: 0) >= 18) { page = "signup_safety" }
+                    }
+                    "signup_safety" -> {
+                        ScreenTitle("Safety and consent", "Please confirm each item before continuing.")
+                        StepLabel("STEP 2 OF 11")
+                        ConsentRow(safetyAccepted, { safetyAccepted = it }, "I will respect consent, boundaries, privacy and other members.")
+                        ConsentRow(termsAccepted, { termsAccepted = it }, "I agree to the Terms of Service and Community Guidelines.")
+                        TextButton(onClick = { openLegal(context, "terms") }) { Text("Read Terms and Community Guidelines") }
+                        ConsentRow(privacyAcknowledged, { privacyAcknowledged = it }, "I have read and understood the Privacy Policy.")
+                        TextButton(onClick = { openLegal(context, "privacy") }) { Text("Read Privacy Policy") }
+                        ConsentRow(sensitiveConsent, { sensitiveConsent = it }, "I explicitly consent to the use of sensitive information I choose to provide, including sexual orientation, for the dating and safety features explained in the Privacy Policy.")
+                        PrimaryAction("Continue", enabled = safetyAccepted && termsAccepted && privacyAcknowledged && sensitiveConsent) { ageConfirmed = true; page = "signup_identity" }
+                    }
+                    "signup_identity" -> {
+                        ScreenTitle("How do you describe yourself?", "Your identity is self-described.")
+                        StepLabel("STEP 3 OF 11")
+                        ChoiceField("Gender identity", gender, listOf("Man","Woman","Non-binary","Trans man","Trans woman","Genderqueer","Prefer to self-describe","Prefer not to say")) { gender = it }
+                        ChoiceField("Who are you interested in dating?", interestedIn, listOf("Men","Women","Men and women","All genders","Non-binary people","Not sure yet")) { interestedIn = it }
+                        PrimaryAction("Continue", enabled = gender.isNotBlank() && interestedIn.isNotBlank()) { page = "signup_orientation" }
+                    }
+                    "signup_orientation" -> {
+                        ScreenTitle("Your dating preferences", "Your orientation is private and supports appropriate discovery.")
+                        StepLabel("STEP 4 OF 11")
+                        ChoiceField("Sexual orientation", orientation, listOf("Straight / heterosexual","Gay","Lesbian","Bisexual","Pansexual","Queer","Asexual","Questioning","Another orientation","Prefer not to say")) { orientation = it }
+                        ChoiceField("What kind of connection are you looking for?", relationshipGoal, listOf("A relationship","Dating","Friendship","Something casual","Still figuring it out")) { relationshipGoal = it }
+                        PrimaryAction("Continue", enabled = orientation.isNotBlank() && relationshipGoal.isNotBlank()) { page = "signup_contact" }
+                    }
+                    "signup_contact" -> {
+                        ScreenTitle("Contact details", "Your phone number stays private. Recovery email is optional.")
+                        StepLabel("STEP 5 OF 11")
+                        OutlinedTextField(phoneNumber, { phoneNumber = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Phone number · include country code") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                        OutlinedTextField(recoveryEmail, { recoveryEmail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Recovery email · optional") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        PrimaryAction("Continue", enabled = phoneNumber.length >= 7 && phoneNumber.length <= 20 && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) { page = "signup_credentials" }
+                    }
+                    "profile_basics" -> {
+                        ScreenTitle("About you", "These details help members understand who you are.")
+                        StepLabel("PROFILE · ABOUT YOU")
+                        OutlinedTextField(displayName, { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
+                        ChoiceField("Pronouns", pronouns, listOf("Don't show pronouns","She/her","He/him","They/them","She/they","He/they","Any pronouns","Use my name")) { pronouns = it }
+                        ChoiceField("Role preferences · optional", role, listOf("Top","Bottom","Versatile","Vers Top","Vers Bottom","Side","Dominant Top","Dominant Bottom","Submissive Top","Submissive Bottom","Switch","Exploring / Not sure","Prefer not to say")) { role = it }
+                        PrimaryAction("Continue", enabled = displayName.trim().isNotEmpty() && displayName.any { it.isLetter() }) { page = "profile_interests" }
+                    }
+                    "profile_interests" -> {
+                        ScreenTitle("Lifestyle and interests", "Choose up to 10 interests. Lifestyle answers are optional.")
+                        StepLabel("PROFILE · INTERESTS")
+                        val choices = listOf("Music","Movies & TV","Travel","Food & cooking","Fitness","Gym","Football","Basketball","Gaming","Reading","Art & design","Photography","Fashion","Nature & hiking","Dancing","Nightlife","Volunteering","Technology","Business","Spirituality","Pets","Beach & outdoors","Comedy","Podcasts","Cars","Board games","Live events","Gardening","Running","Swimming","Cycling","Yoga","Volleyball","Tennis","Badminton","Boxing & martial arts","Cooking & baking","Street food","Cafés","Concerts & festivals","Anime & manga","Writing & poetry","Languages","Camping","Road trips","Fashion & beauty","Home decor","DIY & crafts","History & museums","Startups & entrepreneurship")
+                        Text("Choose up to 10 interests")
+                        choices.forEach { item -> FilterChip(selected = interests.contains(item), onClick = { interests = if (interests.contains(item)) interests - item else if (interests.size < 10) interests + item else interests }, label = { Text(item) }) }
+                        PrimaryAction("Continue") { page = "profile_lifestyle" }
+                    }
+                    "profile_lifestyle" -> {
+                        ScreenTitle("Your lifestyle", "These details are private unless you choose to share them.")
+                        StepLabel("PROFILE · LIFESTYLE")
+                        ChoiceField("Smoking", smoking, listOf("Prefer not to say","Never","Occasionally","Socially","Regularly")) { smoking = it }
+                        ChoiceField("Drinking", drinking, listOf("Prefer not to say","Never","Occasionally","Socially","Regularly")) { drinking = it }
+                        ChoiceField("Activity level", activity, listOf("Prefer not to say","Very active","Moderately active","Not very active")) { activity = it }
+                        ChoiceField("Pets", pets, listOf("Prefer not to say","Have pets","Love pets","Want pets","Not for me")) { pets = it }
+                        ChoiceField("Children", children, listOf("Prefer not to say","Have children","Want children","Do not want children","Not sure")) { children = it }
+                        ConsentRow(shareInterests, { shareInterests = it }, "Show my interests on my profile")
+                        ConsentRow(shareLifestyle, { shareLifestyle = it }, "Show my lifestyle details on my profile")
+                        PrimaryAction("Continue") { page = "profile_preferences" }
+                    }
+                    "profile_preferences" -> {
+                        ScreenTitle("Your ideal connection", "Optional preferences. These remain private.")
+                        StepLabel("PROFILE · MATCH PREFERENCES")
+                        ChoiceField("Partner smoking", partnerSmoking, listOf("any","Never","Occasionally","Socially","Regularly","Prefer not to say")) { partnerSmoking = it }
+                        ChoiceField("Partner drinking", partnerDrinking, listOf("any","Never","Occasionally","Socially","Regularly","Prefer not to say")) { partnerDrinking = it }
+                        ChoiceField("Partner activity", partnerActivity, listOf("any","Very active","Moderately active","Not very active","Prefer not to say")) { partnerActivity = it }
+                        ChoiceField("Partner pets", partnerPets, listOf("any","Have pets","Love pets","Want pets","Not for me","Prefer not to say")) { partnerPets = it }
+                        ChoiceField("Partner children", partnerChildren, listOf("any","Have children","Want children","Do not want children","Not sure","Prefer not to say")) { partnerChildren = it }
+                        ChoiceField("Partner relationship intention", partnerIntention, listOf("any","Long-term relationship","Dating","Friendship","Casual dating","Still figuring it out","Prefer not to say")) { partnerIntention = it }
+                        PrimaryAction("Continue") { page = "profile_details" }
+                    }
+                    "profile_details" -> {
+                        ScreenTitle("More about your dating style", "Optional details that help people understand you.")
+                        StepLabel("PROFILE · ABOUT YOUR STYLE")
+                        ChoiceField("Communication style", communication, listOf("Prefer not to say","Deep conversations","Humour and playful","Quality time","Acts of service","Texting","Phone or video calls")) { communication = it }
+                        OutlinedTextField(languages, { languages = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Languages · up to 8, comma separated") })
+                        ChoiceField("Education", education, listOf("Prefer not to say","Secondary school","Trade or professional training","Undergraduate","Graduate","Postgraduate")) { education = it }
+                        OutlinedTextField(occupation, { occupation = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Occupation · optional") })
+                        OutlinedTextField(favoriteMusic, { favoriteMusic = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Music you enjoy") })
+                        OutlinedTextField(favoriteMovies, { favoriteMovies = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Movies and shows you enjoy") })
+                        OutlinedTextField(favoriteFood, { favoriteFood = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Favourite food") })
+                        ConsentRow(shareExtras, { shareExtras = it }, "Show these dating details on my profile")
+                        Text("Presentation")
+                        listOf("Stud","Femme","Stem","Masc","Androgynous","Chapstick","Butch","Other","Prefer not to say").forEach { item -> FilterChip(selected = presentation.contains(item), onClick = { presentation = if (presentation.contains(item)) presentation - item else presentation + item }, label = { Text(item) }) }
+                        OutlinedTextField(city, { city = it }, modifier = Modifier.fillMaxWidth(), label = { Text("City") }, singleLine = true)
+                        OutlinedTextField(bio, { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("About you") }, minLines = 3)
+                        PrimaryAction("Continue to account security", enabled = city.isNotBlank() && bio.isNotBlank() && languages.split(",").filter { it.isNotBlank() }.size <= 8) { page = "signup_captcha" }
+                    }
+
                     "signup_captcha" -> {
                         ScreenTitle("Secure your account", "Complete the security check to finish creating your account.")
                         StepLabel("STEP 5 OF 5 · SECURITY CHECK")

@@ -12389,7 +12389,7 @@ $("authForm").onsubmit = async e => {
   } finally {
     button.disabled = false;
     if (window.MATCHNativeAuth?.isAvailable?.()) {
-      await window.MATCHNativeAuth.setStatus({ message: "", error: false, loading: false });
+      await window.MATCHNativeAuth.setStatus({ preserveMessage: true, loading: false });
     }
   }
 };

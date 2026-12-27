@@ -89,6 +89,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         "login" -> "login"
                         "signup" -> "signup_age"
                         "google_setup" -> "signup_profile"
+                        "profile_photos" -> "profile_photos"
                         else -> "welcome"
                     }
                 )
@@ -338,6 +339,17 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     }
 
 
+                    "profile_photos" -> {
+                        ScreenTitle("Add your profile photos", "Choose at least two photos so members can see who you are.")
+                        StepLabel("PROFILE PHOTOS")
+                        Text("JPG, PNG or WebP · maximum 5 MB each · up to 7 photos", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
+                        Spacer(Modifier.height(18.dp))
+                        PrimaryAction(if (state.loading) "Opening photos…" else "Choose photos") {
+                            state.loading = true
+                            callbacks.onSubmit(Bundle().apply { putString("mode", "profile_photos") })
+                        }
+                        Text("You can add more photos later from your profile.", style = MaterialTheme.typography.bodySmall)
+                    }
                     "signup_age" -> {
                         ScreenTitle("Your date of birth", "The Match is exclusively for adults aged 18 and over.")
                         StepLabel("STEP 1 OF 11")

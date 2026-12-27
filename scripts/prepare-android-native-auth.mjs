@@ -272,7 +272,6 @@ public class MatchNativeAuthPlugin extends Plugin {
                 data.put("captchaToken", captchaToken);
                 captchaToken = "";
                 notifyListeners("submit", data);
-                if (captchaView != null) captchaView.post(() -> captchaView.evaluateJavascript("try{if(window.turnstile&&window.matchTurnstileWidget!==null)window.turnstile.reset(window.matchTurnstileWidget)}catch(e){}", null));
                 setStatusText("Please wait…", false);
                 submitButton.setEnabled(false);
             });
@@ -329,6 +328,12 @@ public class MatchNativeAuthPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             setStatusText(message, error);
             if (submitButton != null) submitButton.setEnabled(!loading);
+            if (!loading && captchaView != null) {
+                captchaView.post(() -> captchaView.evaluateJavascript(
+                    "try{if(window.turnstile&&window.matchTurnstileWidget!==null)window.turnstile.reset(window.matchTurnstileWidget)}catch(e){}",
+                    null
+                ));
+            }
         });
         call.resolve();
     }

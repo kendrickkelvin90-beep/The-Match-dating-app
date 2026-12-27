@@ -93,7 +93,20 @@ jobs:
             exit 1
           fi
           printf '%s' "$MATCH_GOOGLE_SERVICES_JSON" > android/app/google-services.json
-          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('android/app/google-services.json','utf8'));if(j.project_info?.project_id!=='the-match-c362c')process.exit(2);const app=j.client?.some(c=>c.client_info?.android_client_info?.package_name==='com.beyondthebinary.match');if(!app)process.exit(3);console.log('Firebase project and Android package verified.');"
+          node <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('android/app/google-services.json', 'utf8'));
+          if (config.project_info?.project_id !== 'the-match-c362c') throw new Error('Unexpected Firebase project.');
+          const app = config.client?.find(c => c.client_info?.android_client_info?.package_name === 'com.beyondthebinary.match');
+          if (!app) throw new Error('Firebase config does not contain com.beyondthebinary.match.');
+          const webClientId = app.oauth_client?.find(c => c.client_type === 3)?.client_id;
+          if (!webClientId) throw new Error('Firebase config is missing the Google web OAuth client ID required by Credential Manager.');
+          const valuesDir = 'android/app/src/main/res/values';
+          fs.mkdirSync(valuesDir, { recursive: true });
+          fs.writeFileSync(valuesDir + '/match_auth.xml',
+            '<resources>\\n    <string name="default_web_client_id" translatable="false">' + webClientId + '</string>\\n</resources>\\n');
+          console.log('Firebase project, Android package and Google web OAuth client ID verified.');
+          NODE
 
       - name: Build debug APK for preview
         working-directory: android

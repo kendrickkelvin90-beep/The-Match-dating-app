@@ -103,8 +103,12 @@ jobs:
           if (!webClientId) throw new Error('Firebase config is missing the Google web OAuth client ID required by Credential Manager.');
           const valuesDir = 'android/app/src/main/res/values';
           fs.mkdirSync(valuesDir, { recursive: true });
-          fs.writeFileSync(valuesDir + '/match_auth.xml',
-            '<resources>\\n    <string name="default_web_client_id" translatable="false">' + webClientId + '</string>\\n</resources>\\n');
+          fs.writeFileSync(valuesDir + '/match_auth.xml', [
+            '<resources>',
+            '    <string name="default_web_client_id" translatable="false">' + webClientId + '</string>',
+            '</resources>',
+            ''
+          ].join('\\n'));
           console.log('Firebase project, Android package and Google web OAuth client ID verified.');
           NODE
 

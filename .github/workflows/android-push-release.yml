@@ -160,8 +160,8 @@ jobs:
           echo "Version name: $VERSION_NAME"
           echo "Version code: $VERSION_CODE"
           test "$APP_ID" = "com.beyondthebinary.match"
-          test "$VERSION_NAME" = "1.0.6"
-          test "$VERSION_CODE" = "7"
+          test "$VERSION_NAME" = "1.0.7"
+          test "$VERSION_CODE" = "8"
           APK_MANIFEST="$("$APKANALYZER" manifest print "$APK")"
           printf '%s' "$APK_MANIFEST" | grep -q 'android:icon="@mipmap/ic_launcher"'
           unzip -l "$APK" | grep -q 'match_splash_icon'

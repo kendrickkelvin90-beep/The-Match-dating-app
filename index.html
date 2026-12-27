@@ -13605,7 +13605,14 @@ async function persistPendingRegistrationAnswers(user) {
   const phoneNumber = answers.phone_number || null;
   const recoveryEmail = answers.recovery_email || null;
   const displayName = String(answers.display_name || "").trim();
-  const profileAge = Number(answers.age);
+  const reportedAge = Number(answers.age);
+  const birthParts = String(answers.date_of_birth || "").split("-").map(Number);
+  const birthDate = birthParts.length === 3 ? new Date(birthParts[0], birthParts[1] - 1, birthParts[2]) : null;
+  if (!birthDate || Number.isNaN(birthDate.getTime()) || birthDate.getFullYear() !== birthParts[0] || birthDate.getMonth() !== birthParts[1] - 1 || birthDate.getDate() !== birthParts[2]) throw new Error("Please provide a valid date of birth.");
+  const today = new Date();
+  let profileAge = today.getFullYear() - birthDate.getFullYear();
+  if (today.getMonth() < birthDate.getMonth() || (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) profileAge--;
+  if (profileAge !== reportedAge) throw new Error("Your date of birth could not be verified. Please select it again.");
   const genderIdentity = String(answers.gender_identity || "").trim();
   const interestedIn = String(answers.interested_in || "").trim();
   const orientation = String(answers.sexual_orientation || "").trim();
@@ -13681,6 +13688,16 @@ async function persistPendingRegistrationAnswers(user) {
       user_id: user.id, phone_number: phoneNumber, recovery_email: recoveryEmail, updated_at: now
     }, { onConflict: "user_id" });
     if (detailsError) throw detailsError;
+  }
+  if (answers.enable_nearby_discovery === true && navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(async position => {
+      const { error: locationError } = await db.rpc("save_my_discovery_location", {
+        p_lat: position.coords.latitude, p_lon: position.coords.longitude, p_enabled: true
+      });
+      if (locationError) console.warn("Nearby discovery location could not be saved:", locationError);
+    }, locationError => console.info("Nearby discovery was left off:", locationError?.message || "Permission not granted."), {
+      enableHighAccuracy: true, timeout: 20000, maximumAge: 0
+    });
   }
   const { error: metadataError } = await db.auth.updateUser({ data: { registration_answers: null } });
   if (metadataError) console.warn("Registration answers were saved, but temporary metadata could not be cleared:", metadataError);

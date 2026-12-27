@@ -64,4 +64,4 @@ A bundle that fails its startup-ready check is automatically rolled back to the 
 
 ## APK boundary
 
-Install the 1.0.4 / versionCode 5 APK once to add the native updater and its public verification key. Future HTML, CSS, JavaScript and asset-only changes can use this OTA path. Any native plugin, Kotlin/Java, Android permission, Capacitor or native configuration change still requires a new APK.
+Install the 1.0.5 / versionCode 6 APK once to add the native updater and its public verification key. Future HTML, CSS, JavaScript and asset-only changes can use this OTA path. Any native plugin, Kotlin/Java, Android permission, Capacitor or native configuration change still requires a new APK.

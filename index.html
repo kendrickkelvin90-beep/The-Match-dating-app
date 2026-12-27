@@ -13412,7 +13412,7 @@ async function showMissingOrientationSetup() {
         updated_at: new Date().toISOString()
       }, { onConflict: "user_id" });
       if (saveError) throw saveError;
-      await withMatchTimeout(() => loadCurrentMemberOrientation(), 7000, "Member preferences verification");
+      await loadCurrentMemberOrientation();
       if (!["lgbtq", "straight"].includes(currentMemberCommunity)) {
         throw new Error("We saved your answer, but could not confirm your dating lane. Please refresh and try again.");
       }

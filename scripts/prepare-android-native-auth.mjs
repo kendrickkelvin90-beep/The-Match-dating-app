@@ -114,8 +114,7 @@ public class MatchNativeAuthPlugin extends Plugin {
 
     @PluginMethod
     public void present(PluginCall call) {
-        String requestedMode = call.getString("mode");
-        if (requestedMode == null) requestedMode = "login";
+        final String requestedMode = call.getString("mode") == null ? "login" : call.getString("mode");
         getActivity().runOnUiThread(() -> {
             if (dialog != null && dialog.isShowing()) {
                 dialog.dismiss();

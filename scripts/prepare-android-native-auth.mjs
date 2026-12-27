@@ -128,7 +128,7 @@ if (!activity.includes("matchBiometricPromptShown")) {
     public void onResume() {
         super.onResume();
         if (matchBiometricPromptShown) return;
-        boolean enabled = getSharedPreferences("match_app_preferences", MODE_PRIVATE)
+        boolean enabled = getSharedPreferences(\"match_app_preferences\", MODE_PRIVATE)
             .getBoolean("biometric_unlock_enabled", false);
         if (!enabled) return;
         matchBiometricPromptShown = true;
@@ -191,7 +191,7 @@ if (!activity.includes("matchNativeBootReady")) {
   );
   activity = activity.replace(
     /\n\s*}\s*$/,
-    "\n    public void completeNativeBoot(boolean signedIn) {\n        if (signedIn && (!getSharedPreferences("match_app_preferences", MODE_PRIVATE).getBoolean("biometric_unlock_enabled", false) || matchBiometricUnlocked) && getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n\n    public void revealNativeWebContent() {\n        if ((!getSharedPreferences("match_app_preferences", MODE_PRIVATE).getBoolean("biometric_unlock_enabled", false) || matchBiometricUnlocked) && getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n}\n"
+    "\n    public void completeNativeBoot(boolean signedIn) {\n        if (signedIn && (!getSharedPreferences(\"match_app_preferences\", MODE_PRIVATE).getBoolean("biometric_unlock_enabled", false) || matchBiometricUnlocked) && getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n\n    public void revealNativeWebContent() {\n        if ((!getSharedPreferences(\"match_app_preferences\", MODE_PRIVATE).getBoolean("biometric_unlock_enabled", false) || matchBiometricUnlocked) && getBridge() != null && getBridge().getWebView() != null) {\n            getBridge().getWebView().setVisibility(View.VISIBLE);\n        }\n        matchNativeBootReady = true;\n    }\n}\n"
   );
 }
 

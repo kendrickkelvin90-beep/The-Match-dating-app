@@ -39,6 +39,21 @@ public class MatchNativeAuthPlugin extends Plugin {
     @PluginMethod
     public void completeBoot(PluginCall call) {
         boolean signedIn = Boolean.TRUE.equals(call.getBoolean("signedIn"));
+        android.util.Log.i("MatchLaunchTiming", "route_decision_elapsed_ms=" +
+            (android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()) +
+            " signed_in=" + signedIn);
+        JSObject timings = call.getObject("timings");
+        if (timings != null) {
+            String[] timingKeys = {
+                "bridge_ready_ms", "page_load_ms", "session_restore_start_ms",
+                "session_restore_complete_ms", "session_restore_duration_ms", "route_decision_ms"
+            };
+            for (String key : timingKeys) {
+                if (timings.has(key)) {
+                    android.util.Log.i("MatchLaunchTiming", key + "=" + timings.optDouble(key, -1));
+                }
+            }
+        }
         getActivity().runOnUiThread(() -> {
             if (!nativeBootCompleted) {
                 nativeBootCompleted = true;

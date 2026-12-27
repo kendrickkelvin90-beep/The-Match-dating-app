@@ -39,7 +39,6 @@ class MatchNativeAuthState {
     var status by mutableStateOf("")
     var isError by mutableStateOf(false)
     var loading by mutableStateOf(false)
-    var biometricEnabled by mutableStateOf(false)
 }
 
 interface MatchNativeAuthCallbacks {
@@ -47,7 +46,6 @@ interface MatchNativeAuthCallbacks {
     fun onGoogle()
     fun onForgot()
     fun onCancel()
-    fun onBiometricPreferenceChanged(enabled: Boolean)
 }
 
 private val MatchGold = Color(0xFFD8B56A)
@@ -177,10 +175,10 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                 Spacer(Modifier.height(14.dp))
                 Text("M", color = MatchGold, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(12.dp))
-                if (page != "welcome" && page != "login") {
+                if (page != "welcome") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = {
-                            page = when (page) {
+                        IconButton(onClick = {
+                            page = if (page == "login") "welcome" else when (page) {
                                 "signup_safety" -> "signup_age"
                                 "signup_identity" -> "signup_safety"
                                 "signup_orientation" -> "signup_identity"
@@ -193,11 +191,12 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 "profile_details" -> "profile_preferences"
                                 "signup_captcha" -> "profile_details"
                                 "profile_photos" -> "profile_details"
+                                "signup_preferences" -> "signup_identity"
                                 else -> "welcome"
                             }
                         }) { Text("←", fontSize = 24.sp) }
                         Spacer(Modifier.weight(1f))
-                        Text("Create your profile", style = MaterialTheme.typography.labelMedium)
+                        Text(if (page == "login") "Sign in" else "Create your profile", style = MaterialTheme.typography.labelMedium)
                     }
                     val progress = when (page) {
                         "signup_age" -> 0.08f
@@ -248,10 +247,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(14.dp))
                         TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
                         Spacer(Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = state.biometricEnabled, onCheckedChange = { enabled -> state.biometricEnabled = enabled; callbacks.onBiometricPreferenceChanged(enabled) })
-                            Text("Enable biometric unlock on this device (optional)")
-                        }
                         PrimaryAction(if (state.loading) "Signing in…" else "Sign in", enabled = emailValid && password.isNotEmpty() && captchaToken.isNotBlank() && !state.loading) {
                             state.status = ""; state.loading = true
                             callbacks.onSubmit(Bundle().apply { putString("mode", "login"); putString("email", email.trim()); putString("password", password); putString("captchaToken", captchaToken) })
@@ -261,7 +256,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         SecondaryAction("Continue with Google", onClick = callbacks::onGoogle)
                         TextButton(onClick = callbacks::onForgot) { Text("Forgot password?") }
                         TextButton(onClick = { page = "signup_age"; state.status = ""; state.isError = false }) { Text("New here? Create an account") }
-                        TextButton(onClick = { page = "welcome"; state.status = ""; state.isError = false }) { Text("Back") }
                     }
 
                     "signup_credentials" -> {
@@ -279,7 +273,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(18.dp))
                         PrimaryAction("Continue", enabled = emailValid && passwordValid) { page = "profile_basics"; state.status = ""; state.isError = false }
                         TextButton(onClick = { page = "login" }) { Text("Already registered? Sign in") }
-                        TextButton(onClick = { page = "welcome" }) { Text("Back") }
                     }
 
                     "legacy_signup_profile" -> {
@@ -311,7 +304,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         ChoiceField("Interested in", interestedIn, listOf("Men", "Women", "Men and women", "All genders", "Non-binary people", "Not sure yet")) { interestedIn = it }
                         Spacer(Modifier.height(18.dp))
                         PrimaryAction("Continue", enabled = (age ?: 0) >= 18 && gender.isNotBlank() && interestedIn.isNotBlank()) { page = "signup_safety"; state.status = ""; state.isError = false }
-                        TextButton(onClick = { page = "signup_credentials" }) { Text("Back") }
                     }
 
                     "legacy_signup_safety" -> {
@@ -326,7 +318,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         ConsentRow(sensitiveConsent, { sensitiveConsent = it }, "I explicitly consent to the use of sensitive information I choose to provide, including sexual orientation, for the dating and safety features explained in the Privacy Policy.")
                         Spacer(Modifier.height(18.dp))
                         PrimaryAction("Continue", enabled = (age ?: 0) >= 18 && ageConfirmed && safetyAccepted && termsAccepted && privacyAcknowledged && sensitiveConsent) { page = "signup_preferences"; state.status = ""; state.isError = false }
-                        TextButton(onClick = { page = "signup_profile" }) { Text("Back") }
                     }
 
                     "legacy_signup_preferences" -> {
@@ -340,7 +331,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         OutlinedTextField(recoveryEmail, { recoveryEmail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Recovery email · optional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                         Spacer(Modifier.height(18.dp))
                         PrimaryAction("Continue", enabled = orientation.isNotBlank() && relationshipGoal.isNotBlank() && (phoneNumber.isBlank() || phoneNumber.matches(Regex("^\\+?[0-9\\s()-]{7,20}$"))) && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) { page = "signup_captcha"; state.status = ""; state.isError = false }
-                        TextButton(onClick = { page = "signup_safety" }) { Text("Back") }
                     }
 
 
@@ -537,7 +527,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                             })
                             captchaToken = ""
                         }
-                        TextButton(onClick = { page = "signup_preferences" }) { Text("Back") }
                     }
                 }
 
@@ -551,7 +540,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                 }
                 Spacer(Modifier.height(12.dp))
                 if (page != "welcome") {
-                    TextButton(onClick = callbacks::onCancel) { Text("Close") }
                 }
             }
         }
@@ -668,7 +656,7 @@ private class TurnstileJavascriptBridge(
 @Composable
 private fun TurnstileCaptcha(onToken: (String) -> Unit, onError: () -> Unit) {
     AndroidView(
-        modifier = Modifier.fillMaxWidth().height(88.dp),
+        modifier = Modifier.size(1.dp),
         factory = { context ->
             WebView(context).apply {
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -676,7 +664,7 @@ private fun TurnstileCaptcha(onToken: (String) -> Unit, onError: () -> Unit) {
                 settings.domStorageEnabled = false
                 webViewClient = WebViewClient()
                 addJavascriptInterface(TurnstileJavascriptBridge(onToken, onError), "MatchCaptcha")
-                val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:transparent;color:#a6abb5;font:13px sans-serif;overflow:hidden}#captcha{min-height:65px}</style><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script></head><body><div id="captcha"></div><script>var widget=null;function mount(){if(!window.turnstile)return;try{widget=window.turnstile.render('#captcha',{sitekey:'0x4AAAAAAHB2dGDzxnm-9iPW',theme:'auto',callback:function(token){MatchCaptcha.onToken(token)},'expired-callback':function(){MatchCaptcha.onError()},'error-callback':function(){MatchCaptcha.onError()}})}catch(e){MatchCaptcha.onError()}}var timer=setInterval(function(){if(window.turnstile){clearInterval(timer);mount()}},150);setTimeout(function(){clearInterval(timer);if(!window.turnstile)MatchCaptcha.onError()},12000);</script></body></html>"""
+                val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:transparent;color:#a6abb5;font:13px sans-serif;overflow:hidden}#captcha{min-height:65px}</style><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script></head><body><div id="captcha"></div><script>var widget=null;function mount(){if(!window.turnstile)return;try{widget=window.turnstile.render('#captcha',{sitekey:'0x4AAAAAAHB2dGDzxnm-9iPW',theme:'auto',size:'invisible',callback:function(token){MatchCaptcha.onToken(token)},'expired-callback':function(){MatchCaptcha.onError()},'error-callback':function(){MatchCaptcha.onError()}});window.turnstile.execute(widget)}catch(e){MatchCaptcha.onError()}}var timer=setInterval(function(){if(window.turnstile){clearInterval(timer);mount()}},150);setTimeout(function(){clearInterval(timer);if(!window.turnstile)MatchCaptcha.onError()},12000);</script></body></html>"""
                 loadDataWithBaseURL("https://match.beyondthebinarymedia.online/", html, "text/html", "UTF-8", null)
             }
         }

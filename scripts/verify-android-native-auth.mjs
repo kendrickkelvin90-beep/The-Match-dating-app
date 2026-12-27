@@ -83,4 +83,23 @@ if (compileSdkDeclarations !== 1 || !/kotlin\s*\{[\s\S]*?compilerOptions\s*\{[\s
   throw new Error("Expected exactly one compileSdkVersion 35 declaration.");
 }
 
+requireMatch(nativeScreen, /"signup" -> "signup_age"/, "Native account creation does not begin with date of birth.");
+requireMatch(nativeScreen, /DatePickerDialog[\\s\\S]*?birthDate = "%04d-%02d-%02d"/, "Native signup does not collect a calendar date of birth.");
+requireMatch(nativeScreen, /FilterChip\\([\\s\\S]*?selected = selected == option/, "Native single-choice fields are not rendered as native choice chips.");
+requireMatch(nativeScreen, /profile_interests[\\s\\S]*?interests\\.size < 10/, "Native interests do not enforce the website's ten-interest limit.");
+requireMatch(nativeScreen, /"profile_photos" ->[\\s\\S]*?Choose photos/, "Native onboarding does not include the profile-photo step.");
+requireMatch(nativeScreen, /LinearProgressIndicator\\(progress = \\{ progress \}/, "Native onboarding has no progress indicator.");
+requireMatch(nativeScreen, /Text\\("←", fontSize = 24\\.sp\\)/, "Native onboarding has no back-arrow navigation.");
+requireMatch(nativeScreen, /putStringArrayList\\("gender_presentation"/, "Native onboarding does not send presentation choices.");
+requireMatch(nativeScreen, /putStringArrayList\\("interests"/, "Native onboarding does not send selected interests.");
+requireMatch(nativeScreen, /putString\\("date_of_birth", birthDate\\)/, "Native onboarding does not send the exact birthday.");
+requireMatch(nativeScreen, /putBoolean\\("enable_nearby_discovery", enableNearby\\)/, "Native onboarding does not collect optional nearby-discovery consent.");
+requireMatch(html, /const birthParts = String\\(answers\\.date_of_birth \\|\\| ""\\)\\.split\\("-"\\)/, "Registration persistence does not validate the submitted birthday.");
+requireMatch(html, /Your date of birth could not be verified/, "The birthday-derived age is not cross-checked against the submitted age.");
+requireMatch(html, /gender_presentation: presentation[\\s\\S]*?city: String\\(answers\\.city/, "Native profile answers are not mapped into the existing profiles fields.");
+requireMatch(html, /db\\.from\\("member_dating_details"\\)\\.upsert/, "Native lifestyle and dating preferences are not persisted to the website's existing dating-details table.");
+requireMatch(html, /partner_preferences: partnerPreferences/, "Native match preferences are not mapped to the existing partner_preferences field.");
+requireMatch(html, /mode === "profile_photos"[\\s\\S]*?openMatchNativePhotoPicker/, "The native photo step is not connected to the existing secure photo uploader.");
+requireMatch(html, /save_my_discovery_location/, "Optional native nearby-discovery consent is not connected to the existing location RPC.");
+
 console.log("Native auth and launch checks passed: encrypted sessions, splash-gated route decision, hidden preloaded WebView, native signed-out Welcome, signed-in route reveal, moderation, onboarding resume, and Gradle configuration.");

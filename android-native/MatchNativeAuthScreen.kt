@@ -249,10 +249,17 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(14.dp))
                         TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
                         Spacer(Modifier.height(12.dp))
-                        PrimaryAction(if (state.loading) "Signing in…" else "Sign in", enabled = emailValid && password.isNotEmpty() && captchaToken.isNotBlank() && !state.loading) {
-                            state.status = ""; state.loading = true
-                            callbacks.onSubmit(Bundle().apply { putString("mode", "login"); putString("email", email.trim()); putString("password", password); putString("captchaToken", captchaToken) })
-                            captchaToken = ""
+                        PrimaryAction(if (state.loading) "Signing in…" else "Log in", enabled = emailValid && password.isNotEmpty() && !state.loading) {
+                            if (captchaToken.isBlank()) {
+                                state.status = "Security verification is still loading. Please try again in a moment."
+                                state.isError = false
+                            } else {
+                                state.status = ""
+                                state.isError = false
+                                state.loading = true
+                                callbacks.onSubmit(Bundle().apply { putString("mode", "login"); putString("email", email.trim()); putString("password", password); putString("captchaToken", captchaToken) })
+                                captchaToken = ""
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction("Continue with Google", onClick = callbacks::onGoogle)

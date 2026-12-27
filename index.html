@@ -13613,13 +13613,47 @@ async function persistPendingRegistrationAnswers(user) {
   let profileAge = today.getFullYear() - birthDate.getFullYear();
   if (today.getMonth() < birthDate.getMonth() || (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) profileAge--;
   if (profileAge !== reportedAge) throw new Error("Your date of birth could not be verified. Please select it again.");
-  const genderIdentity = String(answers.gender_identity || "").trim();
-  const interestedIn = String(answers.interested_in || "").trim();
-  const orientation = String(answers.sexual_orientation || "").trim();
-  const role = String(answers.sexual_role || "").trim();
-  const presentation = Array.isArray(answers.gender_presentation) ? answers.gender_presentation : [];
-  const interests = Array.isArray(answers.interests) ? answers.interests : [];
-  const languages = [...new Set(String(answers.languages || "").split(",").map(value => value.trim()).filter(Boolean))];
+  // Keep the exact birthday only in the member's private onboarding answers; the public profile stores the calculated age.
+  delete answers.age;
+  delete answers.display_name;
+  delete answers.phone_number;
+  delete answers.recovery_email;
+  delete answers.pronouns;
+  delete answers.sexual_role;
+  delete answers.interests;
+  delete pending.smoking;
+  delete pending.drinking;
+  delete pending.activity_level;
+  delete pending.pets;
+  delete pending.children;
+  delete pending.share_interests;
+  delete pending.share_lifestyle;
+  delete pending.partner_smoking;
+  delete pending.partner_drinking;
+  delete pending.partner_activity_level;
+  delete pending.partner_pets;
+  delete pending.partner_children;
+  delete pending.partner_relationship_intention;
+  delete pending.dating_relationship_intention;
+  delete pending.communication_style;
+  delete answers.languages;
+  delete pending.education_level;
+  delete pending.occupation;
+  delete pending.favorite_music;
+  delete pending.favorite_movies;
+  delete pending.favorite_food;
+  delete pending.share_profile_extras;
+  delete answers.gender_presentation;
+  delete pending.city;
+  delete pending.bio;
+  delete pending.enable_nearby_discovery;
+  const genderIdentity = String(pending.gender_identity || "").trim();
+  const interestedIn = String(pending.interested_in || "").trim();
+  const orientation = String(pending.sexual_orientation || "").trim();
+  const role = String(pending.sexual_role || "").trim();
+  const presentation = Array.isArray(pending.gender_presentation) ? pending.gender_presentation : [];
+  const interests = Array.isArray(pending.interests) ? pending.interests : [];
+  const languages = [...new Set(String(pending.languages || "").split(",").map(value => value.trim()).filter(Boolean))];
   if (!Number.isInteger(profileAge) || profileAge < 18 || profileAge > 120) throw new Error("The Match is for adults aged 18 and above.");
   if (!answers.date_of_birth || !/^\d{4}-\d{2}-\d{2}$/.test(String(answers.date_of_birth))) throw new Error("Please provide a valid date of birth.");
   if (!genderIdentity || !interestedIn || !orientation) throw new Error("Please complete your private dating preferences before continuing.");
@@ -13646,8 +13680,8 @@ async function persistPendingRegistrationAnswers(user) {
     pronouns: answers.pronouns || null,
     sexual_roles: lane === "lgbtq" && role ? [role] : [],
     gender_presentation: presentation,
-    city: String(answers.city || "").trim(),
-    bio: String(answers.bio || "").trim()
+    city: String(pending.city || "").trim(),
+    bio: String(pending.bio || "").trim()
   };
   if (!profilePatch.city || !profilePatch.bio || !displayName) throw new Error("Please complete your name, city and profile description.");
   if (displayName.length > 60 || !/[\p{L}]/u.test(displayName)) throw new Error("Please enter a valid display name.");
@@ -13656,32 +13690,32 @@ async function persistPendingRegistrationAnswers(user) {
   const { error: profileError } = await db.from("profiles").upsert(profilePatch, { onConflict: "id" });
   if (profileError) throw profileError;
   const partnerPreferences = {
-    smoking: answers.partner_smoking || "any",
-    drinking: answers.partner_drinking || "any",
-    activity_level: answers.partner_activity_level || "any",
-    pets: answers.partner_pets || "any",
-    children: answers.partner_children || "any",
-    relationship_intention: answers.partner_relationship_intention || "any"
+    smoking: pending.partner_smoking || "any",
+    drinking: pending.partner_drinking || "any",
+    activity_level: pending.partner_activity_level || "any",
+    pets: pending.partner_pets || "any",
+    children: pending.partner_children || "any",
+    relationship_intention: pending.partner_relationship_intention || "any"
   };
   const { error: datingDetailsError } = await db.from("member_dating_details").upsert({
     user_id: user.id,
     interests,
-    smoking: answers.smoking || "Prefer not to say",
-    drinking: answers.drinking || "Prefer not to say",
-    activity_level: answers.activity_level || "Prefer not to say",
-    pets: answers.pets || "Prefer not to say",
-    children: answers.children || "Prefer not to say",
-    share_interests: answers.share_interests === true,
-    share_lifestyle: answers.share_lifestyle === true,
-    relationship_intention: answers.dating_relationship_intention || "Still figuring it out",
-    communication_style: answers.communication_style || "Prefer not to say",
+    smoking: pending.smoking || "Prefer not to say",
+    drinking: pending.drinking || "Prefer not to say",
+    activity_level: pending.activity_level || "Prefer not to say",
+    pets: pending.pets || "Prefer not to say",
+    children: pending.children || "Prefer not to say",
+    share_interests: pending.share_interests === true,
+    share_lifestyle: pending.share_lifestyle === true,
+    relationship_intention: pending.dating_relationship_intention || "Still figuring it out",
+    communication_style: pending.communication_style || "Prefer not to say",
     languages,
-    education_level: answers.education_level || "Prefer not to say",
-    occupation: String(answers.occupation || "").trim(),
-    favorite_music: String(answers.favorite_music || "").trim(),
-    favorite_movies: String(answers.favorite_movies || "").trim(),
-    favorite_food: String(answers.favorite_food || "").trim(),
-    share_profile_extras: answers.share_profile_extras === true,
+    education_level: pending.education_level || "Prefer not to say",
+    occupation: String(pending.occupation || "").trim(),
+    favorite_music: String(pending.favorite_music || "").trim(),
+    favorite_movies: String(pending.favorite_movies || "").trim(),
+    favorite_food: String(pending.favorite_food || "").trim(),
+    share_profile_extras: pending.share_profile_extras === true,
     partner_preferences: partnerPreferences,
     partner_preference_modes: {}
   }, { onConflict: "user_id" });
@@ -13692,7 +13726,7 @@ async function persistPendingRegistrationAnswers(user) {
     }, { onConflict: "user_id" });
     if (detailsError) throw detailsError;
   }
-  if (answers.enable_nearby_discovery === true && navigator.geolocation) {
+  if (pending.enable_nearby_discovery === true && navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(async position => {
       const { error: locationError } = await db.rpc("save_my_discovery_location", {
         p_lat: position.coords.latitude, p_lon: position.coords.longitude, p_enabled: true

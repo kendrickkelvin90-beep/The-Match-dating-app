@@ -99,8 +99,25 @@ jobs:
           if (config.project_info?.project_id !== 'the-match-c362c') throw new Error('Unexpected Firebase project.');
           const app = config.client?.find(c => c.client_info?.android_client_info?.package_name === 'com.beyondthebinary.match');
           if (!app) throw new Error('Firebase config does not contain com.beyondthebinary.match.');
-          const webClientId = app.oauth_client?.find(c => c.client_type === 3)?.client_id;
-          if (!webClientId) throw new Error('Firebase config is missing the Google web OAuth client ID required by Credential Manager.');
+          // Firebase may place the Web OAuth client in the app's direct oauth_client
+          // list or under services.appinvite_service.other_platform_oauth_client.
+          // Search both the matched Android client and project-wide client records.
+          const oauthCandidates = [
+            ...(app.oauth_client || []),
+            ...(app.services?.appinvite_service?.other_platform_oauth_client || []),
+            ...(config.client || []).flatMap(c => [
+              ...(c.oauth_client || []),
+              ...(c.services?.appinvite_service?.other_platform_oauth_client || [])
+            ])
+          ];
+          const webClientId = oauthCandidates.find(c =>
+            Number(c.client_type) === 3 &&
+            typeof c.client_id === 'string' &&
+            c.client_id.endsWith('.apps.googleusercontent.com')
+          )?.client_id;
+          if (!webClientId) throw new Error(
+            'Firebase config has no Web OAuth client (client_type 3). Add or restore the Web application OAuth client in Firebase/Google Cloud, then update MATCH_GOOGLE_SERVICES_JSON.'
+          );
           const valuesDir = 'android/app/src/main/res/values';
           fs.mkdirSync(valuesDir, { recursive: true });
           fs.writeFileSync(valuesDir + '/match_auth.xml', [

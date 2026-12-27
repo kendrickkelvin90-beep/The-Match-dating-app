@@ -101,6 +101,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             var interestedIn by remember { mutableStateOf("") }
             var orientation by remember { mutableStateOf("") }
             var relationshipGoal by remember { mutableStateOf("") }
+            var datingIntention by remember { mutableStateOf("Still figuring it out") }
             var phoneNumber by remember { mutableStateOf("") }
             var recoveryEmail by remember { mutableStateOf("") }
 
@@ -424,6 +425,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     "profile_details" -> {
                         ScreenTitle("More about your dating style", "Optional details that help people understand you.")
                         StepLabel("PROFILE · ABOUT YOUR STYLE")
+                        ChoiceField("What are you looking for?", datingIntention, listOf("Still figuring it out","Long-term relationship","Dating","Friendship","Casual dating","Prefer not to say")) { datingIntention = it }
                         ChoiceField("Communication style", communication, listOf("Prefer not to say","Deep conversations","Humour and playful","Quality time","Acts of service","Texting","Phone or video calls")) { communication = it }
                         OutlinedTextField(languages, { languages = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Languages · up to 8, comma separated") })
                         ChoiceField("Education", education, listOf("Prefer not to say","Secondary school","Trade or professional training","Undergraduate","Graduate","Postgraduate")) { education = it }
@@ -465,6 +467,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 putString("interested_in", interestedIn)
                                 putString("sexual_orientation", orientation)
                                 putString("relationship_goal", relationshipGoal)
+                                putString("dating_relationship_intention", datingIntention)
                                 putString("phone_number", phoneNumber.trim())
                                 putString("recovery_email", recoveryEmail.trim())
                                 putString("pronouns", pronouns)

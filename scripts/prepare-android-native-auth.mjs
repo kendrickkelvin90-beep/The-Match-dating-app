@@ -176,11 +176,15 @@ if (!activity.includes("matchBiometricPromptShown")) {
   activity = activity.replace(/\n\s*}\s*$/, "\n" + biometricCode + "\n}\n");
 }
 
-if (!activity.includes("matchNativeBootReady")) {
+if (!activity.includes("SplashScreen.installSplashScreen(this)")) {
+  if (!activity.includes("private volatile boolean matchNativeBootReady")) {
+    activity = activity.replace(
+      /public class MainActivity[^{]*\{,
   activity = activity.replace(
     /public class MainActivity[^{]*\{/,
     match => match + "\n    private volatile boolean matchNativeBootReady = false;\n    private volatile boolean matchBiometricUnlocked = false;\n"
-  );
+    );
+  }
   const onCreateMarker = "super.onCreate(savedInstanceState);";
   if (!activity.includes(onCreateMarker)) throw new Error("MainActivity onCreate marker not found for splash coordination.");
   activity = activity.replace(

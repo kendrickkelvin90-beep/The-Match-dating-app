@@ -20,8 +20,9 @@ if (!fs.existsSync(rootGradlePath) || !fs.existsSync(appGradlePath)) {
 
 let rootGradle = fs.readFileSync(rootGradlePath, "utf8");
 const kotlinClasspath = [
-  "classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'",
-  "classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.0.21'"
+  // AGP 9.4.1 provides built-in Kotlin support; the Compose compiler plugin
+  // pins the compatible Kotlin Gradle plugin line to 2.5.0.
+  "classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.5.0'"
 ];
 if (rootGradle.includes("dependencies {")) {
   for (const dependency of kotlinClasspath) {
@@ -37,16 +38,16 @@ fs.writeFileSync(rootGradlePath, rootGradle);
 
 let appGradle = fs.readFileSync(appGradlePath, "utf8");
 // Capacitor's generated Groovy file can put plugin declarations on the same
-// line as the plugins block. Remove every Kotlin Android / Compose application
-// (including versioned plugin-DSL forms and aliases) before applying each once.
+// line as the plugins block. Remove the legacy Kotlin Android plugin (AGP 9
+// already supplies it) and duplicate Compose compiler plugin declarations.
 appGradle = appGradle
   .replace(/(?:apply\s+plugin\s*:\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android|org\.jetbrains\.kotlin\.plugin\.compose)['"])/g, "")
   .replace(/(?:id\s*\(?\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android|org\.jetbrains\.kotlin\.plugin\.compose)['"]\)?(?:\s+version\s+['"][^'"]+['"])?(?:\s+apply\s+(?:false|true))?)/g, "")
   .replace(/(?:alias\s*\(\s*libs\.plugins\.(?:kotlinAndroid|kotlinCompose)\s*\))/g, "");
 const androidBlock = appGradle.search(/\bandroid\s*\{/);
 if (androidBlock < 0) throw new Error("Generated Android app Gradle file has no android configuration block.");
-// Replace any generated compileSdk spelling/expression, then put one explicit
-// compileSdkVersion directly inside the Android block.
+// Replace any generated compileSdk spelling/expression, then use AGP 9's
+// current compileSdk assignment syntax directly inside the Android block.
 appGradle = appGradle.replace(/^\s*compileSdk(?:Version)?\s*(?:=.*|[^\n]*)$/gm, "");
 const androidOpen = appGradle.search(/\bandroid\s*\{/);
 const openEnd = appGradle.indexOf("{", androidOpen) + 1;

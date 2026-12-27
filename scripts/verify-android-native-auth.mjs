@@ -65,7 +65,7 @@ requireMatch(activity, /launchWebView\.setVisibility\(View\.INVISIBLE\)/, "The w
 requireMatch(activity, /completeNativeBoot\(boolean signedIn\)/, "MainActivity cannot release the splash after session routing.");
 requireMatch(nativePlugin, /public void completeBoot\(PluginCall call\)/, "Native auth plugin does not receive the completed session decision.");
 requireMatch(nativePlugin, /showOverlay\("welcome"\)/, "Signed-out launch does not open native Welcome.");
-requireMatch(nativePlugin, /public void load\(\)[\s\S]*?contains\("sb-rxbdmgzmwhjnkcclyrcq-auth-token"\)[\s\S]*?showOverlay\("welcome"\)/, "Signed-out users do not receive native Welcome before the web page loads.");
+requireMatch(nativePlugin, /public void load\(\)[\s\S]*?storedKey\.endsWith\("-auth-token"\)[\s\S]*?showOverlay\("welcome"\)/, "Signed-out users do not receive native Welcome before the web page loads.");
 requireMatch(nativePlugin, /revealWebView\(\)/, "Signed-in launch does not reveal the preloaded website after routing.");
 requireMatch(html, /completeBoot\(\{ signedIn: !!currentUser \}\)/, "Session restoration does not report its route decision to Android.");
 requireMatch(gradle, /core-splashscreen:1\.0\.1/, "AndroidX SplashScreen dependency is missing.");

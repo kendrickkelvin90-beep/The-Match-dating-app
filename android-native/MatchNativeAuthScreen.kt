@@ -103,6 +103,34 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             var relationshipGoal by remember { mutableStateOf("") }
             var phoneNumber by remember { mutableStateOf("") }
             var recoveryEmail by remember { mutableStateOf("") }
+
+            var pronouns by remember { mutableStateOf("") }
+            var role by remember { mutableStateOf("") }
+            var interests by remember { mutableStateOf(setOf<String>()) }
+            var smoking by remember { mutableStateOf("Prefer not to say") }
+            var drinking by remember { mutableStateOf("Prefer not to say") }
+            var activity by remember { mutableStateOf("Prefer not to say") }
+            var pets by remember { mutableStateOf("Prefer not to say") }
+            var children by remember { mutableStateOf("Prefer not to say") }
+            var shareInterests by remember { mutableStateOf(false) }
+            var shareLifestyle by remember { mutableStateOf(false) }
+            var partnerSmoking by remember { mutableStateOf("any") }
+            var partnerDrinking by remember { mutableStateOf("any") }
+            var partnerActivity by remember { mutableStateOf("any") }
+            var partnerPets by remember { mutableStateOf("any") }
+            var partnerChildren by remember { mutableStateOf("any") }
+            var partnerIntention by remember { mutableStateOf("any") }
+            var communication by remember { mutableStateOf("Prefer not to say") }
+            var languages by remember { mutableStateOf("") }
+            var education by remember { mutableStateOf("Prefer not to say") }
+            var occupation by remember { mutableStateOf("") }
+            var favoriteMusic by remember { mutableStateOf("") }
+            var favoriteMovies by remember { mutableStateOf("") }
+            var favoriteFood by remember { mutableStateOf("") }
+            var shareExtras by remember { mutableStateOf(false) }
+            var presentation by remember { mutableStateOf(setOf<String>()) }
+            var city by remember { mutableStateOf("") }
+            var bio by remember { mutableStateOf("") }
             var ageConfirmed by remember { mutableStateOf(false) }
             var safetyAccepted by remember { mutableStateOf(false) }
             var termsAccepted by remember { mutableStateOf(false) }
@@ -142,7 +170,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     letterSpacing = 4.sp
                 )
                 Spacer(Modifier.height(14.dp))
-                Text("♥", color = MatchPink, fontSize = 38.sp)
+                Text("M", color = MatchGold, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(12.dp))
 
                 when (page) {

@@ -38,7 +38,6 @@ public class MatchNativeAuthPlugin extends Plugin {
     private Button submitButton;
     private LinearLayout confirmContainer;
     private String mode = "login";
-    private boolean closingProgrammatically = false;
     private int gold = Color.rgb(217, 181, 108);
     private int pink = Color.rgb(255, 60, 121);
     private int muted = Color.rgb(166, 171, 181);
@@ -113,7 +112,6 @@ public class MatchNativeAuthPlugin extends Plugin {
         String requestedMode = call.getString("mode", "login");
         getActivity().runOnUiThread(() -> {
             if (dialog != null && dialog.isShowing()) {
-                closingProgrammatically = true;
                 dialog.dismiss();
             }
             mode = "signup".equals(requestedMode) ? "signup" : "login";
@@ -245,6 +243,7 @@ public class MatchNativeAuthPlugin extends Plugin {
                 notifyListeners("forgot", new JSObject());
                 dismissDialog();
             });
+            switchButton.setText("signup".equals(mode) ? "Already registered? Log in" : "New here? Create an account");
             switchButton.setOnClickListener(v -> {
                 updateMode("signup".equals(mode) ? "login" : "signup");
                 switchButton.setText("signup".equals(mode) ? "Already registered? Log in" : "New here? Create an account");
@@ -253,13 +252,7 @@ public class MatchNativeAuthPlugin extends Plugin {
                 notifyListeners("cancel", new JSObject());
                 dismissDialog();
             });
-            dialog.setOnCancelListener(d -> {
-                if (!closingProgrammatically) notifyListeners("cancel", new JSObject());
-                closingProgrammatically = false;
-            });
-            dialog.setOnDismissListener(d -> {
-                if (dialog != null && dialog.isShowing()) return;
-            });
+            dialog.setOnCancelListener(d -> notifyListeners("cancel", new JSObject()));
             dialog.setCancelable(true);
             dialog.show();
             Window window = dialog.getWindow();
@@ -301,7 +294,6 @@ public class MatchNativeAuthPlugin extends Plugin {
     }
 
     private void dismissDialog() {
-        closingProgrammatically = true;
         if (dialog != null && dialog.isShowing()) dialog.dismiss();
     }
 }

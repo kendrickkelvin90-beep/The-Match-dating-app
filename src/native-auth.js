@@ -12,6 +12,7 @@ Object.defineProperty(globalThis, "MATCHNativeAuth", {
   value: Object.freeze({
     isAvailable: isAndroid,
     present: options => NativeAuth.present(options || {}),
+    completeBoot: options => NativeAuth.completeBoot(options || {}),
     setStatus: options => NativeAuth.setStatus(options || {}),
     close: () => NativeAuth.close(),
     addListener: (eventName, listener) => NativeAuth.addListener(eventName, listener)

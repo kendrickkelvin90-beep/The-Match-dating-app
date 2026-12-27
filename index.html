@@ -13621,32 +13621,32 @@ async function persistPendingRegistrationAnswers(user) {
   delete answers.pronouns;
   delete answers.sexual_role;
   delete answers.interests;
-  delete pending.smoking;
-  delete pending.drinking;
-  delete pending.activity_level;
-  delete pending.pets;
-  delete pending.children;
-  delete pending.share_interests;
-  delete pending.share_lifestyle;
-  delete pending.partner_smoking;
-  delete pending.partner_drinking;
-  delete pending.partner_activity_level;
-  delete pending.partner_pets;
-  delete pending.partner_children;
-  delete pending.partner_relationship_intention;
-  delete pending.dating_relationship_intention;
-  delete pending.communication_style;
+  delete answers.smoking;
+  delete answers.drinking;
+  delete answers.activity_level;
+  delete answers.pets;
+  delete answers.children;
+  delete answers.share_interests;
+  delete answers.share_lifestyle;
+  delete answers.partner_smoking;
+  delete answers.partner_drinking;
+  delete answers.partner_activity_level;
+  delete answers.partner_pets;
+  delete answers.partner_children;
+  delete answers.partner_relationship_intention;
+  delete answers.dating_relationship_intention;
+  delete answers.communication_style;
   delete answers.languages;
-  delete pending.education_level;
-  delete pending.occupation;
-  delete pending.favorite_music;
-  delete pending.favorite_movies;
-  delete pending.favorite_food;
-  delete pending.share_profile_extras;
+  delete answers.education_level;
+  delete answers.occupation;
+  delete answers.favorite_music;
+  delete answers.favorite_movies;
+  delete answers.favorite_food;
+  delete answers.share_profile_extras;
   delete answers.gender_presentation;
-  delete pending.city;
-  delete pending.bio;
-  delete pending.enable_nearby_discovery;
+  delete answers.city;
+  delete answers.bio;
+  delete answers.enable_nearby_discovery;
   const genderIdentity = String(pending.gender_identity || "").trim();
   const interestedIn = String(pending.interested_in || "").trim();
   const orientation = String(pending.sexual_orientation || "").trim();
@@ -13677,7 +13677,7 @@ async function persistPendingRegistrationAnswers(user) {
     age: profileAge,
     gender_identity: genderIdentity,
     interested_in: interestedIn,
-    pronouns: answers.pronouns || null,
+    pronouns: pending.pronouns || null,
     sexual_roles: lane === "lgbtq" && role ? [role] : [],
     gender_presentation: presentation,
     city: String(pending.city || "").trim(),

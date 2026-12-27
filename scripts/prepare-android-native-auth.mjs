@@ -51,9 +51,12 @@ appGradle = appGradle.replace(/^\s*compileSdk(?:Version)?\s*(?:=.*|[^\n]*)$/gm, 
 const androidOpen = appGradle.search(/\bandroid\s*\{/);
 const openEnd = appGradle.indexOf("{", androidOpen) + 1;
 appGradle = appGradle.slice(0, openEnd) +
-  "\n    compileSdkVersion 35\n" + appGradle.slice(openEnd);
+  "\n    compileSdk = 35\n" + appGradle.slice(openEnd);
+// AGP 9.4.1 supplies Kotlin support itself. Applying the legacy
+// org.jetbrains.kotlin.android plugin registers a second Kotlin extension.
+// Apply only the Compose compiler plugin on top of AGP's built-in Kotlin.
 appGradle = appGradle.slice(0, androidOpen) +
-  "apply plugin: 'org.jetbrains.kotlin.android'\napply plugin: 'org.jetbrains.kotlin.plugin.compose'\n\n" +
+  "apply plugin: 'org.jetbrains.kotlin.plugin.compose'\n\n" +
   appGradle.slice(androidOpen);
 if (!appGradle.includes("compose true")) {
   appGradle = appGradle.replace(/\bandroid\s*\{/, match => match + "\n    buildFeatures { compose true }");

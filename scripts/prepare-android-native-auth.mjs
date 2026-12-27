@@ -36,29 +36,30 @@ if (rootGradle.includes("dependencies {")) {
 fs.writeFileSync(rootGradlePath, rootGradle);
 
 let appGradle = fs.readFileSync(appGradlePath, "utf8");
-// Capacitor templates may already apply Kotlin with the legacy kotlin-android
-// id. Applying org.jetbrains.kotlin.android again registers the Kotlin
-// extension twice and breaks Gradle configuration.
-const hasKotlinAndroid = /(?:org\.jetbrains\.kotlin\.android|kotlin-android)/.test(appGradle);
-if (!hasKotlinAndroid) {
-  appGradle = appGradle.replace(/apply plugin:\s*['"]com\.android\.application['"]/, match =>
-    match + "\napply plugin: 'org.jetbrains.kotlin.android'"
-  );
-}
-if (!appGradle.includes("org.jetbrains.kotlin.plugin.compose")) {
-  appGradle = appGradle.replace(/apply plugin:\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android)['"]/, match =>
-    match + "\napply plugin: 'org.jetbrains.kotlin.plugin.compose'"
-  );
-}
-if (!/compileSdk(?:Version)?\s*(?:=)?\s*\d+/.test(appGradle) &&
-    !/compileSdk(?:Version)?\s+(?:rootProject\.|libs\.)/.test(appGradle)) {
-  appGradle = appGradle.replace(/android\s*\{/, match => match + "\n    compileSdkVersion 35");
-}
+// Normalize generated Gradle plugin declarations to exactly one Kotlin Android
+// plugin application. Capacitor templates differ between kotlin-android and
+// org.jetbrains.kotlin.android; leaving both registers the Kotlin extension twice.
+appGradle = appGradle
+  .split("\n")
+  .filter(line => !/^\s*(?:apply plugin:\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android)['"]|id\s*\(?\s*['"](?:org\.jetbrains\.kotlin\.android|kotlin-android)['"])/.test(line))
+  .join("\n");
+const androidBlock = appGradle.search(/\bandroid\s*\{/);
+if (androidBlock < 0) throw new Error("Generated Android app Gradle file has no android configuration block.");
+appGradle = appGradle.slice(0, androidBlock) +
+  "apply plugin: 'org.jetbrains.kotlin.android'\napply plugin: 'org.jetbrains.kotlin.plugin.compose'\n\n" +
+  appGradle.slice(androidBlock);
+// The generated Capacitor template may omit compileSdk when the root project
+// does not export the expected extension. Pin the SDK used by this build.
+const androidOpen = appGradle.search(/\bandroid\s*\{/);
+const openEnd = appGradle.indexOf("{", androidOpen) + 1;
+const afterOpen = appGradle.slice(openEnd);
+const withoutCompileSdk = afterOpen.replace(/^\s*compileSdk(?:Version)?\s*(?:=\s*)?(?:\d+|rootProject\.ext\.\w+|libs\.[\w.]+)\s*;?\s*/m, "\n");
+appGradle = appGradle.slice(0, openEnd) + "\n    compileSdkVersion 35" + withoutCompileSdk;
 if (!appGradle.includes("compose true")) {
-  appGradle = appGradle.replace(/android\s*\{/, match => match + "\n    buildFeatures { compose true }");
+  appGradle = appGradle.replace(/\bandroid\s*\{/, match => match + "\n    buildFeatures { compose true }");
 }
 if (!appGradle.includes("jvmTarget")) {
-  appGradle = appGradle.replace(/android\s*\{/, match => match + "\n    kotlinOptions { jvmTarget = '21' }");
+  appGradle = appGradle.replace(/\bandroid\s*\{/, match => match + "\n    kotlinOptions { jvmTarget = '21' }");
 }
 const composeDependencies = [
   "implementation platform('androidx.compose:compose-bom:2025.02.00')",

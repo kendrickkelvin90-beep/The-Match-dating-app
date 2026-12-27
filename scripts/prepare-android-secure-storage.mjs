@@ -175,30 +175,10 @@ if (!activity.includes("MatchSecureStoragePlugin")) {
   );
   activity = activity.replace(
     "super.onCreate(savedInstanceState);",
-    "applySavedLaunchTheme();\n        registerPlugin(MatchSecureStoragePlugin.class);\n        super.onCreate(savedInstanceState);"
+    "registerPlugin(MatchSecureStoragePlugin.class);\n        super.onCreate(savedInstanceState);"
   );
 }
-if (!activity.includes("private void applySavedLaunchTheme()")) {
-  const launchThemeMethod = `
-    private void applySavedLaunchTheme() {
-        String preference = getSharedPreferences("match_app_preferences", MODE_PRIVATE)
-            .getString("theme_preference", "system");
-        if ("light".equals(preference)) {
-            setTheme(R.style.AppTheme_NoActionBarLaunchLight);
-        } else if ("dark".equals(preference)) {
-            setTheme(R.style.AppTheme_NoActionBarLaunchDark);
-        }
-    }
 
-`;
-  activity = activity.replace(
-    "public class MainActivity extends BridgeActivity {",
-    "public class MainActivity extends BridgeActivity {\n" + launchThemeMethod
-  );
-  if (!activity.includes("applySavedLaunchTheme();")) {
-    activity = activity.replace("super.onCreate(savedInstanceState);", "applySavedLaunchTheme();\n        super.onCreate(savedInstanceState);");
-  }
-}
 fs.writeFileSync(activityPath, activity);
 
 const resRoot = "android/app/src/main/res";

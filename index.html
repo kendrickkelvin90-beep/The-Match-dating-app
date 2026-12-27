@@ -9992,10 +9992,11 @@ window.matchIsProfileReady = () => hasRequiredProfilePhotos && profileDetailsAre
 window.matchIsProfileStepOneReady = () => {
   const displayName = $("displayName")?.value?.trim() || "";
   const age = Number($("age")?.value);
-  const gender = $("gender")?.value?.trim() || "";
-  const interest = $("interest")?.value?.trim() || "";
+  // Step one is deliberately limited to the member's photos, display name and age.
+  // Gender and dating interests are supplied during registration and must not
+  // prevent a member from resuming at step two after confirming their email.
   return hasRequiredProfilePhotos && /[\p{L}]/u.test(displayName) &&
-    Number.isFinite(age) && age >= 18 && age <= 120 && !!gender && !!interest;
+    Number.isFinite(age) && age >= 18 && age <= 120;
 };
 
 function show(id, addToHistory = true) {

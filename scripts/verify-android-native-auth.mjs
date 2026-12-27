@@ -50,6 +50,8 @@ requireMatch(authBridge, /session_restore_start[\s\S]*session_restore_complete/,
 requireMatch(authBridge, /page_load[\s\S]*route_decision/, "Page-load and route-decision timing instrumentation is missing.");
 requireMatch(activity, /webview_created_ms=/, "Native WebView creation timing is missing.");
 requireMatch(activity, /activity_create_ms=/, "Native process-to-activity timing is missing.");
+requireMatch(activity, /process_start_elapsed_realtime_ms=/, "Android process start timing is missing.");
+requireMatch(activity, /first_screen_ready_ms=/, "First rendered screen timing is missing.");
 requireMatch(launcherScript, /file_00000000194481f48390cd96271ae5c9\.png/, "The launcher icon is not generated from the approved Match logo.");
 requireMatch(manifest, /android:theme="@style\/AppTheme\.NoActionBarLaunch"/, "The Android activity is not using the branded splash theme.");
 if (!fs.existsSync("android/app/src/main/res/drawable-nodpi/match_splash_icon.png")) throw new Error("The approved Match splash PNG was not generated.");

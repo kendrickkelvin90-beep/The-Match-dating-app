@@ -39,9 +39,9 @@ if (!html.includes('src="/native-secure-storage.js"')) {
   html = html.replace(head[0], head[0] + '\n<script src="/native-secure-storage.js"></script>');
 }
 if (!html.includes('src="/native-auth.js"')) {
-  const head = html.match(/<head\\b[^>]*>/i);
+  const head = html.match(/<head\b[^>]*>/i);
   if (!head) throw new Error("The web bundle has no head element for native auth.");
-  html = html.replace(head[0], head[0] + '\\n<script src="/native-auth.js"></script>');
+  html = html.replace(head[0], head[0] + '\n<script src="/native-auth.js"></script>');
 }
 if (!html.includes('src="/native-push.js"')) {
   html = html.replace(/<\/body>/i, '<script src="/native-push.js" defer></script>\n</body>');

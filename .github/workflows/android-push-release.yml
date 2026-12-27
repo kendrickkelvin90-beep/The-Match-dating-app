@@ -116,8 +116,8 @@ jobs:
           echo "Version name: $VERSION_NAME"
           echo "Version code: $VERSION_CODE"
           test "$APP_ID" = "com.beyondthebinary.match"
-          test "$VERSION_NAME" = "1.0.5"
-          test "$VERSION_CODE" = "6"
+          test "$VERSION_NAME" = "1.0.6"
+          test "$VERSION_CODE" = "7"
           unzip -p "$APK" assets/capacitor.plugins.json | grep -q 'LiveUpdatePlugin'
           test -s www/native-live-update.js
 

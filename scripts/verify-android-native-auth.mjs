@@ -46,6 +46,15 @@ requireMatch(nativePlugin, /showOverlay\\("welcome"\\)/, "Signed-out launch does
 requireMatch(nativePlugin, /revealWebView\\(\\)/, "Signed-in launch does not reveal the preloaded website after routing.");
 requireMatch(html, /completeBoot\\(\\{ signedIn: !!currentUser \\}\\)/, "Session restoration does not report its route decision to Android.");
 requireMatch(gradle, /core-splashscreen:1\\.0\\.1/, "AndroidX SplashScreen dependency is missing.");
+requireMatch(activity, /SplashScreen\.installSplashScreen\(this\)/, "Android system splash screen is not installed.");
+requireMatch(activity, /setKeepOnScreenCondition\(\(\) -> !matchNativeBootReady\)/, "Android splash is not held until the native launch decision completes.");
+requireMatch(activity, /getWebView\(\)\.setVisibility\(View\.INVISIBLE\)/, "The website WebView is not hidden during session restoration.");
+requireMatch(activity, /completeNativeBoot\(boolean signedIn\)/, "MainActivity cannot release the splash after session routing.");
+requireMatch(nativePlugin, /public void completeBoot\(PluginCall call\)/, "Native auth plugin does not receive the completed session decision.");
+requireMatch(nativePlugin, /showOverlay\("welcome"\)/, "Signed-out launch does not open native Welcome.");
+requireMatch(nativePlugin, /revealWebView\(\)/, "Signed-in launch does not reveal the preloaded website after routing.");
+requireMatch(html, /completeBoot\(\{ signedIn: !!currentUser \}\)/, "Session restoration does not report its route decision to Android.");
+requireMatch(gradle, /core-splashscreen:1\.0\.1/, "AndroidX SplashScreen dependency is missing.");
 requireMatch(activity, /registerPlugin\(MatchNativePhotoPickerPlugin\.class\)/, "MainActivity does not register the existing native photo picker.");
 requireMatch(rootGradle, /compose-compiler-gradle-plugin:2\.5\.0/, "Compose compiler plugin is not aligned with the AGP 9 built-in Kotlin version.");
 requireMatch(nativePlugin, /private JSObject bundleToJson\(Bundle bundle\)[\s\S]*?json\.put\(key,\s*value\);[\s\S]*?return json;/, "Native auth payload serialization is incomplete.");

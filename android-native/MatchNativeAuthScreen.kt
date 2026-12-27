@@ -88,7 +88,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     when (state.mode) {
                         "login" -> "login"
                         "signup" -> "signup_age"
-                        "google_setup" -> "signup_profile"
+                        "google_setup" -> "signup_age"
                         "profile_photos" -> "profile_photos"
                         else -> "welcome"
                     }
@@ -227,7 +227,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Text("Meet adults who are ready for meaningful connections.", style = MaterialTheme.typography.bodyLarge)
                         Spacer(Modifier.height(26.dp))
                         PrimaryAction("Create an account", onClick = {
-                            state.status = ""; state.isError = false; page = "signup_credentials"
+                            state.status = ""; state.isError = false; page = "signup_age"
                         })
                         Spacer(Modifier.height(10.dp))
                         SecondaryAction("Sign in", onClick = {
@@ -259,7 +259,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction("Continue with Google", onClick = callbacks::onGoogle)
                         TextButton(onClick = callbacks::onForgot) { Text("Forgot password?") }
-                        TextButton(onClick = { page = "signup_credentials"; state.status = ""; state.isError = false }) { Text("New here? Create an account") }
+                        TextButton(onClick = { page = "signup_age"; state.status = ""; state.isError = false }) { Text("New here? Create an account") }
                         TextButton(onClick = { page = "welcome"; state.status = ""; state.isError = false }) { Text("Back") }
                     }
 
@@ -281,7 +281,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         TextButton(onClick = { page = "welcome" }) { Text("Back") }
                     }
 
-                    "signup_profile" -> {
+                    "legacy_signup_profile" -> {
                         ScreenTitle("A little about you", "These details help us keep The Match safe and relevant.")
                         StepLabel("STEP 2 OF 5 · PROFILE BASICS")
                         OutlinedButton(onClick = {
@@ -313,7 +313,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         TextButton(onClick = { page = "signup_credentials" }) { Text("Back") }
                     }
 
-                    "signup_safety" -> {
+                    "legacy_signup_safety" -> {
                         ScreenTitle("Safety comes first", "Please confirm each requirement before creating your account.")
                         StepLabel("STEP 3 OF 5 · AGE & CONSENT")
                         ConsentRow(ageConfirmed, { ageConfirmed = it }, "I confirm that I am 18 years old or older.")
@@ -328,7 +328,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         TextButton(onClick = { page = "signup_profile" }) { Text("Back") }
                     }
 
-                    "signup_preferences" -> {
+                    "legacy_signup_preferences" -> {
                         ScreenTitle("Your dating preferences", "Your orientation is private and is used to support appropriate discovery.")
                         StepLabel("STEP 4 OF 5 · PREFERENCES")
                         ChoiceField("Sexual orientation", orientation, listOf("Straight / heterosexual", "Gay", "Lesbian", "Bisexual", "Pansexual", "Queer", "Asexual", "Questioning", "Another orientation", "Prefer not to say")) { orientation = it }

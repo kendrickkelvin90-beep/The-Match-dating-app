@@ -277,7 +277,8 @@ jobs:
             sleep 16
             mkdir -p artifacts/android-layout
             adb exec-out screencap -p > artifacts/android-layout/welcome-360dp-font130.png
-            adb shell uiautomator dump --compressed /sdcard/match-window.xml >/dev/null
+            adb shell "nohup uiautomator dump --compressed /sdcard/match-window.xml >/dev/null 2>&1 </dev/null &"
+            sleep 5
             adb pull /sdcard/match-window.xml /tmp/match-window.xml
             python3 - <<'PY'
             import xml.etree.ElementTree as ET, re, subprocess
@@ -288,7 +289,8 @@ jobs:
             subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
             PY
             sleep 3
-            adb shell uiautomator dump --compressed /sdcard/match-login.xml >/dev/null
+            adb shell "nohup uiautomator dump --compressed /sdcard/match-login.xml >/dev/null 2>&1 </dev/null &"
+            sleep 5
             adb pull /sdcard/match-login.xml /tmp/match-login.xml
             grep -q 'Log in' /tmp/match-login.xml
             adb exec-out screencap -p > artifacts/android-layout/login-360dp-font130.png
@@ -305,7 +307,8 @@ jobs:
             adb logcat -d -s MatchGoogleSignIn:E > artifacts/android-layout/google-signin-logcat.txt
             adb shell input keyevent 4
             sleep 2
-            adb shell uiautomator dump --compressed /sdcard/match-login-after-google.xml >/dev/null
+            adb shell "nohup uiautomator dump --compressed /sdcard/match-login-after-google.xml >/dev/null 2>&1 </dev/null &"
+            sleep 5
             adb pull /sdcard/match-login-after-google.xml /tmp/match-login-after-google.xml
             grep -q 'Log in' /tmp/match-login-after-google.xml
             if grep -Eiq 'Turnstile|CAPTCHA|Security check|Verified|Failed|Loading' /tmp/match-login.xml; then
@@ -322,7 +325,8 @@ jobs:
             subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
             PY
             sleep 2
-            adb shell uiautomator dump --compressed /sdcard/match-forgot.xml >/dev/null
+            adb shell "nohup uiautomator dump --compressed /sdcard/match-forgot.xml >/dev/null 2>&1 </dev/null &"
+            sleep 5
             adb pull /sdcard/match-forgot.xml /tmp/match-forgot.xml
             grep -q 'Reset your password' /tmp/match-forgot.xml
             grep -q 'Send reset link' /tmp/match-forgot.xml
@@ -339,7 +343,8 @@ jobs:
             subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
             PY
             sleep 2
-            adb shell uiautomator dump --compressed /sdcard/match-login-return.xml >/dev/null
+            adb shell "nohup uiautomator dump --compressed /sdcard/match-login-return.xml >/dev/null 2>&1 </dev/null &"
+            sleep 5
             adb pull /sdcard/match-login-return.xml /tmp/match-login-return.xml
             grep -q 'Log in' /tmp/match-login-return.xml
             python3 - <<'PY'
@@ -354,7 +359,8 @@ jobs:
             adb exec-out screencap -p > artifacts/android-layout/login-keyboard-360dp-font130.png
             adb shell input keyevent 4
             sleep 1
-            adb shell uiautomator dump --compressed /sdcard/match-login-after-keyboard.xml >/dev/null
+            adb shell "nohup uiautomator dump --compressed /sdcard/match-login-after-keyboard.xml >/dev/null 2>&1 </dev/null &"
+            sleep 5
             adb pull /sdcard/match-login-after-keyboard.xml /tmp/match-login-after-keyboard.xml
             python3 - <<'PY'
             import xml.etree.ElementTree as ET, re, subprocess

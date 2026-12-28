@@ -70,7 +70,7 @@ requireMatch(nativeScreen, /TurnstileStatus\(captchaStatus, captchaFailed\)/, "S
 if ((nativeScreen.match(/TurnstileCaptcha\(\s*modifier\s*=/g) || []).length !== 3) throw new Error("Visible Turnstile must appear on Sign in, final Create account, and confirmation resend.");
 requireMatch(nativeScreen, /"email_confirmation" -> "email_confirmation"/, "Native email-confirmation route is missing.");
 requireMatch(nativeScreen, /We sent a link to your email/, "The confirmation screen must clearly tell members that an email link was sent.");
-requireMatch(nativeScreen, /PrimaryAction\("Resend"/, "The confirmation screen must include a resend action.");
+requireMatch(nativeScreen, /PrimaryAction\(if \(resendCooldown > 0\) "Resend in \$\{resendCooldown\}s" else "Resend"/, "The confirmation screen must include a resend action.");
 requireMatch(nativeScreen, /SecondaryAction\("Change email"/, "The confirmation screen must include a change-email action.");
 requireMatch(nativeScreen, /Resend in \$\{resendCooldown\}s[\s\S]*?resendCooldown == 0/, "Resend must respect Supabase's one-minute confirmation cooldown.");
 requireMatch(nativePlugin, /showOverlay\(requestedMode, initialEmail\)/, "Native confirmation screen cannot receive the signup email address.");

@@ -43,6 +43,8 @@ if (/biometric|BiometricPrompt|biometric_unlock_enabled/i.test(nativeScreen + na
 requireMatch(nativeScreen, /settings\.domStorageEnabled = true/, "Turnstile WebView must enable DOM storage.");
 requireMatch(nativeScreen, /setAcceptThirdPartyCookies\(this,\s*true\)/, "Turnstile WebView must accept third-party cookies.");
 requireMatch(nativeScreen, /maxAttempts\s*=\s*2/, "Turnstile must automatically retry a temporary verification failure.");
+requireMatch(nativeScreen, /execution: 'render'/, "Turnstile must start automatically once rendered.");
+if (/window\.turnstile\.execute\(widgetId\)/.test(nativeScreen)) throw new Error("Turnstile must not be explicitly executed twice after render.");
 requireMatch(nativeScreen, /window\.matchTurnstileRetry/, "Turnstile must expose a manual retry path after a timeout.");
 requireMatch(nativeScreen, /'expired-callback':\s*onTokenExpired/, "Expired Turnstile tokens must be cleared and refreshed.");
 requireMatch(nativeScreen, /Security verification couldn't finish after an automatic retry/, "Turnstile must show a clear timeout message after retries.");

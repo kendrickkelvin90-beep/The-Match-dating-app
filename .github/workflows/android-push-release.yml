@@ -249,10 +249,23 @@ jobs:
           cores: 2
           ram-size: 2048
           disk-size: 8G
-          disable-animations: true
+          # Avoid the action's post-boot settings calls: on this hosted TCG
+          # emulator they break ADB before the test script starts. Set scales
+          # from the test script after verifying the device is responsive.
+          disable-animations: false
           script: |
             # The emulator action runs this script under /usr/bin/sh, not Bash.
             set -eu
+            # Wait for a responsive ADB shell; the emulator can report boot-complete
+            # before its settings/input services are ready under software TCG.
+            adb wait-for-device
+            for attempt in $(seq 1 60); do
+              if adb shell settings get system font_scale >/dev/null 2>&1; then break; fi
+              sleep 2
+            done
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
             adb shell wm size 1080x2400
             adb shell wm density 480
             adb shell settings put system font_scale 1.3

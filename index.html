@@ -15299,8 +15299,14 @@ if (!people.length && viewerPremium && !preferredLocation && (savedPreferences.e
     !recentlyPassed.has(p.id)
   );
 
-  // Use the same randomized, preference-weighted ordering for expanded-range results.
+  // Use the same randomized, preference-weighted ordering for expanded-range results,
+  // then keep the selected distance as the final ordering priority.
   people = shuffleDiscoverProfiles(people);
+  people.sort((a,b) => {
+    const distanceA = a._distance ?? a._approx_distance ?? Infinity;
+    const distanceB = b._distance ?? b._approx_distance ?? Infinity;
+    return distanceA - distanceB;
+  });
 }
 
 // Published community events are additional Discover cards, never dating profiles.

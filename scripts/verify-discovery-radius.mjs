@@ -43,7 +43,8 @@ requireText(html, /nearbyRadius === "anywhere" && !nearbyViewerIsPremium/,
   "Nearby expired Premium Anywhere selection falls back to a finite radius");
 
 requireText(migration, /private\.discovery_radius_km\(p_max_distance_km\)/, "secure functions read the saved radius");
-requireText(migration, /'10','20','30','50','anywhere'/, "server validates the allowed radius values");
+requireText(migration, /v_saved_radius IN \\('10','20','30','50'\\)/, "server validates the four finite radius values");
+requireText(migration, /v_saved_radius = 'anywhere'/, "server supports the Premium Anywhere radius");
 requireText(migration, /Anywhere distance requires an active Premium membership/, "server enforces Premium for Anywhere");
 requireText(migration, /public\.discover_profiles_secure/, "Discover secure RPC is radius-enforced");
 requireText(migration, /public\.nearby_map_markers_secure/, "Nearby map secure RPC is radius-enforced");

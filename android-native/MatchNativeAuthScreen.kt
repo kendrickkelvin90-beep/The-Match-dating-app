@@ -20,7 +20,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
+import android.webkit.SslErrorHandler
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.BorderStroke
@@ -155,6 +159,8 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             var privacyAcknowledged by remember { mutableStateOf(false) }
             var sensitiveConsent by remember { mutableStateOf(false) }
             var captchaToken by remember { mutableStateOf("") }
+            var captchaRetryNonce by remember { mutableStateOf(0) }
+            var captchaFailed by remember { mutableStateOf(false) }
             val googleSetup = remember(state.mode) { state.mode == "google_setup" }
             var showPassword by remember { mutableStateOf(false) }
 
@@ -311,7 +317,17 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(password, { password = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(14.dp))
-                        TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
+                        TurnstileCaptcha(
+                            retryNonce = captchaRetryNonce,
+                            onToken = { captchaToken = it; captchaFailed = false; state.status = ""; state.isError = false },
+                            onTokenExpired = { captchaToken = ""; state.status = "Security verification expired. Refreshing…"; state.isError = false },
+                            onError = { captchaToken = ""; captchaFailed = true; state.status = it; state.isError = true }
+                        )
+                        if (captchaFailed) {
+                            TextButton(onClick = { captchaFailed = false; captchaToken = ""; captchaRetryNonce += 1; state.status = ""; state.isError = false }) {
+                                Text("Retry security verification")
+                            }
+                        }
                         Spacer(Modifier.height(12.dp))
                         PrimaryAction(if (state.loading) "Signing in…" else "Log in", enabled = emailValid && password.isNotEmpty() && !state.loading) {
                             submitLogin()
@@ -523,7 +539,17 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Text("Your profile details are saved after email confirmation. You will add profile photos when you sign in.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
                         Spacer(Modifier.height(14.dp))
                         if (!googleSetup) {
-                            TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
+                            TurnstileCaptcha(
+                                retryNonce = captchaRetryNonce,
+                                onToken = { captchaToken = it; captchaFailed = false; state.status = ""; state.isError = false },
+                                onTokenExpired = { captchaToken = ""; state.status = "Security verification expired. Refreshing…"; state.isError = false },
+                                onError = { captchaToken = ""; captchaFailed = true; state.status = it; state.isError = true }
+                            )
+                            if (captchaFailed) {
+                                TextButton(onClick = { captchaFailed = false; captchaToken = ""; captchaRetryNonce += 1; state.status = ""; state.isError = false }) {
+                                    Text("Retry security verification")
+                                }
+                            }
                             Spacer(Modifier.height(16.dp))
                         }
                         PrimaryAction(if (state.loading) "Finishing…" else if (googleSetup) "Finish account setup" else "Create account", enabled = (googleSetup || captchaToken.isNotBlank()) && !state.loading) {
@@ -705,38 +731,282 @@ private fun ageFromBirthDate(value: String): Int? {
 
 private class TurnstileJavascriptBridge(
     private val onToken: (String) -> Unit,
-    private val onError: () -> Unit
+    private val onTokenExpired: () -> Unit,
+    private val onError: (String) -> Unit
 ) {
     @JavascriptInterface
     fun onToken(token: String?) {
-        Handler(Looper.getMainLooper()).post { if (!token.isNullOrBlank()) onToken(token) else onError() }
+        Handler(Looper.getMainLooper()).post {
+            if (!token.isNullOrBlank()) {
+                android.util.Log.i("MatchTurnstile", "event=token_received")
+                onToken(token)
+            } else {
+                onError("Security verification returned an empty response. Please retry.")
+            }
+        }
     }
 
     @JavascriptInterface
-    fun onError() {
-        Handler(Looper.getMainLooper()).post { onError() }
+    fun onTokenExpired() {
+        Handler(Looper.getMainLooper()).post {
+            android.util.Log.i("MatchTurnstile", "event=token_expired")
+            onTokenExpired()
+        }
+    }
+
+    @JavascriptInterface
+    fun onStatus(event: String?) {
+        val safeEvent = event.orEmpty().take(100).replace(Regex("[^a-zA-Z0-9:_-]"), "_")
+        android.util.Log.i("MatchTurnstile", "event=$safeEvent")
+    }
+
+    @JavascriptInterface
+    fun onError(reason: String?) {
+        Handler(Looper.getMainLooper()).post {
+            val safeReason = reason?.take(180)
+                ?: "Security verification couldn't finish. Check your connection and tap Retry."
+            android.util.Log.w("MatchTurnstile", "event=verification_failed")
+            onError(safeReason)
+        }
     }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun TurnstileCaptcha(onToken: (String) -> Unit, onError: () -> Unit) {
+private fun TurnstileCaptcha(
+    retryNonce: Int,
+    onToken: (String) -> Unit,
+    onTokenExpired: () -> Unit,
+    onError: (String) -> Unit
+) {
     AndroidView(
         modifier = Modifier.size(1.dp),
         factory = { context ->
             WebView(context).apply {
+                tag = retryNonce
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 settings.javaScriptEnabled = true
-                settings.domStorageEnabled = false
-                webViewClient = WebViewClient()
-                addJavascriptInterface(TurnstileJavascriptBridge(onToken, onError), "MatchCaptcha")
-                val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:transparent;color:#a6abb5;font:13px sans-serif;overflow:hidden}#captcha{min-height:65px}</style><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script></head><body><div id="captcha"></div><script>var widget=null;function mount(){if(!window.turnstile)return;try{widget=window.turnstile.render('#captcha',{sitekey:'0x4AAAAAAHB2dGDzxnm-9iPW',theme:'auto',size:'invisible',callback:function(token){MatchCaptcha.onToken(token)},'expired-callback':function(){MatchCaptcha.onError()},'error-callback':function(){MatchCaptcha.onError()}});window.turnstile.execute(widget)}catch(e){MatchCaptcha.onError()}}var timer=setInterval(function(){if(window.turnstile){clearInterval(timer);mount()}},150);setTimeout(function(){clearInterval(timer);if(!window.turnstile)MatchCaptcha.onError()},12000);</script></body></html>"""
-                loadDataWithBaseURL("https://match.beyondthebinarymedia.online/", html, "text/html", "UTF-8", null)
+                settings.domStorageEnabled = true
+                settings.allowContentAccess = false
+                settings.allowFileAccess = false
+                CookieManager.getInstance().setAcceptCookie(true)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        android.util.Log.i("MatchTurnstile", "event=webview_document_ready")
+                    }
+
+                    override fun onReceivedError(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                        error: WebResourceError?
+                    ) {
+                        if (request?.isForMainFrame == true) {
+                            android.util.Log.w("MatchTurnstile", "event=webview_main_frame_error code=${error?.errorCode}")
+                            onError("Security verification couldn't load. Check your connection and tap Retry.")
+                        }
+                    }
+
+                    override fun onReceivedSslError(
+                        view: WebView?,
+                        handler: SslErrorHandler?,
+                        error: android.net.http.SslError?
+                    ) {
+                        handler?.cancel()
+                        android.util.Log.w("MatchTurnstile", "event=webview_ssl_error")
+                        onError("The secure verification connection failed. Check your connection and tap Retry.")
+                    }
+                }
+                addJavascriptInterface(
+                    TurnstileJavascriptBridge(onToken, onTokenExpired, onError),
+                    "MatchCaptcha"
+                )
+                val html = """
+                    <!doctype html>
+                    <html>
+                    <head>
+                      <meta name="viewport" content="width=device-width,initial-scale=1">
+                      <style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}#captcha{width:1px;height:1px;overflow:hidden}</style>
+                    </head>
+                    <body>
+                      <div id="captcha"></div>
+                      <script>
+                        (function () {
+                          var sitekey = '0x4AAAAAAHB2dGDzxnm-9iPW';
+                          var attempts = 0;
+                          var maxAttempts = 2;
+                          var widgetId = null;
+                          var completed = false;
+                          var failed = false;
+                          var retryPending = false;
+                          var retryTimer = null;
+                          var scriptTimer = null;
+                          var tokenTimer = null;
+
+                          function report(event) {
+                            try { MatchCaptcha.onStatus(event); } catch (_) {}
+                          }
+
+                          function clearTimers() {
+                            clearTimeout(retryTimer);
+                            clearTimeout(scriptTimer);
+                            clearTimeout(tokenTimer);
+                            retryTimer = scriptTimer = tokenTimer = null;
+                          }
+
+                          function finishWithError() {
+                            if (failed || completed) return;
+                            failed = true;
+                            clearTimers();
+                            report('verification_timeout');
+                            MatchCaptcha.onError(
+                              "Security verification couldn't finish after an automatic retry. Check your connection and tap Retry."
+                            );
+                          }
+
+                          function scheduleRetry(reason) {
+                            if (failed || completed || retryPending) return;
+                            clearTimers();
+                            if (widgetId !== null && window.turnstile) {
+                              try { window.turnstile.remove(widgetId); } catch (_) {}
+                            }
+                            widgetId = null;
+                            if (attempts >= maxAttempts) {
+                              finishWithError();
+                              return;
+                            }
+                            retryPending = true;
+                            report('retry_' + reason);
+                            retryTimer = setTimeout(function () {
+                              retryPending = false;
+                              startAttempt();
+                            }, 900);
+                          }
+
+                          function onTokenExpired() {
+                            completed = false;
+                            try { MatchCaptcha.onTokenExpired(); } catch (_) {}
+                            scheduleRetry('token_expired');
+                          }
+
+                          function renderWidget() {
+                            if (!window.turnstile) {
+                              loadTurnstileScript();
+                              return;
+                            }
+                            try {
+                              if (widgetId !== null) {
+                                try { window.turnstile.remove(widgetId); } catch (_) {}
+                                widgetId = null;
+                              }
+                              widgetId = window.turnstile.render('#captcha', {
+                                sitekey: sitekey,
+                                theme: 'auto',
+                                callback: function (token) {
+                                  if (!token || failed) {
+                                    scheduleRetry('empty_token');
+                                    return;
+                                  }
+                                  completed = true;
+                                  retryPending = false;
+                                  clearTimers();
+                                  report('token_received');
+                                  MatchCaptcha.onToken(token);
+                                },
+                                'error-callback': function (code) {
+                                  scheduleRetry('challenge_error_' + String(code || 'unknown'));
+                                },
+                                'expired-callback': onTokenExpired,
+                                'timeout-callback': function () {
+                                  scheduleRetry('challenge_timeout');
+                                },
+                                retry: 'never',
+                                'refresh-expired': 'manual',
+                                'refresh-timeout': 'manual'
+                              });
+                              report('challenge_started');
+                              window.turnstile.execute(widgetId);
+                              tokenTimer = setTimeout(function () {
+                                if (!completed && !failed) scheduleRetry('token_timeout');
+                              }, 18000);
+                            } catch (_) {
+                              scheduleRetry('render_error');
+                            }
+                          }
+
+                          function loadTurnstileScript() {
+                            if (window.turnstile) {
+                              renderWidget();
+                              return;
+                            }
+                            var existing = document.getElementById('turnstile-api');
+                            if (existing) existing.remove();
+                            var script = document.createElement('script');
+                            script.id = 'turnstile-api';
+                            script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+                            script.async = true;
+                            script.defer = true;
+                            script.onload = function () {
+                              clearTimeout(scriptTimer);
+                              if (window.turnstile) renderWidget();
+                              else scheduleRetry('api_not_ready');
+                            };
+                            script.onerror = function () {
+                              scheduleRetry('script_load_error');
+                            };
+                            scriptTimer = setTimeout(function () {
+                              if (!window.turnstile) scheduleRetry('script_load_timeout');
+                            }, 12000);
+                            document.head.appendChild(script);
+                          }
+
+                          function startAttempt() {
+                            if (failed || completed) return;
+                            attempts += 1;
+                            report('attempt_' + attempts);
+                            if (window.turnstile) renderWidget();
+                            else loadTurnstileScript();
+                          }
+
+                          window.matchTurnstileRetry = function () {
+                            clearTimers();
+                            attempts = 0;
+                            completed = false;
+                            failed = false;
+                            retryPending = false;
+                            if (widgetId !== null && window.turnstile) {
+                              try { window.turnstile.remove(widgetId); } catch (_) {}
+                            }
+                            widgetId = null;
+                            startAttempt();
+                          };
+
+                          startAttempt();
+                        })();
+                      </script>
+                    </body>
+                    </html>
+                """.trimIndent()
+                loadDataWithBaseURL(
+                    "https://match.beyondthebinarymedia.online/",
+                    html,
+                    "text/html",
+                    "UTF-8",
+                    null
+                )
+            }
+        },
+        update = { webView ->
+            if (webView.tag != retryNonce) {
+                webView.tag = retryNonce
+                webView.evaluateJavascript(
+                    "window.matchTurnstileRetry && window.matchTurnstileRetry();",
+                    null
+                )
             }
         }
     )
 }
-
 
 fun enableMatchEdgeToEdge(activity: ComponentActivity) {
     activity.enableEdgeToEdge()

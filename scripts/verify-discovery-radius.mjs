@@ -30,7 +30,7 @@ requireText(html, /showRadiusLocationPrompt\(selectedRadius !== "anywhere" && !d
   "Discover prompts when finite-radius location is unavailable");
 requireText(html, /radius: Number\(selectedRadius\) \* 1000/, "Nearby map circle matches the selected radius");
 requireText(html, /fitBounds\(nearbyMapRadiusCircle\.getBounds\(\)/, "Nearby map zoom fits the selected radius");
-requireText(html, /people\.sort\(\(a,b\) => \(a\._distance \?\? Infinity\) - \(b\._distance \?\? Infinity\)\)/,
+requireText(html, /people\\.sort\\(\\(a,b\\)=>\\s*\\(a\\._distance\\s*\\?\\?\\s*Infinity\\)\\s*-\\s*\\(b\\._distance\\s*\\?\\?\\s*Infinity\\)\\)/,
   "Nearby cards sort nearest first");
 requireText(html, /people\.sort\(\(a,b\) => \{\s*const distanceA = a\._distance \?\? a\._approx_distance \?\? Infinity;/,
   "Discover cards sort nearest first");

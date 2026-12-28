@@ -250,7 +250,8 @@ jobs:
           disk-size: 8G
           disable-animations: true
           script: |
-            set -euo pipefail
+            # The emulator action runs this script under /usr/bin/sh, not Bash.
+            set -eu
             adb shell wm size 1080x2400
             adb shell wm density 480
             adb shell settings put system font_scale 1.3

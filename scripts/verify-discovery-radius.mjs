@@ -50,11 +50,11 @@ requireText(migration, /public\.discover_profiles_secure/, "Discover secure RPC 
 requireText(migration, /public\.nearby_map_markers_secure/, "Nearby map secure RPC is radius-enforced");
 requireText(migration, /public\.premium_nearby_profiles_secure/, "Nearby card secure RPC is radius-enforced");
 const sqlTest = fs.readFileSync("supabase/tests/discovery_radius_secure.sql", "utf8");
-requireText(sqlTest, /my_loc\\.discovery_latitude is not null[\\s\\S]*my_loc\\.discovery_longitude is not null[\\s\\S]*other_loc\\.discovery_latitude is not null[\\s\\S]*other_loc\\.discovery_longitude is not null/,
+requireText(sqlTest, /my_loc\.discovery_latitude is not null[\s\S]*my_loc\.discovery_longitude is not null[\s\S]*other_loc\.discovery_latitude is not null[\s\S]*other_loc\.discovery_longitude is not null/,
   "SQL regression test asserts both Discover coordinates are required for finite radii");
-requireText(sqlTest, /my_loc\\.nearby_latitude IS NOT NULL[\\s\\S]*other_loc\\.nearby_latitude IS NOT NULL/,
+requireText(sqlTest, /my_loc\.nearby_latitude IS NOT NULL[\s\S]*other_loc\.nearby_latitude IS NOT NULL/,
   "SQL regression test asserts both Nearby coordinates are required for finite radii");
-requireText(sqlTest, /has_function_privilege\\('authenticated'/,
+requireText(sqlTest, /has_function_privilege\('authenticated'/,
   "SQL regression test verifies the private radius helper cannot be called by members");
 
 console.log("Discovery radius verification passed.");

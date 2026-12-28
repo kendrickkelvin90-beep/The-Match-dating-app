@@ -58,6 +58,7 @@ class MatchNativeAuthState {
 interface MatchNativeAuthCallbacks {
     fun onSubmit(payload: Bundle)
     fun onGoogle()
+    fun onFacebook()
     fun onForgot()
     fun onCancel()
 }
@@ -317,6 +318,8 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         }
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction("Continue with Google", onClick = callbacks::onGoogle)
+                        Spacer(Modifier.height(8.dp))
+                        SecondaryAction("Continue with Facebook", onClick = callbacks::onFacebook)
                         TextButton(onClick = callbacks::onForgot) { Text("Forgot password?") }
                         TextButton(onClick = { page = "signup_age"; state.status = ""; state.isError = false }) { Text("New here? Create an account") }
                     }

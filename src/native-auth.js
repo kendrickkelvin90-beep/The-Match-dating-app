@@ -1,4 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
+import { App } from "@capacitor/app";
 
 const NativeAuth = registerPlugin("MatchNativeAuth");
 const launchTiming = { bridge_ready_ms: performance.now() };
@@ -53,6 +54,9 @@ Object.defineProperty(globalThis, "MATCHNativeAuth", {
     },
     setStatus: options => NativeAuth.setStatus(options || {}),
     close: () => NativeAuth.close(),
-    addListener: (eventName, listener) => NativeAuth.addListener(eventName, listener)
+    openExternal: options => NativeAuth.openExternal(options || {}),
+    addListener: (eventName, listener) => NativeAuth.addListener(eventName, listener),
+    addAppUrlListener: listener => App.addListener("appUrlOpen", listener),
+    getLaunchUrl: () => App.getLaunchUrl()
   })
 });

@@ -276,11 +276,14 @@ let manifest = fs.readFileSync(manifestPath, "utf8");
 const mainActivityTag = /<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>/s;
 if (!mainActivityTag.test(manifest)) throw new Error("MainActivity manifest declaration was not found.");
 manifest = manifest.replace(mainActivityTag, tag => {
-  if (/android:windowSoftInputMode="[^"]*"/.test(tag)) {
-    return tag.replace(/android:windowSoftInputMode="[^"]*"/, 'android:windowSoftInputMode="adjustResize"');
-  }
-  return tag.replace(/>$/, ' android:windowSoftInputMode="adjustResize">');
+  let updated = tag;
+  if (/android:windowSoftInputMode="[^"]*"/.test(updated)) updated = updated.replace(/android:windowSoftInputMode="[^"]*"/, 'android:windowSoftInputMode="adjustResize"');
+  else updated = updated.replace(/>$/, ' android:windowSoftInputMode="adjustResize">');
+  if (!/android:launchMode=/.test(updated)) updated = updated.replace(/>$/, ' android:launchMode="singleTask">');
+  return updated;
 });
+const facebookCallbackFilter = '\n            <intent-filter android:autoVerify="false">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="com.beyondthebinary.match" android:host="auth" android:path="/callback" />\n            </intent-filter>';
+if (!manifest.includes('android:scheme="com.beyondthebinary.match"')) manifest = manifest.replace(mainActivityTag, tag => tag + facebookCallbackFilter);
 fs.writeFileSync(manifestPath, manifest);
 
 // The existing Capacitor BridgeActivity owns the one WebView; do not create a second WebView.

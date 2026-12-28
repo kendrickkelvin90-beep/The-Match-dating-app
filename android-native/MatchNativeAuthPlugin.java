@@ -124,6 +124,7 @@ public class MatchNativeAuthPlugin extends Plugin {
                 notifyListeners("submit", bundleToJson(payload));
             }
             @Override public void onGoogle() { startGoogleCredentialFlow(); }
+            @Override public void onFacebook() { notifyListeners("facebook", new JSObject()); }
             @Override public void onForgot() { notifyListeners("forgot", new JSObject()); }
             @Override public void onCancel() {
                 if (uiState != null) {
@@ -141,6 +142,24 @@ public class MatchNativeAuthPlugin extends Plugin {
         ));
     }
 
+    @PluginMethod
+    public void openExternal(PluginCall call) {
+        String rawUrl = call.getString("url", "");
+        try {
+            android.net.Uri uri = android.net.Uri.parse(rawUrl);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) ||
+                !"rxbdmgzmwhjnkcclyrcq.supabase.co".equalsIgnoreCase(uri.getHost())) {
+                call.reject("The sign-in address is not an approved authentication URL.");
+                return;
+            }
+            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW, uri);
+            intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+            getActivity().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not open the secure Facebook sign-in page.", error);
+        }
+    }
     @PluginMethod
     public void setStatus(PluginCall call) {
         String message = call.getString("message", "");

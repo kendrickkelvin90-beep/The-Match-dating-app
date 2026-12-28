@@ -505,6 +505,9 @@ footer{text-align:center;padding:15px 12px 30px;color:#ad8e9b;font-size:11px;lin
 body.light-theme .google-auth-divider{color:#6b655b}
 body.light-theme .google-auth-divider::before,body.light-theme .google-auth-divider::after{background:#c9c0b1}
 body.light-theme .google-auth-button{background:#fff!important;color:#202124!important;border-color:#b8b8b8!important}
+.facebook-auth-button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;margin-top:10px;border-color:#1877f2!important;background:#1877f2!important;color:#fff!important;font-weight:700}
+.facebook-auth-button:disabled{opacity:.65}
+.facebook-auth-icon{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#1877f2;font-family:Arial,sans-serif;font-size:23px;font-weight:900;line-height:1}
 
 /* The Match fixed bottom navigation */
 body {
@@ -7002,6 +7005,10 @@ body.light-theme #profileList .tm-discover-skeleton-copy i,body.light-theme #pro
   <svg class="google-auth-icon" aria-hidden="true" viewBox="0 0 48 48" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.42 37.98 46.98 31.77 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.55 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
   <span>Continue with Google</span>
 </button>
+<button class="btn secondary facebook-auth-button" id="facebookSignIn" type="button">
+  <span class="facebook-auth-icon" aria-hidden="true">f</span>
+  <span>Continue with Facebook</span>
+</button>
 <div class="links">
 <button class="link" id="forgot" type="button">Forgot password?</button>
 <button class="link" id="switch" type="button">Already registered? Log in</button>
@@ -11815,6 +11822,88 @@ $("googleSignIn").addEventListener("click", async () => {
   }
 });
 
+const MATCH_FACEBOOK_CALLBACK = "com.beyondthebinary.match://auth/callback";
+let matchFacebookCallbackListenerReady = false;
+
+async function startFacebookSignIn(isNative = window.MATCHNativeAuth?.isAvailable?.() === true) {
+  const button = $("facebookSignIn");
+  if (button) button.disabled = true;
+  status("authStatus", "Connecting to Facebook...");
+  try {
+    const { data, error } = await db.auth.signInWithOAuth({
+      provider: "facebook",
+      options: {
+        redirectTo: isNative ? MATCH_FACEBOOK_CALLBACK : SITE_URL,
+        scopes: "email,public_profile",
+        skipBrowserRedirect: isNative
+      }
+    });
+    if (error) throw error;
+    if (isNative) {
+      if (!data?.url) throw new Error("Facebook did not return a secure sign-in address.");
+      await window.MATCHNativeAuth.openExternal({ url: data.url });
+      await window.MATCHNativeAuth.setStatus({ message: "Finish signing in with Facebook in your browser. The Match will reopen automatically.", error: false, loading: false });
+    }
+  } catch (error) {
+    console.error("Facebook sign-in failed:", error?.name || "Error", error?.message || "");
+    const message = friendlyAuthError(error);
+    status("authStatus", message, true);
+    if (window.MATCHNativeAuth?.isAvailable?.()) {
+      await window.MATCHNativeAuth.setStatus({ message, error: true, loading: false });
+    }
+    if (button) button.disabled = false;
+  }
+}
+
+async function handleMatchFacebookCallback(rawUrl) {
+  let callback;
+  try { callback = new URL(rawUrl); } catch { return false; }
+  if (callback.protocol !== "com.beyondthebinary.match:" ||
+      callback.hostname !== "auth" || callback.pathname !== "/callback") return false;
+  try {
+    const params = new URLSearchParams(callback.hash.replace(/^#/, ""));
+    const query = callback.searchParams;
+    const authError = query.get("error_description") || params.get("error_description") ||
+      query.get("error") || params.get("error");
+    if (authError) throw new Error(authError);
+    let session = null;
+    const code = query.get("code");
+    if (code) {
+      const { data, error } = await db.auth.exchangeCodeForSession(code);
+      if (error) throw error;
+      session = data?.session || null;
+    } else {
+      const accessToken = params.get("access_token");
+      const refreshToken = params.get("refresh_token");
+      if (!accessToken || !refreshToken) throw new Error("Facebook sign-in returned an incomplete session. Please try again.");
+      const { data, error } = await db.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+      if (error) throw error;
+      session = data?.session || null;
+    }
+    if (!session?.user) throw new Error("Facebook sign-in did not create an active session. Please try again.");
+    if (!(await enforceOneAccountPerDevice(session.user))) return true;
+    await showProfile(session.user, true);
+    await window.MATCHNativeAuth?.close?.();
+    show("discover", false);
+    status("discoverStatus", "Welcome back. Finding people for you…");
+    void Promise.allSettled([loadNearby(), loadStories()]);
+  } catch (error) {
+    const message = friendlyAuthError(error);
+    console.error("Facebook OAuth callback failed:", error?.name || "Error", error?.message || "");
+    status("authStatus", message, true);
+    if (window.MATCHNativeAuth?.isAvailable?.()) {
+      await window.MATCHNativeAuth.setStatus({ message, error: true, loading: false });
+    }
+    const button = $("facebookSignIn");
+    if (button) button.disabled = false;
+  }
+  return true;
+}
+
+$("facebookSignIn")?.addEventListener("click", () => {
+  void startFacebookSignIn(window.MATCHNativeAuth?.isAvailable?.() === true);
+});
+
 let matchNativeAuthListenersReady = false;
 async function prepareNativeAuthListeners() {
   if (matchNativeAuthListenersReady || !window.MATCHNativeAuth?.isAvailable?.()) return;
@@ -11881,6 +11970,21 @@ async function prepareNativeAuthListeners() {
       status("authStatus", message, true);
       await window.MATCHNativeAuth.setStatus({ message, error: true, loading: false });
     }
+  });
+  if (!matchFacebookCallbackListenerReady) {
+    matchFacebookCallbackListenerReady = true;
+    await window.MATCHNativeAuth.addAppUrlListener(event => {
+      void handleMatchFacebookCallback(event?.url || "");
+    });
+    try {
+      const launch = await window.MATCHNativeAuth.getLaunchUrl();
+      if (launch?.url) void handleMatchFacebookCallback(launch.url);
+    } catch (launchError) {
+      console.warn("Could not inspect Android launch URL for OAuth callback:", launchError?.message || launchError);
+    }
+  }
+  await window.MATCHNativeAuth.addListener("facebook", () => {
+    void startFacebookSignIn(true);
   });
   await window.MATCHNativeAuth.addListener("google", () => $("googleSignIn")?.click());
   await window.MATCHNativeAuth.addListener("forgot", () => $("forgot")?.click());

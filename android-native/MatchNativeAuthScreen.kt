@@ -763,7 +763,8 @@ private fun rememberMatchBringIntoViewModifier(): Modifier {
                 // Wait for Android to resize the Compose viewport for the IME,
                 // then scroll the newly focused field fully into the visible area.
                 scope.launch {
-                    delay(120)
+                    // Allow the keyboard's resize/inset animation to settle first.
+                    delay(280)
                     requester.bringIntoView()
                 }
             }

@@ -33,6 +33,8 @@ requireMatch(html, /if\s*\(window\.MATCHNativeAuth\?\.isAvailable\?\.\(\)\)[\s\S
 requireMatch(html, /if\s*\(!loginMode\s*&&\s*!result\.data\.session\)[\s\S]*?mode:\s*"email_confirmation"/, "Native signup does not open the dedicated email-confirmation screen.");
 if (!html.includes('db.auth.resend({') || !html.includes('emailRedirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT')) throw new Error("Native confirmation resend must use the app redirect without a CAPTCHA token.");
 if (!html.includes('if (mode === "forgot_password")') || !html.includes('db.auth.resetPasswordForEmail')) throw new Error("Native forgot-password must submit through the password recovery API.");
+if (!html.includes('db.auth.resend({') || !html.includes('emailRedirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT')) throw new Error("Native confirmation resend must use the app redirect without a CAPTCHA token.");
+if (!html.includes('if (mode === "forgot_password")') || !html.includes('db.auth.resetPasswordForEmail')) throw new Error("Native forgot-password must submit through the password recovery API.");
 requireMatch(html, /handleMatchEmailConfirmationCallback[\s\S]*?exchangeCodeForSession[\s\S]*?setSession[\s\S]*?mode:\s*"profile_photos"/, "Native email confirmation must restore the session and continue to profile photos.");
 requireMatch(html, /display_name:\s*displayName/, "Native display name is not persisted to profiles.display_name.");
 requireMatch(html, /age:\s*profileAge/, "Native age is not persisted to profiles.age.");

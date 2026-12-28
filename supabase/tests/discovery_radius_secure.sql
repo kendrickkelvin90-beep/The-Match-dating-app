@@ -25,11 +25,13 @@ BEGIN
   IF v_discover NOT LIKE '%private.discovery_radius_km(p_max_distance_km)%' THEN
     RAISE EXCEPTION 'Discover secure RPC does not enforce the saved radius';
   END IF;
-  IF v_discover NOT LIKE '%my_loc.discovery_latitude is not null%'
-     OR v_discover NOT LIKE '%my_loc.discovery_longitude is not null%'
-     OR v_discover NOT LIKE '%other_loc.discovery_latitude is not null%'
-     OR v_discover NOT LIKE '%other_loc.discovery_longitude is not null%' THEN
-    RAISE EXCEPTION 'Finite Discover radius must require coordinates for both members';
+  IF lower(v_discover) NOT LIKE '%coalesce(my_loc.discovery_sharing, false)%'
+     OR lower(v_discover) NOT LIKE '%coalesce(other_loc.discovery_sharing, false)%'
+     OR lower(v_discover) NOT LIKE '%my_loc.discovery_latitude is not null%'
+     OR lower(v_discover) NOT LIKE '%my_loc.discovery_longitude is not null%'
+     OR lower(v_discover) NOT LIKE '%other_loc.discovery_latitude is not null%'
+     OR lower(v_discover) NOT LIKE '%other_loc.discovery_longitude is not null%' THEN
+    RAISE EXCEPTION 'Finite Discover radius must require both members to share fresh coordinates';
   END IF;
 
   IF v_map NOT LIKE '%private.discovery_radius_km(p_max_distance_km)%'
@@ -43,8 +45,11 @@ BEGIN
 
   IF v_cards NOT LIKE '%private.discovery_radius_km(p_max_distance_km)%'
      OR v_cards NOT LIKE '%LEFT JOIN private.profile_locations my_loc%'
-     OR v_cards NOT LIKE '%ELSE NULL END%' THEN
-    RAISE EXCEPTION 'Nearby cards must enforce the saved radius and return no distance without viewer coordinates';
+     OR v_cards NOT LIKE '%ELSE NULL END%'
+     OR lower(v_cards) NOT LIKE '%my_loc.nearby_latitude is not null%'
+     OR lower(v_cards) NOT LIKE '%other_loc.nearby_latitude is not null%'
+     OR lower(v_cards) NOT LIKE '%other_loc.discovery_sharing is true%' THEN
+    RAISE EXCEPTION 'Nearby cards must enforce finite-radius location sharing and return no distance without viewer coordinates';
   END IF;
 
   IF v_save NOT LIKE '%radiusKm%'

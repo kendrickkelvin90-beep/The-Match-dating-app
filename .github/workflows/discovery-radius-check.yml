@@ -31,6 +31,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - name: Install project dependencies
+        run: npm ci
+      - name: Build bundled Android web assets
+        run: npm run build
       - name: Verify distance preference, UI and secure filtering
         run: node scripts/verify-discovery-radius.mjs
       - name: Parse every inline JavaScript block

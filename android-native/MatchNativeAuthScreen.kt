@@ -814,7 +814,10 @@ private fun TurnstileCaptcha(
                     ) {
                         handler?.cancel()
                         android.util.Log.w("MatchTurnstile", "event=webview_ssl_error")
-                        onError("The secure verification connection failed. Check your connection and tap Retry.")
+                        view?.evaluateJavascript(
+                            "window.matchTurnstileNetworkError && window.matchTurnstileNetworkError();",
+                            null
+                        )
                     }
                 }
                 addJavascriptInterface(
@@ -967,6 +970,10 @@ private fun TurnstileCaptcha(
                             if (window.turnstile) renderWidget();
                             else loadTurnstileScript();
                           }
+
+                          window.matchTurnstileNetworkError = function () {
+                            scheduleRetry('webview_network_error');
+                          };
 
                           window.matchTurnstileRetry = function () {
                             clearTimers();

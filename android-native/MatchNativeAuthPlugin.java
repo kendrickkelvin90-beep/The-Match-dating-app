@@ -64,8 +64,9 @@ public class MatchNativeAuthPlugin extends Plugin {
     @PluginMethod
     public void present(PluginCall call) {
         String requestedMode = call.getString("mode", "welcome");
+        String initialEmail = call.getString("email", "");
         getActivity().runOnUiThread(() -> {
-            showOverlay(requestedMode);
+            showOverlay(requestedMode, initialEmail);
             call.resolve();
         });
     }
@@ -115,8 +116,13 @@ public class MatchNativeAuthPlugin extends Plugin {
     }
 
     private void showOverlay(String requestedMode) {
+        showOverlay(requestedMode, "");
+    }
+
+    private void showOverlay(String requestedMode, String initialEmail) {
         removeOverlay();
         uiState = new MatchNativeAuthState();
+        uiState.setEmail(initialEmail);
         uiState.setMode(requestedMode);
         overlay = new ComposeView(getContext());
         MatchNativeAuthCallbacks callbacks = new MatchNativeAuthCallbacks() {

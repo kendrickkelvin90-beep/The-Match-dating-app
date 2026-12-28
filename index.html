@@ -15017,7 +15017,20 @@ async function loadNearby(){
     const savedPreferences = straightMode
       ? { ...allSavedPreferences, ...(allSavedPreferences.straight || {}) }
       : allSavedPreferences;
-    const selectedRadius = normalizeDiscoveryRadius(savedPreferences.radiusKm);
+    let selectedRadius = normalizeDiscoveryRadius(savedPreferences.radiusKm);
+    if (selectedRadius === "anywhere" && !viewerPremium) {
+      // An expired Premium entitlement must fall back to a finite radius so
+      // Discover still asks for location and never silently runs unbounded.
+      selectedRadius = "50";
+      try {
+        await saveCurrentAccountDiscoveryPreferences(
+          { ...allSavedPreferences, radiusKm: "50" },
+          allSavedPreferences.showOnline !== false
+        );
+      } catch (radiusResetError) {
+        console.warn("Expired Anywhere radius could not be reset:", radiusResetError);
+      }
+    }
     renderDiscoveryRadiusControls(selectedRadius, viewerPremium);
     const preferredLocation = (savedPreferences.location || "").trim();
     renderDiscoverFilterSummary(savedPreferences);
@@ -15026,12 +15039,9 @@ async function loadNearby(){
     // When a member selects a city/area, that regional selection is the
     // Discover boundary. Do not additionally clip it around the member's
     // current GPS point (which could hide the very city they selected).
-    const legacyMaxDistance = Number(savedPreferences.distance) > 0
-      ? Math.min(Number(savedPreferences.distance), viewerPremium ? 500 : 50)
-      : 20050;
-    const maxDistance = selectedRadius === "anywhere"
-      ? legacyMaxDistance
-      : Math.min(Number(selectedRadius), legacyMaxDistance);
+    // The selected radius chip is the authoritative distance boundary. Legacy
+    // distance filters must not silently narrow a visibly selected radius.
+    const maxDistance = selectedRadius === "anywhere" ? 20050 : Number(selectedRadius);
     const minAge = Math.max(18, Number(savedPreferences.minAge) || 18);
     const maxAge = Math.min(Number(savedPreferences.maxAge) || 79, viewerPremium ? 99 : 79);
     const showMe = transBiMode
@@ -16960,7 +16970,7 @@ function startNearbyGpsTracking() {
     nearbyGpsRefreshInProgress = true;
     nearbyGpsLastRefreshAt = Date.now();
     nearbyGpsLastFix = fix;
-    console.debug("[The Match][Nearby] Meaningful GPS movement detected; refreshing 50 km search.", Math.round(movedMeters), "m");
+    console.debug("[The Match][Nearby] Meaningful GPS movement detected; refreshing the selected radius search.", Math.round(movedMeters), "m");
     void loadPremiumNearby().finally(() => {
       nearbyGpsRefreshInProgress = false;
     });
@@ -17106,6 +17116,14 @@ async function renderNearbyMapMarkers(center) {
   const unique=new Map();
   (rows||[]).forEach(row=>{if(row?.id&&!unique.has(row.id))unique.set(row.id,row);});
   const markers=[...unique.values()];
+  if (center && Number.isFinite(Number(center[0])) && Number.isFinite(Number(center[1]))) {
+    // Add nearer approximate pins first so they take visual priority when
+    // nearby marker clusters overlap at this zoom level.
+    markers.sort((a,b) =>
+      kmBetween(Number(center[0]), Number(center[1]), Number(a.map_latitude), Number(a.map_longitude)) -
+      kmBetween(Number(center[0]), Number(center[1]), Number(b.map_latitude), Number(b.map_longitude))
+    );
+  }
   if(!markers.length){$("nearbyMapEmptyState")?.classList.remove("hidden");return 0;}
 
   const ids=markers.map(person=>person.id);
@@ -17157,7 +17175,18 @@ async function loadPremiumNearby(){
   try{
     nearbyViewerIsPremium=await matchHasNearbyAccess();
     const nearbySavedPreferences = await getCurrentAccountDiscoveryPreferences();
-    const nearbyRadius = normalizeDiscoveryRadius(nearbySavedPreferences.radiusKm);
+    let nearbyRadius = normalizeDiscoveryRadius(nearbySavedPreferences.radiusKm);
+    if (nearbyRadius === "anywhere" && !nearbyViewerIsPremium) {
+      nearbyRadius = "50";
+      try {
+        await saveCurrentAccountDiscoveryPreferences(
+          { ...nearbySavedPreferences, radiusKm: "50" },
+          nearbySavedPreferences.showOnline !== false
+        );
+      } catch (radiusResetError) {
+        console.warn("Expired Nearby Anywhere radius could not be reset:", radiusResetError);
+      }
+    }
     renderDiscoveryRadiusControls(nearbyRadius, nearbyViewerIsPremium);
     $("nearbyCardsViewBtn")?.classList.remove("hidden");
     $("nearbyCardsViewBtn").textContent = nearbyViewerIsPremium ? "Cards" : "Cards 🔒";

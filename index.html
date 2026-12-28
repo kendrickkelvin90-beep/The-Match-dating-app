@@ -11861,15 +11861,24 @@ async function prepareNativeAuthListeners() {
       const user = data.session.user;
       if (!(await enforceOneAccountPerDevice(user))) return;
       await showProfile(user, true);
-      if (!hasRequiredProfilePhotos && profileDetailsAreComplete()) {
-        await window.MATCHNativeAuth.present({ mode: "profile_photos" });
-      } else {
-        await window.MATCHNativeAuth.close();
-      }
+      // Native Google authentication is complete: reveal the existing website
+      // directly on Discover, without sending a successful sign-in back to auth.
+      await window.MATCHNativeAuth.close();
+      show("discover", false);
+      status("discoverStatus", "Welcome back. Finding people for you…");
+      void Promise.allSettled([loadNearby(), loadStories()]);
     } catch (error) {
-      console.error("Native Google sign-in failed:", error);
-      status("authStatus", friendlyAuthError(error), true);
-      await window.MATCHNativeAuth.setStatus({ message: friendlyAuthError(error), error: true, loading: false });
+      const detail = String(error?.message || error || "").toLowerCase();
+      let message = friendlyAuthError(error);
+      if (/unacceptable audience|invalid audience|audience.*(invalid|mismatch)|jwt.*(aud|audience)|client.?id.*(invalid|mismatch)/i.test(detail)) {
+        message = "Google sign-in is configured incorrectly. The app's Web OAuth client ID must match the Web client authorised in Supabase.";
+      } else if (/network|fetch failed|failed to fetch|timeout|offline|connection/i.test(detail) || error?.name === "AuthRetryableFetchError") {
+        message = "No network connection. Check your internet and try Google sign-in again.";
+      }
+      // Do not log ID tokens or OAuth credential payloads.
+      console.error("Native Google sign-in failed:", error?.name || "Error", error?.status || "", message);
+      status("authStatus", message, true);
+      await window.MATCHNativeAuth.setStatus({ message, error: true, loading: false });
     }
   });
   await window.MATCHNativeAuth.addListener("google", () => $("googleSignIn")?.click());

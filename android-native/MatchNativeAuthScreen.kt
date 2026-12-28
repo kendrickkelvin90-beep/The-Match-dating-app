@@ -907,6 +907,7 @@ private fun TurnstileCaptcha(
                               widgetId = window.turnstile.render('#captcha', {
                                 sitekey: sitekey,
                                 theme: 'auto',
+                                execution: 'render',
                                 callback: function (token) {
                                   if (!token || failed) {
                                     scheduleRetry('empty_token');
@@ -930,7 +931,6 @@ private fun TurnstileCaptcha(
                                 'refresh-timeout': 'manual'
                               });
                               report('challenge_started');
-                              window.turnstile.execute(widgetId);
                               tokenTimer = setTimeout(function () {
                                 if (!completed && !failed) scheduleRetry('token_timeout');
                               }, 18000);

@@ -192,6 +192,8 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             val emailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
             val passwordValid = password.length >= 8 && password == confirmPassword
             val focusManager = LocalFocusManager.current
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val imeVisible = WindowInsets.ime.getBottom(density) > 0
             val submitLogin = {
                 if (emailValid && password.isNotEmpty() && !state.loading) {
                     if (captchaToken.isBlank()) {
@@ -256,13 +258,18 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     .padding(horizontal = 22.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(Modifier.height(24.dp))
-                Image(
-                    painter = painterResource(R.drawable.match_auth_logo),
-                    contentDescription = "The Match logo",
-                    modifier = Modifier.size(88.dp)
-                )
-                Spacer(Modifier.height(16.dp))
+                if (imeVisible) {
+                    // Keep the form compact while the keyboard is open.
+                    Spacer(Modifier.height(2.dp))
+                } else {
+                    Spacer(Modifier.height(24.dp))
+                    Image(
+                        painter = painterResource(R.drawable.match_auth_logo),
+                        contentDescription = "The Match logo",
+                        modifier = Modifier.size(88.dp)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
                 if (page != "welcome") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = {
@@ -1175,7 +1182,14 @@ private fun rememberMatchBringIntoViewModifier(): Modifier {
     return Modifier
         .bringIntoViewRequester(requester)
         .onFocusChanged { focusState ->
-            if (focusState.isFocused) scope.launch { requester.bringIntoView() }
+            if (focusState.isFocused) {
+                // Wait for Android to resize the Compose viewport for the IME,
+                // then scroll the newly focused field fully into the visible area.
+                scope.launch {
+                    delay(120)
+                    requester.bringIntoView()
+                }
+            }
         }
 }
 object MatchNativeAuthComposeHost {

@@ -40,7 +40,12 @@ requireMatch(nativeScreen, /putString\("display_name",\s*displayName\.trim\(\)\)
 requireMatch(nativeScreen, /putString\("date_of_birth",\s*birthDate\)/, "Native sign-up does not send the member's date of birth.");
 requireMatch(nativeScreen, /putInt\("age",\s*age\s*\?\:\s*0\)/, "Native sign-up does not send the computed age.");
 if (/biometric|BiometricPrompt|biometric_unlock_enabled/i.test(nativeScreen + nativePlugin)) throw new Error("Biometric sign-in code or preferences must not remain in the native auth flow.");
-requireMatch(nativeScreen, /size:'invisible'/, "Native Turnstile must run invisibly without displaying a challenge box.");
+requireMatch(nativeScreen, /settings\\.domStorageEnabled = true/, "Turnstile WebView must enable DOM storage.");
+requireMatch(nativeScreen, /setAcceptThirdPartyCookies\\(this,\\s*true\\)/, "Turnstile WebView must accept third-party cookies.");
+requireMatch(nativeScreen, /maxAttempts\\s*=\\s*2/, "Turnstile must automatically retry a temporary verification failure.");
+requireMatch(nativeScreen, /window\\.matchTurnstileRetry/, "Turnstile must expose a manual retry path after a timeout.");
+requireMatch(nativeScreen, /'expired-callback':\\s*onTokenExpired/, "Expired Turnstile tokens must be cleared and refreshed.");
+requireMatch(nativeScreen, /Security verification couldn't finish after an automatic retry/, "Turnstile must show a clear timeout message after retries.");
 if (!nativeScreen.includes(".safeDrawingPadding()")) throw new Error("Native auth screens do not apply safe drawing insets.");
 if (!nativeScreen.includes(".imePadding()") || !nativeScreen.includes(".verticalScroll(rememberScrollState())")) throw new Error("Native auth forms must resize for the keyboard and remain vertically scrollable.");
 if (!nativeScreen.includes("rememberMatchBringIntoViewModifier")) throw new Error("Native form fields do not automatically scroll into view.");

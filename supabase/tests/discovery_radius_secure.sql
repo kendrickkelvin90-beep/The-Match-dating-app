@@ -51,12 +51,11 @@ BEGIN
      OR v_save NOT LIKE '%Anywhere distance requires an active Premium membership%' THEN
     RAISE EXCEPTION 'Server preference save does not validate radius and Premium Anywhere';
   END IF;
-  IF v_radius NOT LIKE '%Anywhere distance requires an active Premium membership%'
-     OR v_radius NOT LIKE '%10%'
-     OR v_radius NOT LIKE '%20%'
-     OR v_radius NOT LIKE '%30%'
-     OR v_radius NOT LIKE '%50%' THEN
-    RAISE EXCEPTION 'Saved radius helper is missing allowed values or Premium enforcement';
+  IF v_radius NOT LIKE '%v_saved_radius IN (''10'',''20'',''30'',''50'')%'
+     OR v_radius NOT LIKE '%v_saved_radius = ''anywhere''%'
+     OR v_radius NOT LIKE '%IF NOT v_is_premium THEN%'
+     OR v_radius NOT LIKE '%RETURN greatest(1, least(50,%' THEN
+    RAISE EXCEPTION 'Saved radius helper is missing the finite values or Premium-only Anywhere fallback';
   END IF;
 
   IF pg_catalog.has_function_privilege('authenticated',

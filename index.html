@@ -11875,8 +11875,9 @@ async function prepareNativeAuthListeners() {
       } else if (/network|fetch failed|failed to fetch|timeout|offline|connection/i.test(detail) || error?.name === "AuthRetryableFetchError") {
         message = "No network connection. Check your internet and try Google sign-in again.";
       }
-      // Do not log ID tokens or OAuth credential payloads.
-      console.error("Native Google sign-in failed:", error?.name || "Error", error?.status || "", message);
+      // Log only the server error metadata/message; never log the ID token or credential payload.
+      const diagnostic = String(error?.message || "").replace(/[A-Za-z0-9._%+-]+\\.apps\\.googleusercontent\\.com/g, "[CLIENT_ID_REDACTED]");
+      console.error("Native Google sign-in failed:", error?.name || "Error", error?.status || "", diagnostic, "user_message=", message);
       status("authStatus", message, true);
       await window.MATCHNativeAuth.setStatus({ message, error: true, loading: false });
     }

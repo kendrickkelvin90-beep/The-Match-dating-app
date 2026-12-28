@@ -3,6 +3,7 @@ package com.beyondthebinary.match;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.WebView;
 import androidx.compose.ui.platform.ComposeView;
 import androidx.credentials.Credential;
@@ -29,6 +30,7 @@ public class MatchNativeAuthPlugin extends Plugin {
     private ComposeView overlay;
     private MatchNativeAuthState uiState;
     private boolean nativeBootCompleted = false;
+    private int previousSoftInputMode = -1;
 
     @Override
     public void load() {
@@ -121,6 +123,17 @@ public class MatchNativeAuthPlugin extends Plugin {
 
     private void showOverlay(String requestedMode, String initialEmail) {
         removeOverlay();
+        // Compose must receive IME insets and resize its available viewport instead
+        // of allowing the system keyboard to pan the entire native auth screen away.
+        if (previousSoftInputMode == -1 && getActivity() != null) {
+            previousSoftInputMode = getActivity().getWindow().getAttributes().softInputMode;
+        }
+        if (getActivity() != null) {
+            getActivity().getWindow().setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE |
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            );
+        }
         uiState = new MatchNativeAuthState();
         uiState.setEmail(initialEmail);
         uiState.setMode(requestedMode);
@@ -208,6 +221,12 @@ public class MatchNativeAuthPlugin extends Plugin {
             overlay = null;
         }
         uiState = null;
+        // Restore the host activity's original keyboard policy after the native
+        // authentication overlay closes; the website keeps its own behavior.
+        if (previousSoftInputMode != -1 && getActivity() != null) {
+            getActivity().getWindow().setSoftInputMode(previousSoftInputMode);
+            previousSoftInputMode = -1;
+        }
     }
 
     private JSObject bundleToJson(Bundle bundle) {

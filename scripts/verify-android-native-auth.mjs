@@ -31,7 +31,7 @@ requireMatch(html, /emailRedirectTo:\s*window\.MATCHNativeAuth\?\.isAvailable\?\
 requireMatch(html, /signInWithIdToken\(\{\s*provider:\s*"google",\s*token:\s*idToken\s*\}\)/, "Google Credential Manager tokens are not exchanged with Supabase.");
 requireMatch(html, /if\s*\(window\.MATCHNativeAuth\?\.isAvailable\?\.\(\)\)[\s\S]*?prepareNativeAuthListeners\(\)\.catch[\s\S]*?function openAuth\(isLogin\)/, "Native auth listeners must be registered before the native Welcome screen can emit sign-in events.");
 
-requireMatch(html, /let matchNativeAuthListenersPromise = null;[\\s\\S]*?if \\(matchNativeAuthListenersPromise\\) return matchNativeAuthListenersPromise;[\\s\\S]*?matchNativeAuthListenersReady = true;/, "Native auth presentation must wait for asynchronous event listener registration to finish.");
+if (!html.includes("let matchNativeAuthListenersPromise = null;") || !html.includes("if (matchNativeAuthListenersPromise) return matchNativeAuthListenersPromise;") || !html.includes("matchNativeAuthListenersReady = true;")) throw new Error("Native auth presentation must wait for asynchronous event listener registration to finish.");
 requireMatch(html, /from\\("profiles"\\)\\.select\\("id"\\)\\.eq\\("id", user\\.id\\)\\.maybeSingle\\(\\)[\\s\\S]*?mode: "google_setup"/, "New Google identities must complete profile onboarding instead of attempting an empty profile insert.");
 requireMatch(html, /if\s*\(!loginMode\s*&&\s*!result\.data\.session\)[\s\S]*?mode:\s*"email_confirmation"/, "Native signup does not open the dedicated email-confirmation screen.");
 if (!html.includes('db.auth.resend({') || !html.includes('emailRedirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT')) throw new Error("Native confirmation resend must use the app redirect without a CAPTCHA token.");

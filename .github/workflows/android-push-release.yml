@@ -15,7 +15,9 @@ permissions:
 jobs:
   android:
     name: Build and verify The Match Android preview APK
-    runs-on: ubuntu-latest
+    # Pin the Android emulator job to the stable hosted image; ubuntu-latest
+    # moved to 26.04 and this run never exposed emulator-5554 to ADB.
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out the triggering branch
         uses: actions/checkout@v4
@@ -194,6 +196,12 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          force-avd-creation: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          cores: 2
+          ram-size: 4096
+          disk-size: 8G
           disable-animations: true
           script: |
             set -euo pipefail

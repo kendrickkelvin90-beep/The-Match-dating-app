@@ -277,9 +277,9 @@ jobs:
             sleep 16
             mkdir -p artifacts/android-layout
             adb exec-out screencap -p > artifacts/android-layout/welcome-360dp-font130.png
-            adb shell "nohup uiautomator dump --compressed /sdcard/match-window.xml >/dev/null 2>&1 </dev/null &"
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-window.xml >/data/local/tmp/match-window.log 2>&1; chmod 644 /data/local/tmp/match-window.xml' </dev/null >/dev/null 2>&1 &"
             sleep 5
-            adb pull /sdcard/match-window.xml /tmp/match-window.xml
+            adb pull /data/local/tmp/match-window.xml /tmp/match-window.xml
             python3 - <<'PY'
             import xml.etree.ElementTree as ET, re, subprocess
             root = ET.parse('/tmp/match-window.xml').getroot()
@@ -289,9 +289,9 @@ jobs:
             subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
             PY
             sleep 3
-            adb shell "nohup uiautomator dump --compressed /sdcard/match-login.xml >/dev/null 2>&1 </dev/null &"
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login.xml >/data/local/tmp/match-login.log 2>&1; chmod 644 /data/local/tmp/match-login.xml' </dev/null >/dev/null 2>&1 &"
             sleep 5
-            adb pull /sdcard/match-login.xml /tmp/match-login.xml
+            adb pull /data/local/tmp/match-login.xml /tmp/match-login.xml
             grep -q 'Log in' /tmp/match-login.xml
             adb exec-out screencap -p > artifacts/android-layout/login-360dp-font130.png
             # Trigger the native Google Credential Manager path and retain only its redacted error tag.
@@ -307,9 +307,9 @@ jobs:
             adb logcat -d -s MatchGoogleSignIn:E > artifacts/android-layout/google-signin-logcat.txt
             adb shell input keyevent 4
             sleep 2
-            adb shell "nohup uiautomator dump --compressed /sdcard/match-login-after-google.xml >/dev/null 2>&1 </dev/null &"
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login-after-google.xml >/data/local/tmp/match-login-after-google.log 2>&1; chmod 644 /data/local/tmp/match-login-after-google.xml' </dev/null >/dev/null 2>&1 &"
             sleep 5
-            adb pull /sdcard/match-login-after-google.xml /tmp/match-login-after-google.xml
+            adb pull /data/local/tmp/match-login-after-google.xml /tmp/match-login-after-google.xml
             grep -q 'Log in' /tmp/match-login-after-google.xml
             if grep -Eiq 'Turnstile|CAPTCHA|Security check|Verified|Failed|Loading' /tmp/match-login.xml; then
               echo "Native login still exposes a CAPTCHA or loading state."
@@ -325,9 +325,9 @@ jobs:
             subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
             PY
             sleep 2
-            adb shell "nohup uiautomator dump --compressed /sdcard/match-forgot.xml >/dev/null 2>&1 </dev/null &"
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-forgot.xml >/data/local/tmp/match-forgot.log 2>&1; chmod 644 /data/local/tmp/match-forgot.xml' </dev/null >/dev/null 2>&1 &"
             sleep 5
-            adb pull /sdcard/match-forgot.xml /tmp/match-forgot.xml
+            adb pull /data/local/tmp/match-forgot.xml /tmp/match-forgot.xml
             grep -q 'Reset your password' /tmp/match-forgot.xml
             grep -q 'Send reset link' /tmp/match-forgot.xml
             if grep -Eiq 'Turnstile|CAPTCHA|Security check|Verified|Failed|Loading' /tmp/match-forgot.xml; then
@@ -343,9 +343,9 @@ jobs:
             subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
             PY
             sleep 2
-            adb shell "nohup uiautomator dump --compressed /sdcard/match-login-return.xml >/dev/null 2>&1 </dev/null &"
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login-return.xml >/data/local/tmp/match-login-return.log 2>&1; chmod 644 /data/local/tmp/match-login-return.xml' </dev/null >/dev/null 2>&1 &"
             sleep 5
-            adb pull /sdcard/match-login-return.xml /tmp/match-login-return.xml
+            adb pull /data/local/tmp/match-login-return.xml /tmp/match-login-return.xml
             grep -q 'Log in' /tmp/match-login-return.xml
             python3 - <<'PY'
             import xml.etree.ElementTree as ET, re, subprocess
@@ -359,9 +359,9 @@ jobs:
             adb exec-out screencap -p > artifacts/android-layout/login-keyboard-360dp-font130.png
             adb shell input keyevent 4
             sleep 1
-            adb shell "nohup uiautomator dump --compressed /sdcard/match-login-after-keyboard.xml >/dev/null 2>&1 </dev/null &"
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login-after-keyboard.xml >/data/local/tmp/match-login-after-keyboard.log 2>&1; chmod 644 /data/local/tmp/match-login-after-keyboard.xml' </dev/null >/dev/null 2>&1 &"
             sleep 5
-            adb pull /sdcard/match-login-after-keyboard.xml /tmp/match-login-after-keyboard.xml
+            adb pull /data/local/tmp/match-login-after-keyboard.xml /tmp/match-login-after-keyboard.xml
             python3 - <<'PY'
             import xml.etree.ElementTree as ET, re, subprocess
             root = ET.parse('/tmp/match-login-after-keyboard.xml').getroot()

@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: "24"
       - name: Install project dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Build bundled Android web assets
         run: npm run build
       - name: Verify distance preference, UI and secure filtering

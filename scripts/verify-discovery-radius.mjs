@@ -28,6 +28,15 @@ requireText(html, /enableHighAccuracy: false, timeout: 20050, maximumAge: 0/,
 requireText(html, /data-enable-approx-location/, "Turn on location prompt is wired");
 requireText(html, /showRadiusLocationPrompt\(selectedRadius !== "anywhere" && !discoverLocationRefresh\.ok, false\)/,
   "Discover prompts when finite-radius location is unavailable");
+requireText(html, /if \(selectedRadius !== "anywhere" && !discoverLocationRefresh\.ok\) \{[\s\S]*?list\.replaceChildren\(\);[\s\S]*?return;/,
+  "Discover fails closed and shows no finite-radius cards without viewer location");
+requireText(html, /\.update\(\{ location_sharing: true \}\)[\s\S]*?\.eq\("id", currentUser\.id\)/,
+  "explicit Turn on location action enables the member's own location-sharing setting");
+const expandedNearestFirst = html.lastIndexOf("people = shuffleDiscoverProfiles(people);");
+if (expandedNearestFirst < 0 || !html.slice(expandedNearestFirst).includes("people.sort((a,b) =>")) {
+  throw new Error("Expanded Discover results must sort nearest first");
+}
+console.log("PASS expanded Discover results sort nearest first");
 requireText(html, /radius: Number\(selectedRadius\) \* 1000/, "Nearby map circle matches the selected radius");
 requireText(html, /fitBounds\(nearbyMapRadiusCircle\.getBounds\(\)/, "Nearby map zoom fits the selected radius");
 requireText(html, /zIndexOffset: markers\.length - index/, "closer Nearby map markers receive visual priority");

@@ -187,7 +187,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                 ).count { it }
             }
             val emailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
-            val passwordValid = password.length >= 8 && password.any { it.isLowerCase() } && password.any { it.isUpperCase() } && password.any { it.isDigit() } && password == confirmPassword
+            val passwordValid = password.length >= 8 && password == confirmPassword
             val focusManager = LocalFocusManager.current
             val density = androidx.compose.ui.platform.LocalDensity.current
             val imeVisible = WindowInsets.ime.getBottom(density) > 0
@@ -383,7 +383,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         OutlinedTextField(password, { password = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Password · at least 8 characters") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(6.dp))
                         LinearProgressIndicator(progress = { passwordScore / 4f }, modifier = Modifier.fillMaxWidth(), color = when { passwordScore >= 4 -> MatchDeepTeal; passwordScore >= 2 -> MatchGold; else -> MatchPink })
-                        Text(when { password.length < 8 -> "Weak · use at least 8 characters"; passwordScore >= 4 -> "Strong password"; passwordScore >= 2 -> "Getting stronger"; else -> "Add uppercase letters and numbers" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
+                        Text(when { password.length < 8 -> "Use at least 8 characters"; password != confirmPassword -> "Passwords must match"; else -> "Password meets the minimum requirement" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(10.dp))

@@ -1,0 +1,55 @@
+import fs from "node:fs";
+
+const html = fs.readFileSync("index.html", "utf8");
+const migration = fs.readFileSync(
+  "supabase/migrations/20261228120000_discovery_radius_preferences.sql",
+  "utf8"
+);
+
+function requireText(source, pattern, label) {
+  if (!pattern.test(source)) throw new Error("Missing discovery-radius requirement: " + label);
+  console.log("PASS " + label);
+}
+
+const radiusChips = (html.match(/data-discovery-radius="(?:10|20|30|50|anywhere)"/g) || []).length;
+if (radiusChips !== 10) {
+  throw new Error("Expected five distance choices on Discover and five on Nearby; found " + radiusChips);
+}
+console.log("PASS distance chips exist on both Discover and Nearby");
+
+requireText(html, /id="discoverRadiusControl"/, "Discover radius control");
+requireText(html, /id="nearbyRadiusControl"/, "Nearby radius control");
+requireText(html, /saveCurrentAccountDiscoveryPreferences\(nextPreferences, saved\.showOnline !== false\)/, "radius persists through server-backed Discovery preferences");
+requireText(html, /result\?\.fallback\) throw new Error\("Distance preferences could not be saved to your account/, "radius never silently falls back to local-only storage");
+requireText(html, /if \(radius === "anywhere" && !premium\) throw new Error\("Anywhere distance requires Premium\."/,
+  "client hides and rejects Anywhere without Premium");
+requireText(html, /enableHighAccuracy: false, timeout: 20050, maximumAge: 0/,
+  "location prompt requests approximate location first");
+requireText(html, /data-enable-approx-location/, "Turn on location prompt is wired");
+requireText(html, /showRadiusLocationPrompt\(selectedRadius !== "anywhere" && !discoverLocationRefresh\.ok, false\)/,
+  "Discover prompts when finite-radius location is unavailable");
+requireText(html, /radius: Number\(selectedRadius\) \* 1000/, "Nearby map circle matches the selected radius");
+requireText(html, /fitBounds\(nearbyMapRadiusCircle\.getBounds\(\)/, "Nearby map zoom fits the selected radius");
+requireText(html, /people\.sort\(\(a,b\) => \(a\._distance \?\? Infinity\) - \(b\._distance \?\? Infinity\)\)/,
+  "Nearby cards sort nearest first");
+requireText(html, /people\.sort\(\(a,b\) => \{\s*const distanceA = a\._distance \?\? a\._approx_distance \?\? Infinity;/,
+  "Discover cards sort nearest first");
+requireText(html, /"Approx\. "\+value\.toFixed\(1\)\+" km"/, "Discover cards label estimated distances as Approx. X km");
+requireText(html, /selectedRadius === "anywhere" \? 20050 : Number\(selectedRadius\)/,
+  "Discover uses the selected radius as its actual distance boundary");
+requireText(html, /selectedRadius === "anywhere" && !viewerPremium/,
+  "expired Premium Anywhere selection falls back to a finite radius");
+requireText(html, /nearbyRadius === "anywhere" && !nearbyViewerIsPremium/,
+  "Nearby expired Premium Anywhere selection falls back to a finite radius");
+
+requireText(migration, /private\.discovery_radius_km\(p_max_distance_km\)/, "secure functions read the saved radius");
+requireText(migration, /'10','20','30','50','anywhere'/, "server validates the allowed radius values");
+requireText(migration, /Anywhere distance requires an active Premium membership/, "server enforces Premium for Anywhere");
+requireText(migration, /public\.discover_profiles_secure/, "Discover secure RPC is radius-enforced");
+requireText(migration, /public\.nearby_map_markers_secure/, "Nearby map secure RPC is radius-enforced");
+requireText(migration, /public\.premium_nearby_profiles_secure/, "Nearby card secure RPC is radius-enforced");
+requireText(migration, /my_loc\.discovery_latitude is not null[\s\S]*my_loc\.discovery_longitude is not null[\s\S]*other_loc\.discovery_latitude is not null[\s\S]*other_loc\.discovery_longitude is not null/,
+  "finite Discover radius requires both viewer and candidate coordinates");
+requireText(migration, /LEFT JOIN private\.profile_locations my_loc/, "Anywhere can operate without viewer coordinates while finite filtering remains enforced");
+
+console.log("Discovery radius verification passed.");

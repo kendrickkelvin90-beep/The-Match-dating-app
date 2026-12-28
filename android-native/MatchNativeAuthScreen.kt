@@ -177,6 +177,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             }
             val googleSetup = remember(state.mode) { state.mode == "google_setup" }
             var showPassword by remember { mutableStateOf(false) }
+            var editingEmail by remember { mutableStateOf(false) }
 
             val age = remember(birthDate) { ageFromBirthDate(birthDate) }
             val passwordScore = remember(password) {
@@ -247,10 +248,8 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         }
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction("Change email", onClick = {
-                            callbacks.onSubmit(Bundle().apply {
-                                putString("mode", "change_email")
-                                putString("email", email.trim())
-                            })
+                            editingEmail = true
+                            page = "signup_credentials"
                         })
                     }
 
@@ -412,7 +411,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(10.dp))
                         Spacer(Modifier.height(18.dp))
-                        PrimaryAction("Continue", enabled = emailValid && passwordValid) { page = "profile_basics"; state.status = ""; state.isError = false }
+                        PrimaryAction("Continue", enabled = emailValid && passwordValid) { page = if (editingEmail) "signup_captcha" else "profile_basics"; state.status = ""; state.isError = false }
                         TextButton(onClick = { page = "login" }) { Text("Already registered? Sign in") }
                     }
 

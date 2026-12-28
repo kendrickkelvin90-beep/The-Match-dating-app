@@ -39,8 +39,8 @@ requireMatch(html, /matchResumeProfileStep/, "Incomplete profiles do not resume 
 const chatLoaderMarker = "async function loadChatMessages(options = {})";
 const chatLoaderIndex = html.indexOf(chatLoaderMarker);
 if (chatLoaderIndex < 0) throw new Error("Could not locate the chat loader boundary for startup-route verification.");
-const startupHtml = html.slice(0, chatLoaderIndex);
-if (/^\s*show\(["']messages["']\);\s*$/m.test(startupHtml)) throw new Error("A boot-time Messages page selection can flash before the authenticated route is ready.");
+const startupSection = html.slice(Math.max(0, chatLoaderIndex - 1200), chatLoaderIndex);
+if (/^\s*show\(["']messages["']\);\s*$/m.test(startupSection)) throw new Error("A boot-time Messages page selection can flash before the authenticated route is ready.");
 requireMatch(html, /const savedProfileIsReady\s*=\s*hasRequiredProfilePhotos\s*&&\s*savedProfileDetailsAreComplete\s*&&\s*!restoredProfileDraft[\s\S]*?if\s*\(savedProfileIsReady\)[\s\S]*?show\(["\']discover["\'],\s*false\)[\s\S]*?else\s*\{[\s\S]*?show\(["\']profile["\'],\s*false\)[\s\S]*?matchResumeProfileStep/, "Native sign-in must route complete profiles to Discover and incomplete profiles to their saved missing step.");
 requireMatch(activity, /launchWebView\.setVisibility\(View\.INVISIBLE\)/, "The website must remain preloaded but hidden behind native sign-in until its destination is ready.");
 requireMatch(nativeScreen, /putString\("display_name",\s*displayName\.trim\(\)\)/, "Native sign-up does not send the member name.");

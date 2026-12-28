@@ -6796,6 +6796,23 @@ body.light-theme #profileList .tm-discover-skeleton-copy i,body.light-theme #pro
 @keyframes tmSkeletonShimmer{to{background-position-x:-220%}}
 @media(prefers-reduced-motion:reduce){#profileList .tm-discover-skeleton-photo{animation:none}}
 </style>
+<style id="discovery-radius-chips">
+.match-radius-control{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px;padding:12px 13px;border:1px solid rgba(198,161,91,.28);border-radius:14px;background:rgba(198,161,91,.055)}
+.match-radius-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#e6d2a6;font-size:12px;font-weight:800}
+.match-radius-chips{display:flex;flex-wrap:wrap;gap:7px}
+.match-radius-chip{min-height:36px;padding:7px 13px;border:1px solid rgba(198,161,91,.48);border-radius:999px;background:rgba(12,12,12,.8);color:#e8dfcf;font-size:12px;font-weight:800}
+.match-radius-chip[aria-pressed="true"]{border-color:#e6c47e;background:linear-gradient(135deg,#e6c47e,#b98a43);color:#171108;box-shadow:0 3px 12px rgba(198,161,91,.18)}
+.match-radius-chip:focus-visible{outline:2px solid #f1d58e;outline-offset:2px}
+.match-location-prompt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:13px;border:1px solid rgba(198,161,91,.42);border-radius:14px;background:rgba(198,161,91,.09)}
+.match-location-prompt p{margin:0;color:#e8dfcf;font-size:12px;line-height:1.5}
+.match-location-prompt button{flex:0 0 auto;min-height:40px;padding:8px 13px;border:1px solid #d8b66d;border-radius:999px;background:#d8b66d;color:#171108;font-size:12px;font-weight:850}
+body.light-theme .match-radius-control{background:#fbf8f1;border-color:#e4d5b8}
+body.light-theme .match-radius-heading,body.light-theme .match-location-prompt p{color:#3e3424}
+body.light-theme .match-radius-chip{background:#fff;color:#51452f}
+body.light-theme .match-radius-chip[aria-pressed="true"]{background:#c6a15b;color:#171108}
+body.light-theme .match-location-prompt{background:#fbf8f1;border-color:#d8c59f}
+@media(max-width:380px){.match-location-prompt{align-items:flex-start;flex-direction:column}.match-location-prompt button{width:100%}}
+</style>
 </head>
 <body>
 <script id="match-theme-boot">
@@ -7376,6 +7393,20 @@ body.light-theme #profileList .tm-discover-skeleton-copy i,body.light-theme #pro
 </div>
 
 <p class="status" id="discoverStatus" aria-live="polite"></p>
+<div class="match-radius-control" id="discoverRadiusControl">
+  <div class="match-radius-heading"><span>Distance</span><span id="discoverRadiusValue">Within 50 km</span></div>
+  <div class="match-radius-chips" role="group" aria-label="Discover distance">
+    <button type="button" class="match-radius-chip" data-discovery-radius="10" aria-pressed="false">10 km</button>
+    <button type="button" class="match-radius-chip" data-discovery-radius="20" aria-pressed="false">20 km</button>
+    <button type="button" class="match-radius-chip" data-discovery-radius="30" aria-pressed="false">30 km</button>
+    <button type="button" class="match-radius-chip" data-discovery-radius="50" aria-pressed="true">50 km</button>
+    <button type="button" class="match-radius-chip" data-discovery-radius="anywhere" aria-pressed="false" hidden>Anywhere · Premium</button>
+  </div>
+</div>
+<div class="match-location-prompt" id="discoverLocationPrompt" hidden>
+  <p>Turn on approximate location to see eligible members within your selected radius. Your exact coordinates are kept private.</p>
+  <button type="button" data-enable-approx-location>Turn on location</button>
+</div>
 
 <p class="small">Discover people, one swipe at a time.</p>
 <div id="discoverFilterSummary" class="small" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0" aria-live="polite"><span id="discoverFilterSummaryText">Your discovery filters</span><button type="button" id="clearDiscoverFilters" class="btn secondary" style="min-height:30px;padding:5px 10px">Clear</button></div>
@@ -7394,12 +7425,26 @@ body.light-theme #profileList .tm-discover-skeleton-copy i,body.light-theme #pro
 <section class="panel hidden" id="nearbyPage">
   <h2>Nearby</h2>
   <p class="small nearby-intro">See members in your area. Locations are approximate for privacy.</p>
+  <div class="match-radius-control" id="nearbyRadiusControl">
+    <div class="match-radius-heading"><span>Distance</span><span id="nearbyRadiusHeading">Within 50 km</span></div>
+    <div class="match-radius-chips" role="group" aria-label="Nearby distance">
+      <button type="button" class="match-radius-chip" data-discovery-radius="10" aria-pressed="false">10 km</button>
+      <button type="button" class="match-radius-chip" data-discovery-radius="20" aria-pressed="false">20 km</button>
+      <button type="button" class="match-radius-chip" data-discovery-radius="30" aria-pressed="false">30 km</button>
+      <button type="button" class="match-radius-chip" data-discovery-radius="50" aria-pressed="true">50 km</button>
+      <button type="button" class="match-radius-chip" data-discovery-radius="anywhere" aria-pressed="false" hidden>Anywhere · Premium</button>
+    </div>
+  </div>
+  <div class="match-location-prompt" id="nearbyLocationPrompt" hidden>
+    <p>Turn on approximate location to see eligible members within your selected radius. Your exact coordinates are kept private.</p>
+    <button type="button" data-enable-approx-location>Turn on location</button>
+  </div>
   <div class="nearby-view-toggle" role="group" aria-label="Nearby display options">
     <button type="button" id="nearbyMapViewBtn" class="active" aria-pressed="true">Map</button>
     <button type="button" id="nearbyCardsViewBtn" aria-pressed="false">Cards</button>
   </div>
   <div id="nearbyMapPanel">
-    <div class="nearby-map-heading"><strong>Nearby members</strong><span>Within 50 km</span></div>
+    <div class="nearby-map-heading"><strong>Nearby members</strong><span id="nearbyMapRadiusLabel">Within 50 km</span></div>
     <div style="position:relative">
       <div id="nearbyMembersMap" role="application" aria-label="Map showing approximate neighbourhoods of nearby members"></div>
       <div id="nearbyPremiumPrompt" class="hidden" role="status" aria-live="polite">Subscribe to <button type="button" id="nearbyPremiumPromptAction">Premium</button> to view and chat with nearby members</div>
@@ -12652,6 +12697,13 @@ return 6371*2*Math.atan2(Math.sqrt(z),Math.sqrt(1-z));
 function distanceLabel(km){
 return km<1?Math.max(50,Math.round(km*1000/50)*50)+" m away":km.toFixed(1)+" km away";
 }
+function approximateDiscoverDistanceLabel(km){
+  const value=Number(km);
+  if(!Number.isFinite(value)||value<0)return "Location unavailable";
+  return value<1
+    ? "Approx. "+Math.max(50,Math.round(value*1000/50)*50)+" m"
+    : "Approx. "+value.toFixed(1)+" km";
+}
 
 // City-centre coordinates are used only as a labelled estimate when GPS distance
 // is unavailable. They are never saved as, or substituted for, member GPS data.
@@ -14965,6 +15017,8 @@ async function loadNearby(){
     const savedPreferences = straightMode
       ? { ...allSavedPreferences, ...(allSavedPreferences.straight || {}) }
       : allSavedPreferences;
+    const selectedRadius = normalizeDiscoveryRadius(savedPreferences.radiusKm);
+    renderDiscoveryRadiusControls(selectedRadius, viewerPremium);
     const preferredLocation = (savedPreferences.location || "").trim();
     renderDiscoverFilterSummary(savedPreferences);
     // Discover is intentionally wide-ranging by default. A Premium member's
@@ -14972,9 +15026,12 @@ async function loadNearby(){
     // When a member selects a city/area, that regional selection is the
     // Discover boundary. Do not additionally clip it around the member's
     // current GPS point (which could hide the very city they selected).
-    const maxDistance = Number(savedPreferences.distance) > 0
+    const legacyMaxDistance = Number(savedPreferences.distance) > 0
       ? Math.min(Number(savedPreferences.distance), viewerPremium ? 500 : 50)
       : 20050;
+    const maxDistance = selectedRadius === "anywhere"
+      ? legacyMaxDistance
+      : Math.min(Number(selectedRadius), legacyMaxDistance);
     const minAge = Math.max(18, Number(savedPreferences.minAge) || 18);
     const maxAge = Math.min(Number(savedPreferences.maxAge) || 79, viewerPremium ? 99 : 79);
     const showMe = transBiMode
@@ -14988,9 +15045,11 @@ async function loadNearby(){
     const datingLanes = transBiMode ? getDiscoveryLaneFilter(savedPreferences) : null;
 
     
-    // Refresh the shared device location before querying Discover. If permission is
-// unavailable, the secure RPC may still use the last fresh saved location.
-await refreshNearbyCurrentLocation();
+    // Finite radii require a fresh, consented viewer location. Anywhere does not.
+const discoverLocationRefresh = selectedRadius === "anywhere"
+  ? { ok: false, reason: "not_required" }
+  : await refreshNearbyCurrentLocation();
+showRadiusLocationPrompt(selectedRadius !== "anywhere" && !discoverLocationRefresh.ok, false);
 const candidateFetchStartedAt = performance.now();
 const [
   { data: eligibleRows, error: eligibilityError },
@@ -15100,6 +15159,11 @@ let people = (peopleData || []).filter(person => eligibleIds.has(person.id)).map
       return profiles;
     };
     people = shuffleDiscoverProfiles(people);
+    people.sort((a,b) => {
+      const distanceA = a._distance ?? a._approx_distance ?? Infinity;
+      const distanceB = b._distance ?? b._approx_distance ?? Infinity;
+      return distanceA - distanceB;
+    });
 
     
     const swipeHistoryStartedAt = performance.now();
@@ -15997,9 +16061,9 @@ if (p._sharedInterestCount > 0) {
 const distance=document.createElement("div");
 distance.className="distance";
 distance.textContent=p._distance!=null
-  ? distanceLabel(p._distance)
+  ? approximateDiscoverDistanceLabel(p._distance)
   : p._approx_distance!=null
-    ? "Approx. "+distanceLabel(p._approx_distance)
+    ? approximateDiscoverDistanceLabel(p._approx_distance)
     : "Location unavailable";
 distance.style.cssText="font-size:14px;color:#e4c783;margin:0 0 10px;font-weight:750;text-shadow:0 2px 12px #000;";
 infoOverlay.appendChild(distance);
@@ -16977,9 +17041,10 @@ function initializeNearbyMap(center) {
     mapElement.innerHTML = '<div style="padding:24px;color:var(--tm-muted,#aaa);text-align:center">The map could not load. Check your internet connection and refresh.</div>';
     return false;
   }
+  const selectedRadius = getCurrentDiscoveryRadius();
   if (!nearbyLeafletMap) {
     nearbyLeafletMap = L.map(mapElement, {zoomControl:true,scrollWheelZoom:false,preferCanvas:true})
-      .setView(center || [9.08,8.67], center ? 11 : 6);
+      .setView(center || [20,0], center ? 10 : 2);
     updateNearbyMapTiles();
     if (typeof L.markerClusterGroup === "function") {
       nearbyMapMarkersLayer = L.markerClusterGroup({
@@ -16993,15 +17058,18 @@ function initializeNearbyMap(center) {
     }
     nearbyMapMarkersLayer.addTo(nearbyLeafletMap);
   } else {
-    nearbyLeafletMap.setView(center || nearbyLeafletMap.getCenter(), center ? 10 : nearbyLeafletMap.getZoom());
+    nearbyLeafletMap.setView(center || [20,0], center ? 10 : 2);
     nearbyLeafletMap.invalidateSize();
   }
 
-  // Keep the map centred on the viewer and frame the complete 50 km radius.
-  if (center && Number.isFinite(Number(center[0])) && Number.isFinite(Number(center[1]))) {
-    if (nearbyMapRadiusCircle) nearbyLeafletMap.removeLayer(nearbyMapRadiusCircle);
+  if (nearbyMapRadiusCircle) {
+    nearbyLeafletMap.removeLayer(nearbyMapRadiusCircle);
+    nearbyMapRadiusCircle = null;
+  }
+  if (selectedRadius !== "anywhere" && center &&
+      Number.isFinite(Number(center[0])) && Number.isFinite(Number(center[1]))) {
     nearbyMapRadiusCircle = L.circle(center, {
-      radius: 50000,
+      radius: Number(selectedRadius) * 1000,
       color: "#c6a15b",
       weight: 2,
       opacity: 0.9,
@@ -17009,10 +17077,9 @@ function initializeNearbyMap(center) {
       fillOpacity: 0.045,
       interactive: false
     }).addTo(nearbyLeafletMap);
-    nearbyLeafletMap.fitBounds(nearbyMapRadiusCircle.getBounds(), {
-      padding: [22, 22],
-      maxZoom: 10
-    });
+    nearbyLeafletMap.fitBounds(nearbyMapRadiusCircle.getBounds(), { padding: [22,22] });
+  } else if (selectedRadius === "anywhere") {
+    nearbyLeafletMap.setView(center || [20,0], 2);
   }
   if (!window.nearbyMapThemeObserver) {
     window.nearbyMapThemeObserver = new MutationObserver(updateNearbyMapTiles);
@@ -17032,7 +17099,9 @@ async function renderNearbyMapMarkers(center) {
   if (nearbyMapMarkersLayer) nearbyMapMarkersLayer.clearLayers();
   $("nearbyMapEmptyState")?.classList.add("hidden");
 
-  const {data:rows,error}=await db.rpc("nearby_map_markers_secure",{p_max_distance_km:50});
+  const radius = getCurrentDiscoveryRadius();
+  const radiusKm = radius === "anywhere" ? 20050 : Number(radius);
+  const {data:rows,error}=await db.rpc("nearby_map_markers_secure",{p_max_distance_km:radiusKm});
   if(error)throw error;
   const unique=new Map();
   (rows||[]).forEach(row=>{if(row?.id&&!unique.has(row.id))unique.set(row.id,row);});
@@ -17087,35 +17156,43 @@ async function loadPremiumNearby(){
   status("nearbyMembersStatus","Checking your location settings...");
   try{
     nearbyViewerIsPremium=await matchHasNearbyAccess();
+    const nearbySavedPreferences = await getCurrentAccountDiscoveryPreferences();
+    const nearbyRadius = normalizeDiscoveryRadius(nearbySavedPreferences.radiusKm);
+    renderDiscoveryRadiusControls(nearbyRadius, nearbyViewerIsPremium);
     $("nearbyCardsViewBtn")?.classList.remove("hidden");
     $("nearbyCardsViewBtn").textContent = nearbyViewerIsPremium ? "Cards" : "Cards 🔒";
     setNearbyView("map");
 
-    const {data:profile,error:profileError}=await db.from("profiles")
-      .select("location_sharing").eq("id",currentUser.id).maybeSingle();
-    if(profileError)throw profileError;
-    if(!profile?.location_sharing){
-      status("nearbyMembersStatus","Enable location sharing in your profile to explore the Nearby map.");
-      return;
+    let ownCenter = null;
+    if (nearbyRadius !== "anywhere") {
+      const {data:profile,error:profileError}=await db.from("profiles")
+        .select("location_sharing").eq("id",currentUser.id).maybeSingle();
+      if(profileError)throw profileError;
+      if(!profile?.location_sharing || !navigator.geolocation){
+        showRadiusLocationPrompt(false, true);
+        status("nearbyMembersStatus","Turn on location to search within "+nearbyRadius+" km.",true);
+        return;
+      }
+      status("nearbyMembersStatus","Updating your approximate area...");
+      const locationRefresh=await refreshNearbyCurrentLocation();
+      if(!locationRefresh.ok){
+        showRadiusLocationPrompt(false, true);
+        const messages={
+          unsupported:"Location is not supported here. Open The Match in Chrome and check location permissions.",
+          sharing_disabled:"Turn on location to use a finite Nearby radius.",
+          permission:"Location permission was denied. Allow approximate location for The Match in your phone settings, then try again.",
+          gps_error:"Could not update your approximate location. Check your phone settings and try again."
+        };
+        status("nearbyMembersStatus",messages[locationRefresh.reason]||messages.gps_error,true);
+        return;
+      }
+      ownCenter=locationRefresh.latitude!=null&&locationRefresh.longitude!=null
+        ? [locationRefresh.latitude,locationRefresh.longitude] : null;
+      showRadiusLocationPrompt(false, false);
+      startNearbyGpsTracking();
+    } else {
+      showRadiusLocationPrompt(false, false);
     }
-    if(!navigator.geolocation){
-      status("nearbyMembersStatus","Location is not supported here. Open The Match in Chrome and check location permissions.",true);
-      return;
-    }
-    status("nearbyMembersStatus","Updating your approximate area...");
-    const locationRefresh=await refreshNearbyCurrentLocation();
-    if(!locationRefresh.ok){
-      const messages={
-        unsupported:"Location is not supported here. Open The Match in Chrome and check location permissions.",
-        sharing_disabled:"Enable location sharing in your profile to use Nearby.",
-        permission:"Location permission was denied. Allow location for The Match in your browser or phone settings, then try again.",
-        gps_error:"Could not update your location. Check your GPS and browser permission, then try again."
-      };
-      status("nearbyMembersStatus",messages[locationRefresh.reason]||messages.gps_error,true);
-      return;
-    }
-    const ownCenter=locationRefresh.latitude!=null&&locationRefresh.longitude!=null
-      ? [locationRefresh.latitude,locationRefresh.longitude] : null;
     // Begin watching movement only after location sharing and GPS access have
     // both been confirmed by the existing Nearby load flow.
     startNearbyGpsTracking();
@@ -17128,12 +17205,14 @@ async function loadPremiumNearby(){
         : "No eligible members in your dating lane have shared a fresh location within 50 km yet.");
       return;
     }
-    const {data:peopleData,error:peopleError}=await db.rpc("premium_nearby_profiles_secure",{p_max_distance_km:50});
+    const selectedRadius = getCurrentDiscoveryRadius();
+    const selectedRadiusKm = selectedRadius === "anywhere" ? 20050 : Number(selectedRadius);
+    const {data:peopleData,error:peopleError}=await db.rpc("premium_nearby_profiles_secure",{p_max_distance_km:selectedRadiusKm});
     if(peopleError)throw peopleError;
     const uniquePeople=new Map();
     (peopleData||[]).forEach(person=>{if(person?.id&&!uniquePeople.has(person.id))uniquePeople.set(person.id,person);});
     let people=[...uniquePeople.values()].map(p=>({...p,_distance:p.distance_km==null?null:Number(p.distance_km)}));
-    for(let i=people.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[people[i],people[j]]=[people[j],people[i]];}
+    people.sort((a,b)=>(a._distance ?? Infinity)-(b._distance ?? Infinity));
     if(!people.length){
       status("nearbyMembersStatus",mapCount?"The map has eligible pins, but no member cards are available yet.":"No eligible members in your dating lane have shared a fresh location within 50 km yet.");
       return;
@@ -17166,7 +17245,7 @@ async function loadPremiumNearby(){
       const locationParts=[p.nearby_current_city,p.nearby_current_state].map(v=>(v||"").trim()).filter(Boolean);
       const uniqueParts=[...new Map(locationParts.map(v=>[v.toLocaleLowerCase(),v])).values()];
       details.textContent=[p.age?String(p.age):"",p.gender_identity||"",...uniqueParts].filter(Boolean).join(" · ");
-      const distance=document.createElement("p");distance.className="distance";distance.textContent=distanceLabel(p._distance);
+      const distance=document.createElement("p");distance.className="distance";distance.textContent=p._distance==null?"Location unavailable":approximateDiscoverDistanceLabel(p._distance);
       card.append(avatar,name,details,distance);
       if(p.bio){const bio=document.createElement("p");bio.className="small";bio.textContent=sanitizeProfileBio(p.bio);card.appendChild(bio);}
       const actions=document.createElement("div");actions.className="nearby-member-actions";
@@ -19750,6 +19829,114 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     try { await updateCurrentOnlinePresenceVisibility(showOnline !== false); } catch (presenceError) { console.warn("Online visibility presence update failed:", presenceError); }
     return { fallback: false };
   }
+  const MATCH_DISCOVERY_RADII = ["10","20","30","50","anywhere"];
+  function normalizeDiscoveryRadius(value) {
+    const normalized = String(value ?? "50");
+    return MATCH_DISCOVERY_RADII.includes(normalized) ? normalized : "50";
+  }
+  function getCurrentDiscoveryRadius() {
+    return normalizeDiscoveryRadius(lastLoadedDiscoverPreferences?.radiusKm);
+  }
+  function discoveryRadiusLabel(radius) {
+    return radius === "anywhere" ? "Anywhere" : "Within " + radius + " km";
+  }
+  function renderDiscoveryRadiusControls(value, premium) {
+    let radius = normalizeDiscoveryRadius(value);
+    if (radius === "anywhere" && !premium) radius = "50";
+    document.querySelectorAll("[data-discovery-radius]").forEach(button => {
+      const option = button.getAttribute("data-discovery-radius");
+      button.hidden = option === "anywhere" && !premium;
+      button.setAttribute("aria-pressed", String(option === radius));
+    });
+    const discoverValue = $("discoverRadiusValue");
+    if (discoverValue) discoverValue.textContent = discoveryRadiusLabel(radius);
+    const nearbyValue = $("nearbyRadiusHeading");
+    if (nearbyValue) nearbyValue.textContent = discoveryRadiusLabel(radius);
+    const mapValue = $("nearbyMapRadiusLabel");
+    if (mapValue) mapValue.textContent = discoveryRadiusLabel(radius);
+  }
+  function showRadiusLocationPrompt(showDiscover, showNearby) {
+    const discoverPrompt = $("discoverLocationPrompt");
+    const nearbyPrompt = $("nearbyLocationPrompt");
+    if (discoverPrompt) discoverPrompt.hidden = !showDiscover;
+    if (nearbyPrompt) nearbyPrompt.hidden = !showNearby;
+  }
+  async function saveDiscoveryRadiusSelection(value) {
+    const radius = normalizeDiscoveryRadius(value);
+    const premium = await matchHasAdvancedFilters();
+    if (radius === "anywhere" && !premium) throw new Error("Anywhere distance requires Premium.");
+    const saved = await getCurrentAccountDiscoveryPreferences();
+    const nextPreferences = { ...saved, radiusKm: radius };
+    const result = await saveCurrentAccountDiscoveryPreferences(nextPreferences, saved.showOnline !== false);
+    if (result?.fallback) throw new Error("Distance preferences could not be saved to your account. Please try again when the connection is restored.");
+    renderDiscoveryRadiusControls(radius, premium);
+    if (currentPage === "nearbyPage") await loadPremiumNearby();
+    else if (currentPage === "discover") await loadNearby();
+  }
+  document.querySelectorAll("[data-discovery-radius]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const oldRadius = getCurrentDiscoveryRadius();
+      const radius = button.getAttribute("data-discovery-radius");
+      document.querySelectorAll("[data-discovery-radius]").forEach(item => item.disabled = true);
+      status(currentPage === "nearbyPage" ? "nearbyMembersStatus" : "discoverStatus", "Saving distance preference…");
+      try {
+        await saveDiscoveryRadiusSelection(radius);
+      } catch (error) {
+        renderDiscoveryRadiusControls(oldRadius, await matchHasAdvancedFilters());
+        status(currentPage === "nearbyPage" ? "nearbyMembersStatus" : "discoverStatus", "Could not save distance: " + friendly(error), true);
+      } finally {
+        document.querySelectorAll("[data-discovery-radius]").forEach(item => item.disabled = false);
+      }
+    });
+  });
+
+  async function enableApproximateLocationFromPrompt(button) {
+    if (!currentUser?.id || !navigator.geolocation) {
+      status(currentPage === "nearbyPage" ? "nearbyMembersStatus" : "discoverStatus", "Location is not available on this device. Check your browser or phone location settings.", true);
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Requesting location…";
+    status(currentPage === "nearbyPage" ? "nearbyMembersStatus" : "discoverStatus", "Requesting approximate location permission…");
+    navigator.geolocation.getCurrentPosition(async position => {
+      try {
+        const latitude = Number(position.coords.latitude);
+        const longitude = Number(position.coords.longitude);
+        const accuracy = Number(position.coords.accuracy);
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+            latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 ||
+            !Number.isFinite(accuracy) || accuracy > 5000) {
+          throw new Error("Your approximate location could not be confirmed. Please try again.");
+        }
+        const { error: discoveryError } = await db.rpc("save_my_discovery_location", {
+          p_lat: latitude, p_lon: longitude, p_enabled: true
+        });
+        if (discoveryError) throw discoveryError;
+        const { error: nearbyError } = await db.rpc("save_my_nearby_location", {
+          p_lat: latitude, p_lon: longitude, p_city: null, p_state: null
+        });
+        if (nearbyError) throw nearbyError;
+        showRadiusLocationPrompt(false, false);
+        status(currentPage === "nearbyPage" ? "nearbyMembersStatus" : "discoverStatus", "Approximate location enabled. Updating your nearby results…");
+        if (currentPage === "nearbyPage") await loadPremiumNearby();
+        else await loadNearby();
+      } catch (error) {
+        status(currentPage === "nearbyPage" ? "nearbyMembersStatus" : "discoverStatus", "Could not enable location: " + friendly(error), true);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Turn on location";
+      }
+    }, error => {
+      button.disabled = false;
+      button.textContent = "Turn on location";
+      status(currentPage === "nearbyPage" ? "nearbyMembersStatus" : "discoverStatus",
+        error?.code === 1 ? "Location permission was denied. Allow approximate location for The Match in your phone settings, then try again." : "Could not get your approximate location. Check your phone settings and try again.", true);
+    }, { enableHighAccuracy: false, timeout: 20050, maximumAge: 0 });
+  }
+  document.querySelectorAll("[data-enable-approx-location]").forEach(button => {
+    button.addEventListener("click", () => void enableApproximateLocationFromPrompt(button));
+  });
+
   async function saveMyOnlineVisibility(showOnline) {
     if (discoverServerPreferencesAvailable === false) {
       hideOnlineNowControls();
@@ -19774,6 +19961,7 @@ $("backFromDiscoveryPreferences").addEventListener("click", () => {
     if (!currentUser?.id) throw new Error("Please sign in to load discovery preferences.");
     const premium = await matchHasAdvancedFilters();
     const saved = await getCurrentAccountDiscoveryPreferences();
+    renderDiscoveryRadiusControls(saved.radiusKm, premium);
     const transBiMode = isTransgenderOrBisexualDiscoveryMember();
     const straightMode = currentMemberCommunity === "straight" && !transBiMode;
     const lgbtqMode = currentMemberCommunity === "lgbtq";

@@ -65,7 +65,7 @@ requireMatch(nativeScreen, /origin_host=match\.beyondthebinarymedia\.online/, "T
 requireMatch(nativeScreen, /webview_error_code=/, "Turnstile must log actual WebView resource errors.");
 requireMatch(nativeScreen, /captchaToken\.isNotBlank\(\) && !state\.loading/, "The login action must remain disabled until a Turnstile token arrives.");
 requireMatch(nativeScreen, /TurnstileStatus\(captchaStatus, captchaFailed\)/, "Sign-in and final signup must expose Loading, Verified, Failed and Retry states.");
-if ((nativeScreen.match(/TurnstileCaptcha\(\s*modifier/g) || []).length !== 2) throw new Error("Visible Turnstile must appear on both Sign in and the final Create account step.");
+if ((nativeScreen.match(/TurnstileCaptcha\(\s*modifier\s*=/g) || []).length !== 2) throw new Error("Visible Turnstile must appear on both Sign in and the final Create account step.");
 if (/Modifier\.size\(1\.dp\)|width:1px|Troubleshoot/i.test(nativeScreen)) throw new Error("Turnstile must not be hidden or show Troubleshoot text.");
 if (!nativeScreen.includes(".safeDrawingPadding()")) throw new Error("Native auth screens do not apply safe drawing insets.");
 if (!nativeScreen.includes(".imePadding()") || !nativeScreen.includes(".verticalScroll(rememberScrollState())")) throw new Error("Native auth forms must resize for the keyboard and remain vertically scrollable.");

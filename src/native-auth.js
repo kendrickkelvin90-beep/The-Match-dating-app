@@ -36,6 +36,47 @@ const isAndroid = () =>
   globalThis.Capacitor?.isNativePlatform?.() === true &&
   globalThis.Capacitor?.getPlatform?.() === "android";
 
+// The signed-in website is displayed in the same Android WebView. Keep every
+// editable control (including profile editor fields and modal forms) inside
+// the visible viewport when the Android keyboard changes the available height.
+if (isAndroid()) {
+  let focusedEditable = null;
+  const keepFocusedFieldVisible = () => {
+    const field = focusedEditable;
+    if (!field?.isConnected) return;
+    requestAnimationFrame(() => {
+      if (!field.isConnected || field !== focusedEditable) return;
+      const viewport = window.visualViewport;
+      const visibleTop = viewport?.offsetTop ?? 0;
+      const visibleBottom = visibleTop + (viewport?.height ?? window.innerHeight);
+      const rect = field.getBoundingClientRect();
+      const edge = 20;
+      if (rect.top < visibleTop + edge || rect.bottom > visibleBottom - edge) {
+        field.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+      }
+    });
+  };
+
+  document.addEventListener("focusin", event => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) ||
+        !target.matches('input:not([type="hidden"]), textarea, select, [contenteditable="true"]')) return;
+    focusedEditable = target;
+    // The first pass catches focus; later passes catch the completed IME resize
+    // and keyboard animation on slower Android devices.
+    window.setTimeout(keepFocusedFieldVisible, 120);
+    window.setTimeout(keepFocusedFieldVisible, 360);
+    window.setTimeout(keepFocusedFieldVisible, 700);
+  }, true);
+
+  document.addEventListener("focusout", event => {
+    if (event.target === focusedEditable) focusedEditable = null;
+  }, true);
+
+  window.visualViewport?.addEventListener("resize", keepFocusedFieldVisible);
+  window.visualViewport?.addEventListener("scroll", keepFocusedFieldVisible);
+}
+
 Object.defineProperty(globalThis, "MATCHNativeAuth", {
   configurable: false,
   enumerable: false,

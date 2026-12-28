@@ -130,6 +130,29 @@ jobs:
           if (!webClientId) throw new Error(
             'Firebase config has no Web OAuth client (client_type 3). Add or restore the Web application OAuth client in Firebase/Google Cloud, then update MATCH_GOOGLE_SERVICES_JSON.'
           );
+          const androidClients = oauthCandidates.filter(c =>
+            Number(c.client_type) === 1 &&
+            c.android_info?.package_name === 'com.beyondthebinary.match' &&
+            typeof c.client_id === 'string'
+          );
+          const normalizedSha1 = value => String(value || '').replace(/:/g, '').toUpperCase();
+          const { execFileSync } = require('child_process');
+          const signingReport = execFileSync('keytool', [
+            '-list', '-v', '-keystore', 'android/app/match-release.keystore',
+            '-storepass', process.env.MATCH_KEYSTORE_PASSWORD, '-alias', 'match'
+          ], { encoding: 'utf8' });
+          const releaseSha1 = signingReport.match(/SHA1:\s*([A-Fa-f0-9:]+)/)?.[1];
+          if (!releaseSha1) throw new Error('Could not read the permanent release signing SHA-1.');
+          const matchingAndroidClient = androidClients.find(c =>
+            normalizedSha1(c.android_info?.certificate_hash) === normalizedSha1(releaseSha1)
+          );
+          console.log('Google OAuth Web client ID (serverClientId): ' + webClientId);
+          console.log('Google OAuth Android client IDs for this package: ' +
+            (androidClients.length ? androidClients.map(c => c.client_id).join(', ') : 'NONE'));
+          console.log('Permanent APK signing SHA-1: ' + releaseSha1);
+          if (!matchingAndroidClient) throw new Error(
+            'Firebase config has no Android OAuth client matching com.beyondthebinary.match and the permanent release signing SHA-1. Add that Android OAuth client in Google Cloud, then update MATCH_GOOGLE_SERVICES_JSON.'
+          );
           const valuesDir = 'android/app/src/main/res/values';
           fs.mkdirSync(valuesDir, { recursive: true });
           fs.writeFileSync(valuesDir + '/match_auth.xml', [

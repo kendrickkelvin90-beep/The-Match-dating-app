@@ -276,4 +276,4 @@ jobs:
         run: |
           rm -f android/app/google-services.json android/app/match-release.keystore
 
-# Build trigger: validate the native-auth splash recovery changes.
+# Build trigger: validate native-auth layout, splash recovery, and emulator software fallback.

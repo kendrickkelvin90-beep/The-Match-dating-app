@@ -11876,7 +11876,7 @@ async function prepareNativeAuthListeners() {
         message = "No network connection. Check your internet and try Google sign-in again.";
       }
       // Log only the server error metadata/message; never log the ID token or credential payload.
-      const diagnostic = String(error?.message || "").replace(/[A-Za-z0-9._%+-]+\\.apps\\.googleusercontent\\.com/g, "[CLIENT_ID_REDACTED]");
+      const diagnostic = String(error?.message || "").replace(/[A-Za-z0-9._%+-]+\.apps\.googleusercontent\.com/g, "[CLIENT_ID_REDACTED]");
       console.error("Native Google sign-in failed:", error?.name || "Error", error?.status || "", diagnostic, "user_message=", message);
       status("authStatus", message, true);
       await window.MATCHNativeAuth.setStatus({ message, error: true, loading: false });

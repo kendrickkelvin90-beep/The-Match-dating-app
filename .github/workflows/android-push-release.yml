@@ -5,6 +5,7 @@ on:
     branches:
       - android-push
       - android-native-auth
+      - android-radius
     paths-ignore:
       - 'live-updates/**'
   workflow_dispatch:

@@ -186,7 +186,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                 ).count { it }
             }
             val emailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
-            val passwordValid = password.length >= 8 && password == confirmPassword
+            val passwordValid = password.length >= 8 && password.any { it.isLowerCase() } && password.any { it.isUpperCase() } && password.any { it.isDigit() } && password.any { !it.isLetterOrDigit() } && password == confirmPassword
             val focusManager = LocalFocusManager.current
             val density = androidx.compose.ui.platform.LocalDensity.current
             val imeVisible = WindowInsets.ime.getBottom(density) > 0

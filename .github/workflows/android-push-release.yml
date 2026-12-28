@@ -247,7 +247,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           cores: 2
-          ram-size: 3072
+          ram-size: 2048
           disk-size: 8G
           disable-animations: true
           script: |
@@ -310,6 +310,14 @@ jobs:
             PY
             sleep 3
             adb exec-out screencap -p > artifacts/android-layout/signup-age-360dp-font130.png
+
+      - name: Capture Android runner memory diagnostics
+        if: failure()
+        run: |
+          echo '--- Runner memory ---'
+          free -h || true
+          echo '--- Kernel OOM / killed-process evidence ---'
+          sudo dmesg -T 2>/dev/null | grep -iE 'out of memory|oom-kill|killed process' | tail -n 40 || true
 
       - name: Upload Android layout screenshots
         if: always()

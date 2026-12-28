@@ -11965,9 +11965,11 @@ async function handleMatchEmailConfirmationCallback(rawUrl) {
 }
 
 let matchNativeAuthListenersReady = false;
+let matchNativeAuthListenersPromise = null;
 async function prepareNativeAuthListeners() {
   if (matchNativeAuthListenersReady || !window.MATCHNativeAuth?.isAvailable?.()) return;
-  matchNativeAuthListenersReady = true;
+  if (matchNativeAuthListenersPromise) return matchNativeAuthListenersPromise;
+  matchNativeAuthListenersPromise = (async () => {
   await window.MATCHNativeAuth.addListener("submit", async payload => {
     const mode = String(payload?.mode || "login");
     if (mode === "forgot_password") {
@@ -12144,6 +12146,14 @@ async function prepareNativeAuthListeners() {
   await window.MATCHNativeAuth.addListener("google", () => $("googleSignIn")?.click());
   await window.MATCHNativeAuth.addListener("forgot", () => $("forgot")?.click());
   await window.MATCHNativeAuth.addListener("cancel", () => show("welcome"));
+  matchNativeAuthListenersReady = true;
+  })();
+  try {
+    await matchNativeAuthListenersPromise;
+  } catch (listenerError) {
+    matchNativeAuthListenersPromise = null;
+    throw listenerError;
+  }
 }
 
 // Register native auth event handlers as soon as the app bridge is available.

@@ -192,6 +192,9 @@ jobs:
           retention-days: 14
       - name: Test native auth at 360dp with large font and capture screens
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub Linux runners lack KVM; Android Emulator requires this opt-in for TCG.
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
           target: google_apis

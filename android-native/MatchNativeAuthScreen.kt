@@ -15,6 +15,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.net.Uri
@@ -756,15 +758,23 @@ fun enableMatchEdgeToEdge(activity: ComponentActivity) {
 private fun rememberMatchBringIntoViewModifier(): Modifier {
     val requester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var bringIntoViewJob by remember { mutableStateOf<Job?>(null) }
+
     return Modifier
         .bringIntoViewRequester(requester)
         .onFocusChanged { focusState ->
+            // A newly focused field replaces any pending scroll request from the
+            // previous field, so fast Next/Done navigation cannot scroll stale content.
+            bringIntoViewJob?.cancel()
             if (focusState.isFocused) {
-                // Wait for Android to resize the Compose viewport for the IME,
-                // then scroll the newly focused field fully into the visible area.
-                scope.launch {
-                    // Allow the keyboard's resize/inset animation to settle first.
-                    delay(280)
+                bringIntoViewJob = scope.launch {
+                    // Do not guess how long the keyboard animation takes. Wait until
+                    // Android reports a non-zero IME inset, then move the field into
+                    // the resized, actually visible portion of the form.
+                    snapshotFlow { WindowInsets.ime.getBottom(density) }
+                        .first { imeBottom -> imeBottom > 0 }
+                    delay(120)
                     requester.bringIntoView()
                 }
             }

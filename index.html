@@ -17136,12 +17136,15 @@ async function renderNearbyMapMarkers(center) {
   }));
   const photoUrls=new Map(entries);
 
-  markers.forEach(person=>{
+  markers.forEach((person,index)=>{
     const lat=Number(person.map_latitude),lon=Number(person.map_longitude);
     if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
     const parts=[person.nearby_current_city,person.nearby_current_state].map(v=>(v||"").trim()).filter(Boolean);
     const area=[...new Map(parts.map(v=>[v.toLocaleLowerCase(),v])).values()].join(", ");
-    const marker=L.marker([lat,lon],{icon:nearbyMapAvatarIcon(photoUrls.get(person.id))});
+    const marker=L.marker([lat,lon],{
+      icon:nearbyMapAvatarIcon(photoUrls.get(person.id)),
+      zIndexOffset: markers.length - index
+    });
     if(area)marker.bindTooltip(area,{direction:"top",offset:[0,-25],opacity:.96,className:"nearby-area-tooltip"});
     marker.on("click",()=>{
       if (!nearbyViewerIsPremium) { showNearbyPremiumPrompt(); return; }

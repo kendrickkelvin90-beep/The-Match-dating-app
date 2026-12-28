@@ -26,11 +26,13 @@ requireMatch(html, /storage:\s*matchAuthStorage/, "Supabase is not configured to
 requireMatch(html, /persistSession:\s*true/, "Supabase session persistence is disabled.");
 requireMatch(secureBridge, /registerPlugin\(["']MatchSecureStorage["']\)/, "Android Keystore storage plugin is not registered.");
 requireMatch(secureBridge, /plugin\.set\(\{\s*key:\s*storageKey,\s*value:\s*legacyValue\s*\}\)/, "Legacy WebView sessions are not migrated into encrypted storage.");
-requireMatch(html, /window\\.MATCHNativeAuthCaptchaToken = ""/, "Native auth must clear any stale CAPTCHA token before submitting.");
+if (!html.includes('window.MATCHNativeAuthCaptchaToken = ""')) throw new Error("Native auth must clear any stale CAPTCHA token before submitting.");
 requireMatch(html, /emailRedirectTo:\s*window\.MATCHNativeAuth\?\.isAvailable\?\.\(\)\s*\?\s*NATIVE_EMAIL_CONFIRM_REDIRECT\s*:\s*SITE_URL/, "Native email confirmation does not redirect to the Android app callback.");
 requireMatch(html, /signInWithIdToken\(\{\s*provider:\s*"google",\s*token:\s*idToken\s*\}\)/, "Google Credential Manager tokens are not exchanged with Supabase.");
 requireMatch(html, /if\s*\(window\.MATCHNativeAuth\?\.isAvailable\?\.\(\)\)[\s\S]*?prepareNativeAuthListeners\(\)\.catch[\s\S]*?function openAuth\(isLogin\)/, "Native auth listeners must be registered before the native Welcome screen can emit sign-in events.");
 requireMatch(html, /if\s*\(!loginMode\s*&&\s*!result\.data\.session\)[\s\S]*?mode:\s*"email_confirmation"/, "Native signup does not open the dedicated email-confirmation screen.");
+if (!html.includes('db.auth.resend({') || !html.includes('emailRedirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT')) throw new Error("Native confirmation resend must use the app redirect without a CAPTCHA token.");
+if (!html.includes('if (mode === "forgot_password")') || !html.includes('db.auth.resetPasswordForEmail')) throw new Error("Native forgot-password must submit through the password recovery API.");
 requireMatch(html, /handleMatchEmailConfirmationCallback[\s\S]*?exchangeCodeForSession[\s\S]*?setSession[\s\S]*?mode:\s*"profile_photos"/, "Native email confirmation must restore the session and continue to profile photos.");
 requireMatch(html, /display_name:\s*displayName/, "Native display name is not persisted to profiles.display_name.");
 requireMatch(html, /age:\s*profileAge/, "Native age is not persisted to profiles.age.");
@@ -63,9 +65,9 @@ if (textFieldLines.length === 0 || textFieldLines.some(line => !line.includes("r
 requireMatch(nativeScreen, /onNext = \{ focusManager\.moveFocus\(FocusDirection\.Down\) \}/, "IME Next must move focus to the next native field.");
 requireMatch(nativeScreen, /onDone = \{ onImeDone\(\) \}/, "IME Done must invoke the current screen's submit/continue handler.");
 requireMatch(nativeScreen, /"email_confirmation" -> "email_confirmation"/, "Native email-confirmation route is missing.");
-requireMatch(nativeScreen, /"forgot_password" ->[\\s\\S]*?Send reset link/, "Native forgot-password screen is missing.");
-requireMatch(nativeScreen, /PrimaryAction\\("Log in", enabled = emailValid && password\\.isNotEmpty\\(\\) && !state\\.loading\\)/, "Native login must enable as soon as its fields are valid.");
-requireMatch(nativeScreen, /PrimaryAction\\(if \\(googleSetup\\) "Finish account setup" else "Create account", enabled = \\(googleSetup \\|\\| \\(emailValid && passwordValid\\)\\) && !state\\.loading\\)/, "Native account creation must enable when its email and password fields are valid.");
+if (!nativeScreen.includes('"forgot_password" ->') || !nativeScreen.includes('PrimaryAction("Send reset link"')) throw new Error("Native forgot-password screen is missing.");
+if (!nativeScreen.includes('PrimaryAction("Log in", enabled = emailValid && password.isNotEmpty() && !state.loading)')) throw new Error("Native login must enable as soon as its fields are valid.");
+if (!nativeScreen.includes('else "Create account", enabled = (googleSetup || (emailValid && passwordValid)) && !state.loading)')) throw new Error("Native account creation must enable when its email and password fields are valid.");
 if (nativeScreen.includes("Turnstile") || nativeScreen.toLowerCase().includes("captcha") || nativeScreen.includes("Continue with Facebook")) throw new Error("The Android native auth UI still contains a CAPTCHA or Facebook control.");
 requireMatch(nativeScreen, /We sent a link to your email/, "The confirmation screen must clearly tell members that an email link was sent.");
 requireMatch(nativeScreen, /PrimaryAction\(if \(resendCooldown > 0\) "Resend in \$\{resendCooldown\}s" else "Resend"/, "The confirmation screen must include a resend action.");

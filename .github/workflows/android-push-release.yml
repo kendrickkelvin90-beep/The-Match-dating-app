@@ -84,6 +84,7 @@ jobs:
       - name: Configure stable preview APK signing
         run: node scripts/configure-android-preview-signing.mjs
 
+      # Ubuntu 24.04 packages ImageMagick 6 (`convert`); the launcher script selects it.
       - name: Install ImageMagick for launcher icon generation
         run: |
           sudo apt-get update

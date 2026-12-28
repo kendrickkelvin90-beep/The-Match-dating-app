@@ -11904,12 +11904,96 @@ $("facebookSignIn")?.addEventListener("click", () => {
   void startFacebookSignIn(window.MATCHNativeAuth?.isAvailable?.() === true);
 });
 
+const NATIVE_EMAIL_CONFIRM_REDIRECT = "com.beyondthebinary.match://auth/callback";
+
+async function handleMatchEmailConfirmationCallback(rawUrl) {
+  if (!window.MATCHNativeAuth?.isAvailable?.() || !rawUrl) return false;
+  let callbackUrl;
+  try { callbackUrl = new URL(rawUrl); } catch (_) { return false; }
+  if (callbackUrl.protocol !== "com.beyondthebinary.match:" ||
+      callbackUrl.hostname !== "auth" || callbackUrl.pathname !== "/callback") return false;
+
+  try {
+    let session = null;
+    const code = callbackUrl.searchParams.get("code");
+    if (code) {
+      const { data, error } = await db.auth.exchangeCodeForSession(code);
+      if (error) throw error;
+      session = data?.session || null;
+    } else {
+      const params = new URLSearchParams(callbackUrl.hash.replace(/^#/, ""));
+      const accessToken = params.get("access_token");
+      const refreshToken = params.get("refresh_token");
+      if (!accessToken || !refreshToken) {
+        throw new Error("The confirmation link did not return a valid sign-in session. Please request a new email.");
+      }
+      const { data, error } = await db.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken
+      });
+      if (error) throw error;
+      session = data?.session || null;
+    }
+    let user = session?.user || null;
+    if (!user) {
+      const { data, error } = await db.auth.getUser();
+      if (error) throw error;
+      user = data?.user || null;
+    }
+    if (!user) throw new Error("Your email was confirmed, but the app could not restore your session. Please sign in.");
+    await showProfile(user, false);
+    await window.MATCHNativeAuth.present({ mode: "profile_photos" });
+    return true;
+  } catch (error) {
+    const message = friendlyAuthError(error);
+    await window.MATCHNativeAuth.present({ mode: "login" });
+    await window.MATCHNativeAuth.setStatus({ message, error: true, loading: false });
+    return true;
+  }
+}
+
 let matchNativeAuthListenersReady = false;
 async function prepareNativeAuthListeners() {
   if (matchNativeAuthListenersReady || !window.MATCHNativeAuth?.isAvailable?.()) return;
   matchNativeAuthListenersReady = true;
   await window.MATCHNativeAuth.addListener("submit", async payload => {
     const mode = String(payload?.mode || "login");
+    if (mode === "resend_confirmation") {
+      const resendEmail = String(payload?.email || "").trim();
+      const captchaToken = String(payload?.captchaToken || "");
+      try {
+        if (!resendEmail || !captchaToken) throw new Error("Complete the security check before resending.");
+        await window.MATCHNativeAuth.setStatus({ message: "Sending confirmation email…", loading: true });
+        const { error } = await db.auth.resend({
+          type: "signup",
+          email: resendEmail,
+          options: {
+            emailRedirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT,
+            captchaToken
+          }
+        });
+        if (error) throw error;
+        await window.MATCHNativeAuth.setStatus({
+          message: "Confirmation email sent. Check your inbox and Spam folder.",
+          error: false,
+          loading: false
+        });
+      } catch (error) {
+        await window.MATCHNativeAuth.setStatus({
+          message: friendlyAuthError(error),
+          error: true,
+          loading: false
+        });
+      }
+      return;
+    }
+    if (mode === "change_email") {
+      await window.MATCHNativeAuth.present({
+        mode: "signup",
+        email: String(payload?.email || "")
+      });
+      return;
+    }
     if (mode === "profile_photos") {
       try {
         await window.openMatchNativePhotoPicker?.();
@@ -11974,11 +12058,16 @@ async function prepareNativeAuthListeners() {
   if (!matchFacebookCallbackListenerReady) {
     matchFacebookCallbackListenerReady = true;
     await window.MATCHNativeAuth.addAppUrlListener(event => {
-      void handleMatchFacebookCallback(event?.url || "");
+      const callbackUrl = event?.url || "";
+      void handleMatchEmailConfirmationCallback(callbackUrl);
+      void handleMatchFacebookCallback(callbackUrl);
     });
     try {
       const launch = await window.MATCHNativeAuth.getLaunchUrl();
-      if (launch?.url) void handleMatchFacebookCallback(launch.url);
+      if (launch?.url) {
+        void handleMatchEmailConfirmationCallback(launch.url);
+        void handleMatchFacebookCallback(launch.url);
+      }
     } catch (launchError) {
       console.warn("Could not inspect Android launch URL for OAuth callback:", launchError?.message || launchError);
     }
@@ -12414,7 +12503,7 @@ $("authForm").onsubmit = async e => {
     email,
     password,
     options: {
-      emailRedirectTo: window.MATCHNativeAuth?.isAvailable?.() ? "https://match.beyondthebinarymedia.online" : SITE_URL,
+      emailRedirectTo: window.MATCHNativeAuth?.isAvailable?.() ? NATIVE_EMAIL_CONFIRM_REDIRECT : SITE_URL,
       captchaToken: nativeCaptchaToken,
       data: {
         referral_code: new URLSearchParams(window.location.search)
@@ -12429,10 +12518,10 @@ $("authForm").onsubmit = async e => {
     if (result.error) throw result.error;
 
     if (!loginMode && !result.data.session) {
-      const confirmationMessage = "Account created! Please check your inbox and click the confirmation link. If you can't find it, check your Spam or Junk folder too, as confirmation emails can sometimes land there. After confirming, return here to log in.";
+      const confirmationMessage = "We sent a link to your email. Open it to confirm your address and continue to profile photos.";
       status("authStatus", confirmationMessage);
       if (window.MATCHNativeAuth?.isAvailable?.()) {
-        await window.MATCHNativeAuth.setStatus({ message: confirmationMessage, error: false, loading: false });
+        await window.MATCHNativeAuth.present({ mode: "email_confirmation", email });
       }
       return;
     }

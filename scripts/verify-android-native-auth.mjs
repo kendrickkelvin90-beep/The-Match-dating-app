@@ -53,6 +53,13 @@ if (!nativeScreen.includes("fun enableMatchEdgeToEdge(activity: ComponentActivit
 if (!activity.includes("MatchNativeAuthScreenKt.enableMatchEdgeToEdge(this)")) throw new Error("MainActivity does not enable edge-to-edge rendering.");
 if (!manifest.includes('android:windowSoftInputMode="adjustResize"')) throw new Error("MainActivity does not use adjustResize for the keyboard.");
 requireMatch(nativePlugin, /preserveMessage[\s\S]*?uiState\.setLoading\(loading\)/, "Native auth cannot release the loading state without clearing the result message.");
+requireMatch(nativePlugin, /GetCredentialCancellationException/, "Google cancellation is not classified separately.");
+requireMatch(nativePlugin, /GetCredentialProviderConfigurationException/, "Google provider configuration errors are not classified.");
+requireMatch(nativePlugin, /No network connection/, "Google network failures do not have a clear user message.");
+requireMatch(nativePlugin, /MatchGoogleSignIn/, "Native Google failures do not emit a diagnostic logcat tag.");
+requireMatch(nativePlugin, /CLIENT_ID_REDACTED/, "Native Google diagnostic logging does not redact OAuth client identifiers.");
+requireMatch(html, /The app's Web OAuth client ID must match the Web client authorised in Supabase/, "Supabase invalid-audience errors are not explained to the member.");
+requireMatch(html, /show\("discover", false\);[\s\S]*?Welcome back\. Finding people for you/, "Successful native Google sign-in does not route directly to Discover.");
 requireMatch(authBridge, /registerPlugin\("MatchNativeAuth"\)/, "The native authentication bridge is not registered.");
 requireMatch(activity, /registerPlugin\(MatchSecureStoragePlugin\.class\)/, "MainActivity does not register encrypted session storage.");
 requireMatch(activity, /registerPlugin\(MatchNativeAuthPlugin\.class\)/, "MainActivity does not register native authentication.");

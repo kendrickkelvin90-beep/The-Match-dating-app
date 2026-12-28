@@ -568,8 +568,8 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     }
 
                     "signup_finish" -> {
-                        ScreenTitle("Secure your account", "Complete the security check to finish creating your account.")
-                        StepLabel("STEP 12 · ACCOUNT SECURITY")
+                        ScreenTitle("Create your account", "Review your details and finish setting up your account.")
+                        StepLabel("STEP 12 · CREATE ACCOUNT")
                         Text("Your profile details are saved after email confirmation. You will add profile photos when you sign in.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
                         Spacer(Modifier.height(14.dp))
                         PrimaryAction(if (googleSetup) "Finish account setup" else "Create account", enabled = (googleSetup || (emailValid && passwordValid)) && !state.loading) {

@@ -747,7 +747,6 @@ private fun ageFromBirthDate(value: String): Int? {
     } catch (_: Exception) { null }
 }
 
-@Composable
 fun enableMatchEdgeToEdge(activity: ComponentActivity) {
     activity.enableEdgeToEdge()
 }

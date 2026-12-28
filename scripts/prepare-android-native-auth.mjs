@@ -266,7 +266,7 @@ activity = activity.replace(/^\s*String savedTheme = getSharedPreferences\("matc
 if (!activity.includes("MatchNativeAuthScreenKt.enableMatchEdgeToEdge(this)")) {
   const marker = "super.onCreate(savedInstanceState);";
   if (!activity.includes(marker)) throw new Error("MainActivity onCreate marker not found for edge-to-edge setup.");
-  activity = activity.replace(marker, "MatchNativeAuthScreenKt.enableMatchEdgeToEdge(this);\n        " + marker);
+  activity = activity.replace(marker, marker + "\n        MatchNativeAuthScreenKt.enableMatchEdgeToEdge(this);");
 }
 fs.writeFileSync(activityPath, activity);
 

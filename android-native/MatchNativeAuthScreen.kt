@@ -161,10 +161,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             var termsAccepted by remember { mutableStateOf(false) }
             var privacyAcknowledged by remember { mutableStateOf(false) }
             var sensitiveConsent by remember { mutableStateOf(false) }
-            var captchaToken by remember { mutableStateOf("") }
-            var captchaStatus by remember { mutableStateOf("Loading") }
-            var captchaRetryNonce by remember { mutableStateOf(0) }
-            var captchaFailed by remember { mutableStateOf(false) }
             var resendCooldown by remember { mutableStateOf(60) }
             LaunchedEffect(page) {
                 if (page == "email_confirmation") {
@@ -196,23 +192,15 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             val imeVisible = WindowInsets.ime.getBottom(density) > 0
             val submitLogin = {
                 if (emailValid && password.isNotEmpty() && !state.loading) {
-                    if (captchaToken.isBlank()) {
-                        state.status = "Security verification is still loading. Please try again in a moment."
-                        state.isError = false
-                    } else {
-                        state.status = ""
-                        state.isError = false
-                        state.loading = true
-                        focusManager.clearFocus()
-                        callbacks.onSubmit(Bundle().apply {
-                            putString("mode", "login")
-                            putString("email", email.trim())
-                            putString("password", password)
-                            putString("captchaToken", captchaToken)
-                        })
-                        captchaToken = ""
-                        captchaRetryNonce += 1
-                    }
+                    state.status = ""
+                    state.isError = false
+                    state.loading = true
+                    focusManager.clearFocus()
+                    callbacks.onSubmit(Bundle().apply {
+                        putString("mode", "login")
+                        putString("email", email.trim())
+                        putString("password", password)
+                    })
                 }
             }
             val onImeDone = {
@@ -230,7 +218,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     }
                     "legacy_signup_preferences" -> {
                         if (orientation.isNotBlank() && relationshipGoal.isNotBlank() && (phoneNumber.isBlank() || phoneNumber.matches(Regex("^\\+?[0-9\\s()-]{7,20}$"))) && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) {
-                            focusManager.clearFocus(); page = "signup_captcha"
+                            focusManager.clearFocus(); page = "signup_finish"
                         } else focusManager.clearFocus()
                     }
                     "profile_basics" -> {
@@ -238,7 +226,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     }
                     "profile_details" -> {
                         if (city.isNotBlank() && bio.isNotBlank() && languages.split(",").filter { it.isNotBlank() }.size <= 8) {
-                            focusManager.clearFocus(); page = "signup_captcha"
+                            focusManager.clearFocus(); page = "signup_finish"
                         } else focusManager.clearFocus()
                     }
                     else -> focusManager.clearFocus()
@@ -284,7 +272,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 "profile_lifestyle" -> "profile_interests"
                                 "profile_preferences" -> "profile_lifestyle"
                                 "profile_details" -> "profile_preferences"
-                                "signup_captcha" -> "profile_details"
+                                "signup_finish" -> "profile_details"
                                 "profile_photos" -> "profile_details"
                                 "signup_preferences" -> "signup_identity"
                                 else -> "welcome"
@@ -306,7 +294,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                             "profile_lifestyle" -> 0.78f
                             "profile_preferences" -> 0.88f
                             "profile_details" -> 0.94f
-                            "signup_captcha" -> 1f
+                            "signup_finish" -> 1f
                             "profile_photos" -> 1f
                             else -> 1f
                         }
@@ -340,31 +328,12 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         ScreenTitle("We sent a link to your email", "Open the confirmation email to verify your address and continue setting up your profile.")
                         Text(email, modifier = Modifier.fillMaxWidth(), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(16.dp))
-                        Text("Complete the security check before requesting another confirmation email.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
-                        TurnstileCaptcha(
-                            modifier = Modifier.fillMaxWidth().height(120.dp),
-                            retryNonce = captchaRetryNonce,
-                            onToken = { captchaToken = it; captchaStatus = "Verified"; captchaFailed = false; state.status = ""; state.isError = false },
-                            onTokenExpired = { captchaToken = ""; captchaStatus = "Loading"; state.status = ""; state.isError = false },
-                            onStatus = { event -> if (event == "loading" || event.startsWith("retry_")) captchaStatus = "Loading" },
-                            onError = { captchaToken = ""; captchaStatus = "Failed"; captchaFailed = true; state.status = ""; state.isError = true }
-                        )
-                        TurnstileStatus(captchaStatus, captchaFailed) {
-                            captchaFailed = false
-                            captchaToken = ""
-                            captchaStatus = "Loading"
-                            captchaRetryNonce += 1
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        PrimaryAction(if (resendCooldown > 0) "Resend in ${resendCooldown}s" else "Resend", enabled = captchaToken.isNotBlank() && resendCooldown == 0 && !state.loading) {
+                        PrimaryAction(if (resendCooldown > 0) "Resend in ${resendCooldown}s" else "Resend", enabled = resendCooldown == 0 && !state.loading) {
                             resendCooldown = 60
                             callbacks.onSubmit(Bundle().apply {
                                 putString("mode", "resend_confirmation")
                                 putString("email", email.trim())
-                                putString("captchaToken", captchaToken)
                             })
-                            captchaToken = ""
-                            captchaRetryNonce += 1
                         }
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction("Change email", onClick = {
@@ -373,37 +342,35 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         })
                     }
 
+                    "forgot_password" -> {
+                        ScreenTitle("Reset your password", "Enter your account email and we’ll send you a secure reset link.")
+                        OutlinedTextField(email, { email = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Email address") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
+                        Spacer(Modifier.height(14.dp))
+                        PrimaryAction("Send reset link", enabled = emailValid && !state.loading) {
+                            state.status = ""
+                            state.isError = false
+                            state.loading = true
+                            focusManager.clearFocus()
+                            callbacks.onSubmit(Bundle().apply {
+                                putString("mode", "forgot_password")
+                                putString("email", email.trim())
+                            })
+                        }
+                        TextButton(onClick = { page = "login"; state.status = ""; state.isError = false }) { Text("Back to sign in") }
+                    }
+
                     "login" -> {
                         ScreenTitle("Welcome back", "Sign in to continue to The Match.")
                         OutlinedTextField(email, { email = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Email address") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(password, { password = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(14.dp))
-                        TurnstileCaptcha(
-                            modifier = Modifier.fillMaxWidth().height(120.dp),
-                            retryNonce = captchaRetryNonce,
-                            onToken = { captchaToken = it; captchaStatus = "Verified"; captchaFailed = false; state.status = ""; state.isError = false },
-                            onTokenExpired = { captchaToken = ""; captchaStatus = "Loading"; state.status = ""; state.isError = false },
-                            onStatus = { event -> if (event == "loading" || event.startsWith("retry_")) captchaStatus = "Loading" },
-                            onError = { captchaToken = ""; captchaStatus = "Failed"; captchaFailed = true; state.status = ""; state.isError = true }
-                        )
-                        TurnstileStatus(captchaStatus, captchaFailed) {
-                            captchaFailed = false
-                            captchaToken = ""
-                            captchaStatus = "Loading"
-                            captchaRetryNonce += 1
-                            state.status = ""
-                            state.isError = false
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        PrimaryAction(if (state.loading) "Signing in…" else "Log in", enabled = emailValid && password.isNotEmpty() && captchaToken.isNotBlank() && !state.loading) {
+                        PrimaryAction("Log in", enabled = emailValid && password.isNotEmpty() && !state.loading) {
                             submitLogin()
                         }
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction("Continue with Google", onClick = callbacks::onGoogle)
-                        Spacer(Modifier.height(8.dp))
-                        SecondaryAction("Continue with Facebook", onClick = callbacks::onFacebook)
-                        TextButton(onClick = callbacks::onForgot) { Text("Forgot password?") }
+                        TextButton(onClick = { page = "forgot_password"; state.status = ""; state.isError = false }) { Text("Forgot password?") }
                         TextButton(onClick = { page = "signup_age"; state.status = ""; state.isError = false }) { Text("New here? Create an account") }
                     }
 
@@ -420,7 +387,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(10.dp))
                         Spacer(Modifier.height(18.dp))
-                        PrimaryAction("Continue", enabled = emailValid && passwordValid) { page = if (editingEmail) "signup_captcha" else "profile_basics"; state.status = ""; state.isError = false }
+                        PrimaryAction("Continue", enabled = emailValid && passwordValid) { page = if (editingEmail) "signup_finish" else "profile_basics"; state.status = ""; state.isError = false }
                         TextButton(onClick = { page = "login" }) { Text("Already registered? Sign in") }
                     }
 
@@ -479,7 +446,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         OutlinedTextField(phoneNumber, { phoneNumber = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Phone number · optional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
                         OutlinedTextField(recoveryEmail, { recoveryEmail = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Recovery email · optional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(18.dp))
-                        PrimaryAction("Continue", enabled = orientation.isNotBlank() && relationshipGoal.isNotBlank() && (phoneNumber.isBlank() || phoneNumber.matches(Regex("^\\+?[0-9\\s()-]{7,20}$"))) && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) { page = "signup_captcha"; state.status = ""; state.isError = false }
+                        PrimaryAction("Continue", enabled = orientation.isNotBlank() && relationshipGoal.isNotBlank() && (phoneNumber.isBlank() || phoneNumber.matches(Regex("^\\+?[0-9\\s()-]{7,20}$"))) && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) { page = "signup_finish"; state.status = ""; state.isError = false }
                     }
 
 
@@ -597,34 +564,15 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         OutlinedTextField(city, { city = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("City") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
                         OutlinedTextField(bio, { bio = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("About you") }, minLines = 3, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         ConsentRow(enableNearby, { enableNearby = it }, "Enable nearby discovery using my device location (optional)")
-                        PrimaryAction("Continue to account security", enabled = city.isNotBlank() && bio.isNotBlank() && languages.split(",").filter { it.isNotBlank() }.size <= 8) { page = "signup_captcha" }
+                        PrimaryAction("Continue to account security", enabled = city.isNotBlank() && bio.isNotBlank() && languages.split(",").filter { it.isNotBlank() }.size <= 8) { page = "signup_finish" }
                     }
 
-                    "signup_captcha" -> {
+                    "signup_finish" -> {
                         ScreenTitle("Secure your account", "Complete the security check to finish creating your account.")
                         StepLabel("STEP 12 · ACCOUNT SECURITY")
                         Text("Your profile details are saved after email confirmation. You will add profile photos when you sign in.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
                         Spacer(Modifier.height(14.dp))
-                        if (!googleSetup) {
-                            TurnstileCaptcha(
-                            modifier = Modifier.fillMaxWidth().height(120.dp),
-                            retryNonce = captchaRetryNonce,
-                            onToken = { captchaToken = it; captchaStatus = "Verified"; captchaFailed = false; state.status = ""; state.isError = false },
-                            onTokenExpired = { captchaToken = ""; captchaStatus = "Loading"; state.status = ""; state.isError = false },
-                            onStatus = { event -> if (event == "loading" || event.startsWith("retry_")) captchaStatus = "Loading" },
-                            onError = { captchaToken = ""; captchaStatus = "Failed"; captchaFailed = true; state.status = ""; state.isError = true }
-                        )
-                            TurnstileStatus(captchaStatus, captchaFailed) {
-                            captchaFailed = false
-                            captchaToken = ""
-                            captchaStatus = "Loading"
-                            captchaRetryNonce += 1
-                            state.status = ""
-                            state.isError = false
-                        }
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        PrimaryAction(if (state.loading) "Finishing…" else if (googleSetup) "Finish account setup" else "Create account", enabled = (googleSetup || captchaToken.isNotBlank()) && !state.loading) {
+                        PrimaryAction(if (googleSetup) "Finish account setup" else "Create account", enabled = (googleSetup || (emailValid && passwordValid)) && !state.loading) {
                             state.status = ""; state.loading = true
                             val answers = Bundle().apply {
                                 putString("display_name", displayName.trim())
@@ -680,7 +628,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                     putString("email", email.trim())
                                     putString("password", password)
                                     putString("confirmPassword", confirmPassword)
-                                    putString("captchaToken", captchaToken)
                                 }
                                 putString("displayName", displayName.trim())
                                 putString("birthDate", birthDate)
@@ -689,8 +636,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 putString("interestedIn", interestedIn)
                                 putBundle("registrationAnswers", answers)
                             })
-                            captchaToken = ""
-                            if (!googleSetup) captchaRetryNonce += 1
                         }
                     }
                 }
@@ -803,373 +748,6 @@ private fun ageFromBirthDate(value: String): Int? {
 }
 
 @Composable
-private fun TurnstileStatus(status: String, failed: Boolean, onRetry: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            status,
-            color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
-        if (failed) {
-            TextButton(onClick = onRetry) { Text("Retry") }
-        }
-    }
-    if (failed) {
-        Text(
-            "Security check could not load. Tap Retry",
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-private class TurnstileJavascriptBridge(
-    private val originHost: String,
-    private val onToken: (String) -> Unit,
-    private val onTokenExpired: () -> Unit,
-    private val onStatus: (String) -> Unit,
-    private val onError: (String) -> Unit
-) {
-    @JavascriptInterface
-    fun onToken(token: String?) {
-        Handler(Looper.getMainLooper()).post {
-            if (!token.isNullOrBlank()) {
-                android.util.Log.i("MatchTurnstile", "origin_host=" + originHost + " event=token_received")
-                onToken(token)
-            } else {
-                onError("empty_token")
-            }
-        }
-    }
-
-    @JavascriptInterface
-    fun onTokenExpired() {
-        Handler(Looper.getMainLooper()).post {
-            android.util.Log.i("MatchTurnstile", "origin_host=" + originHost + " event=token_expired")
-            onTokenExpired()
-        }
-    }
-
-    @JavascriptInterface
-    fun onStatus(event: String?) {
-        val safeEvent = event.orEmpty().take(140).replace(Regex("[^a-zA-Z0-9:_-]"), "_")
-        android.util.Log.i("MatchTurnstile", "origin_host=" + originHost + " event=" + safeEvent)
-        Handler(Looper.getMainLooper()).post { onStatus(safeEvent) }
-    }
-
-    @JavascriptInterface
-    fun onError(reason: String?) {
-        Handler(Looper.getMainLooper()).post {
-            val safeReason = reason.orEmpty().take(180).replace(Regex("[^a-zA-Z0-9:_-]"), "_")
-                .ifBlank { "unknown_failure" }
-            android.util.Log.w("MatchTurnstile", "origin_host=" + originHost + " failure_reason=" + safeReason)
-            onError("Security check could not load. Tap Retry")
-        }
-    }
-}
-
-@SuppressLint("SetJavaScriptEnabled")
-@Composable
-private fun TurnstileCaptcha(
-    modifier: Modifier,
-    retryNonce: Int,
-    onToken: (String) -> Unit,
-    onTokenExpired: () -> Unit,
-    onStatus: (String) -> Unit,
-    onError: (String) -> Unit
-) {
-    AndroidView(
-        modifier = modifier,
-        factory = { context ->
-            WebView(context).apply {
-                tag = retryNonce
-                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.allowContentAccess = false
-                settings.allowFileAccess = false
-                CookieManager.getInstance().setAcceptCookie(true)
-                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView?, url: String?) {
-                        android.util.Log.i("MatchTurnstile", "origin_host=match.beyondthebinarymedia.online event=webview_document_ready")
-                    }
-
-                    override fun onReceivedError(
-                        view: WebView?,
-                        request: WebResourceRequest?,
-                        error: WebResourceError?
-                    ) {
-                        val host = request?.url?.host ?: "unknown"
-                        val description = error?.description?.toString().orEmpty()
-                            .take(90).replace(Regex("[^a-zA-Z0-9 .:_-]"), "_")
-                        android.util.Log.w(
-                            "MatchTurnstile",
-                            "origin_host=match.beyondthebinarymedia.online webview_error_code=" +
-                                (error?.errorCode ?: "unknown") + " resource_host=" + host +
-                                " description=" + description
-                        )
-                        if (request?.isForMainFrame == true) {
-                            onError("webview_main_frame_error_" + (error?.errorCode ?: "unknown"))
-                        }
-                    }
-
-                    override fun onReceivedSslError(
-                        view: WebView?,
-                        handler: SslErrorHandler?,
-                        error: android.net.http.SslError?
-                    ) {
-                        handler?.cancel()
-                        val host = Uri.parse(error?.url.orEmpty()).host ?: "unknown"
-                        android.util.Log.w(
-                            "MatchTurnstile",
-                            "origin_host=match.beyondthebinarymedia.online webview_ssl_error_host=" + host
-                        )
-                        onError("webview_ssl_error_" + host)
-                    }
-                }
-                addJavascriptInterface(
-                    TurnstileJavascriptBridge(
-                        "match.beyondthebinarymedia.online",
-                        onToken,
-                        onTokenExpired,
-                        onStatus,
-                        onError
-                    ),
-                    "MatchCaptcha"
-                )
-                val html = """
-                    <!doctype html>
-                    <html>
-                    <head>
-                      <meta name="viewport" content="width=device-width,initial-scale=1">
-                      <style>
-                        html,body{margin:0;padding:0;width:100%;min-height:120px;background:transparent;overflow:visible}
-                        #captcha{width:100%;min-height:65px}
-                      </style>
-                    </head>
-                    <body>
-                      <div id="captcha"></div>
-                      <script>
-                        (function () {
-                          var sitekey = '0x4AAAAAAHB2dGDzxnm-9iPW';
-                          var attempts = 0;
-                          var maxAttempts = 2;
-                          var widgetId = null;
-                          var completed = false;
-                          var failed = false;
-                          var retryPending = false;
-                          var retryTimer = null;
-                          var scriptTimer = null;
-                          var deadlineTimer = null;
-
-                          function report(event) {
-                            try { MatchCaptcha.onStatus(event); } catch (_) {}
-                          }
-
-                          function clearAttemptTimers() {
-                            clearTimeout(retryTimer);
-                            clearTimeout(scriptTimer);
-                            retryTimer = scriptTimer = null;
-                          }
-
-                          function clearTimers() {
-                            clearAttemptTimers();
-                            clearTimeout(deadlineTimer);
-                            deadlineTimer = null;
-                          }
-
-                          function finishWithError(reason) {
-                            if (failed || completed) return;
-                            failed = true;
-                            clearTimers();
-                            report('failed_' + reason);
-                            MatchCaptcha.onError(reason);
-                          }
-
-                          function classifyError(code) {
-                            switch (String(code || 'unknown')) {
-                              case '110100':
-                              case '400020': return 'sitekey_invalid';
-                              case '110110': return 'sitekey_not_found';
-                              case '110200': return 'hostname_not_authorized';
-                              case '400021': return 'sitekey_domain_mismatch';
-                              case '400070': return 'sitekey_disabled';
-                              case '200500': return 'challenge_iframe_load_error';
-                              default: return 'turnstile_error';
-                            }
-                          }
-
-                          function scheduleRetry(reason) {
-                            if (failed || completed || retryPending) return;
-                            clearAttemptTimers();
-                            if (widgetId !== null && window.turnstile) {
-                              try { window.turnstile.remove(widgetId); } catch (_) {}
-                            }
-                            widgetId = null;
-                            if (attempts >= maxAttempts) {
-                              finishWithError(reason);
-                              return;
-                            }
-                            retryPending = true;
-                            report('retry_' + reason);
-                            retryTimer = setTimeout(function () {
-                              retryPending = false;
-                              startAttempt();
-                            }, 700);
-                          }
-
-                          function onTokenExpired() {
-                            completed = false;
-                            try { MatchCaptcha.onTokenExpired(); } catch (_) {}
-                            scheduleRetry('token_expired');
-                          }
-
-                          function renderWidget() {
-                            if (!window.turnstile) {
-                              loadTurnstileScript();
-                              return;
-                            }
-                            try {
-                              if (widgetId !== null) {
-                                try { window.turnstile.remove(widgetId); } catch (_) {}
-                                widgetId = null;
-                              }
-                              widgetId = window.turnstile.render('#captcha', {
-                                sitekey: sitekey,
-                                theme: 'auto',
-                                size: 'normal',
-                                appearance: 'always',
-                                execution: 'render',
-                                callback: function (token) {
-                                  if (!token || failed) {
-                                    scheduleRetry('empty_token');
-                                    return;
-                                  }
-                                  completed = true;
-                                  retryPending = false;
-                                  clearTimers();
-                                  report('verified');
-                                  MatchCaptcha.onToken(token);
-                                },
-                                'error-callback': function (code) {
-                                  var errorCode = String(code || 'unknown');
-                                  var category = classifyError(errorCode);
-                                  report('turnstile_error_code_' + errorCode + '_' + category);
-                                  if (category === 'sitekey_invalid' ||
-                                      category === 'sitekey_not_found' ||
-                                      category === 'hostname_not_authorized' ||
-                                      category === 'sitekey_domain_mismatch' ||
-                                      category === 'sitekey_disabled') {
-                                    finishWithError(category);
-                                  } else {
-                                    scheduleRetry('turnstile_error_code_' + errorCode);
-                                  }
-                                  return true;
-                                },
-                                'expired-callback': onTokenExpired,
-                                'timeout-callback': function () {
-                                  scheduleRetry('challenge_timeout');
-                                },
-                                retry: 'never',
-                                'refresh-expired': 'manual',
-                                'refresh-timeout': 'manual'
-                              });
-                              report('loading');
-                            } catch (_) {
-                              scheduleRetry('widget_render_error');
-                            }
-                          }
-
-                          function loadTurnstileScript() {
-                            if (window.turnstile) {
-                              renderWidget();
-                              return;
-                            }
-                            var existing = document.getElementById('turnstile-api');
-                            if (existing) existing.remove();
-                            var script = document.createElement('script');
-                            script.id = 'turnstile-api';
-                            script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-                            script.async = true;
-                            script.defer = true;
-                            script.onload = function () {
-                              clearTimeout(scriptTimer);
-                              if (window.turnstile) renderWidget();
-                              else scheduleRetry('turnstile_api_not_ready');
-                            };
-                            script.onerror = function () {
-                              scheduleRetry('webview_script_load_error_challenges.cloudflare.com');
-                            };
-                            scriptTimer = setTimeout(function () {
-                              if (!window.turnstile) {
-                                scheduleRetry('webview_script_load_timeout_challenges.cloudflare.com');
-                              }
-                            }, 6500);
-                            document.head.appendChild(script);
-                          }
-
-                          function startAttempt() {
-                            if (failed || completed) return;
-                            if (deadlineTimer === null) {
-                              report('loading');
-                              deadlineTimer = setTimeout(function () {
-                                finishWithError('no_token_after_15s');
-                              }, 15000);
-                            }
-                            attempts += 1;
-                            report('attempt_' + attempts);
-                            if (window.turnstile) renderWidget();
-                            else loadTurnstileScript();
-                          }
-
-                          window.matchTurnstileRetry = function () {
-                            clearTimers();
-                            attempts = 0;
-                            completed = false;
-                            failed = false;
-                            retryPending = false;
-                            if (widgetId !== null && window.turnstile) {
-                              try { window.turnstile.remove(widgetId); } catch (_) {}
-                            }
-                            widgetId = null;
-                            startAttempt();
-                          };
-
-                          startAttempt();
-                        })();
-                      </script>
-                    </body>
-                    </html>
-                """.trimIndent()
-                android.util.Log.i("MatchTurnstile", "origin_host=match.beyondthebinarymedia.online event=widget_webview_created")
-                loadDataWithBaseURL(
-                    "https://match.beyondthebinarymedia.online/",
-                    html,
-                    "text/html",
-                    "UTF-8",
-                    null
-                )
-            }
-        },
-        update = { webView ->
-            if (webView.tag != retryNonce) {
-                webView.tag = retryNonce
-                webView.evaluateJavascript(
-                    "window.matchTurnstileRetry && window.matchTurnstileRetry();",
-                    null
-                )
-            }
-        }
-    )
-}
-
-
 fun enableMatchEdgeToEdge(activity: ComponentActivity) {
     activity.enableEdgeToEdge()
 }

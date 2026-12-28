@@ -22257,10 +22257,8 @@ if (conversationListNode && activeConversationNode instanceof HTMLElement) {
 
 
 
-show("messages");
-
-
-
+// Do not select Messages during boot. Session restoration owns the first page,
+// and native sign-in reveals this already-preloaded WebView only after routing.
 async function loadChatMessages(options = {}){
   if (!currentUser || !activeChatUserId) return;
   let chatDiagnosticStage = "starting";

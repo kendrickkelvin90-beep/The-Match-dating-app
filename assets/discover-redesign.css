@@ -1,0 +1,556 @@
+/* The Match Discover redesign — presentation only.
+   Existing profile data, action handlers, entitlements and swipe rules stay in index.html. */
+
+@media (max-width: 600px) {
+  html body:has(#bottomNavigation:not(.hidden)) > main > #discover.panel:not(.hidden) {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 7px 12px 8px !important;
+    gap: 0 !important;
+    overflow: visible !important;
+    background: var(--tm-discover-surface, #08090d) !important;
+  }
+
+  #discover .discover-page-heading {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 0 7px !important;
+    padding: 0 !important;
+  }
+  #discover .discover-page-heading > div:first-child {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+  #discover .discover-page-heading h2 {
+    margin: 0 !important;
+    font-size: 20px !important;
+    line-height: 1.15 !important;
+    font-weight: 800 !important;
+    letter-spacing: -.35px !important;
+  }
+  #discover .discover-page-heading p {
+    display: none !important;
+  }
+  #discover .discover-header-actions {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    max-width: 58% !important;
+  }
+  #discover .discover-header-actions > button {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    min-height: 34px !important;
+    max-width: 100% !important;
+    padding: 0 11px !important;
+    border: 1px solid rgba(207,174,112,.36) !important;
+    border-radius: 999px !important;
+    background: rgba(205,170,105,.09) !important;
+    color: var(--tm-discover-text, #f5f0e7) !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    font-weight: 750 !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+  #discover #openLikesFromDiscover {
+    padding-right: 10px !important;
+  }
+  #discover #likesCount {
+    position: static !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    min-width: 17px !important;
+    width: auto !important;
+    height: 17px !important;
+    margin: 0 0 0 1px !important;
+    padding: 0 4px !important;
+    border-radius: 999px !important;
+    background: #d6b16c !important;
+    color: #20170a !important;
+    font-size: 10px !important;
+    line-height: 17px !important;
+    font-weight: 900 !important;
+    box-sizing: border-box !important;
+  }
+  #discover #eventsNotificationBadge {
+    position: static !important;
+    flex: 0 0 auto !important;
+    margin-left: 1px !important;
+  }
+
+  #discover #storiesSection {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 0 7px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  #discover #storiesSection > h3,
+  #discover #storiesStatus {
+    display: none !important;
+  }
+  #discover #storiesSection .stories-list {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-height: 75px !important;
+    margin: 0 !important;
+    padding: 0 1px 2px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #discover #storiesSection .stories-list::-webkit-scrollbar { display: none !important; }
+  #discover #storiesSection .story-circle,
+  #discover #storiesSection .story-item {
+    display: flex !important;
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--tm-discover-muted, #b8b1a5) !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+    font-weight: 650 !important;
+    text-align: center !important;
+  }
+  #discover #storiesSection .story-avatar,
+  #discover #storiesSection .story-circle > img,
+  #discover #storiesSection .story-item > img,
+  #discover #storiesSection .story-circle > .story-ring,
+  #discover #storiesSection .story-item > .story-ring {
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+    min-height: 56px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    box-sizing: border-box !important;
+  }
+  #discover #createStoryButton .story-plus {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    border: 1px dashed rgba(210,178,119,.78) !important;
+    border-radius: 50% !important;
+    background: rgba(207,174,112,.10) !important;
+    color: #d9b975 !important;
+    font-size: 25px !important;
+    line-height: 1 !important;
+  }
+
+  #discover #discoverStatus,
+  #discover > .small,
+  #discover .discover-premium-tools,
+  #discover #refreshNearby {
+    display: none !important;
+  }
+  #discover #discoverFilterSummary {
+    display: none;
+    align-items: center !important;
+    gap: 7px !important;
+    flex-wrap: nowrap !important;
+    width: max-content !important;
+    max-width: 100% !important;
+    margin: 0 0 8px !important;
+    padding: 5px 8px 5px 11px !important;
+    border: 1px solid rgba(207,174,112,.35) !important;
+    border-radius: 999px !important;
+    background: rgba(207,174,112,.08) !important;
+    color: var(--tm-discover-text, #f5f0e7) !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    box-sizing: border-box !important;
+  }
+  #discover #discoverFilterSummaryText {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  #discover #clearDiscoverFilters {
+    flex: 0 0 auto !important;
+    min-height: 24px !important;
+    padding: 3px 8px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: rgba(207,174,112,.18) !important;
+    color: var(--tm-discover-accent, #d9b975) !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+  }
+
+  #discover #profileList {
+    position: relative !important;
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  #discover .discover-profile-card-stack {
+    position: relative !important;
+    isolation: isolate !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+  #discover .discover-option3-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 1px solid rgba(211,181,125,.28) !important;
+    border-radius: 24px !important;
+    background: #08090d !important;
+    box-shadow: 0 12px 34px rgba(0,0,0,.24) !important;
+    overflow: hidden !important;
+    touch-action: pan-y !important;
+  }
+  #discover .discover-option3-photo {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 23px !important;
+    overflow: hidden !important;
+    background: #08090d !important;
+    isolation: isolate !important;
+  }
+  #discover .discover-option3-photo > .discover-option3-image {
+    object-fit: contain !important;
+    object-position: center center !important;
+    background: #08090d !important;
+  }
+  #discover .discover-profile-overlay,
+  #discover .discover-option3-overlay {
+    position: absolute !important;
+    inset: auto 0 0 0 !important;
+    z-index: 6 !important;
+    min-height: 0 !important;
+    padding: 78px 16px 102px !important;
+    gap: 3px !important;
+    background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.18) 22%, rgba(0,0,0,.70) 58%, rgba(0,0,0,.94) 100%) !important;
+    color: #fff !important;
+    pointer-events: none !important;
+  }
+  #discover .discover-option3-overlay h2,
+  #discover .discover-option3-overlay .distance {
+    color: #fff !important;
+    text-shadow: 0 2px 14px rgba(0,0,0,.88) !important;
+  }
+  #discover .discover-option3-overlay h2 {
+    max-width: 100% !important;
+    margin: 0 0 4px !important;
+    font-size: clamp(23px,6vw,30px) !important;
+    line-height: 1.1 !important;
+  }
+  #discover .discover-option3-overlay .distance {
+    margin: 0 0 5px !important;
+    font-size: 12px !important;
+  }
+  #discover .discover-option3-overlay > button[aria-expanded] {
+    position: absolute !important;
+    right: 14px !important;
+    bottom: 91px !important;
+    z-index: 14 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    border: 1px solid rgba(255,255,255,.56) !important;
+    border-radius: 50% !important;
+    background: rgba(8,8,8,.68) !important;
+    color: #fff !important;
+    font-size: 20px !important;
+    pointer-events: auto !important;
+  }
+  #discover .discover-option3-overlay > div[style*="display:none"] {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+    z-index: 10040 !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: min(48dvh, 420px) !important;
+    margin: 0 !important;
+    padding: 18px 16px 20px !important;
+    overflow-y: auto !important;
+    border: 1px solid rgba(211,181,125,.36) !important;
+    border-radius: 22px !important;
+    background: rgba(16,17,22,.97) !important;
+    color: #f5f0e7 !important;
+    box-shadow: 0 18px 54px rgba(0,0,0,.52) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    pointer-events: auto !important;
+  }
+
+  #discover .discover-rewind-control {
+    position: absolute !important;
+    top: 12px !important;
+    left: 12px !important;
+    right: auto !important;
+    z-index: 15 !important;
+    display: block !important;
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 !important;
+    pointer-events: auto !important;
+  }
+  #discover .discover-rewind-control > button,
+  #discover .discover-rewind-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border: 1px solid rgba(255,255,255,.52) !important;
+    border-radius: 50% !important;
+    background: rgba(8,8,8,.66) !important;
+    color: #fff !important;
+    font-size: 22px !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  #discover .discover-action-dock {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 12px !important;
+    z-index: 12 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
+    box-sizing: border-box !important;
+  }
+  #discover .discover-action-dock .discover-floating-actions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: clamp(18px,7vw,28px) !important;
+    width: 100% !important;
+    max-width: 300px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    pointer-events: auto !important;
+  }
+  #discover .discover-action-dock .discover-floating-actions > button {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    box-sizing: border-box !important;
+    box-shadow: 0 5px 18px rgba(0,0,0,.34) !important;
+    line-height: 1 !important;
+  }
+  #discover .discover-action-dock .discover-floating-actions > button:nth-child(1) {
+    width: 56px !important;
+    min-width: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    font-size: 25px !important;
+  }
+  #discover .discover-action-dock .discover-floating-actions > button:nth-child(2) {
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    font-size: 22px !important;
+  }
+  #discover .discover-action-dock .discover-floating-actions > button:nth-child(3) {
+    width: 64px !important;
+    min-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    font-size: 29px !important;
+  }
+  #discover .discover-action-dock button:disabled {
+    opacity: .42 !important;
+  }
+
+  #discover .tm-discover-swipe-stamp {
+    position: absolute !important;
+    top: 18% !important;
+    z-index: 20 !important;
+    display: inline-flex !important;
+    padding: 7px 13px !important;
+    border: 3px solid currentColor !important;
+    border-radius: 10px !important;
+    font-size: 26px !important;
+    font-weight: 950 !important;
+    letter-spacing: 2px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: rotate(-12deg) !important;
+    transition: opacity .08s linear !important;
+  }
+  #discover .tm-discover-swipe-stamp.is-visible { opacity: 1 !important; }
+  #discover .tm-discover-swipe-stamp.is-pass {
+    left: 18px !important;
+    color: #ff7b8b !important;
+    border-color: #ff7b8b !important;
+  }
+  #discover .tm-discover-swipe-stamp.is-like {
+    right: 18px !important;
+    color: #8de0b5 !important;
+    border-color: #8de0b5 !important;
+    transform: rotate(12deg) !important;
+  }
+
+  #discover .tm-discover-next-skeleton {
+    position: absolute !important;
+    inset: 0 !important;
+    border-radius: inherit !important;
+    background: linear-gradient(110deg,rgba(255,255,255,.025) 8%,rgba(255,255,255,.10) 18%,rgba(255,255,255,.025) 33%) !important;
+    background-size: 220% 100% !important;
+    animation: tmDiscoverShimmer 1.35s linear infinite !important;
+  }
+  #discover .tm-discover-card-skeleton {
+    position: relative !important;
+    width: 100% !important;
+    height: min(68dvh, 620px) !important;
+    min-height: 320px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(211,181,125,.26) !important;
+    border-radius: 24px !important;
+    background: #101116 !important;
+  }
+  #discover .tm-discover-skeleton-photo {
+    position: absolute !important;
+    inset: 0 !important;
+    background: linear-gradient(110deg,#171820 8%,#272832 18%,#171820 33%) !important;
+    background-size: 220% 100% !important;
+    animation: tmDiscoverShimmer 1.35s linear infinite !important;
+  }
+  #discover .tm-discover-skeleton-copy,
+  #discover .tm-discover-skeleton-actions {
+    display: none !important;
+  }
+  #discover .tm-discover-empty,
+  #discover .tm-discover-empty:not(:empty) {
+    display: block !important;
+    margin: 10px 0 0 !important;
+    padding: 22px 18px !important;
+    border: 1px solid rgba(211,181,125,.25) !important;
+    border-radius: 20px !important;
+    background: rgba(211,181,125,.07) !important;
+    color: var(--tm-discover-text, #f5f0e7) !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+    text-align: center !important;
+  }
+}
+
+/* Light and dark palettes remain explicit, independent of system theme. */
+html body:not(.light-theme) #discover {
+  --tm-discover-surface: #08090d;
+  --tm-discover-text: #f5f0e7;
+  --tm-discover-muted: #aaa69e;
+  --tm-discover-accent: #d9b975;
+  background: #08090d !important;
+  color: #f5f0e7 !important;
+}
+html body.light-theme #discover {
+  --tm-discover-surface: #f7f4ed;
+  --tm-discover-text: #29251e;
+  --tm-discover-muted: #777064;
+  --tm-discover-accent: #98743a;
+  background: #f7f4ed !important;
+  color: #29251e !important;
+}
+html body.light-theme #discover .discover-page-heading h2,
+html body.light-theme #discover .discover-header-actions > button {
+  color: #29251e !important;
+}
+html body.light-theme #discover .discover-header-actions > button {
+  background: rgba(164,126,61,.08) !important;
+  border-color: rgba(164,126,61,.32) !important;
+}
+html body.light-theme #discover #storiesSection .story-circle,
+html body.light-theme #discover #storiesSection .story-item {
+  color: #777064 !important;
+}
+html body.light-theme #discover .discover-option3-card,
+html body.light-theme #discover .discover-option3-photo,
+html body.light-theme #discover .discover-option3-photo > .discover-option3-image {
+  background: #181818 !important;
+}
+html body.light-theme #discover .discover-option3-overlay {
+  color: #fff !important;
+}
+html body.light-theme #discover .discover-option3-overlay > div[style*="display:none"] {
+  background: rgba(250,248,243,.98) !important;
+  color: #29251e !important;
+  border-color: rgba(164,126,61,.28) !important;
+}
+html body.light-theme #discover #discoverFilterSummary {
+  color: #29251e !important;
+  background: rgba(164,126,61,.08) !important;
+  border-color: rgba(164,126,61,.30) !important;
+}
+@keyframes tmDiscoverShimmer {
+  to { background-position-x: -220%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #discover .tm-discover-next-skeleton,
+  #discover .tm-discover-skeleton-photo {
+    animation: none !important;
+  }
+  #discover .tm-discover-swipe-stamp,
+  #discover .discover-action-dock button {
+    transition: none !important;
+  }
+}

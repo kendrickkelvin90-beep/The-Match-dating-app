@@ -1,6 +1,18 @@
 package com.beyondthebinary.match
 
 import android.annotation.SuppressLint
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
+import kotlinx.coroutines.launch
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.net.Uri
@@ -27,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -155,26 +168,75 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             }
             val emailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
             val passwordValid = password.length >= 8 && password == confirmPassword
+            val focusManager = LocalFocusManager.current
+            val submitLogin = {
+                if (emailValid && password.isNotEmpty() && !state.loading) {
+                    if (captchaToken.isBlank()) {
+                        state.status = "Security verification is still loading. Please try again in a moment."
+                        state.isError = false
+                    } else {
+                        state.status = ""
+                        state.isError = false
+                        state.loading = true
+                        focusManager.clearFocus()
+                        callbacks.onSubmit(Bundle().apply {
+                            putString("mode", "login")
+                            putString("email", email.trim())
+                            putString("password", password)
+                            putString("captchaToken", captchaToken)
+                        })
+                        captchaToken = ""
+                    }
+                }
+            }
+            val onImeDone = {
+                when (page) {
+                    "login" -> submitLogin()
+                    "signup_credentials" -> {
+                        if (emailValid && passwordValid) { focusManager.clearFocus(); page = "profile_basics" } else focusManager.clearFocus()
+                    }
+                    "signup_contact" -> {
+                        if (phoneNumber.length >= 7 && phoneNumber.length <= 20 && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) {
+                            focusManager.clearFocus(); page = "signup_credentials"
+                        } else focusManager.clearFocus()
+                    }
+                    "legacy_signup_preferences" -> {
+                        if (orientation.isNotBlank() && relationshipGoal.isNotBlank() && (phoneNumber.isBlank() || phoneNumber.matches(Regex("^\\+?[0-9\\s()-]{7,20}$"))) && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) {
+                            focusManager.clearFocus(); page = "signup_captcha"
+                        } else focusManager.clearFocus()
+                    }
+                    "profile_basics" -> {
+                        if (displayName.trim().isNotEmpty() && displayName.any { it.isLetter() }) { focusManager.clearFocus(); page = "profile_interests" } else focusManager.clearFocus()
+                    }
+                    "profile_details" -> {
+                        if (city.isNotBlank() && bio.isNotBlank() && languages.split(",").filter { it.isNotBlank() }.size <= 8) {
+                            focusManager.clearFocus(); page = "signup_captcha"
+                        } else focusManager.clearFocus()
+                    }
+                    else -> focusManager.clearFocus()
+                }
+            }
+            val matchFieldKeyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                onDone = { onImeDone() }
+            )
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .safeDrawingPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 22.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "THE MATCH",
-                    color = if (dark) MatchGold else MatchDeepTeal,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 4.sp
+                Spacer(Modifier.height(24.dp))
+                Image(
+                    painter = painterResource(R.drawable.match_auth_logo),
+                    contentDescription = "The Match logo",
+                    modifier = Modifier.size(88.dp)
                 )
-                Spacer(Modifier.height(14.dp))
-                Text("M", color = MatchGold, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 if (page != "welcome") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = {
@@ -222,11 +284,11 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
 
                 when (page) {
                     "welcome" -> {
-                        Text("One world. Every connection.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text("One world. Every connection.", modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(10.dp))
-                        Text("Closer to people. Closer to possibility.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
+                        Text("Closer to people. Closer to possibility.", modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f), textAlign = TextAlign.Center)
                         Spacer(Modifier.height(22.dp))
-                        Text("Meet adults who are ready for meaningful connections.", style = MaterialTheme.typography.bodyLarge)
+                        Text("Meet adults who are ready for meaningful connections.", modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(26.dp))
                         PrimaryAction("Create an account", onClick = {
                             state.status = ""; state.isError = false; page = "signup_age"
@@ -243,23 +305,14 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
 
                     "login" -> {
                         ScreenTitle("Welcome back", "Sign in to continue to The Match.")
-                        OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        OutlinedTextField(email, { email = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Email address") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } })
+                        OutlinedTextField(password, { password = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(14.dp))
                         TurnstileCaptcha(onToken = { captchaToken = it }, onError = { state.status = "Security verification could not load. Check your connection and try again."; state.isError = true })
                         Spacer(Modifier.height(12.dp))
                         PrimaryAction(if (state.loading) "Signing in…" else "Log in", enabled = emailValid && password.isNotEmpty() && !state.loading) {
-                            if (captchaToken.isBlank()) {
-                                state.status = "Security verification is still loading. Please try again in a moment."
-                                state.isError = false
-                            } else {
-                                state.status = ""
-                                state.isError = false
-                                state.loading = true
-                                callbacks.onSubmit(Bundle().apply { putString("mode", "login"); putString("email", email.trim()); putString("password", password); putString("captchaToken", captchaToken) })
-                                captchaToken = ""
-                            }
+                            submitLogin()
                         }
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction("Continue with Google", onClick = callbacks::onGoogle)
@@ -270,14 +323,14 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     "signup_credentials" -> {
                         ScreenTitle("Create your account", "Start with your account details.")
                         StepLabel("STEP 6 OF 11 · ACCOUNT")
-                        OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        OutlinedTextField(email, { email = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Email address") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Password · at least 8 characters") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } })
+                        OutlinedTextField(password, { password = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Password · at least 8 characters") }, singleLine = true, visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") } }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(6.dp))
                         LinearProgressIndicator(progress = { passwordScore / 5f }, modifier = Modifier.fillMaxWidth(), color = when { passwordScore >= 4 -> MatchDeepTeal; passwordScore >= 2 -> MatchGold; else -> MatchPink })
                         Text(when { password.length < 8 -> "Weak · use at least 8 characters"; passwordScore >= 4 -> "Strong password"; passwordScore >= 2 -> "Getting stronger"; else -> "Add uppercase, numbers or symbols" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                        OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(10.dp))
                         Spacer(Modifier.height(18.dp))
                         PrimaryAction("Continue", enabled = emailValid && passwordValid) { page = "profile_basics"; state.status = ""; state.isError = false }
@@ -336,8 +389,8 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         Spacer(Modifier.height(10.dp))
                         ChoiceField("What kind of connection are you looking for?", relationshipGoal, listOf("A relationship", "Dating", "Friendship", "Something casual", "Still figuring it out")) { relationshipGoal = it }
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(phoneNumber, { phoneNumber = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Phone number · optional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-                        OutlinedTextField(recoveryEmail, { recoveryEmail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Recovery email · optional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        OutlinedTextField(phoneNumber, { phoneNumber = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Phone number · optional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
+                        OutlinedTextField(recoveryEmail, { recoveryEmail = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Recovery email · optional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         Spacer(Modifier.height(18.dp))
                         PrimaryAction("Continue", enabled = orientation.isNotBlank() && relationshipGoal.isNotBlank() && (phoneNumber.isBlank() || phoneNumber.matches(Regex("^\\+?[0-9\\s()-]{7,20}$"))) && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) { page = "signup_captcha"; state.status = ""; state.isError = false }
                     }
@@ -396,14 +449,14 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     "signup_contact" -> {
                         ScreenTitle("Contact details", "Your phone number stays private. Recovery email is optional.")
                         StepLabel("STEP 5 OF 11")
-                        OutlinedTextField(phoneNumber, { phoneNumber = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Phone number · include country code") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-                        OutlinedTextField(recoveryEmail, { recoveryEmail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Recovery email · optional") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        OutlinedTextField(phoneNumber, { phoneNumber = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Phone number · include country code") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
+                        OutlinedTextField(recoveryEmail, { recoveryEmail = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Recovery email · optional") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         PrimaryAction("Continue", enabled = phoneNumber.length >= 7 && phoneNumber.length <= 20 && (recoveryEmail.isBlank() || android.util.Patterns.EMAIL_ADDRESS.matcher(recoveryEmail).matches())) { page = "signup_credentials" }
                     }
                     "profile_basics" -> {
                         ScreenTitle("About you", "These details help members understand who you are.")
                         StepLabel("PROFILE · ABOUT YOU")
-                        OutlinedTextField(displayName, { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
+                        OutlinedTextField(displayName, { displayName = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Display name") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         ChoiceField("Pronouns", pronouns, listOf("Don't show pronouns","She/her","He/him","They/them","She/they","He/they","Any pronouns","Use my name")) { pronouns = it }
                         ChoiceField("Role preferences · optional", role, listOf("Top","Bottom","Versatile","Vers Top","Vers Bottom","Side","Dominant Top","Dominant Bottom","Submissive Top","Submissive Bottom","Switch","Exploring / Not sure","Prefer not to say")) { role = it }
                         PrimaryAction("Continue", enabled = displayName.trim().isNotEmpty() && displayName.any { it.isLetter() }) { page = "profile_interests" }
@@ -445,17 +498,17 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         StepLabel("PROFILE · ABOUT YOUR STYLE")
                         ChoiceField("What are you looking for?", datingIntention, listOf("Still figuring it out","Long-term relationship","Dating","Friendship","Casual dating","Prefer not to say")) { datingIntention = it }
                         ChoiceField("Communication style", communication, listOf("Prefer not to say","Deep conversations","Humour and playful","Quality time","Acts of service","Texting","Phone or video calls")) { communication = it }
-                        OutlinedTextField(languages, { languages = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Languages · up to 8, comma separated") })
+                        OutlinedTextField(languages, { languages = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Languages · up to 8, comma separated") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
                         ChoiceField("Education", education, listOf("Prefer not to say","Secondary school","Trade or professional training","Undergraduate","Graduate","Postgraduate")) { education = it }
-                        OutlinedTextField(occupation, { occupation = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Occupation · optional") })
-                        OutlinedTextField(favoriteMusic, { favoriteMusic = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Music you enjoy") })
-                        OutlinedTextField(favoriteMovies, { favoriteMovies = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Movies and shows you enjoy") })
-                        OutlinedTextField(favoriteFood, { favoriteFood = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Favourite food") })
+                        OutlinedTextField(occupation, { occupation = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Occupation · optional") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
+                        OutlinedTextField(favoriteMusic, { favoriteMusic = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Music you enjoy") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
+                        OutlinedTextField(favoriteMovies, { favoriteMovies = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Movies and shows you enjoy") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
+                        OutlinedTextField(favoriteFood, { favoriteFood = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("Favourite food") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
                         ConsentRow(shareExtras, { shareExtras = it }, "Show these dating details on my profile")
                         Text("Presentation")
                         listOf("Stud","Femme","Stem","Masc","Androgynous","Chapstick","Butch","Other","Prefer not to say").forEach { item -> FilterChip(selected = presentation.contains(item), onClick = { presentation = if (presentation.contains(item)) presentation - item else presentation + item }, label = { Text(item) }) }
-                        OutlinedTextField(city, { city = it }, modifier = Modifier.fillMaxWidth(), label = { Text("City") }, singleLine = true)
-                        OutlinedTextField(bio, { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("About you") }, minLines = 3)
+                        OutlinedTextField(city, { city = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("City") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), keyboardActions = matchFieldKeyboardActions)
+                        OutlinedTextField(bio, { bio = it }, modifier = rememberMatchBringIntoViewModifier().fillMaxWidth(), label = { Text("About you") }, minLines = 3, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = matchFieldKeyboardActions)
                         ConsentRow(enableNearby, { enableNearby = it }, "Enable nearby discovery using my device location (optional)")
                         PrimaryAction("Continue to account security", enabled = city.isNotBlank() && bio.isNotBlank() && languages.split(",").filter { it.isNotBlank() }.size <= 8) { page = "signup_captcha" }
                     }
@@ -681,6 +734,20 @@ private fun TurnstileCaptcha(onToken: (String) -> Unit, onError: () -> Unit) {
 }
 
 
+fun enableMatchEdgeToEdge(activity: ComponentActivity) {
+    activity.enableEdgeToEdge()
+}
+
+@Composable
+private fun rememberMatchBringIntoViewModifier(): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    return Modifier
+        .bringIntoViewRequester(requester)
+        .onFocusChanged { focusState ->
+            if (focusState.isFocused) scope.launch { requester.bringIntoView() }
+        }
+}
 object MatchNativeAuthComposeHost {
     @JvmStatic
     fun attach(view: ComposeView, state: MatchNativeAuthState, callbacks: MatchNativeAuthCallbacks) {

@@ -41,6 +41,17 @@ requireMatch(nativeScreen, /putString\("date_of_birth",\s*birthDate\)/, "Native 
 requireMatch(nativeScreen, /putInt\("age",\s*age\s*\?\:\s*0\)/, "Native sign-up does not send the computed age.");
 if (/biometric|BiometricPrompt|biometric_unlock_enabled/i.test(nativeScreen + nativePlugin)) throw new Error("Biometric sign-in code or preferences must not remain in the native auth flow.");
 requireMatch(nativeScreen, /size:'invisible'/, "Native Turnstile must run invisibly without displaying a challenge box.");
+if (!nativeScreen.includes(".safeDrawingPadding()")) throw new Error("Native auth screens do not apply safe drawing insets.");
+if (!nativeScreen.includes(".imePadding()") || !nativeScreen.includes(".verticalScroll(rememberScrollState())")) throw new Error("Native auth forms must resize for the keyboard and remain vertically scrollable.");
+if (!nativeScreen.includes("rememberMatchBringIntoViewModifier")) throw new Error("Native form fields do not automatically scroll into view.");
+if (nativeScreen.split("OutlinedTextField(").length - 1 !== nativeScreen.split("modifier = rememberMatchBringIntoViewModifier()").length - 1) throw new Error("Every native text field must use bring-into-view focus handling.");
+if (!nativeScreen.includes("R.drawable.match_auth_logo") || !nativeScreen.includes("size(88.dp)")) throw new Error("The native auth header does not use the supplied 88dp Match logo.");
+if (!nativeScreen.includes("TextAlign.Center")) throw new Error("The Welcome copy is not centered beneath the logo.");
+if (!nativeScreen.includes("ImeAction.Next") || !nativeScreen.includes("ImeAction.Done")) throw new Error("Native form fields do not expose both Next and Done keyboard actions.");
+if (!nativeScreen.includes("onNext = { focusManager.moveFocus(FocusDirection.Down) }") || !nativeScreen.includes("onDone = { onImeDone() }")) throw new Error("Native keyboard Next/Done actions are not wired.");
+if (!nativeScreen.includes("fun enableMatchEdgeToEdge(activity: ComponentActivity)")) throw new Error("Native Activity edge-to-edge helper is missing.");
+if (!activity.includes("MatchNativeAuthScreenKt.enableMatchEdgeToEdge(this)")) throw new Error("MainActivity does not enable edge-to-edge rendering.");
+if (!manifest.includes('android:windowSoftInputMode="adjustResize"')) throw new Error("MainActivity does not use adjustResize for the keyboard.");
 requireMatch(nativePlugin, /preserveMessage[\s\S]*?uiState\.setLoading\(loading\)/, "Native auth cannot release the loading state without clearing the result message.");
 requireMatch(authBridge, /registerPlugin\("MatchNativeAuth"\)/, "The native authentication bridge is not registered.");
 requireMatch(activity, /registerPlugin\(MatchSecureStoragePlugin\.class\)/, "MainActivity does not register encrypted session storage.");

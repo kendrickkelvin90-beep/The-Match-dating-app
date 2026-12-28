@@ -202,6 +202,9 @@ if (!activity.includes("SplashScreen.installSplashScreen(this)")) {
 const resRoot = "android/app/src/main/res";
 const splashSource = "icons/file_00000000194481f48390cd96271ae5c9.png";
 if (!fs.existsSync(splashSource)) throw new Error("Approved Match splash logo is missing: " + splashSource);
+const authLogoDir = path.join(resRoot, "drawable-nodpi");
+fs.mkdirSync(authLogoDir, { recursive: true });
+fs.copyFileSync(splashSource, path.join(authLogoDir, "match_auth_logo.png"));
 // Use a real adaptive icon resource for the Android 12+ system splash.
 // Its foreground is generated from the approved Match mark and its background
 // is the same near-black used by the supplied dark rounded-square logo.
@@ -260,7 +263,25 @@ fs.writeFileSync(stylesPath, styles);
 activity = activity.replace(/\n\s*private void applySavedLaunchTheme\(\)\s*\{[\s\S]*?\n\s*\}\s*/m, "\n");
 activity = activity.replace(/^\s*applySavedLaunchTheme\(\);\s*$/gm, "");
 activity = activity.replace(/^\s*String savedTheme = getSharedPreferences\("match_app_preferences", MODE_PRIVATE\)[\s\S]*?setTheme\(lightTheme \? R\.style\.MatchSplashLight : R\.style\.MatchSplashDark\);\s*$/m, "");
+if (!activity.includes("MatchNativeAuthScreenKt.enableMatchEdgeToEdge(this)")) {
+  const marker = "super.onCreate(savedInstanceState);";
+  if (!activity.includes(marker)) throw new Error("MainActivity onCreate marker not found for edge-to-edge setup.");
+  activity = activity.replace(marker, "MatchNativeAuthScreenKt.enableMatchEdgeToEdge(this);\n        " + marker);
+}
 fs.writeFileSync(activityPath, activity);
+
+const manifestPath = "android/app/src/main/AndroidManifest.xml";
+if (!fs.existsSync(manifestPath)) throw new Error("AndroidManifest.xml is missing.");
+let manifest = fs.readFileSync(manifestPath, "utf8");
+const mainActivityTag = /<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>/s;
+if (!mainActivityTag.test(manifest)) throw new Error("MainActivity manifest declaration was not found.");
+manifest = manifest.replace(mainActivityTag, tag => {
+  if (/android:windowSoftInputMode="[^"]*"/.test(tag)) {
+    return tag.replace(/android:windowSoftInputMode="[^"]*"/, 'android:windowSoftInputMode="adjustResize"');
+  }
+  return tag.replace(/>$/, ' android:windowSoftInputMode="adjustResize">');
+});
+fs.writeFileSync(manifestPath, manifest);
 
 // The existing Capacitor BridgeActivity owns the one WebView; do not create a second WebView.
 console.log("Prepared branded AndroidX splash, cached preloaded WebView, launch timing hooks, Compose auth and secure session bridge.");

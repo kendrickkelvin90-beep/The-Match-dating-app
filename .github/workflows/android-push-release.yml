@@ -187,6 +187,77 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Test native auth at 360dp with large font and capture screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb shell wm size 1080x2400
+            adb shell wm density 480
+            adb shell settings put system font_scale 1.3
+            adb install android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.beyondthebinary.match/.MainActivity
+            sleep 8
+            mkdir -p artifacts/android-layout
+            adb shell screencap -p /sdcard/match-welcome.png
+            adb pull /sdcard/match-welcome.png artifacts/android-layout/welcome-360dp-font130.png
+            adb shell uiautomator dump /sdcard/match-window.xml >/dev/null
+            adb pull /sdcard/match-window.xml /tmp/match-window.xml
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-window.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Sign in'), None)
+            if node is None: raise SystemExit('Welcome Sign in action was not exposed in the UI hierarchy')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 3
+            adb shell uiautomator dump /sdcard/match-login.xml >/dev/null
+            adb pull /sdcard/match-login.xml /tmp/match-login.xml
+            grep -q 'Log in' /tmp/match-login.xml
+            adb shell screencap -p /sdcard/match-login.png
+            adb pull /sdcard/match-login.png artifacts/android-layout/login-360dp-font130.png
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-login.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Email address'), None)
+            if node is None: raise SystemExit('Email field not exposed in login UI')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 2
+            adb shell screencap -p /sdcard/match-login-keyboard.png
+            adb pull /sdcard/match-login-keyboard.png artifacts/android-layout/login-keyboard-360dp-font130.png
+            adb shell input keyevent 4
+            sleep 1
+            adb shell uiautomator dump /sdcard/match-login-after-keyboard.xml >/dev/null
+            adb pull /sdcard/match-login-after-keyboard.xml /tmp/match-login-after-keyboard.xml
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-login-after-keyboard.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'New here? Create an account'), None)
+            if node is None: raise SystemExit('Create account link not exposed on login screen')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 3
+            adb shell screencap -p /sdcard/match-signup.png
+            adb pull /sdcard/match-signup.png artifacts/android-layout/signup-age-360dp-font130.png
+
+      - name: Upload Android layout screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Match-android-native-auth-layout-screenshots
+          path: artifacts/android-layout/*.png
+          if-no-files-found: warn
+          retention-days: 14
+
 
       - name: Remove temporary Firebase and signing files
         if: always()

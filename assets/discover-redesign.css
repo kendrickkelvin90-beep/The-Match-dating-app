@@ -71,7 +71,7 @@
   #discover #openLikesFromDiscover {
     padding-right: 10px !important;
   }
-  #discover #likesCount {
+  #discover #likesCount:not([style*="display:none"]) {
     position: static !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -90,7 +90,7 @@
     font-weight: 900 !important;
     box-sizing: border-box !important;
   }
-  #discover #eventsNotificationBadge {
+  #discover #eventsNotificationBadge:not([style*="display:none"]) {
     position: static !important;
     flex: 0 0 auto !important;
     margin-left: 1px !important;
@@ -302,7 +302,7 @@
     font-size: 20px !important;
     pointer-events: auto !important;
   }
-  #discover .discover-option3-overlay > div[style*="display:none"] {
+  #discover .discover-details-sheet {
     position: fixed !important;
     left: 12px !important;
     right: 12px !important;
@@ -479,8 +479,8 @@
   #discover .tm-discover-skeleton-actions {
     display: none !important;
   }
-  #discover .tm-discover-empty,
-  #discover .tm-discover-empty:not(:empty) {
+  #discover #discoverStatus.tm-discover-empty,
+  #discover #discoverStatus.tm-discover-empty:not(:empty) {
     display: block !important;
     margin: 10px 0 0 !important;
     padding: 22px 18px !important;
@@ -531,7 +531,7 @@ html body.light-theme #discover .discover-option3-photo > .discover-option3-imag
 html body.light-theme #discover .discover-option3-overlay {
   color: #fff !important;
 }
-html body.light-theme #discover .discover-option3-overlay > div[style*="display:none"] {
+html body.light-theme #discover .discover-details-sheet {
   background: rgba(250,248,243,.98) !important;
   color: #29251e !important;
   border-color: rgba(164,126,61,.28) !important;

@@ -57,6 +57,7 @@ class MatchNativeAuthState {
     var status by mutableStateOf("")
     var isError by mutableStateOf(false)
     var loading by mutableStateOf(false)
+    var email by mutableStateOf("")
 }
 
 interface MatchNativeAuthCallbacks {
@@ -107,11 +108,12 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         "signup" -> "signup_age"
                         "google_setup" -> "signup_age"
                         "profile_photos" -> "profile_photos"
+                        "email_confirmation" -> "email_confirmation"
                         else -> "welcome"
                     }
                 )
             }
-            var email by remember { mutableStateOf("") }
+            var email by remember(state.mode) { mutableStateOf(state.email) }
             var password by remember { mutableStateOf("") }
             var confirmPassword by remember { mutableStateOf("") }
             var displayName by remember { mutableStateOf("") }
@@ -202,6 +204,44 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             val onImeDone = {
                 when (page) {
                     "login" -> submitLogin()
+                    "email_confirmation" -> {
+                        ScreenTitle("We sent a link to your email", "Open the confirmation email to verify your address and continue setting up your profile.")
+                        Text(email, modifier = Modifier.fillMaxWidth(), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(16.dp))
+                        Text("Complete the security check before requesting another confirmation email.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f))
+                        TurnstileCaptcha(
+                            modifier = Modifier.fillMaxWidth().height(120.dp),
+                            retryNonce = captchaRetryNonce,
+                            onToken = { captchaToken = it; captchaStatus = "Verified"; captchaFailed = false; state.status = ""; state.isError = false },
+                            onTokenExpired = { captchaToken = ""; captchaStatus = "Loading"; state.status = ""; state.isError = false },
+                            onStatus = { event -> if (event == "loading" || event.startsWith("retry_")) captchaStatus = "Loading" },
+                            onError = { captchaToken = ""; captchaStatus = "Failed"; captchaFailed = true; state.status = ""; state.isError = true }
+                        )
+                        TurnstileStatus(captchaStatus, captchaFailed) {
+                            captchaFailed = false
+                            captchaToken = ""
+                            captchaStatus = "Loading"
+                            captchaRetryNonce += 1
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        PrimaryAction("Resend", enabled = captchaToken.isNotBlank() && !state.loading) {
+                            callbacks.onSubmit(Bundle().apply {
+                                putString("mode", "resend_confirmation")
+                                putString("email", email.trim())
+                                putString("captchaToken", captchaToken)
+                            })
+                            captchaToken = ""
+                            captchaRetryNonce += 1
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        SecondaryAction("Change email", onClick = {
+                            callbacks.onSubmit(Bundle().apply {
+                                putString("mode", "change_email")
+                                putString("email", email.trim())
+                            })
+                        })
+                    }
+
                     "signup_credentials" -> {
                         if (emailValid && passwordValid) { focusManager.clearFocus(); page = "profile_basics" } else focusManager.clearFocus()
                     }

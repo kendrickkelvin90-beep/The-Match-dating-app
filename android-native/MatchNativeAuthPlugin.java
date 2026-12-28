@@ -267,7 +267,7 @@ public class MatchNativeAuthPlugin extends Plugin {
         detail = detail.replaceAll("[A-Za-z0-9._%+-]+\\.apps\\.googleusercontent\\.com", "[CLIENT_ID_REDACTED]");
         Log.e("MatchGoogleSignIn", stage + ": " +
             (error == null ? "UnknownException" : error.getClass().getName()) +
-            (detail.isEmpty() ? "" : ": " + detail), error);
+            (detail.isEmpty() ? "" : ": " + detail));
     }
 
     private void showGoogleError(String message) {

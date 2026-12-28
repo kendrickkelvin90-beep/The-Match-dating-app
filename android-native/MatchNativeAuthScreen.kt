@@ -759,6 +759,9 @@ private fun rememberMatchBringIntoViewModifier(): Modifier {
     val requester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     val density = androidx.compose.ui.platform.LocalDensity.current
+    // Resolve the composable WindowInsets accessor while still in composition;
+    // the inset object's snapshot-backed value can then be observed by the job.
+    val imeInsets = WindowInsets.ime
     var bringIntoViewJob by remember { mutableStateOf<Job?>(null) }
 
     return Modifier
@@ -772,7 +775,7 @@ private fun rememberMatchBringIntoViewModifier(): Modifier {
                     // Do not guess how long the keyboard animation takes. Wait until
                     // Android reports a non-zero IME inset, then move the field into
                     // the resized, actually visible portion of the form.
-                    snapshotFlow { WindowInsets.ime.getBottom(density) }
+                    snapshotFlow { imeInsets.getBottom(density) }
                         .first { imeBottom -> imeBottom > 0 }
                     delay(120)
                     requester.bringIntoView()

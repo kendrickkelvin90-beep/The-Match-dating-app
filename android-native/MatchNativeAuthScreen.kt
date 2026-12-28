@@ -3,6 +3,7 @@ package com.beyondthebinary.match
 import android.annotation.SuppressLint
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -738,6 +739,7 @@ fun enableMatchEdgeToEdge(activity: ComponentActivity) {
     activity.enableEdgeToEdge()
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun rememberMatchBringIntoViewModifier(): Modifier {
     val requester = remember { BringIntoViewRequester() }

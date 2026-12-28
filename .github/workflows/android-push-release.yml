@@ -99,6 +99,7 @@ jobs:
       - name: Add Firebase Android client configuration
         env:
           MATCH_GOOGLE_SERVICES_JSON: ${{ secrets.MATCH_GOOGLE_SERVICES_JSON }}
+          MATCH_KEYSTORE_PASSWORD: ${{ secrets.MATCH_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$MATCH_GOOGLE_SERVICES_JSON" ]; then
             echo "::error::MATCH_GOOGLE_SERVICES_JSON is missing; an FCM-ready APK cannot be built."

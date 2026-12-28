@@ -290,15 +290,40 @@ jobs:
             adb pull /sdcard/match-login.xml /tmp/match-login.xml
             grep -q 'Log in' /tmp/match-login.xml
             adb exec-out screencap -p > artifacts/android-layout/login-360dp-font130.png
-            # Wait for the 15-second Turnstile deadline, then capture the visible state and token-safe diagnostics.
-            sleep 16
-            adb exec-out screencap -p > artifacts/android-layout/turnstile-login-360dp-font130.png
-            adb shell uiautomator dump /sdcard/match-login-turnstile.xml >/dev/null
-            adb pull /sdcard/match-login-turnstile.xml /tmp/match-login-turnstile.xml
-            grep -Eq 'Verified|Failed' /tmp/match-login-turnstile.xml
-            adb logcat -d -s MatchTurnstile:I > artifacts/android-layout/turnstile-diagnostics.txt
-            grep -q 'origin_host=match.beyondthebinarymedia.online' artifacts/android-layout/turnstile-diagnostics.txt
-            grep -Eq 'event=token_received|event=failed_|failure_reason=|webview_error_code=' artifacts/android-layout/turnstile-diagnostics.txt
+            if grep -Eiq 'Turnstile|CAPTCHA|Security check|Verified|Failed|Loading' /tmp/match-login.xml; then
+              echo "Native login still exposes a CAPTCHA or loading state."
+              exit 1
+            fi
+            # Exercise the native password-reset screen without displaying a CAPTCHA.
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-login.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Forgot password?'), None)
+            if node is None: raise SystemExit('Forgot password action was not exposed in native login')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 2
+            adb shell uiautomator dump /sdcard/match-forgot.xml >/dev/null
+            adb pull /sdcard/match-forgot.xml /tmp/match-forgot.xml
+            grep -q 'Reset your password' /tmp/match-forgot.xml
+            grep -q 'Send reset link' /tmp/match-forgot.xml
+            if grep -Eiq 'Turnstile|CAPTCHA|Security check|Verified|Failed|Loading' /tmp/match-forgot.xml; then
+              echo "Native password-reset screen still exposes a CAPTCHA or loading state."
+              exit 1
+            fi
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-forgot.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Back to sign in'), None)
+            if node is None: raise SystemExit('Forgot-password back action was not exposed')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 2
+            adb shell uiautomator dump /sdcard/match-login-return.xml >/dev/null
+            adb pull /sdcard/match-login-return.xml /tmp/match-login-return.xml
+            grep -q 'Log in' /tmp/match-login-return.xml
             python3 - <<'PY'
             import xml.etree.ElementTree as ET, re, subprocess
             root = ET.parse('/tmp/match-login.xml').getroot()
@@ -340,16 +365,6 @@ jobs:
           path: artifacts/android-layout/*.png
           if-no-files-found: warn
           retention-days: 14
-
-      - name: Upload Turnstile logcat evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: The-Match-android-native-auth-turnstile-logcat
-          path: artifacts/android-layout/turnstile-diagnostics.txt
-          if-no-files-found: warn
-          retention-days: 14
-
 
       - name: Remove temporary Firebase and signing files
         if: always()

@@ -254,6 +254,7 @@ jobs:
           rm -f android/app/google-services.json android/app/match-release.keystore
 
   emulator:
+    if: false # User requested APK build verification without launching an emulator.
     name: Non-blocking Android emulator UI test
     needs: build
     continue-on-error: true

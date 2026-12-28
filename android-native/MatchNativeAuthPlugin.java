@@ -11,6 +11,9 @@ import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialNetworkException;
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException;
 import androidx.credentials.CredentialManagerCallback;
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
@@ -20,6 +23,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.concurrent.Executor;
+import android.util.Log;
 
 @CapacitorPlugin(name = "MatchNativeAuth")
 public class MatchNativeAuthPlugin extends Plugin {
@@ -223,19 +227,55 @@ public class MatchNativeAuthPlugin extends Plugin {
                                     uiState.setLoading(false);
                                     uiState.setStatus("Verifying your Google account…");
                                 }
-                            } catch (Exception error) { showGoogleError(); }
-                        } else showGoogleError();
+                            } catch (Exception error) {
+                                logGoogleFailure("Credential parsing failed", error);
+                                showGoogleError("Google returned an invalid sign-in credential. Please try again.");
+                            }
+                        } else {
+                            Log.e("MatchGoogleSignIn", "Credential Manager returned an unsupported credential type.");
+                            showGoogleError("Google returned an unsupported sign-in credential. Please try again.");
+                        }
                     }
-                    @Override public void onError(GetCredentialException error) { showGoogleError(); }
+                    @Override public void onError(GetCredentialException error) {
+                        logGoogleFailure("Credential Manager failed", error);
+                        String message = googleCredentialErrorMessage(error);
+                        showGoogleError(message);
+                    }
                 });
-        } catch (Exception error) { showGoogleError(); }
+        } catch (Exception error) {
+            logGoogleFailure("Could not start Credential Manager", error);
+            showGoogleError(googleCredentialErrorMessage(error));
+        }
     }
 
-    private void showGoogleError() {
+    private String googleCredentialErrorMessage(Throwable error) {
+        String detail = error == null || error.getMessage() == null ? "" : error.getMessage().toLowerCase(java.util.Locale.ROOT);
+        if (error instanceof GetCredentialNetworkException || detail.contains("network") || detail.contains("timeout") || detail.contains("unable to resolve host")) {
+            return "No network connection. Check your internet and try Google sign-in again.";
+        }
+        if (error instanceof GetCredentialProviderConfigurationException || detail.contains("developer error") || detail.contains("server client") || detail.contains("client id") || detail.contains("configuration") || detail.contains("audience")) {
+            return "Google sign-in is not configured correctly. Please try again later.";
+        }
+        if (error instanceof GetCredentialCancellationException) {
+            return "Google sign-in was cancelled. You can try again.";
+        }
+        return "Google sign-in failed. Please try again.";
+    }
+
+    private void logGoogleFailure(String stage, Throwable error) {
+        String detail = error == null || error.getMessage() == null ? "" : error.getMessage();
+        // Never log ID tokens, OAuth secrets, or complete credential payloads.
+        detail = detail.replaceAll("[A-Za-z0-9._%+-]+\\.apps\\.googleusercontent\\.com", "[CLIENT_ID_REDACTED]");
+        Log.e("MatchGoogleSignIn", stage + ": " +
+            (error == null ? "UnknownException" : error.getClass().getName()) +
+            (detail.isEmpty() ? "" : ": " + detail), error);
+    }
+
+    private void showGoogleError(String message) {
         if (uiState != null) {
             uiState.setLoading(false);
             uiState.setError(true);
-            uiState.setStatus("Google sign-in could not be completed. Check your connection and try again.");
+            uiState.setStatus(message);
         }
     }
 }

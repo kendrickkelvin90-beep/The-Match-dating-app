@@ -194,6 +194,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                             putString("captchaToken", captchaToken)
                         })
                         captchaToken = ""
+                        captchaRetryNonce += 1
                     }
                 }
             }
@@ -618,6 +619,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                                 putBundle("registrationAnswers", answers)
                             })
                             captchaToken = ""
+                            if (!googleSetup) captchaRetryNonce += 1
                         }
                     }
                 }

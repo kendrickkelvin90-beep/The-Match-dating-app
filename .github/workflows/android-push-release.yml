@@ -265,173 +265,173 @@ jobs:
           name: the-match-1.0.7-preview
           path: preview-apk
 
-            - name: Test native auth at 360dp with large font and capture screens
-              uses: reactivecircus/android-emulator-runner@v2
-              env:
-                # GitHub Linux runners lack KVM; Android Emulator requires this opt-in for TCG.
-                ANDROID_I_WANT_MY_TCG: 'yes'
-              with:
-                # API 34 avoids the API 35 image's long TCG boot on hosted runners.
-                api-level: 34
-                target: google_apis
-                arch: x86_64
-                profile: pixel_2
-                force-avd-creation: true
-                emulator-boot-timeout: 900
-                emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-                cores: 2
-                ram-size: 2048
-                disk-size: 8G
-                # Avoid the action's post-boot settings calls: on this hosted TCG
-                # emulator they break ADB before the test script starts. Set scales
-                # from the test script after verifying the device is responsive.
-                disable-animations: false
-                script: |
-                  # The emulator action runs this script under /usr/bin/sh, not Bash.
-                  set -eu
-                  # Wait for a responsive ADB shell; the emulator can report boot-complete
-                  # before its settings/input services are ready under software TCG.
-                  adb wait-for-device
-                  # The emulator-runner wrapper invokes script lines separately under sh;
-                  # avoid multiline shell control structures here.
-                  sleep 10
-                  adb shell settings get system font_scale >/dev/null
-                  adb shell settings put global window_animation_scale 0
-                  adb shell settings put global transition_animation_scale 0
-                  adb shell settings put global animator_duration_scale 0
-                  adb shell wm size 1080x2400
-                  adb shell wm density 480
-                  adb shell settings put system font_scale 1.3
-                  adb install preview-apk/the-match-1.0.7-preview.apk
-                  adb logcat -c
-                  adb shell am start -n com.beyondthebinary.match/.MainActivity
-                  # The app intentionally holds the system splash while the bundled WebView restores its session.
-                  # Wait beyond the 12-second safety fallback before asserting that Welcome/Login is visible.
-                  sleep 16
-                  mkdir -p artifacts/android-layout
-                  adb exec-out screencap -p > artifacts/android-layout/welcome-360dp-font130.png
-                  adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-window.xml >/data/local/tmp/match-window.log 2>&1; chmod 644 /data/local/tmp/match-window.xml' </dev/null >/dev/null 2>&1 &"
-                  sleep 5
-                  adb pull /data/local/tmp/match-window.xml /tmp/match-window.xml
-                  python3 - <<'PY'
-                  import xml.etree.ElementTree as ET, re, subprocess
-                  root = ET.parse('/tmp/match-window.xml').getroot()
-                  node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Sign in'), None)
-                  if node is None: raise SystemExit('Welcome Sign in action was not exposed in the UI hierarchy')
-                  x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
-                  subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
-                  PY
-                  sleep 3
-                  adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login.xml >/data/local/tmp/match-login.log 2>&1; chmod 644 /data/local/tmp/match-login.xml' </dev/null >/dev/null 2>&1 &"
-                  sleep 5
-                  adb pull /data/local/tmp/match-login.xml /tmp/match-login.xml
-                  grep -q 'Log in' /tmp/match-login.xml
-                  adb exec-out screencap -p > artifacts/android-layout/login-360dp-font130.png
-                  # Trigger the native Google Credential Manager path and retain only its redacted error tag.
-                  python3 - <<'PY'
-                  import xml.etree.ElementTree as ET, re, subprocess
-                  root = ET.parse('/tmp/match-login.xml').getroot()
-                  node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Continue with Google'), None)
-                  if node is None: raise SystemExit('Continue with Google action was not exposed in native login')
-                  x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
-                  subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
-                  PY
-                  sleep 8
-                  adb logcat -d -s MatchGoogleSignIn:E > artifacts/android-layout/google-signin-logcat.txt
-                  adb shell input keyevent 4
-                  sleep 2
-                  adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login-after-google.xml >/data/local/tmp/match-login-after-google.log 2>&1; chmod 644 /data/local/tmp/match-login-after-google.xml' </dev/null >/dev/null 2>&1 &"
-                  sleep 5
-                  adb pull /data/local/tmp/match-login-after-google.xml /tmp/match-login-after-google.xml
-                  grep -q 'Log in' /tmp/match-login-after-google.xml
-                  if grep -Eiq 'Turnstile|CAPTCHA|Security check|Verified|Failed|Loading' /tmp/match-login.xml; then
-                    echo "Native login still exposes a CAPTCHA or loading state."
-                    exit 1
-                  fi
-                  # Exercise the native password-reset screen without displaying a CAPTCHA.
-                  python3 - <<'PY'
-                  import xml.etree.ElementTree as ET, re, subprocess
-                  root = ET.parse('/tmp/match-login.xml').getroot()
-                  node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Forgot password?'), None)
-                  if node is None: raise SystemExit('Forgot password action was not exposed in native login')
-                  x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
-                  subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
-                  PY
-                  sleep 2
-                  adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-forgot.xml >/data/local/tmp/match-forgot.log 2>&1; chmod 644 /data/local/tmp/match-forgot.xml' </dev/null >/dev/null 2>&1 &"
-                  sleep 5
-                  adb pull /data/local/tmp/match-forgot.xml /tmp/match-forgot.xml
-                  grep -q 'Reset your password' /tmp/match-forgot.xml
-                  grep -q 'Send reset link' /tmp/match-forgot.xml
-                  if grep -Eiq 'Turnstile|CAPTCHA|Security check|Verified|Failed|Loading' /tmp/match-forgot.xml; then
-                    echo "Native password-reset screen still exposes a CAPTCHA or loading state."
-                    exit 1
-                  fi
-                  python3 - <<'PY'
-                  import xml.etree.ElementTree as ET, re, subprocess
-                  root = ET.parse('/tmp/match-forgot.xml').getroot()
-                  node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Back to sign in'), None)
-                  if node is None: raise SystemExit('Forgot-password back action was not exposed')
-                  x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
-                  subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
-                  PY
-                  sleep 2
-                  adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login-return.xml >/data/local/tmp/match-login-return.log 2>&1; chmod 644 /data/local/tmp/match-login-return.xml' </dev/null >/dev/null 2>&1 &"
-                  sleep 5
-                  adb pull /data/local/tmp/match-login-return.xml /tmp/match-login-return.xml
-                  grep -q 'Log in' /tmp/match-login-return.xml
-                  python3 - <<'PY'
-                  import xml.etree.ElementTree as ET, re, subprocess
-                  root = ET.parse('/tmp/match-login.xml').getroot()
-                  node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Email address'), None)
-                  if node is None: raise SystemExit('Email field not exposed in login UI')
-                  x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
-                  subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
-                  PY
-                  sleep 2
-                  adb exec-out screencap -p > artifacts/android-layout/login-keyboard-360dp-font130.png
-                  adb shell input keyevent 4
-                  sleep 1
-                  adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login-after-keyboard.xml >/data/local/tmp/match-login-after-keyboard.log 2>&1; chmod 644 /data/local/tmp/match-login-after-keyboard.xml' </dev/null >/dev/null 2>&1 &"
-                  sleep 5
-                  adb pull /data/local/tmp/match-login-after-keyboard.xml /tmp/match-login-after-keyboard.xml
-                  python3 - <<'PY'
-                  import xml.etree.ElementTree as ET, re, subprocess
-                  root = ET.parse('/tmp/match-login-after-keyboard.xml').getroot()
-                  node = next((n for n in root.iter('node') if n.attrib.get('text') == 'New here? Create an account'), None)
-                  if node is None: raise SystemExit('Create account link not exposed on login screen')
-                  x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
-                  subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
-                  PY
-                  sleep 3
-                  adb exec-out screencap -p > artifacts/android-layout/signup-age-360dp-font130.png
-      
-            - name: Upload native Android auth diagnostics
-              if: always()
-              uses: actions/upload-artifact@v4
-              with:
-                name: The-Match-android-native-auth-diagnostics
-                path: artifacts/android-layout/*.txt
-                if-no-files-found: warn
-                retention-days: 14
-      
-            - name: Capture Android runner memory diagnostics
-              if: failure()
-              run: |
-                echo '--- Runner memory ---'
-                free -h || true
-                echo '--- Kernel OOM / killed-process evidence ---'
-                sudo dmesg -T 2>/dev/null | grep -iE 'out of memory|oom-kill|killed process' | tail -n 40 || true
-      
-            - name: Upload Android layout screenshots
-              if: always()
-              uses: actions/upload-artifact@v4
-              with:
-                name: The-Match-android-native-auth-layout-screenshots
-                path: artifacts/android-layout/*.png
-                if-no-files-found: warn
-                retention-days: 14
-      
-      
+      - name: Test native auth at 360dp with large font and capture screens
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub Linux runners lack KVM; Android Emulator requires this opt-in for TCG.
+          ANDROID_I_WANT_MY_TCG: 'yes'
+        with:
+          # API 34 avoids the API 35 image's long TCG boot on hosted runners.
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          force-avd-creation: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          cores: 2
+          ram-size: 2048
+          disk-size: 8G
+          # Avoid the action's post-boot settings calls: on this hosted TCG
+          # emulator they break ADB before the test script starts. Set scales
+          # from the test script after verifying the device is responsive.
+          disable-animations: false
+          script: |
+            # The emulator action runs this script under /usr/bin/sh, not Bash.
+            set -eu
+            # Wait for a responsive ADB shell; the emulator can report boot-complete
+            # before its settings/input services are ready under software TCG.
+            adb wait-for-device
+            # The emulator-runner wrapper invokes script lines separately under sh;
+            # avoid multiline shell control structures here.
+            sleep 10
+            adb shell settings get system font_scale >/dev/null
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            adb shell wm size 1080x2400
+            adb shell wm density 480
+            adb shell settings put system font_scale 1.3
+            adb install preview-apk/the-match-1.0.7-preview.apk
+            adb logcat -c
+            adb shell am start -n com.beyondthebinary.match/.MainActivity
+            # The app intentionally holds the system splash while the bundled WebView restores its session.
+            # Wait beyond the 12-second safety fallback before asserting that Welcome/Login is visible.
+            sleep 16
+            mkdir -p artifacts/android-layout
+            adb exec-out screencap -p > artifacts/android-layout/welcome-360dp-font130.png
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-window.xml >/data/local/tmp/match-window.log 2>&1; chmod 644 /data/local/tmp/match-window.xml' </dev/null >/dev/null 2>&1 &"
+            sleep 5
+            adb pull /data/local/tmp/match-window.xml /tmp/match-window.xml
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-window.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Sign in'), None)
+            if node is None: raise SystemExit('Welcome Sign in action was not exposed in the UI hierarchy')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 3
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login.xml >/data/local/tmp/match-login.log 2>&1; chmod 644 /data/local/tmp/match-login.xml' </dev/null >/dev/null 2>&1 &"
+            sleep 5
+            adb pull /data/local/tmp/match-login.xml /tmp/match-login.xml
+            grep -q 'Log in' /tmp/match-login.xml
+            adb exec-out screencap -p > artifacts/android-layout/login-360dp-font130.png
+            # Trigger the native Google Credential Manager path and retain only its redacted error tag.
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-login.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Continue with Google'), None)
+            if node is None: raise SystemExit('Continue with Google action was not exposed in native login')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 8
+            adb logcat -d -s MatchGoogleSignIn:E > artifacts/android-layout/google-signin-logcat.txt
+            adb shell input keyevent 4
+            sleep 2
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login-after-google.xml >/data/local/tmp/match-login-after-google.log 2>&1; chmod 644 /data/local/tmp/match-login-after-google.xml' </dev/null >/dev/null 2>&1 &"
+            sleep 5
+            adb pull /data/local/tmp/match-login-after-google.xml /tmp/match-login-after-google.xml
+            grep -q 'Log in' /tmp/match-login-after-google.xml
+            if grep -Eiq 'Turnstile|CAPTCHA|Security check|Verified|Failed|Loading' /tmp/match-login.xml; then
+              echo "Native login still exposes a CAPTCHA or loading state."
+              exit 1
+            fi
+            # Exercise the native password-reset screen without displaying a CAPTCHA.
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-login.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Forgot password?'), None)
+            if node is None: raise SystemExit('Forgot password action was not exposed in native login')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 2
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-forgot.xml >/data/local/tmp/match-forgot.log 2>&1; chmod 644 /data/local/tmp/match-forgot.xml' </dev/null >/dev/null 2>&1 &"
+            sleep 5
+            adb pull /data/local/tmp/match-forgot.xml /tmp/match-forgot.xml
+            grep -q 'Reset your password' /tmp/match-forgot.xml
+            grep -q 'Send reset link' /tmp/match-forgot.xml
+            if grep -Eiq 'Turnstile|CAPTCHA|Security check|Verified|Failed|Loading' /tmp/match-forgot.xml; then
+              echo "Native password-reset screen still exposes a CAPTCHA or loading state."
+              exit 1
+            fi
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-forgot.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Back to sign in'), None)
+            if node is None: raise SystemExit('Forgot-password back action was not exposed')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 2
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login-return.xml >/data/local/tmp/match-login-return.log 2>&1; chmod 644 /data/local/tmp/match-login-return.xml' </dev/null >/dev/null 2>&1 &"
+            sleep 5
+            adb pull /data/local/tmp/match-login-return.xml /tmp/match-login-return.xml
+            grep -q 'Log in' /tmp/match-login-return.xml
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-login.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'Email address'), None)
+            if node is None: raise SystemExit('Email field not exposed in login UI')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 2
+            adb exec-out screencap -p > artifacts/android-layout/login-keyboard-360dp-font130.png
+            adb shell input keyevent 4
+            sleep 1
+            adb shell "nohup sh -c 'uiautomator dump --compressed /data/local/tmp/match-login-after-keyboard.xml >/data/local/tmp/match-login-after-keyboard.log 2>&1; chmod 644 /data/local/tmp/match-login-after-keyboard.xml' </dev/null >/dev/null 2>&1 &"
+            sleep 5
+            adb pull /data/local/tmp/match-login-after-keyboard.xml /tmp/match-login-after-keyboard.xml
+            python3 - <<'PY'
+            import xml.etree.ElementTree as ET, re, subprocess
+            root = ET.parse('/tmp/match-login-after-keyboard.xml').getroot()
+            node = next((n for n in root.iter('node') if n.attrib.get('text') == 'New here? Create an account'), None)
+            if node is None: raise SystemExit('Create account link not exposed on login screen')
+            x1,y1,x2,y2 = map(int, re.findall(r'[0-9]+', node.attrib['bounds']))
+            subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+            PY
+            sleep 3
+            adb exec-out screencap -p > artifacts/android-layout/signup-age-360dp-font130.png
+
+      - name: Upload native Android auth diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Match-android-native-auth-diagnostics
+          path: artifacts/android-layout/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Capture Android runner memory diagnostics
+        if: failure()
+        run: |
+          echo '--- Runner memory ---'
+          free -h || true
+          echo '--- Kernel OOM / killed-process evidence ---'
+          sudo dmesg -T 2>/dev/null | grep -iE 'out of memory|oom-kill|killed process' | tail -n 40 || true
+
+      - name: Upload Android layout screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Match-android-native-auth-layout-screenshots
+          path: artifacts/android-layout/*.png
+          if-no-files-found: warn
+          retention-days: 14
+
+
 
 # Build trigger: validate native-auth layout, splash recovery, and emulator software fallback.

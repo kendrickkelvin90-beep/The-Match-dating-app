@@ -5,6 +5,7 @@ on:
     branches:
       - android-push
       - android-native-auth
+      - android-discover-redesign
     paths-ignore:
       - 'live-updates/**'
   workflow_dispatch:
@@ -40,6 +41,9 @@ jobs:
 
       - name: Build bundled web app and native bridges
         run: npm run build
+
+      - name: Verify Discover redesign and preserved interaction contracts
+        run: node scripts/verify-discover-redesign.mjs
 
       - name: Generate Capacitor Android project
         run: |

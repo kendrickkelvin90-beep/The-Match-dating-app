@@ -36,6 +36,9 @@ requireMatch(html, /const answers = \{ \.\.\.pending \}[\s\S]*?answers,\s*safety
 requireMatch(html, /window\.Capacitor\?\.isNativePlatform\?\.\(\)[\s\S]*?return false;/, "Native moderation checks do not fail closed when the moderation lookup fails.");
 requireMatch(html, /status\s*===\s*"banned"[\s\S]*?status\s*===\s*"suspended"/, "Banned and active suspension checks are missing.");
 requireMatch(html, /matchResumeProfileStep/, "Incomplete profiles do not resume through the existing missing-step flow.");
+if (/^\s*show\(["\']messages["\']\);\s*$/m.test(html)) throw new Error("A boot-time Messages page selection can flash before the authenticated route is ready.");
+requireMatch(html, /const savedProfileIsReady\s*=\s*hasRequiredProfilePhotos\s*&&\s*savedProfileDetailsAreComplete\s*&&\s*!restoredProfileDraft[\s\S]*?if\s*\(savedProfileIsReady\)[\s\S]*?show\(["\']discover["\'],\s*false\)[\s\S]*?else\s*\{[\s\S]*?show\(["\']profile["\'],\s*false\)[\s\S]*?matchResumeProfileStep/, "Native sign-in must route complete profiles to Discover and incomplete profiles to their saved missing step.");
+requireMatch(activity, /launchWebView\.setVisibility\(View\.INVISIBLE\)/, "The website must remain preloaded but hidden behind native sign-in until its destination is ready.");
 requireMatch(nativeScreen, /putString\("display_name",\s*displayName\.trim\(\)\)/, "Native sign-up does not send the member name.");
 requireMatch(nativeScreen, /putString\("date_of_birth",\s*birthDate\)/, "Native sign-up does not send the member's date of birth.");
 requireMatch(nativeScreen, /putInt\("age",\s*age\s*\?\:\s*0\)/, "Native sign-up does not send the computed age.");

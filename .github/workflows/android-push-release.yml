@@ -277,6 +277,9 @@ jobs:
             grep -q 'Log in' /tmp/match-login.xml
             adb shell screencap -p /sdcard/match-login.png
             adb pull /sdcard/match-login.png artifacts/android-layout/login-360dp-font130.png
+            # Capture Turnstile lifecycle events only; tokens are never written to logcat.
+            sleep 20
+            adb logcat -d -s MatchTurnstile:I > artifacts/android-layout/turnstile-diagnostics.txt
             python3 - <<'PY'
             import xml.etree.ElementTree as ET, re, subprocess
             root = ET.parse('/tmp/match-login.xml').getroot()

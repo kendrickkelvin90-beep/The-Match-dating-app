@@ -147,10 +147,19 @@ jobs:
           const matchingAndroidClient = androidClients.find(c =>
             normalizedSha1(c.android_info?.certificate_hash) === normalizedSha1(releaseSha1)
           );
-          console.log('Google OAuth Web client ID (serverClientId): ' + webClientId);
-          console.log('Google OAuth Android client IDs for this package: ' +
-            (androidClients.length ? androidClients.map(c => c.client_id).join(', ') : 'NONE'));
-          console.log('Permanent APK signing SHA-1: ' + releaseSha1);
+          const diagnosticLines = [
+            'Package: com.beyondthebinary.match',
+            'serverClientId source: R.string.default_web_client_id',
+            'Web OAuth client ID (app serverClientId): ' + webClientId,
+            'Android OAuth client IDs for this package:',
+            ...(androidClients.length ? androidClients.map(c =>
+              c.client_id + ' | certificate SHA-1: ' + (c.android_info?.certificate_hash || 'NOT_REPORTED')
+            ) : ['NONE']),
+            'Permanent APK signing SHA-1: ' + releaseSha1,
+            'Release SHA-1 Android OAuth client match: ' + Boolean(matchingAndroidClient)
+          ];
+          require('fs').writeFileSync('google-oauth-diagnostics.txt', diagnosticLines.join('\\n') + '\\n');
+          console.log(diagnosticLines.join('\\n'));
           if (!matchingAndroidClient) throw new Error(
             'Firebase config has no Android OAuth client matching com.beyondthebinary.match and the permanent release signing SHA-1. Add that Android OAuth client in Google Cloud, then update MATCH_GOOGLE_SERVICES_JSON.'
           );
@@ -164,6 +173,15 @@ jobs:
           ].join('\n'));
           console.log('Firebase project, Android package and Google web OAuth client ID verified.');
           NODE
+
+      - name: Upload Google OAuth diagnostic IDs (no secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Match-google-oauth-diagnostics
+          path: google-oauth-diagnostics.txt
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Build debug APK for preview
         working-directory: android

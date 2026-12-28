@@ -158,8 +158,8 @@ jobs:
             'Permanent APK signing SHA-1: ' + releaseSha1,
             'Release SHA-1 Android OAuth client match: ' + Boolean(matchingAndroidClient)
           ];
-          require('fs').writeFileSync('google-oauth-diagnostics.txt', diagnosticLines.join('\\n') + '\\n');
-          console.log(diagnosticLines.join('\\n'));
+          require('fs').writeFileSync('google-oauth-diagnostics.txt', diagnosticLines.join('\n') + '\n');
+          console.log(diagnosticLines.join('\n'));
           if (!matchingAndroidClient) throw new Error(
             'Firebase config has no Android OAuth client matching com.beyondthebinary.match and the permanent release signing SHA-1. Add that Android OAuth client in Google Cloud, then update MATCH_GOOGLE_SERVICES_JSON.'
           );

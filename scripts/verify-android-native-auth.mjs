@@ -99,7 +99,7 @@ if (!nativeScreen.includes("TextAlign.Center")) throw new Error("The Welcome cop
 if (!nativeScreen.includes("ImeAction.Next") || !nativeScreen.includes("ImeAction.Done")) throw new Error("Native form fields do not expose both Next and Done keyboard actions.");
 if (!nativeScreen.includes("onNext = { focusManager.moveFocus(FocusDirection.Down) }") || !nativeScreen.includes("onDone = { onImeDone() }")) throw new Error("Native keyboard Next/Done actions are not wired.");
 if (!nativeScreen.includes("fun enableMatchEdgeToEdge(activity: ComponentActivity)")) throw new Error("Native Activity edge-to-edge helper is missing.");
-if (!activity.includes("MatchNativeAuthScreenKt.enableMatchEdgeToEdge(this)")) throw new Error("MainActivity does not enable edge-to-edge rendering.");
+if (!/super\.onCreate\(savedInstanceState\);\s*MatchNativeAuthScreenKt\.enableMatchEdgeToEdge\(this\)/.test(activity)) throw new Error("MainActivity must enable edge-to-edge immediately after super.onCreate.");
 if (!manifest.includes('android:windowSoftInputMode="adjustResize"')) throw new Error("MainActivity does not use adjustResize for the keyboard.");
 requireMatch(nativePlugin, /preserveMessage[\s\S]*?uiState\.setLoading\(loading\)/, "Native auth cannot release the loading state without clearing the result message.");
 requireMatch(nativePlugin, /GetCredentialCancellationException/, "Google cancellation is not classified separately.");

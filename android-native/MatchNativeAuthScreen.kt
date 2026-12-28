@@ -365,7 +365,6 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                             page = "signup_credentials"
                         })
                     }
-                    }
 
                     "login" -> {
                         ScreenTitle("Welcome back", "Sign in to continue to The Match.")

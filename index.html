@@ -11912,18 +11912,21 @@ async function handleMatchEmailConfirmationCallback(rawUrl) {
   try { callbackUrl = new URL(rawUrl); } catch (_) { return false; }
   if (callbackUrl.protocol !== "com.beyondthebinary.match:" ||
       callbackUrl.hostname !== "auth" || callbackUrl.pathname !== "/callback") return false;
+  const callbackParams = new URLSearchParams(callbackUrl.search);
+  const callbackHashParams = new URLSearchParams(callbackUrl.hash.replace(/^#/, ""));
+  const isPasswordRecovery = callbackParams.get("type") === "recovery" ||
+    callbackHashParams.get("type") === "recovery";
 
   try {
     let session = null;
-    const code = callbackUrl.searchParams.get("code");
+    const code = callbackParams.get("code");
     if (code) {
       const { data, error } = await db.auth.exchangeCodeForSession(code);
       if (error) throw error;
       session = data?.session || null;
     } else {
-      const params = new URLSearchParams(callbackUrl.hash.replace(/^#/, ""));
-      const accessToken = params.get("access_token");
-      const refreshToken = params.get("refresh_token");
+      const accessToken = callbackHashParams.get("access_token");
+      const refreshToken = callbackHashParams.get("refresh_token");
       if (!accessToken || !refreshToken) {
         throw new Error("The confirmation link did not return a valid sign-in session. Please request a new email.");
       }
@@ -11940,7 +11943,16 @@ async function handleMatchEmailConfirmationCallback(rawUrl) {
       if (error) throw error;
       user = data?.user || null;
     }
-    if (!user) throw new Error("Your email was confirmed, but the app could not restore your session. Please sign in.");
+    if (!user) throw new Error("The email link was verified, but the app could not restore your session. Please sign in.");
+    if (isPasswordRecovery) {
+      $("newPassword").value = "";
+      $("resetForm").classList.add("hidden");
+      $("newPasswordForm").classList.remove("hidden");
+      show("reset", false);
+      status("resetStatus", "Your reset link is verified. Choose a new password.");
+      await window.MATCHNativeAuth.close();
+      return true;
+    }
     await showProfile(user, false);
     await window.MATCHNativeAuth.present({ mode: "profile_photos" });
     return true;
@@ -11965,7 +11977,7 @@ async function prepareNativeAuthListeners() {
           throw new Error("Enter a valid email address.");
         }
         const { error } = await db.auth.resetPasswordForEmail(resetEmail, {
-          redirectTo: SITE_URL
+          redirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT
         });
         if (error) throw error;
         await window.MATCHNativeAuth.setStatus({
@@ -12015,6 +12027,28 @@ async function prepareNativeAuthListeners() {
       });
       return;
     }
+    if (mode === "google_setup") {
+      try {
+        const registrationAnswers = payload?.registrationAnswers;
+        if (!registrationAnswers || typeof registrationAnswers !== "object" || Array.isArray(registrationAnswers)) {
+          throw new Error("Your profile details could not be read. Please restart account setup.");
+        }
+        const { data: updateData, error: updateError } = await db.auth.updateUser({
+          data: { registration_answers: registrationAnswers }
+        });
+        if (updateError) throw updateError;
+        if (!updateData?.user) throw new Error("Your Google account session could not be restored. Please sign in again.");
+        await showProfile(updateData.user, false);
+        await window.MATCHNativeAuth.close();
+      } catch (setupError) {
+        await window.MATCHNativeAuth.setStatus({
+          message: friendlyAuthError(setupError),
+          error: true,
+          loading: false
+        });
+      }
+      return;
+    }
     if (mode === "profile_photos") {
       try {
         await window.openMatchNativePhotoPicker?.();
@@ -12054,11 +12088,22 @@ async function prepareNativeAuthListeners() {
       if (!data?.session?.user) throw new Error("Google sign-in did not return an active session. Please try again.");
       const user = data.session.user;
       if (!(await enforceOneAccountPerDevice(user))) return;
+      const { data: existingProfile, error: profileLookupError } = await db
+        .from("profiles").select("id").eq("id", user.id).maybeSingle();
+      if (profileLookupError) throw profileLookupError;
+      if (!existingProfile && !user.user_metadata?.registration_answers) {
+        await window.MATCHNativeAuth.present({ mode: "google_setup", email: user.email || "" });
+        await window.MATCHNativeAuth.setStatus({
+          message: "Your Google account is connected. Complete your profile to finish creating your Match account.",
+          error: false,
+          loading: false
+        });
+        return;
+      }
       await showProfile(user, true);
-      // Native Google authentication is complete: reveal the existing website
-      // directly on Discover, without sending a successful sign-in back to auth.
+      // showProfile routes complete members to Discover and incomplete members
+      // to the existing profile-completion page before the native overlay closes.
       await window.MATCHNativeAuth.close();
-      show("discover", false);
       status("discoverStatus", "Welcome back. Finding people for you…");
       void Promise.allSettled([loadNearby(), loadStories()]);
     } catch (error) {

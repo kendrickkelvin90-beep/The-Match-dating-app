@@ -2,7 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const run = (args) => execFileSync("magick", args, { stdio: "inherit" });
+// Ubuntu 24.04 ships ImageMagick 6 as `convert`; ImageMagick 7 uses `magick`.
+const imageMagickCommand = process.env.IMAGEMAGICK_COMMAND ||
+  (process.platform === "linux" ? "convert" : "magick");
+const run = (args) => execFileSync(imageMagickCommand, args, { stdio: "inherit" });
 const root = "android/app/src/main/res";
 const logoSource = "icons/file_00000000194481f48390cd96271ae5c9.png";
 const sizes = [

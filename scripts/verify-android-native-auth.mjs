@@ -72,6 +72,7 @@ requireMatch(nativeScreen, /"email_confirmation" -> "email_confirmation"/, "Nati
 requireMatch(nativeScreen, /We sent a link to your email/, "The confirmation screen must clearly tell members that an email link was sent.");
 requireMatch(nativeScreen, /PrimaryAction\("Resend"/, "The confirmation screen must include a resend action.");
 requireMatch(nativeScreen, /SecondaryAction\("Change email"/, "The confirmation screen must include a change-email action.");
+requireMatch(nativeScreen, /Resend in \$\{resendCooldown\}s[\s\S]*?resendCooldown == 0/, "Resend must respect Supabase's one-minute confirmation cooldown.");
 requireMatch(nativePlugin, /showOverlay\(requestedMode, initialEmail\)/, "Native confirmation screen cannot receive the signup email address.");
 requireMatch(manifest, /android:scheme="com\.beyondthebinary\.match" android:host="auth" android:path="\/callback"/, "Android manifest does not register the Supabase email-confirmation deep link.");
 if (/Modifier\.size\(1\.dp\)|width:1px|Troubleshoot/i.test(nativeScreen)) throw new Error("Turnstile must not be hidden or show Troubleshoot text.");

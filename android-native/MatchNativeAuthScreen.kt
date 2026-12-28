@@ -14,6 +14,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.net.Uri
@@ -164,6 +165,16 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
             var captchaStatus by remember { mutableStateOf("Loading") }
             var captchaRetryNonce by remember { mutableStateOf(0) }
             var captchaFailed by remember { mutableStateOf(false) }
+            var resendCooldown by remember { mutableStateOf(60) }
+            LaunchedEffect(page) {
+                if (page == "email_confirmation") {
+                    resendCooldown = 60
+                    while (resendCooldown > 0) {
+                        delay(1000)
+                        resendCooldown -= 1
+                    }
+                }
+            }
             val googleSetup = remember(state.mode) { state.mode == "google_setup" }
             var showPassword by remember { mutableStateOf(false) }
 
@@ -224,7 +235,8 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                             captchaRetryNonce += 1
                         }
                         Spacer(Modifier.height(14.dp))
-                        PrimaryAction("Resend", enabled = captchaToken.isNotBlank() && !state.loading) {
+                        PrimaryAction(if (resendCooldown > 0) "Resend in ${resendCooldown}s" else "Resend", enabled = captchaToken.isNotBlank() && resendCooldown == 0 && !state.loading) {
+                            resendCooldown = 60
                             callbacks.onSubmit(Bundle().apply {
                                 putString("mode", "resend_confirmation")
                                 putString("email", email.trim())

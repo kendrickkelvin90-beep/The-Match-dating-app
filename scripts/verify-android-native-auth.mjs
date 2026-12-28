@@ -17,6 +17,7 @@ const gradle = read("android/app/build.gradle");
 const rootGradle = read("android/build.gradle");
 const styles = read("android/app/src/main/res/values/styles.xml");
 const launcherScript = read("scripts/prepare-android-launcher.mjs");
+const nativeAuthPreparation = read("scripts/prepare-android-native-auth.mjs");
 const manifest = read("android/app/src/main/AndroidManifest.xml");
 const adaptiveSplash = read("android/app/src/main/res/mipmap-anydpi-v26/match_splash_icon.xml");
 const activity = read("android/app/src/main/java/com/beyondthebinary/match/MainActivity.java");
@@ -58,6 +59,19 @@ requireMatch(nativeScreen, /window\.matchTurnstileRetry/, "Turnstile must expose
 requireMatch(nativeScreen, /'expired-callback':\s*onTokenExpired/, "Expired Turnstile tokens must be cleared and refreshed.");
 requireMatch(nativeScreen, /Security check could not load\. Tap Retry/, "Turnstile must show the required timeout message.");
 requireMatch(nativeScreen, /Modifier\.fillMaxWidth\(\)\.height\(120\.dp\)/, "Turnstile must be visible at normal widget dimensions.");
+requireMatch(nativeAuthPreparation, /android:windowSoftInputMode="adjustResize"/, "Native auth activity must use adjustResize for the soft keyboard.");
+requireMatch(nativeAuthPreparation, /enableMatchEdgeToEdge\(this\)/, "MainActivity must enable edge-to-edge before rendering native auth.");
+requireMatch(nativeScreen, /\.imePadding\(\)/, "Native auth layout must apply IME padding.");
+requireMatch(nativeScreen, /\.verticalScroll\(rememberScrollState\(\)\)/, "Native auth form must remain vertically scrollable.");
+requireMatch(nativeScreen, /WindowInsets\.ime\.getBottom\(density\)\s*>\s*0/, "Native auth must detect the open keyboard to compact the logo.");
+requireMatch(nativeScreen, /if \(imeVisible\)[\\s\\S]*?Spacer\(Modifier\.height\(2\.dp\)\)[\\s\\S]*?Modifier\.size\(88\.dp\)/, "The large logo must collapse while the keyboard is open.");
+requireMatch(nativeScreen, /BringIntoViewRequester\(\)[\\s\\S]*?requester\.bringIntoView\(\)/, "Focused native text fields must automatically scroll into view.");
+const textFieldLines = nativeScreen.split("\\n").filter(line => line.includes("OutlinedTextField("));
+if (textFieldLines.length === 0 || textFieldLines.some(line => !line.includes("rememberMatchBringIntoViewModifier()"))) {
+  throw new Error("Every native OutlinedTextField, including sign-in, account creation, contact and profile details, must request bring-into-view on focus.");
+}
+requireMatch(nativeScreen, /onNext = \{ focusManager\.moveFocus\(FocusDirection\.Down\) \}/, "IME Next must move focus to the next native field.");
+requireMatch(nativeScreen, /onDone = \{ onImeDone\(\) \}/, "IME Done must invoke the current screen's submit/continue handler.");
 requireMatch(nativeScreen, /size: 'normal'/, "Turnstile must use a visible normal-size widget.");
 requireMatch(nativeScreen, /appearance: 'always'/, "Turnstile visibility must not be deferred or hidden.");
 requireMatch(nativeScreen, /deadlineTimer = setTimeout\([\s\S]*?15000/, "Turnstile must fail closed after 15 seconds without a token.");

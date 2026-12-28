@@ -12,7 +12,6 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.GetCredentialCancellationException;
-import androidx.credentials.exceptions.GetCredentialNetworkException;
 import androidx.credentials.exceptions.GetCredentialProviderConfigurationException;
 import androidx.credentials.CredentialManagerCallback;
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
@@ -250,7 +249,7 @@ public class MatchNativeAuthPlugin extends Plugin {
 
     private String googleCredentialErrorMessage(Throwable error) {
         String detail = error == null || error.getMessage() == null ? "" : error.getMessage().toLowerCase(java.util.Locale.ROOT);
-        if (error instanceof GetCredentialNetworkException || detail.contains("network") || detail.contains("timeout") || detail.contains("unable to resolve host")) {
+        if (error instanceof java.io.IOException || (error.getCause() instanceof java.io.IOException) || error.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT).contains("network") || detail.contains("network") || detail.contains("timeout") || detail.contains("unable to resolve host")) {
             return "No network connection. Check your internet and try Google sign-in again.";
         }
         if (error instanceof GetCredentialProviderConfigurationException || detail.contains("developer error") || detail.contains("server client") || detail.contains("client id") || detail.contains("configuration") || detail.contains("audience")) {

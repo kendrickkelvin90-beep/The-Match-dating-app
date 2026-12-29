@@ -7026,7 +7026,9 @@ body.light-theme #profileList .tm-discover-skeleton-copy i,body.light-theme #pro
 </form>
 <form id="newPasswordForm" class="hidden">
 <label for="newPassword">New password</label>
-<input id="newPassword" type="password" minlength="8" required>
+<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required>
+<label for="confirmNewPassword">Confirm password</label>
+<input id="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" required>
 <button class="btn primary" type="submit">Save new password</button>
 </form>
 <p class="status" id="resetStatus"></p>
@@ -8757,18 +8759,188 @@ const matchAuthStorage = window.MATCHSecureAuthStorage ||
     async setItem() { throw new Error("Android secure session storage is unavailable."); },
     async removeItem() { throw new Error("Android secure session storage is unavailable."); }
   } : undefined);
+const MATCH_SUPABASE_URL = "https://rxbdmgzmwhjnkcclyrcq.supabase.co";
+const MATCH_SUPABASE_PUBLIC_KEY = "sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_";
+const MATCH_SUPABASE_HOST = new URL(MATCH_SUPABASE_URL).host;
+const MATCH_GOOGLE_WEB_CLIENT_ID = "603874286380-om6ji28u2m8ua4cmf0ufroqb4gmgc2n6.apps.googleusercontent.com";
+const MATCH_GOOGLE_ANDROID_CLIENT_ID = "603874286380-5kgv180itb2m6q224ki2d28a3fdrtpag.apps.googleusercontent.com";
+const MATCH_ANDROID_SIGNING_SHA1 = "E7:05:F6:E7:F6:88:19:2B:E2:CA:53:DC:16:96:61:07:D8:60:83:D3";
+const matchAuthDiagnostics = {
+  current: null,
+  attempts: {
+    login: null,
+    google_sign_in: null,
+    sign_up: null,
+    password_reset: null
+  }
+};
+function matchWithAuthDeadline(promise, stage) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = window.setTimeout(() => {
+      const error = new Error(stage + " did not finish within 15 seconds. The request may have succeeded; check Diagnostics before retrying.");
+      error.name = "MatchAuthTimeoutError";
+      reject(error);
+    }, 15000);
+  });
+  return Promise.race([promise, timeout]).finally(() => window.clearTimeout(timer));
+}
+function matchBeginAuthAttempt(action) {
+  matchAuthDiagnostics.current = action;
+  matchAuthDiagnostics.attempts[action] = {
+    action,
+    startedAt: new Date().toISOString(),
+    _startedPerf: performance.now(),
+    durationMs: null,
+    urlHost: MATCH_SUPABASE_HOST,
+    httpStatus: null,
+    errorCode: "",
+    errorMessage: "",
+    captchaTokenSent: false,
+    headers: {},
+    requests: []
+  };
+  void matchPublishDiagnostics();
+}
+function matchFinishAuthAttempt(action, error = null) {
+  const item = matchAuthDiagnostics.attempts[action];
+  if (item && item.startedAt) {
+    item.durationMs = Math.max(0, Math.round(performance.now() - (item._startedPerf || performance.now())));
+    item.finishedAt = new Date().toISOString();
+    if (error) {
+      item.errorCode = String(error.code || error.status || error.name || "request_failed");
+      item.errorMessage = String(error.message || error || "Unknown authentication error");
+    }
+  }
+  if (matchAuthDiagnostics.current === action) matchAuthDiagnostics.current = null;
+  void matchPublishDiagnostics();
+}
+async function matchPublishDiagnostics() {
+  if (!window.MATCHNativeAuth?.isAvailable?.()) return;
+  const internet = await window.MATCHNativeAuth.getInternetStatus?.().catch(() => null);
+  const lines = [
+    "The Match · Preview diagnostics",
+    "Supabase host: " + MATCH_SUPABASE_HOST,
+    "Public key prefix (first 6): " + MATCH_SUPABASE_PUBLIC_KEY.slice(0, 6),
+    "Device internet: " + (internet?.internetAvailable === true ? "validated internet available" : internet?.internetAvailable === false ? "no validated internet" : (navigator.onLine ? "browser reports online; native check unavailable" : "offline")),
+    "Server CAPTCHA requirement: not exposed by the client; token sent is shown per attempt.",
+    "Google Web client ID: " + MATCH_GOOGLE_WEB_CLIENT_ID,
+    "Google Android client ID: " + MATCH_GOOGLE_ANDROID_CLIENT_ID,
+    "Android signing SHA-1: " + MATCH_ANDROID_SIGNING_SHA1,
+    ""
+  ];
+  for (const [key, label] of [
+    ["login", "Last login"],
+    ["google_sign_in", "Last Google sign-in"],
+    ["sign_up", "Last sign-up"],
+    ["password_reset", "Last password reset"]
+  ]) {
+    const item = matchAuthDiagnostics.attempts[key];
+    lines.push(label + ":");
+    if (!item) {
+      lines.push("  No attempt recorded.");
+      continue;
+    }
+    lines.push("  Started: " + item.startedAt);
+    lines.push("  URL host: " + (item.urlHost || MATCH_SUPABASE_HOST));
+    lines.push("  HTTP status: " + (item.httpStatus ?? "No HTTP response"));
+    lines.push("  Error code: " + (item.errorCode || "none"));
+    lines.push("  Error message: " + (item.errorMessage || "none"));
+    lines.push("  Duration: " + (item.durationMs ?? "in progress") + " ms");
+    lines.push("  CAPTCHA token sent: " + (item.captchaTokenSent ? "yes" : "no"));
+    lines.push("  Request headers present: " + Object.entries(item.headers || {}).filter(([,v]) => v).map(([k]) => k).join(", "));
+    for (const request of (item.requests || []).slice(-4)) {
+      lines.push("  Request: " + request.method + " " + request.path + " · HTTP " + (request.status ?? "none") + " · " + request.durationMs + " ms");
+      if (request.errorCode || request.errorMessage) lines.push("    " + (request.errorCode || "") + " " + (request.errorMessage || ""));
+    }
+  }
+  await window.MATCHNativeAuth.setDiagnostics?.({ details: lines.join("\n") });
+}
+async function matchAuthDiagnosticFetch(input, init = {}) {
+  const rawUrl = typeof input === "string" ? input : input?.url || "";
+  let url;
+  try { url = new URL(rawUrl, window.location.href); } catch (_) { return window.fetch(input, init); }
+  if (url.host !== MATCH_SUPABASE_HOST || !url.pathname.includes("/auth/v1/")) return window.fetch(input, init);
+  const action = matchAuthDiagnostics.current || (
+    /\/signup/.test(url.pathname) ? "sign_up" :
+    /\/recover/.test(url.pathname) ? "password_reset" :
+    /grant_type=id_token/.test(url.search) ? "google_sign_in" : "login"
+  );
+  if (!matchAuthDiagnostics.attempts[action]) matchBeginAuthAttempt(action);
+  const attempt = matchAuthDiagnostics.attempts[action];
+  const started = performance.now();
+  const requestHeaders = new Headers(input instanceof Request ? input.headers : undefined);
+  new Headers(init.headers || {}).forEach((value, key) => requestHeaders.set(key, value));
+  const headerNames = {};
+  for (const name of ["apikey", "authorization", "content-type", "x-client-info"]) headerNames[name] = requestHeaders.has(name);
+  let captchaTokenSent = false;
+  try {
+    const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
+    captchaTokenSent = Boolean(body?.captcha_token || body?.gotrue_meta_security?.captcha_token);
+  } catch (_) { }
+  const controller = new AbortController();
+  const originalSignal = init.signal || (input instanceof Request ? input.signal : null);
+  if (originalSignal) {
+    if (originalSignal.aborted) controller.abort(originalSignal.reason);
+    else originalSignal.addEventListener("abort", () => controller.abort(originalSignal.reason), { once: true });
+  }
+  let timedOut = false;
+  const timeoutError = new Error("Authentication request timed out after 15 seconds. Retry the request.");
+  timeoutError.name = "MatchAuthTimeoutError";
+  const timer = window.setTimeout(() => { timedOut = true; controller.abort(timeoutError); }, 15000);
+  const record = {
+    method: String(init.method || (input instanceof Request ? input.method : "GET")).toUpperCase(),
+    path: url.pathname,
+    host: url.host,
+    status: null,
+    durationMs: 0,
+    captchaTokenSent,
+    headers: headerNames,
+    errorCode: "",
+    errorMessage: ""
+  };
+  attempt.urlHost = url.host;
+  attempt.captchaTokenSent = attempt.captchaTokenSent || captchaTokenSent;
+  attempt.headers = headerNames;
+  try {
+    const response = await window.fetch(input, { ...init, signal: controller.signal });
+    record.status = response.status;
+    const payload = await response.clone().json().catch(() => null);
+    if (!response.ok) {
+      record.errorCode = String(payload?.code || payload?.error_code || payload?.error || "http_" + response.status);
+      record.errorMessage = String(payload?.msg || payload?.message || payload?.error_description || payload?.error || response.statusText || "Request failed");
+    }
+    return response;
+  } catch (error) {
+    const actual = timedOut ? timeoutError : error;
+    record.errorCode = String(actual?.code || actual?.name || "network_error");
+    record.errorMessage = String(actual?.message || actual || "Network request failed");
+    attempt.errorCode = record.errorCode;
+    attempt.errorMessage = record.errorMessage;
+    throw actual;
+  } finally {
+    window.clearTimeout(timer);
+    record.durationMs = Math.max(0, Math.round(performance.now() - started));
+    attempt.httpStatus = record.status;
+    attempt.errorCode = record.errorCode || attempt.errorCode || "";
+    attempt.errorMessage = record.errorMessage || attempt.errorMessage || "";
+    attempt.requests.push(record);
+    attempt.durationMs = Math.max(0, Math.round(performance.now() - (attempt._startedPerf || started)));
+    void matchPublishDiagnostics();
+  }
+}
 const db=window.supabase.createClient(
-"https://rxbdmgzmwhjnkcclyrcq.supabase.co",
-"sb_publishable_5OirCcmy8L5n3isPvi-P0w_Dgeb13U_",
+MATCH_SUPABASE_URL,
+MATCH_SUPABASE_PUBLIC_KEY,
 {
   auth: {
     storage: matchAuthStorage,
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
-  }
-}
-);
+  },
+  global: { fetch: matchAuthDiagnosticFetch }
+});
 Object.defineProperty(window,"db",{configurable:true,get:()=>db});
 // Resolve private B2 profile photos through the authenticated Edge Function.
 // Legacy Supabase storage paths continue using the existing public bucket URL.
@@ -11905,6 +12077,7 @@ $("facebookSignIn")?.addEventListener("click", () => {
 });
 
 const NATIVE_EMAIL_CONFIRM_REDIRECT = "com.beyondthebinary.match://auth/callback";
+const NATIVE_PASSWORD_RECOVERY_REDIRECT = "com.beyondthebinary.match://auth/callback?flow=recovery";
 
 async function handleMatchEmailConfirmationCallback(rawUrl) {
   if (!window.MATCHNativeAuth?.isAvailable?.() || !rawUrl) return false;
@@ -11914,8 +12087,8 @@ async function handleMatchEmailConfirmationCallback(rawUrl) {
       callbackUrl.hostname !== "auth" || callbackUrl.pathname !== "/callback") return false;
   const callbackParams = new URLSearchParams(callbackUrl.search);
   const callbackHashParams = new URLSearchParams(callbackUrl.hash.replace(/^#/, ""));
-  const isPasswordRecovery = callbackParams.get("type") === "recovery" ||
-    callbackHashParams.get("type") === "recovery";
+  const isPasswordRecovery = callbackParams.get("flow") === "recovery" ||
+    callbackParams.get("type") === "recovery" || callbackHashParams.get("type") === "recovery";
 
   try {
     let session = null;
@@ -11973,23 +12146,26 @@ async function prepareNativeAuthListeners() {
   await window.MATCHNativeAuth.addListener("submit", async payload => {
     const mode = String(payload?.mode || "login");
     if (mode === "forgot_password") {
+      matchBeginAuthAttempt("password_reset");
       const resetEmail = String(payload?.email || "").trim();
       try {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail)) {
           throw new Error("Enter a valid email address.");
         }
         const { error } = await db.auth.resetPasswordForEmail(resetEmail, {
-          redirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT
+          redirectTo: NATIVE_PASSWORD_RECOVERY_REDIRECT
         });
         if (error) throw error;
+        matchFinishAuthAttempt("password_reset");
         await window.MATCHNativeAuth.setStatus({
           message: "If the account exists, a password reset email has been sent. Check your inbox and Spam folder.",
           error: false,
           loading: false
         });
       } catch (error) {
+        matchFinishAuthAttempt("password_reset", error);
         await window.MATCHNativeAuth.setStatus({
-          message: friendlyAuthError(error),
+          message: error?.name === "MatchAuthTimeoutError" ? error.message : friendlyAuthError(error) + (error?.code ? " [" + error.code + "]" : ""),
           error: true,
           loading: false
         });
@@ -12069,6 +12245,7 @@ async function prepareNativeAuthListeners() {
       return;
     }
     loginMode = mode === "login";
+    matchBeginAuthAttempt(loginMode ? "login" : "sign_up");
     $("email").value = String(payload?.email || "");
     $("password").value = String(payload?.password || "");
     $("confirmPassword").value = String(payload?.confirmPassword || "");
@@ -12082,6 +12259,7 @@ async function prepareNativeAuthListeners() {
   });
   await window.MATCHNativeAuth.addListener("googleToken", async payload => {
     try {
+      matchBeginAuthAttempt("google_sign_in");
       status("authStatus", "Verifying your Google account…");
       const idToken = String(payload?.idToken || "");
       if (!idToken) throw new Error("Google sign-in could not be completed. Please try again.");
@@ -12102,13 +12280,15 @@ async function prepareNativeAuthListeners() {
         });
         return;
       }
-      await showProfile(user, true);
+      await matchWithAuthDeadline(showProfile(user, true), "Google profile loading");
+      matchFinishAuthAttempt("google_sign_in");
       // showProfile routes complete members to Discover and incomplete members
       // to the existing profile-completion page before the native overlay closes.
       await window.MATCHNativeAuth.close();
       status("discoverStatus", "Welcome back. Finding people for you…");
       void Promise.allSettled([loadNearby(), loadStories()]);
     } catch (error) {
+      matchFinishAuthAttempt("google_sign_in", error);
       const detail = String(error?.message || error || "").toLowerCase();
       let message = friendlyAuthError(error);
       if (/unacceptable audience|invalid audience|audience.*(invalid|mismatch)|jwt.*(aud|audience)|client.?id.*(invalid|mismatch)/i.test(detail)) {
@@ -12140,6 +12320,32 @@ async function prepareNativeAuthListeners() {
       console.warn("Could not inspect Android launch URL for OAuth callback:", launchError?.message || launchError);
     }
   }
+  await window.MATCHNativeAuth.addListener("diagnostics", () => {
+    void matchPublishDiagnostics();
+  });
+  await window.MATCHNativeAuth.addListener("retry", async payload => {
+    const mode = String(payload?.mode || "login");
+    if (mode === "forgot_password") {
+      matchBeginAuthAttempt("password_reset");
+      try {
+        const { error } = await db.auth.resetPasswordForEmail(String(payload?.email || "").trim(), {
+          redirectTo: NATIVE_PASSWORD_RECOVERY_REDIRECT
+        });
+        if (error) throw error;
+        matchFinishAuthAttempt("password_reset");
+        await window.MATCHNativeAuth.setStatus({ message: "If the account exists, a password reset email has been sent. Check your inbox and Spam folder.", error: false, loading: false });
+      } catch (error) {
+        matchFinishAuthAttempt("password_reset", error);
+        await window.MATCHNativeAuth.setStatus({ message: error?.message || String(error), error: true, loading: false });
+      }
+      return;
+    }
+    loginMode = mode === "login";
+    $("email").value = String(payload?.email || "");
+    $("password").value = String(payload?.password || "");
+    $("confirmPassword").value = String(payload?.confirmPassword || "");
+    $("authForm").requestSubmit();
+  });
   await window.MATCHNativeAuth.addListener("facebook", () => {
     void startFacebookSignIn(true);
   });
@@ -12540,6 +12746,8 @@ async function enforceMemberModeration(user) {
 $("authForm").onsubmit = async e => {
   e.preventDefault();
 
+  const authAction = loginMode ? "login" : "sign_up";
+  matchBeginAuthAttempt(authAction);
   const button = $("submit");
   button.disabled = true;
   status("authStatus", "Please wait...");
@@ -12647,7 +12855,8 @@ $("authForm").onsubmit = async e => {
         })();
       }
 
-      await showProfile(user, loginMode);
+      await matchWithAuthDeadline(showProfile(user, loginMode), "Profile loading after sign-in");
+      matchFinishAuthAttempt(authAction);
       if (window.MATCHNativeAuth?.isAvailable?.()) {
         if (!hasRequiredProfilePhotos && profileDetailsAreComplete()) {
           await window.MATCHNativeAuth.present({ mode: "profile_photos" });
@@ -12657,6 +12866,7 @@ $("authForm").onsubmit = async e => {
       }
     }
   } catch (error) {
+    matchFinishAuthAttempt(authAction, error);
     console.error("Signup/login error:", error);
     const isRestrictedLogin = loginMode && /banned|ban duration|user is banned|user_banned|suspended/i.test(String(error?.message || "") + " " + String(error?.code || ""));
     if (isRestrictedLogin) {
@@ -12684,7 +12894,7 @@ $("authForm").onsubmit = async e => {
     if (window.MATCHNativeAuth?.isAvailable?.()) {
       const nativeMessage = isRestrictedLogin
         ? "This account is restricted. Access is blocked; contact support if you need a review."
-        : friendlyAuthError(error);
+        : (error?.name === "MatchAuthTimeoutError" ? error.message : friendlyAuthError(error) + (error?.code ? " [" + error.code + "]" : ""));
       await window.MATCHNativeAuth.setStatus({ message: nativeMessage, error: true, loading: false });
     }
   } finally {
@@ -12711,25 +12921,37 @@ $("resetBack").onclick=()=>show("welcome");
 
 $("resetForm").onsubmit=async e=>{
 e.preventDefault();
+matchBeginAuthAttempt("password_reset");
 try{
-let r = await db.auth.resetPasswordForEmail(
+const result = await db.auth.resetPasswordForEmail(
   $("resetEmail").value.trim(),
-  {
-    redirectTo: SITE_URL
-  }
+  { redirectTo: SITE_URL + "/?flow=recovery" }
 );
-if(r.error)throw r.error;
+if(result.error)throw result.error;
+matchFinishAuthAttempt("password_reset");
 status("resetStatus","If the account exists, a reset email has been sent. Check inbox and spam.");
-}catch(e){status("resetStatus",friendly(e),true);}
+}catch(e){
+matchFinishAuthAttempt("password_reset", e);
+status("resetStatus", (e?.name === "MatchAuthTimeoutError" ? e.message : friendly(e) + (e?.code ? " [" + e.code + "]" : "")), true);
+}
 };
 $("newPasswordForm").onsubmit=async e=>{
 e.preventDefault();
+const password = $("newPassword").value;
+const confirmation = $("confirmNewPassword").value;
+matchBeginAuthAttempt("password_reset");
 try{
-let r=await db.auth.updateUser({password:$("newPassword").value});
-if(r.error)throw r.error;
+if (password.length < 8) throw new Error("Password must contain at least 8 characters.");
+if (password !== confirmation) throw new Error("The new password and confirmation do not match.");
+const result = await db.auth.updateUser({password});
+if(result.error)throw result.error;
+matchFinishAuthAttempt("password_reset");
 status("resetStatus","Password updated. You can log in now.");
 $("newPasswordForm").classList.add("hidden");
-}catch(e){status("resetStatus",friendly(e),true);}
+}catch(e){
+matchFinishAuthAttempt("password_reset", e);
+status("resetStatus", (e?.name === "MatchAuthTimeoutError" ? e.message : friendly(e) + (e?.code ? " [" + e.code + "]" : "")), true);
+}
 };
 
 function kmBetween(a,b,c,d){

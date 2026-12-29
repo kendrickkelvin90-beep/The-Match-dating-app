@@ -188,7 +188,7 @@ requireMatch(html, /matchAuthErrorDetails\(error\)/, "Native auth failures do no
 requireMatch(nativeScreen, /combinedClickable\([\s\S]*?onLongClick = \{ callbacks\.onDiagnostics\(\) \}/, "The native logo does not open Diagnostics on long press.");
 requireMatch(nativeScreen, /"diagnostics" -> \{[\s\S]*?state\.diagnostics[\s\S]*?PrimaryAction\("Copy details"/, "The native Diagnostics panel or Copy details action is missing.");
 requireMatch(nativeScreen, /PrimaryAction\("Retry"[\s\S]*?callbacks\.onRetry\(\)/, "Native auth errors do not expose a Retry action.");
-requireMatch(nativePlugin, /if \(!BuildConfig\.DEBUG\) return/, "Diagnostics must be limited to preview/debug builds.");
+requireMatch(nativePlugin, /ApplicationInfo\.FLAG_DEBUGGABLE/, "Diagnostics must be limited to preview/debug builds.");
 requireMatch(nativePlugin, /postDelayed\(timeout, 15000\)/, "Google Credential Manager does not have a 15-second timeout.");
 requireMatch(nativePlugin, /NET_CAPABILITY_VALIDATED/, "Diagnostics do not check validated device internet connectivity.");
 requireMatch(nativePlugin, /notifyListeners\("googleCredentialError"/, "Credential Manager failures are not forwarded into the native diagnostics history.");

@@ -12028,12 +12028,17 @@ $("googleSignIn").addEventListener("click", async () => {
 });
 
 const MATCH_FACEBOOK_CALLBACK = "com.beyondthebinary.match://auth/callback";
+const MATCH_FACEBOOK_PENDING_KEY = "match.native.facebook.oauth.pending";
+const MATCH_FACEBOOK_PENDING_TTL_MS = 5 * 60 * 1000;
 let matchFacebookCallbackListenerReady = false;
 
 async function startFacebookSignIn(isNative = window.MATCHNativeAuth?.isAvailable?.() === true) {
   const button = $("facebookSignIn");
   if (button) button.disabled = true;
   status("authStatus", "Connecting to Facebook...");
+  if (isNative) {
+    try { localStorage.setItem(MATCH_FACEBOOK_PENDING_KEY, String(Date.now())); } catch (_) { }
+  }
   try {
     const { data, error } = await db.auth.signInWithOAuth({
       provider: "facebook",
@@ -12050,6 +12055,7 @@ async function startFacebookSignIn(isNative = window.MATCHNativeAuth?.isAvailabl
       await window.MATCHNativeAuth.setStatus({ message: "Finish signing in with Facebook in your browser. The Match will reopen automatically.", error: false, loading: false });
     }
   } catch (error) {
+    if (isNative) { try { localStorage.removeItem(MATCH_FACEBOOK_PENDING_KEY); } catch (_) { } }
     console.error("Facebook sign-in failed:", error?.name || "Error", error?.message || "");
     const message = friendlyAuthError(error);
     status("authStatus", message, true);
@@ -12065,6 +12071,11 @@ async function handleMatchFacebookCallback(rawUrl) {
   try { callback = new URL(rawUrl); } catch { return false; }
   if (callback.protocol !== "com.beyondthebinary.match:" ||
       callback.hostname !== "auth" || callback.pathname !== "/callback") return false;
+  if (callback.searchParams.get("flow") === "recovery" || callback.searchParams.get("type") === "recovery") return false;
+  let facebookStartedAt = 0;
+  try { facebookStartedAt = Number(localStorage.getItem(MATCH_FACEBOOK_PENDING_KEY) || 0); } catch (_) { }
+  if (!facebookStartedAt || Date.now() - facebookStartedAt > MATCH_FACEBOOK_PENDING_TTL_MS) return false;
+  try { localStorage.removeItem(MATCH_FACEBOOK_PENDING_KEY); } catch (_) { }
   try {
     const params = new URLSearchParams(callback.hash.replace(/^#/, ""));
     const query = callback.searchParams;

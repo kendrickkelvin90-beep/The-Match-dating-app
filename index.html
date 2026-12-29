@@ -8785,6 +8785,13 @@ function matchWithAuthDeadline(promise, stage) {
   });
   return Promise.race([promise, timeout]).finally(() => window.clearTimeout(timer));
 }
+function matchAuthErrorDetails(error) {
+  const message = String(error?.message || error || "Unknown authentication error")
+    .replace(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g, "[TOKEN_REDACTED]");
+  const code = error?.code || error?.error_code || error?.name || "Error";
+  const statusCode = error?.status || error?.statusCode;
+  return String(code) + (statusCode ? " · HTTP " + statusCode : "") + ": " + message;
+}
 function matchBeginAuthAttempt(action) {
   matchAuthDiagnostics.current = action;
   matchAuthDiagnostics.attempts[action] = {
@@ -12122,6 +12129,7 @@ async function handleMatchEmailConfirmationCallback(rawUrl) {
       $("resetForm").classList.add("hidden");
       $("newPasswordForm").classList.remove("hidden");
       show("reset", false);
+      $("reset").querySelector("h2").textContent = "Set new password";
       status("resetStatus", "Your reset link is verified. Choose a new password.");
       await window.MATCHNativeAuth.close();
       return true;
@@ -12130,7 +12138,7 @@ async function handleMatchEmailConfirmationCallback(rawUrl) {
     await window.MATCHNativeAuth.present({ mode: "profile_photos" });
     return true;
   } catch (error) {
-    const message = friendlyAuthError(error);
+    const message = matchAuthErrorDetails(error);
     await window.MATCHNativeAuth.present({ mode: "login" });
     await window.MATCHNativeAuth.setStatus({ message, error: true, loading: false });
     return true;
@@ -12165,7 +12173,7 @@ async function prepareNativeAuthListeners() {
       } catch (error) {
         matchFinishAuthAttempt("password_reset", error);
         await window.MATCHNativeAuth.setStatus({
-          message: error?.name === "MatchAuthTimeoutError" ? error.message : friendlyAuthError(error) + (error?.code ? " [" + error.code + "]" : ""),
+          message: matchAuthErrorDetails(error),
           error: true,
           loading: false
         });
@@ -12300,7 +12308,7 @@ async function prepareNativeAuthListeners() {
       const diagnostic = String(error?.message || "").replace(/[A-Za-z0-9._%+-]+\.apps\.googleusercontent\.com/g, "[CLIENT_ID_REDACTED]");
       console.error("Native Google sign-in failed:", error?.name || "Error", error?.status || "", diagnostic, "user_message=", message);
       status("authStatus", message, true);
-      await window.MATCHNativeAuth.setStatus({ message, error: true, loading: false });
+      await window.MATCHNativeAuth.setStatus({ message: message + "\\n" + matchAuthErrorDetails(error), error: true, loading: false });
     }
   });
   if (!matchFacebookCallbackListenerReady) {
@@ -12336,7 +12344,7 @@ async function prepareNativeAuthListeners() {
         await window.MATCHNativeAuth.setStatus({ message: "If the account exists, a password reset email has been sent. Check your inbox and Spam folder.", error: false, loading: false });
       } catch (error) {
         matchFinishAuthAttempt("password_reset", error);
-        await window.MATCHNativeAuth.setStatus({ message: error?.message || String(error), error: true, loading: false });
+        await window.MATCHNativeAuth.setStatus({ message: matchAuthErrorDetails(error), error: true, loading: false });
       }
       return;
     }
@@ -12353,6 +12361,7 @@ async function prepareNativeAuthListeners() {
   await window.MATCHNativeAuth.addListener("forgot", () => $("forgot")?.click());
   await window.MATCHNativeAuth.addListener("cancel", () => show("welcome"));
   matchNativeAuthListenersReady = true;
+  void matchPublishDiagnostics();
   })();
   try {
     await matchNativeAuthListenersPromise;
@@ -12894,10 +12903,11 @@ $("authForm").onsubmit = async e => {
     if (window.MATCHNativeAuth?.isAvailable?.()) {
       const nativeMessage = isRestrictedLogin
         ? "This account is restricted. Access is blocked; contact support if you need a review."
-        : (error?.name === "MatchAuthTimeoutError" ? error.message : friendlyAuthError(error) + (error?.code ? " [" + error.code + "]" : ""));
+        : matchAuthErrorDetails(error);
       await window.MATCHNativeAuth.setStatus({ message: nativeMessage, error: true, loading: false });
     }
   } finally {
+    if (matchAuthDiagnostics.current === authAction) matchFinishAuthAttempt(authAction);
     button.disabled = false;
     if (window.MATCHNativeAuth?.isAvailable?.()) {
       await window.MATCHNativeAuth.setStatus({ preserveMessage: true, loading: false });
@@ -12953,6 +12963,18 @@ matchFinishAuthAttempt("password_reset", e);
 status("resetStatus", (e?.name === "MatchAuthTimeoutError" ? e.message : friendly(e) + (e?.code ? " [" + e.code + "]" : "")), true);
 }
 };
+
+db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    $("reset").querySelector("h2").textContent = "Set new password";
+    $("resetForm").classList.add("hidden");
+    $("newPasswordForm").classList.remove("hidden");
+    $("newPassword").value = "";
+    $("confirmNewPassword").value = "";
+    show("reset", false);
+    status("resetStatus", "Your reset link is verified. Enter and confirm your new password.");
+  }
+});
 
 function kmBetween(a,b,c,d){
 const rad=x=>x*Math.PI/180;

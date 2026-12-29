@@ -354,8 +354,7 @@ public class MatchNativeAuthPlugin extends Plugin {
                     if (!explicitGoogleFallback && error instanceof NoCredentialException) {
                         try {
                             GetSignInWithGoogleOption signInOption =
-                                new GetSignInWithGoogleOption.Builder()
-                                    .setServerClientId(serverClientId)
+                                new GetSignInWithGoogleOption.Builder(serverClientId)
                                     .build();
                             GetCredentialRequest fallbackRequest =
                                 new GetCredentialRequest.Builder()

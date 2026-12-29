@@ -8813,6 +8813,7 @@ function matchBeginAuthAttempt(action) {
     errorCode: "",
     errorMessage: "",
     captchaTokenSent: false,
+    serverCaptchaRequired: null,
     headers: {},
     requests: []
   };
@@ -8840,7 +8841,7 @@ async function matchPublishDiagnostics() {
     "Supabase host: " + MATCH_SUPABASE_HOST,
     "Public key prefix (first 6): " + MATCH_SUPABASE_PUBLIC_KEY.slice(0, 6),
     "Device internet: " + (internet?.internetAvailable === true ? "validated internet available" : internet?.internetAvailable === false ? "no validated internet" : (navigator.onLine ? "browser reports online; native check unavailable" : "offline")),
-    "Server CAPTCHA requirement: not exposed by the client; token sent is shown per attempt.",
+    "Server CAPTCHA requirement is evaluated per protected request: a successful response without a token means no token was required for that attempt; a captcha_failed response means it was required.",
     "Google Web client ID: " + (googleConfig?.webClientId || MATCH_GOOGLE_WEB_CLIENT_ID),
     "Google Android client ID: " + (googleConfig?.androidClientId || MATCH_GOOGLE_ANDROID_CLIENT_ID),
     "Android signing SHA-1: " + (googleConfig?.releaseSha1 || MATCH_ANDROID_SIGNING_SHA1),
@@ -8866,6 +8867,7 @@ async function matchPublishDiagnostics() {
     lines.push("  Error message: " + (item.errorMessage || "none"));
     lines.push("  Duration: " + (item.durationMs ?? "in progress") + " ms");
     lines.push("  CAPTCHA token sent: " + (item.captchaTokenSent ? "yes" : "no"));
+    lines.push("  CAPTCHA required by server for this request: " + (item.serverCaptchaRequired === true ? "yes" : item.serverCaptchaRequired === false ? "no (accepted without token)" : "unknown"));
     lines.push("  Request headers present: " + Object.entries(item.headers || {}).filter(([,v]) => v).map(([k]) => k).join(", "));
     for (const request of (item.requests || []).slice(-4)) {
       lines.push("  Request: " + request.method + " " + request.path + " · HTTP " + (request.status ?? "none") + " · " + request.durationMs + " ms");
@@ -8911,6 +8913,8 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
   const timeoutError = new Error("Authentication request timed out after 15 seconds. Retry the request.");
   timeoutError.name = "MatchAuthTimeoutError";
   const timer = window.setTimeout(() => { timedOut = true; controller.abort(timeoutError); }, 15000);
+  const captchaRelevant = (/\/token$/.test(url.pathname) && /(grant_type=password|grant_type=id_token)/.test(url.search)) ||
+    /\/(signup|recover)$/.test(url.pathname);
   const record = {
     method: String(init.method || (input instanceof Request ? input.method : "GET")).toUpperCase(),
     path: url.pathname,
@@ -8918,6 +8922,7 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
     status: null,
     durationMs: 0,
     captchaTokenSent,
+    captchaRelevant,
     headers: headerNames,
     errorCode: "",
     errorMessage: ""
@@ -8945,6 +8950,8 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
     window.clearTimeout(timer);
     record.durationMs = Math.max(0, Math.round(performance.now() - started));
     attempt.httpStatus = record.status;
+    if (record.captchaRelevant && record.status >= 200 && record.status < 300 && !record.captchaTokenSent) attempt.serverCaptchaRequired = false;
+    if (record.captchaRelevant && /captcha/i.test(record.errorCode + " " + record.errorMessage)) attempt.serverCaptchaRequired = true;
     attempt.errorCode = record.errorCode || attempt.errorCode || "";
     attempt.errorMessage = record.errorMessage || attempt.errorMessage || "";
     attempt.requests.push(record);

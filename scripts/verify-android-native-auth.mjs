@@ -179,6 +179,8 @@ for (const marker of registrationPersistenceRequirements) {
 
 
 requireMatch(html, /global:\s*\{\s*fetch:\s*matchAuthDiagnosticFetch\s*\}/, "Supabase Auth requests are not routed through the timed diagnostic fetch wrapper.");
+requireMatch(html, /matchAuthFormReady[\s\S]*?await matchWithAuthDeadline\(matchAuthFormReady, "Native authentication form initialization"\)/, "Native submit can race the existing web form initialization.");
+requireMatch(html, /matchAuthFormReadyResolve\(\)/, "The native auth form readiness gate is never released after handler registration.");
 requireMatch(html, /controller\.abort\(timeoutError\)[\s\S]*?15000/, "Supabase Auth requests do not have a 15-second network timeout.");
 requireMatch(html, /matchWithAuthDeadline\([\s\S]*?15000/, "Post-auth profile restoration has no visible 15-second deadline.");
 requireMatch(html, /NATIVE_PASSWORD_RECOVERY_REDIRECT\s*=\s*"com\.beyondthebinary\.match:\/\/auth\/callback\?flow=recovery"/, "Native password reset does not use the recovery-specific app redirect.");

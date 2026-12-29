@@ -96,6 +96,7 @@ if (!manifest.includes('android:windowSoftInputMode="adjustResize"')) throw new 
 requireMatch(nativePlugin, /preserveMessage[\s\S]*?uiState\.setLoading\(loading\)/, "Native auth cannot release the loading state without clearing the result message.");
 requireMatch(nativePlugin, /GetCredentialCancellationException/, "Google cancellation is not classified separately.");
 requireMatch(nativePlugin, /GetCredentialProviderConfigurationException/, "Google provider configuration errors are not classified.");
+requireMatch(nativePlugin, /NoCredentialException[\s\S]*?GetSignInWithGoogleOption[\s\S]*?requestGoogleCredential\([\s\S]*?true/, "Google sign-in must fall back to the explicit account chooser when the quiet credential query returns no credentials.");
 requireMatch(nativePlugin, /No network connection/, "Google network failures do not have a clear user message.");
 requireMatch(nativePlugin, /MatchGoogleSignIn/, "Native Google failures do not emit a diagnostic logcat tag.");
 requireMatch(nativePlugin, /CLIENT_ID_REDACTED/, "Native Google diagnostic logging does not redact OAuth client identifiers.");
@@ -203,6 +204,8 @@ requireMatch(html, /matchWithAuthDeadline\(db[\s\S]*?Google profile lookup/, "Go
 requireMatch(html, /setStatus\(\{ message: "Verifying your Google account\.\.\.", error: false, loading: true \}\)/, "Google token verification does not keep the native loading state active.");
 requireMatch(html, /Password reset retry[\s\S]*?Confirmation email retry/, "Native retry operations are not protected by explicit deadlines.");
 requireMatch(html, /Email link code exchange[\s\S]*?Email link session restoration[\s\S]*?Email link user verification/, "Native recovery callbacks do not bound each session-restoration request.");
+requireMatch(html, /matchWithAuthDeadline\(\s*loginMode[\s\S]*?Email sign-in[\s\S]*?Account creation/, "Email login and account creation must each have an explicit end-to-end UI deadline.");
+requireMatch(html, /message: loginMode \? "Signing in\.\.\." : "Creating your account\.\.\."[\s\S]*?loading: true/, "Native email authentication must show a specific progress state rather than an indefinite generic wait.");
 requireMatch(html, /Password reset request[\s\S]*?Password update/, "Website password recovery operations are missing explicit deadlines.");
 requireMatch(authBridge, /visibilityTimer[\s\S]*?block: "nearest"[\s\S]*?behavior: "auto"/, "Android focused fields must scroll only when clipped, without smooth centering.");
 if (authBridge.includes('behavior: "smooth"') || authBridge.includes('block: "center"')) {

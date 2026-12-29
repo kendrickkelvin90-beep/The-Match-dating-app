@@ -94,6 +94,8 @@ Object.defineProperty(globalThis, "MATCHNativeAuth", {
       return NativeAuth.completeBoot({ ...(options || {}), timings });
     },
     setStatus: options => NativeAuth.setStatus(options || {}),
+    setDiagnostics: options => NativeAuth.setDiagnostics(options || {}),
+    getInternetStatus: () => NativeAuth.getInternetStatus(),
     close: () => NativeAuth.close(),
     openExternal: options => NativeAuth.openExternal(options || {}),
     addListener: (eventName, listener) => NativeAuth.addListener(eventName, listener),

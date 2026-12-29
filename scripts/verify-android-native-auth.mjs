@@ -62,7 +62,7 @@ requireMatch(nativeScreen, /\.imePadding\(\)/, "Native auth layout must apply IM
 requireMatch(nativeScreen, /\.verticalScroll\(rememberScrollState\(\)\)/, "Native auth form must remain vertically scrollable.");
 requireMatch(nativeScreen, /WindowInsets\.ime\.getBottom\(density\)\s*>\s*0/, "Native auth must detect the open keyboard to compact the logo.");
 requireMatch(nativeScreen, /if \(imeVisible\)[\s\S]*?Spacer\(Modifier\.height\(2\.dp\)\)[\s\S]*?Modifier\.size\(88\.dp\)/, "The large logo must collapse while the keyboard is open.");
-requireMatch(nativeScreen, /BringIntoViewRequester\(\)[\s\S]*?requester\.bringIntoView\(\)/, "Focused native text fields must automatically scroll into view.");
+requireMatch(nativeScreen, /private fun rememberMatchBringIntoViewModifier\(\): Modifier[\s\S]*?return Modifier/, "Native fields must rely on the TextField built-in focus scrolling without a duplicate bring-into-view requester.");
 const textFieldLines = nativeScreen.split("\n").filter(line => line.includes("OutlinedTextField("));
 if (textFieldLines.length === 0 || textFieldLines.some(line => !line.includes("rememberMatchBringIntoViewModifier()"))) {
   throw new Error("Every native OutlinedTextField, including sign-in, account creation, contact and profile details, must request bring-into-view on focus.");

@@ -41,20 +41,29 @@ const isAndroid = () =>
 // the visible viewport when the Android keyboard changes the available height.
 if (isAndroid()) {
   let focusedEditable = null;
+  let visibilityTimer = 0;
+  let visibilityFrame = 0;
   const keepFocusedFieldVisible = () => {
-    const field = focusedEditable;
-    if (!field?.isConnected) return;
-    requestAnimationFrame(() => {
-      if (!field.isConnected || field !== focusedEditable) return;
-      const viewport = window.visualViewport;
-      const visibleTop = viewport?.offsetTop ?? 0;
-      const visibleBottom = visibleTop + (viewport?.height ?? window.innerHeight);
-      const rect = field.getBoundingClientRect();
-      const edge = 20;
-      if (rect.top < visibleTop + edge || rect.bottom > visibleBottom - edge) {
-        field.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
-      }
-    });
+    if (visibilityTimer) window.clearTimeout(visibilityTimer);
+    visibilityTimer = window.setTimeout(() => {
+      visibilityTimer = 0;
+      if (visibilityFrame) cancelAnimationFrame(visibilityFrame);
+      visibilityFrame = requestAnimationFrame(() => {
+        visibilityFrame = 0;
+        const field = focusedEditable;
+        if (!field?.isConnected || !field.matches(":focus")) return;
+        const viewport = window.visualViewport;
+        const visibleTop = viewport?.offsetTop ?? 0;
+        const visibleBottom = visibleTop + (viewport?.height ?? window.innerHeight);
+        const rect = field.getBoundingClientRect();
+        const edge = 12;
+        // Scroll only when the field is actually clipped. "nearest" + instant
+        // movement avoids repeated smooth-centering while Android animates IME insets.
+        if (rect.top < visibleTop + edge || rect.bottom > visibleBottom - edge) {
+          field.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+        }
+      });
+    }, 90);
   };
 
   document.addEventListener("focusin", event => {
@@ -62,19 +71,22 @@ if (isAndroid()) {
     if (!(target instanceof HTMLElement) ||
         !target.matches('input:not([type="hidden"]), textarea, select, [contenteditable="true"]')) return;
     focusedEditable = target;
-    // The first pass catches focus; later passes catch the completed IME resize
-    // and keyboard animation on slower Android devices.
-    window.setTimeout(keepFocusedFieldVisible, 120);
-    window.setTimeout(keepFocusedFieldVisible, 360);
-    window.setTimeout(keepFocusedFieldVisible, 700);
+    keepFocusedFieldVisible();
   }, true);
 
   document.addEventListener("focusout", event => {
-    if (event.target === focusedEditable) focusedEditable = null;
+    if (event.target === focusedEditable) {
+      focusedEditable = null;
+      if (visibilityTimer) window.clearTimeout(visibilityTimer);
+      if (visibilityFrame) cancelAnimationFrame(visibilityFrame);
+      visibilityTimer = 0;
+      visibilityFrame = 0;
+    }
   }, true);
 
+  // Keyboard resizing is the only viewport event that should trigger a second
+  // visibility check. Do not react to viewport scrolls caused by our own scroll.
   window.visualViewport?.addEventListener("resize", keepFocusedFieldVisible);
-  window.visualViewport?.addEventListener("scroll", keepFocusedFieldVisible);
 }
 
 Object.defineProperty(globalThis, "MATCHNativeAuth", {

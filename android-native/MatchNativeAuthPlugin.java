@@ -5,6 +5,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.WebView;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import androidx.compose.ui.platform.ComposeView;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
@@ -31,6 +34,8 @@ public class MatchNativeAuthPlugin extends Plugin {
     private MatchNativeAuthState uiState;
     private boolean nativeBootCompleted = false;
     private int previousSoftInputMode = -1;
+    private Bundle lastAuthPayload;
+    private boolean lastGoogleFlow = false;
 
     @Override
     public void load() {
@@ -140,11 +145,31 @@ public class MatchNativeAuthPlugin extends Plugin {
         overlay = new ComposeView(getContext());
         MatchNativeAuthCallbacks callbacks = new MatchNativeAuthCallbacks() {
             @Override public void onSubmit(Bundle payload) {
+                lastAuthPayload = new Bundle(payload);
+                lastGoogleFlow = false;
                 notifyListeners("submit", bundleToJson(payload));
             }
-            @Override public void onGoogle() { startGoogleCredentialFlow(); }
+            @Override public void onGoogle() { lastGoogleFlow = true; startGoogleCredentialFlow(); }
             @Override public void onFacebook() { notifyListeners("facebook", new JSObject()); }
             @Override public void onForgot() { notifyListeners("forgot", new JSObject()); }
+            @Override public void onDiagnostics() {
+                if (uiState != null) {
+                    uiState.setMode("diagnostics");
+                    uiState.setStatus("");
+                    uiState.setError(false);
+                    uiState.setLoading(false);
+                }
+                notifyListeners("diagnostics", new JSObject());
+            }
+            @Override public void onRetry() {
+                if (lastGoogleFlow) {
+                    startGoogleCredentialFlow();
+                } else if (lastAuthPayload != null) {
+                    notifyListeners("retry", bundleToJson(lastAuthPayload));
+                } else {
+                    showGoogleError("There is no previous request to retry. Please start again.");
+                }
+            }
             @Override public void onCancel() {
                 if (uiState != null) {
                     uiState.setStatus("");
@@ -195,6 +220,30 @@ public class MatchNativeAuthPlugin extends Plugin {
             }
             call.resolve();
         });
+    }
+
+    @PluginMethod
+    public void setDiagnostics(PluginCall call) {
+        String details = call.getString("details", "No diagnostic details are available yet.");
+        getActivity().runOnUiThread(() -> {
+            if (uiState != null) uiState.setDiagnostics(details);
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void getInternetStatus(PluginCall call) {
+        boolean available = false;
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getContext().getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            Network network = manager == null ? null : manager.getActiveNetwork();
+            NetworkCapabilities capabilities = network == null || manager == null ? null : manager.getNetworkCapabilities(network);
+            available = capabilities != null && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Exception ignored) { }
+        JSObject result = new JSObject();
+        result.put("internetAvailable", available);
+        call.resolve(result);
     }
 
     @PluginMethod
@@ -254,9 +303,21 @@ public class MatchNativeAuthPlugin extends Plugin {
             GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(googleOption).build();
             CredentialManager manager = CredentialManager.create(getContext());
             Executor executor = getActivity().getMainExecutor();
+            final boolean[] completed = { false };
+            final android.os.Handler timeoutHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+            final Runnable timeout = () -> {
+                if (!completed[0]) {
+                    completed[0] = true;
+                    showGoogleError("Credential Manager timed out after 15 seconds. Check your connection and retry.");
+                }
+            };
+            timeoutHandler.postDelayed(timeout, 15000);
             manager.getCredentialAsync(getActivity(), request, null, executor,
                 new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                     @Override public void onResult(GetCredentialResponse response) {
+                        if (completed[0]) return;
+                        completed[0] = true;
+                        timeoutHandler.removeCallbacks(timeout);
                         Credential credential = response.getCredential();
                         if (credential instanceof CustomCredential &&
                             GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
@@ -280,14 +341,19 @@ public class MatchNativeAuthPlugin extends Plugin {
                         }
                     }
                     @Override public void onError(GetCredentialException error) {
+                        if (completed[0]) return;
+                        completed[0] = true;
+                        timeoutHandler.removeCallbacks(timeout);
                         logGoogleFailure("Credential Manager failed", error);
-                        String message = googleCredentialErrorMessage(error);
+                        String detail = error.getMessage() == null ? "" : error.getMessage();
+                        detail = detail.replaceAll("(?i)eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+", "[TOKEN_REDACTED]");
+                        String message = googleCredentialErrorMessage(error) + "\n" + error.getClass().getSimpleName() + (detail.isEmpty() ? "" : ": " + detail);
                         showGoogleError(message);
                     }
                 });
         } catch (Exception error) {
             logGoogleFailure("Could not start Credential Manager", error);
-            showGoogleError(googleCredentialErrorMessage(error));
+            showGoogleError(googleCredentialErrorMessage(error) + "\n" + error.getClass().getSimpleName() + ": " + (error.getMessage() == null ? "No additional message" : error.getMessage()));
         }
     }
 

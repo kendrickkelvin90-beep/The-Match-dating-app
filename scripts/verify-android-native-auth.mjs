@@ -187,6 +187,7 @@ requireMatch(html, /NATIVE_PASSWORD_RECOVERY_REDIRECT\s*=\s*"com\.beyondthebinar
 requireMatch(html, /confirmNewPassword/, "Password reset does not require confirmation of the new password.");
 requireMatch(html, /event === "PASSWORD_RECOVERY"/, "The website recovery event does not open the set-new-password form.");
 requireMatch(html, /matchAuthErrorDetails\(error\)/, "Native auth failures do not display the underlying error detail.");
+requireMatch(html, /captchaRelevant[\s\S]*?serverCaptchaRequired[\s\S]*?accepted without token/, "Diagnostics must distinguish CAPTCHA token supplied from whether Supabase required it for the observed request.");
 requireMatch(nativeScreen, /combinedClickable\([\s\S]*?onLongClick = \{ callbacks\.onDiagnostics\(\) \}/, "The native logo does not open Diagnostics on long press.");
 requireMatch(nativeScreen, /"diagnostics" -> \{[\s\S]*?state\.diagnostics[\s\S]*?PrimaryAction\("Copy details"/, "The native Diagnostics panel or Copy details action is missing.");
 requireMatch(nativeScreen, /PrimaryAction\("Retry"[\s\S]*?callbacks\.onRetry\(\)/, "Native auth errors do not expose a Retry action.");

@@ -16,9 +16,11 @@ import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.NoCredentialException;
 import androidx.credentials.exceptions.GetCredentialProviderConfigurationException;
 import androidx.credentials.CredentialManagerCallback;
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -304,7 +306,9 @@ public class MatchNativeAuthPlugin extends Plugin {
                 .setServerClientId(serverClientId)
                 .setAutoSelectEnabled(false)
                 .build();
-            GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(googleOption).build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(googleOption)
+                .build();
             CredentialManager manager = CredentialManager.create(getContext());
             Executor executor = getActivity().getMainExecutor();
             final boolean[] completed = { false };
@@ -312,52 +316,102 @@ public class MatchNativeAuthPlugin extends Plugin {
             final Runnable timeout = () -> {
                 if (!completed[0]) {
                     completed[0] = true;
-                    showGoogleError("Credential Manager timed out after 15 seconds. Check your connection and retry.");
+                    showGoogleError("Google sign-in timed out after 15 seconds. Check your connection and retry.");
                 }
             };
             timeoutHandler.postDelayed(timeout, 15000);
-            manager.getCredentialAsync(getActivity(), request, null, executor,
-                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
-                    @Override public void onResult(GetCredentialResponse response) {
-                        if (completed[0]) return;
-                        completed[0] = true;
-                        timeoutHandler.removeCallbacks(timeout);
-                        Credential credential = response.getCredential();
-                        if (credential instanceof CustomCredential &&
-                            GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
-                            try {
-                                GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(
-                                    ((CustomCredential) credential).getData());
-                                JSObject token = new JSObject();
-                                token.put("idToken", google.getIdToken());
-                                notifyListeners("googleToken", token);
-                                if (uiState != null) {
-                                    uiState.setLoading(false);
-                                    uiState.setStatus("Verifying your Google account…");
-                                }
-                            } catch (Exception error) {
-                                logGoogleFailure("Credential parsing failed", error);
-                                showGoogleError("Google returned an invalid sign-in credential. Please try again.");
-                            }
-                        } else {
-                            Log.e("MatchGoogleSignIn", "Credential Manager returned an unsupported credential type.");
-                            showGoogleError("Google returned an unsupported sign-in credential. Please try again.");
-                        }
-                    }
-                    @Override public void onError(GetCredentialException error) {
-                        if (completed[0]) return;
-                        completed[0] = true;
-                        timeoutHandler.removeCallbacks(timeout);
-                        logGoogleFailure("Credential Manager failed", error);
-                        String detail = error.getMessage() == null ? "" : error.getMessage();
-                        detail = detail.replaceAll("(?i)eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+", "[TOKEN_REDACTED]");
-                        String message = googleCredentialErrorMessage(error) + "\n" + error.getClass().getSimpleName() + (detail.isEmpty() ? "" : ": " + detail);
-                        showGoogleError(message);
-                    }
-                });
+            requestGoogleCredential(manager, request, serverClientId, false, completed, timeoutHandler, timeout, executor);
         } catch (Exception error) {
             logGoogleFailure("Could not start Credential Manager", error);
-            showGoogleError(googleCredentialErrorMessage(error) + "\n" + error.getClass().getSimpleName() + ": " + (error.getMessage() == null ? "No additional message" : error.getMessage()));
+            showGoogleError(googleCredentialErrorMessage(error) + "\\n" + error.getClass().getSimpleName() + ": " + (error.getMessage() == null ? "No additional message" : error.getMessage()));
+        }
+    }
+
+    // GetGoogleIdOption is the quiet sign-in path. When it reports no available
+    // credential, explicitly invoke Google's sign-in option so the account chooser
+    // can be shown instead of failing with "No credentials available".
+    private void requestGoogleCredential(
+        CredentialManager manager,
+        GetCredentialRequest request,
+        String serverClientId,
+        boolean explicitGoogleFallback,
+        boolean[] completed,
+        android.os.Handler timeoutHandler,
+        Runnable timeout,
+        Executor executor
+    ) {
+        manager.getCredentialAsync(getActivity(), request, null, executor,
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override public void onResult(GetCredentialResponse response) {
+                    if (completed[0]) return;
+                    completed[0] = true;
+                    timeoutHandler.removeCallbacks(timeout);
+                    handleGoogleCredentialResponse(response);
+                }
+
+                @Override public void onError(GetCredentialException error) {
+                    if (completed[0]) return;
+                    if (!explicitGoogleFallback && error instanceof NoCredentialException) {
+                        try {
+                            GetSignInWithGoogleOption signInOption =
+                                new GetSignInWithGoogleOption.Builder()
+                                    .setServerClientId(serverClientId)
+                                    .build();
+                            GetCredentialRequest fallbackRequest =
+                                new GetCredentialRequest.Builder()
+                                    .addCredentialOption(signInOption)
+                                    .build();
+                            requestGoogleCredential(
+                                manager, fallbackRequest, serverClientId, true,
+                                completed, timeoutHandler, timeout, executor
+                            );
+                            return;
+                        } catch (Exception fallbackError) {
+                            completed[0] = true;
+                            timeoutHandler.removeCallbacks(timeout);
+                            logGoogleFailure("Explicit Google account chooser could not start", fallbackError);
+                            showGoogleError("Google account selection could not be opened. " +
+                                fallbackError.getClass().getSimpleName() + ": " +
+                                (fallbackError.getMessage() == null ? "No additional message" : fallbackError.getMessage()));
+                            return;
+                        }
+                    }
+                    completed[0] = true;
+                    timeoutHandler.removeCallbacks(timeout);
+                    logGoogleFailure(
+                        explicitGoogleFallback ? "Explicit Google sign-in failed" : "Credential Manager failed",
+                        error
+                    );
+                    String detail = error.getMessage() == null ? "" : error.getMessage();
+                    detail = detail.replaceAll("(?i)eyJ[A-Za-z0-9_-]+\\\\.[A-Za-z0-9_-]+\\\\.[A-Za-z0-9_-]+", "[TOKEN_REDACTED]");
+                    String message = googleCredentialErrorMessage(error) + "\\n" +
+                        error.getClass().getSimpleName() + (detail.isEmpty() ? "" : ": " + detail);
+                    showGoogleError(message);
+                }
+            });
+    }
+
+    private void handleGoogleCredentialResponse(GetCredentialResponse response) {
+        Credential credential = response.getCredential();
+        if (credential instanceof CustomCredential &&
+            GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+            try {
+                GoogleIdTokenCredential google = GoogleIdTokenCredential.createFrom(
+                    ((CustomCredential) credential).getData());
+                JSObject token = new JSObject();
+                token.put("idToken", google.getIdToken());
+                notifyListeners("googleToken", token);
+                if (uiState != null) {
+                    uiState.setLoading(false);
+                    uiState.setStatus("Verifying your Google account…");
+                }
+            } catch (Exception error) {
+                logGoogleFailure("Credential parsing failed", error);
+                showGoogleError("Google returned an invalid sign-in credential. Please try again.");
+            }
+        } else {
+            Log.e("MatchGoogleSignIn", "Credential Manager returned an unsupported credential type.");
+            showGoogleError("Google returned an unsupported sign-in credential. Please try again.");
         }
     }
 
@@ -366,7 +420,7 @@ public class MatchNativeAuthPlugin extends Plugin {
         if (error instanceof java.io.IOException || (error.getCause() instanceof java.io.IOException) || error.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT).contains("network") || detail.contains("network") || detail.contains("timeout") || detail.contains("unable to resolve host")) {
             return "No network connection. Check your internet and try Google sign-in again.";
         }
-        if (error instanceof GetCredentialProviderConfigurationException || detail.contains("developer error") || detail.contains("server client") || detail.contains("client id") || detail.contains("configuration") || detail.contains("audience")) {
+        if (error instanceof NoCredentialException || detail.contains("no credentials available") || detail.contains("no credential available")) {\n            return "No Google account is available to sign in on this device. Add a Google account in Android Settings, then try again.";\n        }\n        if (error instanceof GetCredentialProviderConfigurationException || detail.contains("developer error") || detail.contains("server client") || detail.contains("client id") || detail.contains("configuration") || detail.contains("audience")) {
             return "Google sign-in is not configured correctly. Please try again later.";
         }
         if (error instanceof GetCredentialCancellationException) {

@@ -323,7 +323,7 @@ public class MatchNativeAuthPlugin extends Plugin {
             requestGoogleCredential(manager, request, serverClientId, false, completed, timeoutHandler, timeout, executor);
         } catch (Exception error) {
             logGoogleFailure("Could not start Credential Manager", error);
-            showGoogleError(googleCredentialErrorMessage(error) + "\\n" + error.getClass().getSimpleName() + ": " + (error.getMessage() == null ? "No additional message" : error.getMessage()));
+            showGoogleError(googleCredentialErrorMessage(error) + "\n" + error.getClass().getSimpleName() + ": " + (error.getMessage() == null ? "No additional message" : error.getMessage()));
         }
     }
 
@@ -384,7 +384,7 @@ public class MatchNativeAuthPlugin extends Plugin {
                     );
                     String detail = error.getMessage() == null ? "" : error.getMessage();
                     detail = detail.replaceAll("(?i)eyJ[A-Za-z0-9_-]+\\\\.[A-Za-z0-9_-]+\\\\.[A-Za-z0-9_-]+", "[TOKEN_REDACTED]");
-                    String message = googleCredentialErrorMessage(error) + "\\n" +
+                    String message = googleCredentialErrorMessage(error) + "\n" +
                         error.getClass().getSimpleName() + (detail.isEmpty() ? "" : ": " + detail);
                     showGoogleError(message);
                 }

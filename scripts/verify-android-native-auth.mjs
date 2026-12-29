@@ -198,5 +198,15 @@ requireMatch(nativePlugin, /NET_CAPABILITY_VALIDATED/, "Diagnostics do not check
 requireMatch(nativePlugin, /notifyListeners\("googleCredentialError"/, "Credential Manager failures are not forwarded into the native diagnostics history.");
 requireMatch(html, /addListener\("googleCredentialError"[\s\S]*?matchFinishAuthAttempt\("google_sign_in", error\)/, "Credential Manager exceptions are not recorded with a timed Google sign-in attempt.");
 requireMatch(authBridge, /setDiagnostics:[\s\S]*?getInternetStatus:/, "The JavaScript bridge does not expose the diagnostics and network status methods.");
+requireMatch(html, /matchWithAuthDeadline\(db\.auth\.signInWithIdToken\([\s\S]*?Google token exchange/, "Google token exchange is missing its explicit 15-second UI deadline.");
+requireMatch(html, /matchWithAuthDeadline\(db[\s\S]*?Google profile lookup/, "Google profile lookup can leave verification pending indefinitely.");
+requireMatch(html, /setStatus\(\{ message: "Verifying your Google account\.\.\.", error: false, loading: true \}\)/, "Google token verification does not keep the native loading state active.");
+requireMatch(html, /Password reset retry[\s\S]*?Confirmation email retry/, "Native retry operations are not protected by explicit deadlines.");
+requireMatch(html, /Email link code exchange[\s\S]*?Email link session restoration[\s\S]*?Email link user verification/, "Native recovery callbacks do not bound each session-restoration request.");
+requireMatch(html, /Password reset request[\s\S]*?Password update/, "Website password recovery operations are missing explicit deadlines.");
+requireMatch(authBridge, /visibilityTimer[\s\S]*?block: "nearest"[\s\S]*?behavior: "auto"/, "Android focused fields must scroll only when clipped, without smooth centering.");
+if (authBridge.includes('behavior: "smooth"') || authBridge.includes('block: "center"')) {
+  throw new Error("Android keyboard handling still uses repeated smooth-centering that can make fields jump.");
+}
 
 console.log("Native auth and launch checks passed: encrypted sessions, splash-gated route decision, hidden preloaded WebView, native signed-out Welcome, signed-in route reveal, moderation, onboarding resume, and Gradle configuration.");

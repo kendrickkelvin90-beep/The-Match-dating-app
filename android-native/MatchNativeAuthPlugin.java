@@ -150,11 +150,11 @@ public class MatchNativeAuthPlugin extends Plugin {
             @Override public void onSubmit(Bundle payload) {
                 lastAuthPayload = new Bundle(payload);
                 lastGoogleFlow = false;
-                notifyListeners("submit", bundleToJson(payload));
+                notifyListeners("submit", bundleToJson(payload), true);
             }
             @Override public void onGoogle() { lastGoogleFlow = true; startGoogleCredentialFlow(); }
-            @Override public void onFacebook() { notifyListeners("facebook", new JSObject()); }
-            @Override public void onForgot() { notifyListeners("forgot", new JSObject()); }
+            @Override public void onFacebook() { notifyListeners("facebook", new JSObject(), true); }
+            @Override public void onForgot() { notifyListeners("forgot", new JSObject(), true); }
             @Override public void onDiagnostics() {
                 if ((getContext().getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
                 if (uiState != null) {
@@ -181,7 +181,7 @@ public class MatchNativeAuthPlugin extends Plugin {
                     uiState.setLoading(false);
                     uiState.setMode("welcome");
                 }
-                notifyListeners("cancel", new JSObject());
+                notifyListeners("cancel", new JSObject(), true);
             }
         };
         MatchNativeAuthComposeHost.attach(overlay, uiState, callbacks);
@@ -399,7 +399,7 @@ public class MatchNativeAuthPlugin extends Plugin {
                     ((CustomCredential) credential).getData());
                 JSObject token = new JSObject();
                 token.put("idToken", google.getIdToken());
-                notifyListeners("googleToken", token);
+                notifyListeners("googleToken", token, true);
                 if (uiState != null) {
                     uiState.setLoading(false);
                     uiState.setStatus("Verifying your Google account…");
@@ -451,6 +451,6 @@ public class MatchNativeAuthPlugin extends Plugin {
         diagnostic.put("errorCode", "credential_manager_error");
         diagnostic.put("message", message);
         diagnostic.put("durationMs", Math.max(0L, android.os.SystemClock.elapsedRealtime() - googleFlowStartedAtMs));
-        notifyListeners("googleCredentialError", diagnostic);
+        notifyListeners("googleCredentialError", diagnostic, true);
     }
 }

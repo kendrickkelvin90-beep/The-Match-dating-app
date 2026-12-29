@@ -8787,7 +8787,7 @@ function matchWithAuthDeadline(promise, stage) {
 }
 function matchAuthErrorDetails(error) {
   const message = String(error?.message || error || "Unknown authentication error")
-    .replace(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g, "[TOKEN_REDACTED]");
+    .replace(/eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+/g, "[TOKEN_REDACTED]");
   const code = error?.code || error?.error_code || error?.name || "Error";
   const statusCode = error?.status || error?.statusCode;
   return String(code) + (statusCode ? " · HTTP " + statusCode : "") + ": " + message;
@@ -8881,8 +8881,12 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
   const headerNames = {};
   for (const name of ["apikey", "authorization", "content-type", "x-client-info"]) headerNames[name] = requestHeaders.has(name);
   let captchaTokenSent = false;
+  let requestBodyText = typeof init.body === "string" ? init.body : "";
+  if (!requestBodyText && input instanceof Request) {
+    requestBodyText = await input.clone().text().catch(() => "");
+  }
   try {
-    const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
+    const body = requestBodyText ? JSON.parse(requestBodyText) : null;
     captchaTokenSent = Boolean(body?.captcha_token || body?.gotrue_meta_security?.captcha_token);
   } catch (_) { }
   const controller = new AbortController();
@@ -12308,7 +12312,7 @@ async function prepareNativeAuthListeners() {
       const diagnostic = String(error?.message || "").replace(/[A-Za-z0-9._%+-]+\.apps\.googleusercontent\.com/g, "[CLIENT_ID_REDACTED]");
       console.error("Native Google sign-in failed:", error?.name || "Error", error?.status || "", diagnostic, "user_message=", message);
       status("authStatus", message, true);
-      await window.MATCHNativeAuth.setStatus({ message: message + "\\n" + matchAuthErrorDetails(error), error: true, loading: false });
+      await window.MATCHNativeAuth.setStatus({ message: message + "\n" + matchAuthErrorDetails(error), error: true, loading: false });
     }
   });
   if (!matchFacebookCallbackListenerReady) {

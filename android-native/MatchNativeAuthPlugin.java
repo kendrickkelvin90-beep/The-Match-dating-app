@@ -153,6 +153,7 @@ public class MatchNativeAuthPlugin extends Plugin {
             @Override public void onFacebook() { notifyListeners("facebook", new JSObject()); }
             @Override public void onForgot() { notifyListeners("forgot", new JSObject()); }
             @Override public void onDiagnostics() {
+                if (!BuildConfig.DEBUG) return;
                 if (uiState != null) {
                     uiState.setMode("diagnostics");
                     uiState.setStatus("");

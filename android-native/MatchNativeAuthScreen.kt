@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -61,6 +62,7 @@ class MatchNativeAuthState {
     var isError by mutableStateOf(false)
     var loading by mutableStateOf(false)
     var email by mutableStateOf("")
+    var diagnostics by mutableStateOf("No authentication attempts recorded.")
 }
 
 interface MatchNativeAuthCallbacks {
@@ -69,6 +71,8 @@ interface MatchNativeAuthCallbacks {
     fun onFacebook()
     fun onForgot()
     fun onCancel()
+    fun onDiagnostics()
+    fun onRetry()
 }
 
 private val MatchGold = Color(0xFFD8B56A)
@@ -77,6 +81,7 @@ private val MatchCream = Color(0xFFF7F3E9)
 private val MatchDeepTeal = Color(0xFF123C3B)
 private val MatchInk = Color(0xFF09090B)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAuthCallbacks) {
     val context = LocalContext.current
@@ -112,6 +117,7 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         "google_setup" -> "signup_age"
                         "profile_photos" -> "profile_photos"
                         "email_confirmation" -> "email_confirmation"
+                        "diagnostics" -> "diagnostics"
                         else -> "welcome"
                     }
                 )
@@ -255,7 +261,10 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                     Image(
                         painter = painterResource(R.drawable.match_auth_logo),
                         contentDescription = "The Match logo",
-                        modifier = Modifier.size(88.dp)
+                        modifier = Modifier.size(88.dp).combinedClickable(
+                            onClick = {},
+                            onLongClick = { callbacks.onDiagnostics() }
+                        )
                     )
                     Spacer(Modifier.height(16.dp))
                 }
@@ -305,6 +314,18 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                 }
 
                 when (page) {
+                    "diagnostics" -> {
+                        ScreenTitle("Diagnostics", "Preview build · Recent authentication request details")
+                        Text(state.diagnostics, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(14.dp))
+                        PrimaryAction("Copy details", onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("The Match diagnostics", state.diagnostics))
+                            state.status = "Diagnostics copied."
+                            state.isError = false
+                        })
+                        SecondaryAction("Back", onClick = { page = "welcome"; state.status = ""; state.isError = false })
+                    }
                     "welcome" -> {
                         Text("One world. Every connection.", modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(10.dp))
@@ -648,6 +669,16 @@ fun MatchNativeAuthScreen(state: MatchNativeAuthState, callbacks: MatchNativeAut
                         color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    if (state.isError && page != "diagnostics") {
+                        Spacer(Modifier.height(8.dp))
+                        PrimaryAction("Retry", enabled = !state.loading, onClick = { callbacks.onRetry() })
+                        SecondaryAction("Copy details", onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("The Match auth error", state.status))
+                            state.status = "Error details copied."
+                            state.isError = false
+                        })
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 if (page != "welcome") {

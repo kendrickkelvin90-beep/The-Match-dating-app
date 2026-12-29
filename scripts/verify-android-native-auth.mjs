@@ -23,6 +23,8 @@ const adaptiveSplash = read("android/app/src/main/res/mipmap-anydpi-v26/match_sp
 const activity = read("android/app/src/main/java/com/beyondthebinary/match/MainActivity.java");
 
 requireMatch(html, /storage:\s*matchAuthStorage/, "Supabase is not configured to use the Android secure storage adapter.");
+requireMatch(html, /function matchAuthDiagnosticFetch\(input, init = \{\}\)[\s\S]*?return window\.fetch\(input, \{ \.\.\.init, signal: controller\.signal \}\)\.then/, "Android auth diagnostics must dispatch the Supabase fetch immediately without awaiting a cloned Request body.");
+if (html.includes("input.clone().text()") || html.includes("await input.clone().text()")) throw new Error("Android auth diagnostics must not consume or await a cloned Request body before dispatch.");
 requireMatch(html, /persistSession:\s*true/, "Supabase session persistence is disabled.");
 requireMatch(secureBridge, /registerPlugin\(["']MatchSecureStorage["']\)/, "Android Keystore storage plugin is not registered.");
 requireMatch(secureBridge, /plugin\.set\(\{\s*key:\s*storageKey,\s*value:\s*legacyValue\s*\}\)/, "Legacy WebView sessions are not migrated into encrypted storage.");

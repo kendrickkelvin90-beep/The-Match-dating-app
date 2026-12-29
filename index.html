@@ -12325,7 +12325,19 @@ async function prepareNativeAuthListeners() {
       console.error("Native Google sign-in failed:", error?.name || "Error", error?.status || "", diagnostic, "user_message=", message);
       status("authStatus", message, true);
       await window.MATCHNativeAuth.setStatus({ message: message + "\n" + matchAuthErrorDetails(error), error: true, loading: false });
+    } finally {
+      if (matchAuthDiagnostics.current === "google_sign_in") matchFinishAuthAttempt("google_sign_in");
     }
+  });
+  await window.MATCHNativeAuth.addListener("googleCredentialError", payload => {
+    matchBeginAuthAttempt("google_sign_in");
+    const duration = Math.max(0, Number(payload?.durationMs) || 0);
+    const item = matchAuthDiagnostics.attempts.google_sign_in;
+    item.startedAt = new Date(Date.now() - duration).toISOString();
+    item._startedPerf = performance.now() - duration;
+    const error = new Error(String(payload?.message || "Credential Manager failed without a message."));
+    error.name = String(payload?.errorCode || "credential_manager_error");
+    matchFinishAuthAttempt("google_sign_in", error);
   });
   if (!matchFacebookCallbackListenerReady) {
     matchFacebookCallbackListenerReady = true;

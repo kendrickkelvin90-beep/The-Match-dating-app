@@ -8765,6 +8765,15 @@ const MATCH_SUPABASE_HOST = new URL(MATCH_SUPABASE_URL).host;
 const MATCH_GOOGLE_WEB_CLIENT_ID = "603874286380-om6ji28u2m8ua4cmf0ufroqb4gmgc2n6.apps.googleusercontent.com";
 const MATCH_GOOGLE_ANDROID_CLIENT_ID = "603874286380-5kgv180itb2m6q224ki2d28a3fdrtpag.apps.googleusercontent.com";
 const MATCH_ANDROID_SIGNING_SHA1 = "E7:05:F6:E7:F6:88:19:2B:E2:CA:53:DC:16:96:61:07:D8:60:83:D3";
+let matchGoogleDiagnosticsPromise = null;
+async function matchGetGoogleDiagnostics() {
+  if (!matchGoogleDiagnosticsPromise) {
+    matchGoogleDiagnosticsPromise = window.fetch("google-oauth-diagnostics.json")
+      .then(response => response.ok ? response.json() : null)
+      .catch(() => null);
+  }
+  return matchGoogleDiagnosticsPromise;
+}
 const matchAuthDiagnostics = {
   current: null,
   attempts: {
@@ -8825,15 +8834,17 @@ function matchFinishAuthAttempt(action, error = null) {
 async function matchPublishDiagnostics() {
   if (!window.MATCHNativeAuth?.isAvailable?.()) return;
   const internet = await window.MATCHNativeAuth.getInternetStatus?.().catch(() => null);
+  const googleConfig = await matchGetGoogleDiagnostics();
   const lines = [
     "The Match · Preview diagnostics",
     "Supabase host: " + MATCH_SUPABASE_HOST,
     "Public key prefix (first 6): " + MATCH_SUPABASE_PUBLIC_KEY.slice(0, 6),
     "Device internet: " + (internet?.internetAvailable === true ? "validated internet available" : internet?.internetAvailable === false ? "no validated internet" : (navigator.onLine ? "browser reports online; native check unavailable" : "offline")),
     "Server CAPTCHA requirement: not exposed by the client; token sent is shown per attempt.",
-    "Google Web client ID: " + MATCH_GOOGLE_WEB_CLIENT_ID,
-    "Google Android client ID: " + MATCH_GOOGLE_ANDROID_CLIENT_ID,
-    "Android signing SHA-1: " + MATCH_ANDROID_SIGNING_SHA1,
+    "Google Web client ID: " + (googleConfig?.webClientId || MATCH_GOOGLE_WEB_CLIENT_ID),
+    "Google Android client ID: " + (googleConfig?.androidClientId || MATCH_GOOGLE_ANDROID_CLIENT_ID),
+    "Android signing SHA-1: " + (googleConfig?.releaseSha1 || MATCH_ANDROID_SIGNING_SHA1),
+    "Supabase Google provider setting: not readable from the device; latest observed id_token response must be checked in Auth logs.",
     ""
   ];
   for (const [key, label] of [
@@ -8872,7 +8883,7 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
     /\/signup/.test(url.pathname) ? "sign_up" :
     /\/recover/.test(url.pathname) ? "password_reset" :
     /grant_type=id_token/.test(url.search) ? "google_sign_in" : "login"
-  );
+  ));
   if (!matchAuthDiagnostics.attempts[action]) matchBeginAuthAttempt(action);
   const attempt = matchAuthDiagnostics.attempts[action];
   const started = performance.now();

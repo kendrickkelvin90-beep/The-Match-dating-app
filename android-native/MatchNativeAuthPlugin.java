@@ -293,7 +293,8 @@ public class MatchNativeAuthPlugin extends Plugin {
     private void startGoogleCredentialFlow() {
         googleFlowStartedAtMs = android.os.SystemClock.elapsedRealtime();
         if (uiState != null) {
-            uiState.setStatus("");
+            uiState.setStatus("Verifying your Google account...");
+            uiState.setError(false);
             uiState.setLoading(true);
         }
         try {

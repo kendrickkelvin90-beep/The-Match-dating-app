@@ -171,7 +171,13 @@ jobs:
             '</resources>',
             ''
           ].join('\n'));
-          console.log('Firebase project, Android package and Google web OAuth client ID verified.');
+          fs.mkdirSync('www', { recursive: true });
+          fs.writeFileSync('www/google-oauth-diagnostics.json', JSON.stringify({
+            webClientId,
+            androidClientId: matchingAndroidClient.client_id,
+            releaseSha1
+          }));
+          console.log('Firebase project, Android package, Web OAuth client and SHA-1-matched Android OAuth client verified.');
           NODE
 
       - name: Upload Google OAuth diagnostic IDs (no secrets)
@@ -254,8 +260,7 @@ jobs:
           rm -f android/app/google-services.json android/app/match-release.keystore
 
   emulator:
-    if: false # User requested APK build verification without launching an emulator.
-    name: Non-blocking Android emulator UI test
+    name: Non-blocking Android emulator UI test (keyboard and screenshots explicitly requested)
     needs: build
     continue-on-error: true
     runs-on: ubuntu-24.04

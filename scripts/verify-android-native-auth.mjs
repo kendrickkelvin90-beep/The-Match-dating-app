@@ -177,4 +177,20 @@ for (const marker of registrationPersistenceRequirements) {
   if (!html.includes(marker)) throw new Error("Native registration persistence is missing required mapping: " + marker);
 }
 
+
+requireMatch(html, /global:\s*\{\s*fetch:\s*matchAuthDiagnosticFetch\s*\}/, "Supabase Auth requests are not routed through the timed diagnostic fetch wrapper.");
+requireMatch(html, /controller\.abort\(timeoutError\)[\s\S]*?15000/, "Supabase Auth requests do not have a 15-second network timeout.");
+requireMatch(html, /matchWithAuthDeadline\([\s\S]*?15000/, "Post-auth profile restoration has no visible 15-second deadline.");
+requireMatch(html, /NATIVE_PASSWORD_RECOVERY_REDIRECT\s*=\s*"com\.beyondthebinary\.match:\/\/auth\/callback\?flow=recovery"/, "Native password reset does not use the recovery-specific app redirect.");
+requireMatch(html, /confirmNewPassword/, "Password reset does not require confirmation of the new password.");
+requireMatch(html, /event === "PASSWORD_RECOVERY"/, "The website recovery event does not open the set-new-password form.");
+requireMatch(html, /matchAuthErrorDetails\(error\)/, "Native auth failures do not display the underlying error detail.");
+requireMatch(nativeScreen, /combinedClickable\([\s\S]*?onLongClick = \{ callbacks\.onDiagnostics\(\) \}/, "The native logo does not open Diagnostics on long press.");
+requireMatch(nativeScreen, /"diagnostics" -> \{[\s\S]*?state\.diagnostics[\s\S]*?PrimaryAction\("Copy details"/, "The native Diagnostics panel or Copy details action is missing.");
+requireMatch(nativeScreen, /PrimaryAction\("Retry"[\s\S]*?callbacks\.onRetry\(\)/, "Native auth errors do not expose a Retry action.");
+requireMatch(nativePlugin, /if \(!BuildConfig\.DEBUG\) return/, "Diagnostics must be limited to preview/debug builds.");
+requireMatch(nativePlugin, /postDelayed\(timeout, 15000\)/, "Google Credential Manager does not have a 15-second timeout.");
+requireMatch(nativePlugin, /NET_CAPABILITY_VALIDATED/, "Diagnostics do not check validated device internet connectivity.");
+requireMatch(authBridge, /setDiagnostics:[\s\S]*?getInternetStatus:/, "The JavaScript bridge does not expose the diagnostics and network status methods.");
+
 console.log("Native auth and launch checks passed: encrypted sessions, splash-gated route decision, hidden preloaded WebView, native signed-out Welcome, signed-in route reveal, moderation, onboarding resume, and Gradle configuration.");

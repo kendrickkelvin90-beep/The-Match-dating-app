@@ -12836,6 +12836,13 @@ $("authForm").onsubmit = async e => {
   status("authStatus", "Please wait...");
 
   try {
+    if (window.MATCHNativeAuth?.isAvailable?.()) {
+      await window.MATCHNativeAuth.setStatus({
+        message: loginMode ? "Signing in..." : "Creating your account...",
+        error: false,
+        loading: true
+      });
+    }
     const email = $("email").value.trim();
     const password = $("password").value;
     const nativeCaptchaToken = window.MATCHNativeAuth?.isAvailable?.()
@@ -12859,30 +12866,34 @@ $("authForm").onsubmit = async e => {
       }
     }
 
-    const result = loginMode
-  ? await db.auth.signInWithPassword({
-      email,
-      password,
-      options: { captchaToken: nativeCaptchaToken }
-    })
-  
-: await db.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: window.MATCHNativeAuth?.isAvailable?.() ? NATIVE_EMAIL_CONFIRM_REDIRECT : SITE_URL,
-      captchaToken: nativeCaptchaToken,
-      data: {
-        referral_code: new URLSearchParams(window.location.search)
-          .get("ref")
-          ?.trim()
-          .toUpperCase() || null,
-        registration_answers: { ...onboardingAnswers }
-      }
-    }
-  });
+    const result = await matchWithAuthDeadline(
+      loginMode
+        ? db.auth.signInWithPassword({
+            email,
+            password,
+            options: { captchaToken: nativeCaptchaToken }
+          })
+        : db.auth.signUp({
+            email,
+            password,
+            options: {
+              emailRedirectTo: window.MATCHNativeAuth?.isAvailable?.() ? NATIVE_EMAIL_CONFIRM_REDIRECT : SITE_URL,
+              captchaToken: nativeCaptchaToken,
+              data: {
+                referral_code: new URLSearchParams(window.location.search)
+                  .get("ref")
+                  ?.trim()
+                  .toUpperCase() || null,
+                registration_answers: { ...onboardingAnswers }
+              }
+            }
+          }),
+      loginMode ? "Email sign-in" : "Account creation"
+    );
 
     if (result.error) throw result.error;
+    if (!result.data?.user) throw new Error("The authentication service returned no account details. Please try again.");
+    if (loginMode && !result.data.session) throw new Error("Sign-in did not return an active session. Please try again.");
 
     if (!loginMode && !result.data.session &&
         window.MATCHNativeAuth?.isAvailable?.() &&

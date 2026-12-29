@@ -420,7 +420,10 @@ public class MatchNativeAuthPlugin extends Plugin {
         if (error instanceof java.io.IOException || (error.getCause() instanceof java.io.IOException) || error.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT).contains("network") || detail.contains("network") || detail.contains("timeout") || detail.contains("unable to resolve host")) {
             return "No network connection. Check your internet and try Google sign-in again.";
         }
-        if (error instanceof NoCredentialException || detail.contains("no credentials available") || detail.contains("no credential available")) {\n            return "No Google account is available to sign in on this device. Add a Google account in Android Settings, then try again.";\n        }\n        if (error instanceof GetCredentialProviderConfigurationException || detail.contains("developer error") || detail.contains("server client") || detail.contains("client id") || detail.contains("configuration") || detail.contains("audience")) {
+        if (error instanceof NoCredentialException || detail.contains("no credentials available") || detail.contains("no credential available")) {
+            return "No Google account is available to sign in on this device. Add a Google account in Android Settings, then try again.";
+        }
+        if (error instanceof GetCredentialProviderConfigurationException || detail.contains("developer error") || detail.contains("server client") || detail.contains("client id") || detail.contains("configuration") || detail.contains("audience")) {
             return "Google sign-in is not configured correctly. Please try again later.";
         }
         if (error instanceof GetCredentialCancellationException) {

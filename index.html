@@ -8886,8 +8886,8 @@ function matchAuthDiagnosticFetch(input, init = {}) {
   if (url.host !== MATCH_SUPABASE_HOST || !url.pathname.includes("/auth/v1/")) return window.fetch(input, init);
   const action = matchAuthDiagnostics.current || (
     /grant_type=refresh_token/.test(url.search) ? "session_refresh" :
-    /\\/signup/.test(url.pathname) ? "sign_up" :
-    /\\/recover/.test(url.pathname) ? "password_reset" :
+    /\/signup/.test(url.pathname) ? "sign_up" :
+    /\/recover/.test(url.pathname) ? "password_reset" :
     /grant_type=id_token/.test(url.search) ? "google_sign_in" : "login"
   );
   if (!matchAuthDiagnostics.attempts[action]) matchBeginAuthAttempt(action);
@@ -8916,7 +8916,7 @@ function matchAuthDiagnosticFetch(input, init = {}) {
   const timeoutError = new Error("Authentication network request timed out after 14 seconds.");
   timeoutError.name = "MatchAuthNetworkTimeoutError";
   const timer = window.setTimeout(() => { timedOut = true; controller.abort(timeoutError); }, 14000);
-  const captchaRelevant = (/\\/token$/.test(url.pathname) && /(grant_type=password|grant_type=id_token)/.test(url.search)) ||
+  const captchaRelevant = (/\/token$/.test(url.pathname) && /(grant_type=password|grant_type=id_token)/.test(url.search)) ||
     /\\/(signup|recover)$/.test(url.pathname);
   const record = {
     method: String(init.method || (input instanceof Request ? input.method : "GET")).toUpperCase(),

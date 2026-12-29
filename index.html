@@ -12197,6 +12197,7 @@ async function prepareNativeAuthListeners() {
       return;
     }
     if (mode === "resend_confirmation") {
+      matchBeginAuthAttempt("sign_up");
       const resendEmail = String(payload?.email || "").trim();
       try {
         if (!resendEmail) throw new Error("Enter your account email before requesting another confirmation link.");
@@ -12208,14 +12209,16 @@ async function prepareNativeAuthListeners() {
           }
         });
         if (error) throw error;
+        matchFinishAuthAttempt("sign_up");
         await window.MATCHNativeAuth.setStatus({
           message: "Confirmation email sent. Check your inbox and Spam folder.",
           error: false,
           loading: false
         });
       } catch (error) {
+        matchFinishAuthAttempt("sign_up", error);
         await window.MATCHNativeAuth.setStatus({
-          message: friendlyAuthError(error),
+          message: matchAuthErrorDetails(error),
           error: true,
           loading: false
         });
@@ -12376,7 +12379,23 @@ async function prepareNativeAuthListeners() {
       }
       return;
     }
+    if (mode === "resend_confirmation") {
+      matchBeginAuthAttempt("sign_up");
+      try {
+        const { error } = await db.auth.resend({ type: "signup", email: String(payload?.email || "").trim(), options: { emailRedirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT } });
+        if (error) throw error;
+        matchFinishAuthAttempt("sign_up");
+        await window.MATCHNativeAuth.setStatus({ message: "Confirmation email sent. Check your inbox and Spam folder.", error: false, loading: false });
+      } catch (error) {
+        matchFinishAuthAttempt("sign_up", error);
+        await window.MATCHNativeAuth.setStatus({ message: matchAuthErrorDetails(error), error: true, loading: false });
+      }
+      return;
+    }
     loginMode = mode === "login";
+    if (!loginMode && payload?.registrationAnswers && typeof payload.registrationAnswers === "object") {
+      onboardingAnswers = { ...onboardingAnswers, ...payload.registrationAnswers };
+    }
     $("email").value = String(payload?.email || "");
     $("password").value = String(payload?.password || "");
     $("confirmPassword").value = String(payload?.confirmPassword || "");

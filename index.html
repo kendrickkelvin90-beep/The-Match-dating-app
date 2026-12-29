@@ -8880,10 +8880,11 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
   try { url = new URL(rawUrl, window.location.href); } catch (_) { return window.fetch(input, init); }
   if (url.host !== MATCH_SUPABASE_HOST || !url.pathname.includes("/auth/v1/")) return window.fetch(input, init);
   const action = matchAuthDiagnostics.current || (
+    /grant_type=refresh_token/.test(url.search) ? "session_refresh" :
     /\/signup/.test(url.pathname) ? "sign_up" :
     /\/recover/.test(url.pathname) ? "password_reset" :
     /grant_type=id_token/.test(url.search) ? "google_sign_in" : "login"
-  ));
+  );
   if (!matchAuthDiagnostics.attempts[action]) matchBeginAuthAttempt(action);
   const attempt = matchAuthDiagnostics.attempts[action];
   const started = performance.now();

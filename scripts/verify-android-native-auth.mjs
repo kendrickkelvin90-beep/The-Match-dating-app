@@ -99,6 +99,11 @@ requireMatch(nativePlugin, /preserveMessage[\s\S]*?uiState\.setLoading\(loading\
 requireMatch(nativePlugin, /GetCredentialCancellationException/, "Google cancellation is not classified separately.");
 requireMatch(nativePlugin, /GetCredentialProviderConfigurationException/, "Google provider configuration errors are not classified.");
 requireMatch(nativePlugin, /NoCredentialException[\s\S]*?GetSignInWithGoogleOption[\s\S]*?requestGoogleCredential\([\s\S]*?true/, "Google sign-in must fall back to the explicit account chooser when the quiet credential query returns no credentials.");
+requireMatch(nativePlugin, /notifyListeners\("submit", bundleToJson\(payload\), true\)/, "Native sign-in and signup events must be retained until the WebView listener consumes them.");
+requireMatch(nativePlugin, /notifyListeners\("googleToken", token, true\)/, "Google ID-token events must be retained until the WebView listener consumes them.");
+requireMatch(nativePlugin, /notifyListeners\("googleCredentialError", diagnostic, true\)/, "Google credential errors must be retained until diagnostics consume them.");
+requireMatch(html, /MATCH_FACEBOOK_PENDING_KEY[\s\S]*?MATCH_FACEBOOK_PENDING_TTL_MS[\s\S]*?facebookStartedAt[\s\S]*?return false/, "Native Facebook callbacks must be accepted only after a recent Facebook sign-in attempt.");
+requireMatch(html, /callback\.searchParams\.get\("flow"\) === "recovery"[\s\S]*?return false/, "Password-recovery deep links must not be consumed by the Facebook callback handler.");
 requireMatch(nativePlugin, /No network connection/, "Google network failures do not have a clear user message.");
 requireMatch(nativePlugin, /MatchGoogleSignIn/, "Native Google failures do not emit a diagnostic logcat tag.");
 requireMatch(nativePlugin, /CLIENT_ID_REDACTED/, "Native Google diagnostic logging does not redact OAuth client identifiers.");

@@ -36,6 +36,7 @@ public class MatchNativeAuthPlugin extends Plugin {
     private int previousSoftInputMode = -1;
     private Bundle lastAuthPayload;
     private boolean lastGoogleFlow = false;
+    private long googleFlowStartedAtMs = 0L;
 
     @Override
     public void load() {
@@ -290,6 +291,7 @@ public class MatchNativeAuthPlugin extends Plugin {
     }
 
     private void startGoogleCredentialFlow() {
+        googleFlowStartedAtMs = android.os.SystemClock.elapsedRealtime();
         if (uiState != null) {
             uiState.setStatus("");
             uiState.setLoading(true);
@@ -387,5 +389,11 @@ public class MatchNativeAuthPlugin extends Plugin {
             uiState.setError(true);
             uiState.setStatus(message);
         }
+        JSObject diagnostic = new JSObject();
+        diagnostic.put("source", "Credential Manager");
+        diagnostic.put("errorCode", "credential_manager_error");
+        diagnostic.put("message", message);
+        diagnostic.put("durationMs", Math.max(0L, android.os.SystemClock.elapsedRealtime() - googleFlowStartedAtMs));
+        notifyListeners("googleCredentialError", diagnostic);
     }
 }

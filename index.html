@@ -12161,6 +12161,8 @@ async function handleMatchEmailConfirmationCallback(rawUrl) {
   }
 }
 
+let matchAuthFormReadyResolve;
+const matchAuthFormReady = new Promise(resolve => { matchAuthFormReadyResolve = resolve; });
 let matchNativeAuthListenersReady = false;
 let matchNativeAuthListenersPromise = null;
 async function prepareNativeAuthListeners() {
@@ -12271,18 +12273,34 @@ async function prepareNativeAuthListeners() {
       }
       return;
     }
-    loginMode = mode === "login";
-    matchBeginAuthAttempt(loginMode ? "login" : "sign_up");
-    $("email").value = String(payload?.email || "");
-    $("password").value = String(payload?.password || "");
-    $("confirmPassword").value = String(payload?.confirmPassword || "");
-    if (!loginMode && payload?.registrationAnswers && typeof payload.registrationAnswers === "object") {
-      // Carry native identity/profile answers into the existing Supabase
-      // registration metadata path; CAPTCHA still goes through auth.signUp.
-      onboardingAnswers = { ...onboardingAnswers, ...payload.registrationAnswers };
+    const authAction = mode === "login" ? "login" : "sign_up";
+    matchBeginAuthAttempt(authAction);
+    try {
+      // The native Welcome overlay can appear before the bundled WebView has
+      // finished assigning the existing form handler. Never requestSubmit()
+      // against an uninitialized form or leave the native button spinning.
+      await matchWithAuthDeadline(matchAuthFormReady, "Native authentication form initialization");
+      const authForm = $("authForm");
+      if (!authForm || typeof authForm.onsubmit !== "function") {
+        throw new Error("The sign-in form did not finish initializing. Retry after the app finishes loading.");
+      }
+      loginMode = mode === "login";
+      $("email").value = String(payload?.email || "");
+      $("password").value = String(payload?.password || "");
+      $("confirmPassword").value = String(payload?.confirmPassword || "");
+      if (!loginMode && payload?.registrationAnswers && typeof payload.registrationAnswers === "object") {
+        onboardingAnswers = { ...onboardingAnswers, ...payload.registrationAnswers };
+      }
+      window.MATCHNativeAuthCaptchaToken = "";
+      authForm.requestSubmit();
+    } catch (error) {
+      matchFinishAuthAttempt(authAction, error);
+      await window.MATCHNativeAuth.setStatus({
+        message: matchAuthErrorDetails(error),
+        error: true,
+        loading: false
+      });
     }
-    // Native auth intentionally sends no CAPTCHA token. The website path remains separate.\n    window.MATCHNativeAuthCaptchaToken = "";
-    $("authForm").requestSubmit();
   });
   await window.MATCHNativeAuth.addListener("googleToken", async payload => {
     try {
@@ -12962,7 +12980,10 @@ $("authForm").onsubmit = async e => {
   }
 };
 
-
+if (typeof matchAuthFormReadyResolve === "function") {
+  matchAuthFormReadyResolve();
+  matchAuthFormReadyResolve = null;
+}
 
 $("forgot").onclick = () => {
   // Open the dedicated password-reset screen without relying on the

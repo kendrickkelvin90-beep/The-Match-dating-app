@@ -12124,7 +12124,7 @@ async function handleMatchEmailConfirmationCallback(rawUrl) {
     let session = null;
     const code = callbackParams.get("code");
     if (code) {
-      const { data, error } = await db.auth.exchangeCodeForSession(code);
+      const { data, error } = await matchWithAuthDeadline(db.auth.exchangeCodeForSession(code), "Email link code exchange");
       if (error) throw error;
       session = data?.session || null;
     } else {
@@ -12133,16 +12133,16 @@ async function handleMatchEmailConfirmationCallback(rawUrl) {
       if (!accessToken || !refreshToken) {
         throw new Error("The confirmation link did not return a valid sign-in session. Please request a new email.");
       }
-      const { data, error } = await db.auth.setSession({
+      const { data, error } = await matchWithAuthDeadline(db.auth.setSession({
         access_token: accessToken,
         refresh_token: refreshToken
-      });
+      }), "Email link session restoration");
       if (error) throw error;
       session = data?.session || null;
     }
     let user = session?.user || null;
     if (!user) {
-      const { data, error } = await db.auth.getUser();
+      const { data, error } = await matchWithAuthDeadline(db.auth.getUser(), "Email link user verification");
       if (error) throw error;
       user = data?.user || null;
     }
@@ -12185,9 +12185,9 @@ async function prepareNativeAuthListeners() {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail)) {
           throw new Error("Enter a valid email address.");
         }
-        const { error } = await db.auth.resetPasswordForEmail(resetEmail, {
+        const { error } = await matchWithAuthDeadline(db.auth.resetPasswordForEmail(resetEmail, {
           redirectTo: NATIVE_PASSWORD_RECOVERY_REDIRECT
-        });
+        }), "Password reset request");
         if (error) throw error;
         matchFinishAuthAttempt("password_reset");
         await window.MATCHNativeAuth.setStatus({
@@ -12210,13 +12210,13 @@ async function prepareNativeAuthListeners() {
       const resendEmail = String(payload?.email || "").trim();
       try {
         if (!resendEmail) throw new Error("Enter your account email before requesting another confirmation link.");
-        const { error } = await db.auth.resend({
+        const { error } = await matchWithAuthDeadline(db.auth.resend({
           type: "signup",
           email: resendEmail,
           options: {
             emailRedirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT
           }
-        });
+        }), "Confirmation email request");
         if (error) throw error;
         matchFinishAuthAttempt("sign_up");
         await window.MATCHNativeAuth.setStatus({
@@ -12247,9 +12247,9 @@ async function prepareNativeAuthListeners() {
         if (!registrationAnswers || typeof registrationAnswers !== "object" || Array.isArray(registrationAnswers)) {
           throw new Error("Your profile details could not be read. Please restart account setup.");
         }
-        const { data: updateData, error: updateError } = await db.auth.updateUser({
+        const { data: updateData, error: updateError } = await matchWithAuthDeadline(db.auth.updateUser({
           data: { registration_answers: registrationAnswers }
-        });
+        }), "Google account setup");
         if (updateError) throw updateError;
         if (!updateData?.user) throw new Error("Your Google account session could not be restored. Please sign in again.");
         await showProfile(updateData.user, false);
@@ -12313,15 +12313,16 @@ async function prepareNativeAuthListeners() {
     try {
       matchBeginAuthAttempt("google_sign_in");
       status("authStatus", "Verifying your Google account…");
+      await window.MATCHNativeAuth.setStatus({ message: "Verifying your Google account...", error: false, loading: true });
       const idToken = String(payload?.idToken || "");
       if (!idToken) throw new Error("Google sign-in could not be completed. Please try again.");
-      const { data, error } = await db.auth.signInWithIdToken({ provider: "google", token: idToken });
+      const { data, error } = await matchWithAuthDeadline(db.auth.signInWithIdToken({ provider: "google", token: idToken }), "Google token exchange");
       if (error) throw error;
       if (!data?.session?.user) throw new Error("Google sign-in did not return an active session. Please try again.");
       const user = data.session.user;
       if (!(await enforceOneAccountPerDevice(user))) return;
-      const { data: existingProfile, error: profileLookupError } = await db
-        .from("profiles").select("id").eq("id", user.id).maybeSingle();
+      const { data: existingProfile, error: profileLookupError } = await matchWithAuthDeadline(db
+        .from("profiles").select("id").eq("id", user.id).maybeSingle(), "Google profile lookup");
       if (profileLookupError) throw profileLookupError;
       if (!existingProfile && !user.user_metadata?.registration_answers) {
         await window.MATCHNativeAuth.present({ mode: "google_setup", email: user.email || "" });
@@ -12355,6 +12356,7 @@ async function prepareNativeAuthListeners() {
       await window.MATCHNativeAuth.setStatus({ message: message + "\n" + matchAuthErrorDetails(error), error: true, loading: false });
     } finally {
       if (matchAuthDiagnostics.current === "google_sign_in") matchFinishAuthAttempt("google_sign_in");
+      await window.MATCHNativeAuth.setStatus({ preserveMessage: true, loading: false });
     }
   });
   await window.MATCHNativeAuth.addListener("googleCredentialError", payload => {
@@ -12392,9 +12394,9 @@ async function prepareNativeAuthListeners() {
     if (mode === "forgot_password") {
       matchBeginAuthAttempt("password_reset");
       try {
-        const { error } = await db.auth.resetPasswordForEmail(String(payload?.email || "").trim(), {
+        const { error } = await matchWithAuthDeadline(db.auth.resetPasswordForEmail(String(payload?.email || "").trim(), {
           redirectTo: NATIVE_PASSWORD_RECOVERY_REDIRECT
-        });
+        }), "Password reset retry");
         if (error) throw error;
         matchFinishAuthAttempt("password_reset");
         await window.MATCHNativeAuth.setStatus({ message: "If the account exists, a password reset email has been sent. Check your inbox and Spam folder.", error: false, loading: false });
@@ -12407,7 +12409,7 @@ async function prepareNativeAuthListeners() {
     if (mode === "resend_confirmation") {
       matchBeginAuthAttempt("sign_up");
       try {
-        const { error } = await db.auth.resend({ type: "signup", email: String(payload?.email || "").trim(), options: { emailRedirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT } });
+        const { error } = await matchWithAuthDeadline(db.auth.resend({ type: "signup", email: String(payload?.email || "").trim(), options: { emailRedirectTo: NATIVE_EMAIL_CONFIRM_REDIRECT } }), "Confirmation email retry");
         if (error) throw error;
         matchFinishAuthAttempt("sign_up");
         await window.MATCHNativeAuth.setStatus({ message: "Confirmation email sent. Check your inbox and Spam folder.", error: false, loading: false });
@@ -13008,10 +13010,10 @@ $("resetForm").onsubmit=async e=>{
 e.preventDefault();
 matchBeginAuthAttempt("password_reset");
 try{
-const result = await db.auth.resetPasswordForEmail(
+const result = await matchWithAuthDeadline(db.auth.resetPasswordForEmail(
   $("resetEmail").value.trim(),
   { redirectTo: SITE_URL + "/?flow=recovery" }
-);
+), "Password reset request");
 if(result.error)throw result.error;
 matchFinishAuthAttempt("password_reset");
 status("resetStatus","If the account exists, a reset email has been sent. Check inbox and spam.");
@@ -13028,7 +13030,7 @@ matchBeginAuthAttempt("password_reset");
 try{
 if (password.length < 8) throw new Error("Password must contain at least 8 characters.");
 if (password !== confirmation) throw new Error("The new password and confirmation do not match.");
-const result = await db.auth.updateUser({password});
+const result = await matchWithAuthDeadline(db.auth.updateUser({password}), "Password update");
 if(result.error)throw result.error;
 matchFinishAuthAttempt("password_reset");
 status("resetStatus","Password updated. You can log in now.");

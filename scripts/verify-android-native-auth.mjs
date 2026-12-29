@@ -191,6 +191,8 @@ requireMatch(nativeScreen, /PrimaryAction\("Retry"[\s\S]*?callbacks\.onRetry\(\)
 requireMatch(nativePlugin, /if \(!BuildConfig\.DEBUG\) return/, "Diagnostics must be limited to preview/debug builds.");
 requireMatch(nativePlugin, /postDelayed\(timeout, 15000\)/, "Google Credential Manager does not have a 15-second timeout.");
 requireMatch(nativePlugin, /NET_CAPABILITY_VALIDATED/, "Diagnostics do not check validated device internet connectivity.");
+requireMatch(nativePlugin, /notifyListeners\("googleCredentialError"/, "Credential Manager failures are not forwarded into the native diagnostics history.");
+requireMatch(html, /addListener\("googleCredentialError"[\s\S]*?matchFinishAuthAttempt\("google_sign_in", error\)/, "Credential Manager exceptions are not recorded with a timed Google sign-in attempt.");
 requireMatch(authBridge, /setDiagnostics:[\s\S]*?getInternetStatus:/, "The JavaScript bridge does not expose the diagnostics and network status methods.");
 
 console.log("Native auth and launch checks passed: encrypted sessions, splash-gated route decision, hidden preloaded WebView, native signed-out Welcome, signed-in route reveal, moderation, onboarding resume, and Gradle configuration.");

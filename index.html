@@ -8876,15 +8876,18 @@ async function matchPublishDiagnostics() {
   }
   await window.MATCHNativeAuth.setDiagnostics?.({ details: lines.join("\n") });
 }
-async function matchAuthDiagnosticFetch(input, init = {}) {
+function matchAuthDiagnosticFetch(input, init = {}) {
+  // Start the actual WebView fetch immediately. Do not await Request.clone().text()
+  // before dispatch: Android WebView request-body streams can stall Supabase auth
+  // before the request ever reaches the network.
   const rawUrl = typeof input === "string" ? input : input?.url || "";
   let url;
   try { url = new URL(rawUrl, window.location.href); } catch (_) { return window.fetch(input, init); }
   if (url.host !== MATCH_SUPABASE_HOST || !url.pathname.includes("/auth/v1/")) return window.fetch(input, init);
   const action = matchAuthDiagnostics.current || (
     /grant_type=refresh_token/.test(url.search) ? "session_refresh" :
-    /\/signup/.test(url.pathname) ? "sign_up" :
-    /\/recover/.test(url.pathname) ? "password_reset" :
+    /\\/signup/.test(url.pathname) ? "sign_up" :
+    /\\/recover/.test(url.pathname) ? "password_reset" :
     /grant_type=id_token/.test(url.search) ? "google_sign_in" : "login"
   );
   if (!matchAuthDiagnostics.attempts[action]) matchBeginAuthAttempt(action);
@@ -8895,14 +8898,14 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
   const headerNames = {};
   for (const name of ["apikey", "authorization", "content-type", "x-client-info"]) headerNames[name] = requestHeaders.has(name);
   let captchaTokenSent = false;
-  let requestBodyText = typeof init.body === "string" ? init.body : "";
-  if (!requestBodyText && input instanceof Request) {
-    requestBodyText = await input.clone().text().catch(() => "");
+  // Supabase JS supplies its JSON body through init.body. Avoid consuming a
+  // cloned Request stream here; the fetch implementation must own that stream.
+  if (typeof init.body === "string") {
+    try {
+      const body = JSON.parse(init.body);
+      captchaTokenSent = Boolean(body?.captcha_token || body?.gotrue_meta_security?.captcha_token);
+    } catch (_) { }
   }
-  try {
-    const body = requestBodyText ? JSON.parse(requestBodyText) : null;
-    captchaTokenSent = Boolean(body?.captcha_token || body?.gotrue_meta_security?.captcha_token);
-  } catch (_) { }
   const controller = new AbortController();
   const originalSignal = init.signal || (input instanceof Request ? input.signal : null);
   if (originalSignal) {
@@ -8910,11 +8913,11 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
     else originalSignal.addEventListener("abort", () => controller.abort(originalSignal.reason), { once: true });
   }
   let timedOut = false;
-  const timeoutError = new Error("Authentication request timed out after 15 seconds. Retry the request.");
-  timeoutError.name = "MatchAuthTimeoutError";
-  const timer = window.setTimeout(() => { timedOut = true; controller.abort(timeoutError); }, 15000);
-  const captchaRelevant = (/\/token$/.test(url.pathname) && /(grant_type=password|grant_type=id_token)/.test(url.search)) ||
-    /\/(signup|recover)$/.test(url.pathname);
+  const timeoutError = new Error("Authentication network request timed out after 14 seconds.");
+  timeoutError.name = "MatchAuthNetworkTimeoutError";
+  const timer = window.setTimeout(() => { timedOut = true; controller.abort(timeoutError); }, 14000);
+  const captchaRelevant = (/\\/token$/.test(url.pathname) && /(grant_type=password|grant_type=id_token)/.test(url.search)) ||
+    /\\/(signup|recover)$/.test(url.pathname);
   const record = {
     method: String(init.method || (input instanceof Request ? input.method : "GET")).toUpperCase(),
     path: url.pathname,
@@ -8930,8 +8933,8 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
   attempt.urlHost = url.host;
   attempt.captchaTokenSent = attempt.captchaTokenSent || captchaTokenSent;
   attempt.headers = headerNames;
-  try {
-    const response = await window.fetch(input, { ...init, signal: controller.signal });
+  // Dispatch first; all diagnostic work happens after the network promise settles.
+  return window.fetch(input, { ...init, signal: controller.signal }).then(async response => {
     record.status = response.status;
     const payload = await response.clone().json().catch(() => null);
     if (!response.ok) {
@@ -8939,14 +8942,14 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
       record.errorMessage = String(payload?.msg || payload?.message || payload?.error_description || payload?.error || response.statusText || "Request failed");
     }
     return response;
-  } catch (error) {
+  }).catch(error => {
     const actual = timedOut ? timeoutError : error;
     record.errorCode = String(actual?.code || actual?.name || "network_error");
     record.errorMessage = String(actual?.message || actual || "Network request failed");
     attempt.errorCode = record.errorCode;
     attempt.errorMessage = record.errorMessage;
     throw actual;
-  } finally {
+  }).finally(() => {
     window.clearTimeout(timer);
     record.durationMs = Math.max(0, Math.round(performance.now() - started));
     attempt.httpStatus = record.status;
@@ -8957,7 +8960,7 @@ async function matchAuthDiagnosticFetch(input, init = {}) {
     attempt.requests.push(record);
     attempt.durationMs = Math.max(0, Math.round(performance.now() - (attempt._startedPerf || started)));
     void matchPublishDiagnostics();
-  }
+  });
 }
 const db=window.supabase.createClient(
 MATCH_SUPABASE_URL,

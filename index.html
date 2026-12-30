@@ -8801,6 +8801,18 @@ function matchAuthErrorDetails(error) {
   const statusCode = error?.status || error?.statusCode;
   return String(code) + (statusCode ? " · HTTP " + statusCode : "") + ": " + message;
 }
+function matchRecordAuthStage(action, stage, detail = "") {
+  const item = matchAuthDiagnostics.attempts[action];
+  if (!item) return;
+  if (!Array.isArray(item.bridgeStages)) item.bridgeStages = [];
+  item.bridgeStages.push({
+    stage,
+    at: new Date().toISOString(),
+    detail: String(detail || "").slice(0, 180)
+  });
+  item.bridgeStages = item.bridgeStages.slice(-12);
+  void matchPublishDiagnostics();
+}
 function matchBeginAuthAttempt(action) {
   matchAuthDiagnostics.current = action;
   matchAuthDiagnostics.attempts[action] = {
@@ -8815,7 +8827,8 @@ function matchBeginAuthAttempt(action) {
     captchaTokenSent: false,
     serverCaptchaRequired: null,
     headers: {},
-    requests: []
+    requests: [],
+    bridgeStages: []
   };
   void matchPublishDiagnostics();
 }
@@ -8869,6 +8882,9 @@ async function matchPublishDiagnostics() {
     lines.push("  CAPTCHA token sent: " + (item.captchaTokenSent ? "yes" : "no"));
     lines.push("  CAPTCHA required by server for this request: " + (item.serverCaptchaRequired === true ? "yes" : item.serverCaptchaRequired === false ? "no (accepted without token)" : "unknown"));
     lines.push("  Request headers present: " + Object.entries(item.headers || {}).filter(([,v]) => v).map(([k]) => k).join(", "));
+    for (const stage of (item.bridgeStages || [])) {
+      lines.push("  APK stage: " + stage.stage + (stage.detail ? " · " + stage.detail : "") + " · " + stage.at);
+    }
     for (const request of (item.requests || []).slice(-4)) {
       lines.push("  Request: " + request.method + " " + request.path + " · HTTP " + (request.status ?? "none") + " · " + request.durationMs + " ms");
       if (request.errorCode || request.errorMessage) lines.push("    " + (request.errorCode || "") + " " + (request.errorMessage || ""));
@@ -12192,6 +12208,12 @@ async function prepareNativeAuthListeners() {
   matchNativeAuthListenersPromise = (async () => {
   await window.MATCHNativeAuth.addListener("submit", async payload => {
     const mode = String(payload?.mode || "login");
+    if (mode === "login" || mode === "signup") {
+      matchBeginAuthAttempt(mode === "login" ? "login" : "sign_up");
+      matchRecordAuthStage(mode === "login" ? "login" : "sign_up", "native_submit_received",
+        "email_present=" + Boolean(String(payload?.email || "").trim()) +
+        ", password_present=" + Boolean(String(payload?.password || "")));
+    }
     if (mode === "forgot_password") {
       matchBeginAuthAttempt("password_reset");
       const resetEmail = String(payload?.email || "").trim();
@@ -12300,7 +12322,9 @@ async function prepareNativeAuthListeners() {
       // The native Welcome overlay can appear before the bundled WebView has
       // finished assigning the existing form handler. Never requestSubmit()
       // against an uninitialized form or leave the native button spinning.
+      matchRecordAuthStage(authAction, "waiting_for_auth_form");
       await matchWithAuthDeadline(matchAuthFormReady, "Native authentication form initialization");
+      matchRecordAuthStage(authAction, "auth_form_ready");
       const authForm = $("authForm");
       if (!authForm || typeof authForm.onsubmit !== "function") {
         throw new Error("The sign-in form did not finish initializing. Retry after the app finishes loading.");
@@ -12313,6 +12337,8 @@ async function prepareNativeAuthListeners() {
         onboardingAnswers = { ...onboardingAnswers, ...payload.registrationAnswers };
       }
       window.MATCHNativeAuthCaptchaToken = "";
+      matchRecordAuthStage(authAction, "request_submit_dispatched",
+        "form_handler=" + typeof authForm.onsubmit);
       authForm.requestSubmit();
     } catch (error) {
       matchFinishAuthAttempt(authAction, error);
@@ -12844,6 +12870,10 @@ $("authForm").onsubmit = async e => {
   e.preventDefault();
 
   const authAction = loginMode ? "login" : "sign_up";
+  if (window.MATCHNativeAuth?.isAvailable?.()) {
+    if (!matchAuthDiagnostics.attempts[authAction]) matchBeginAuthAttempt(authAction);
+    matchRecordAuthStage(authAction, "auth_form_handler_entered");
+  }
   matchBeginAuthAttempt(authAction);
   const button = $("submit");
   button.disabled = true;
@@ -12863,6 +12893,10 @@ $("authForm").onsubmit = async e => {
       ? (window.MATCHNativeAuthCaptchaToken || undefined)
       : undefined;
     window.MATCHNativeAuthCaptchaToken = "";
+    if (window.MATCHNativeAuth?.isAvailable?.()) {
+      matchRecordAuthStage(authAction, "credentials_read",
+        "email_present=" + Boolean(email) + ", password_present=" + Boolean(password));
+    }
 
     if (!loginMode) {
       const confirmPassword = $("confirmPassword").value;
@@ -12880,6 +12914,10 @@ $("authForm").onsubmit = async e => {
       }
     }
 
+    if (window.MATCHNativeAuth?.isAvailable?.()) {
+      matchRecordAuthStage(authAction, "supabase_auth_method_invoked",
+        loginMode ? "signInWithPassword" : "signUp");
+    }
     const result = await matchWithAuthDeadline(
       loginMode
         ? db.auth.signInWithPassword({

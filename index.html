@@ -13801,7 +13801,10 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
     }, 1800);
   }
   loadPushNotificationPreferences(user.id);
-  if (!(await enforceVerificationGracePeriod(user))) return;
+  if (!(await enforceVerificationGracePeriod(user))) {
+    $("matchSessionRestoreScreen")?.remove();
+    return;
+  }
   // Re-check while the member remains signed in. Otherwise an already-open
   // session could outlive the 14-day period without reaching the next renewal.
   if (window.matchVerificationGraceInterval) clearInterval(window.matchVerificationGraceInterval);

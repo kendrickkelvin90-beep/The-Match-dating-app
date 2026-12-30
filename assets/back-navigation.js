@@ -46,7 +46,7 @@
   async function handleBack(event){
     if(closingFromUi){closingFromUi=false;return;}
     const overlays=getOverlays();
-    if(overlays.length){closingFromUi=true;closeOverlay(overlays[overlays.length-1]);return;}
+    if(overlays.length){overlayDismissedByPop=true;closeOverlay(overlays[overlays.length-1]);return;}
     const active=page();
     if(active==="chatPage"){returnToMessages();return;}
     if(active==="profile"&&document.getElementById("profile")?.classList.contains("profile-edit-mode")){
@@ -55,11 +55,11 @@
       if(!confirmEditLeave()){push("page",{from:"profile",to:"profile"});return;}
     }
     const previous=event.state?.page;
-    if(previous&&!isPublic(previous)&&hasUser()){(window.show||originalShow)?.(previous,false);setPage(previous);if(previous==="messages"&&typeof window.loadMyConversations==="function")void window.loadMyConversations();return;}
+    if(previous&&previous!==active&&!isPublic(previous)&&hasUser()){(window.show||originalShow)?.(previous,false);setPage(previous);if(previous==="messages"&&typeof window.loadMyConversations==="function")void window.loadMyConversations();return;}
     if(active==="discover")return;
     if(!hasUser()&&!isPublic(active)){(window.show||originalShow)?.("auth",false);setPage("auth");loggedOut=true;}
   }
-  addEventListener("popstate",event=>{void handleBack(event);});\n  // Keep the browser history page marker synchronized if another feature changes pages.\n  addEventListener("match:page-shown",event=>{const id=event.detail?.page;if(id)setPage(id);});
+  addEventListener("popstate",event=>{void handleBack(event);});
   history.replaceState({tmBackNavigation:true,kind:"root",page:page()},"",path());
   addEventListener("match:profile-loaded",()=>{profileBaseline=snapshot();profileDirty=false;});
   addEventListener("match:logged-out",()=>{loggedOut=true;overlayStack.length=0;history.replaceState({tmBackNavigation:true,kind:"root",page:"auth"},"",path());});

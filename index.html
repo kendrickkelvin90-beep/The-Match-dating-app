@@ -8879,6 +8879,7 @@ let activeChatUserId = null;
 let activeReplyToMessage = null;
 let chatKeyboardLayoutActive = false;
 let chatKeyboardLayoutFrame = 0;
+let chatKeyboardInitialScrollPending = false;
 
 function updateChatKeyboardLayout() {
   if (!chatKeyboardLayoutActive) return;
@@ -8888,6 +8889,12 @@ function updateChatKeyboardLayout() {
   const conversation = $("activeConversation");
   const messageList = $("chatMessages");
   if (!messagesPage || !conversation || !messageList) return;
+  messagesPage.style.setProperty("position", "fixed", "important");
+  messagesPage.style.setProperty("top", Math.max(0, Math.round(viewport?.offsetTop || 0)) + "px", "important");
+  messagesPage.style.setProperty("left", "0", "important");
+  messagesPage.style.setProperty("right", "0", "important");
+  messagesPage.style.setProperty("width", "100vw", "important");
+  messagesPage.style.setProperty("z-index", "30", "important");
   messagesPage.style.setProperty("display", "flex", "important");
   messagesPage.style.setProperty("flex-direction", "column", "important");
   messagesPage.style.setProperty("box-sizing", "border-box", "important");
@@ -8903,9 +8910,16 @@ function updateChatKeyboardLayout() {
   messageList.style.setProperty("min-height", "0", "important");
   messageList.style.setProperty("max-height", "none", "important");
   messageList.style.setProperty("overflow-y", "auto", "important");
+  messageList.style.setProperty("overscroll-behavior", "contain", "important");
+  messageList.style.setProperty("touch-action", "pan-y", "important");
+  messageList.style.setProperty("-webkit-overflow-scrolling", "touch");
   if (chatKeyboardLayoutFrame) cancelAnimationFrame(chatKeyboardLayoutFrame);
   chatKeyboardLayoutFrame = requestAnimationFrame(() => {
     chatKeyboardLayoutFrame = 0;
+    if (chatKeyboardInitialScrollPending) {
+      messageList.scrollTop = messageList.scrollHeight;
+      chatKeyboardInitialScrollPending = false;
+    }
     const input = $("chatMessageInput");
     if (input && document.activeElement === input) {
       const rect = input.getBoundingClientRect();
@@ -8925,7 +8939,7 @@ function clearChatKeyboardLayout() {
   const conversation = $("activeConversation");
   const messageList = $("chatMessages");
   if (messagesPage) {
-    ["display","flex-direction","box-sizing","height","min-height","max-height","overflow"].forEach(prop => messagesPage.style.removeProperty(prop));
+    ["position","top","left","right","width","z-index","display","flex-direction","box-sizing","height","min-height","max-height","overflow"].forEach(prop => messagesPage.style.removeProperty(prop));
   }
   if (conversation) {
     conversation.style.setProperty("display", "flex");
@@ -8941,7 +8955,11 @@ function clearChatKeyboardLayout() {
     messageList.style.setProperty("max-height", "none");
     messageList.style.setProperty("flex-direction", "column");
     messageList.style.setProperty("overflow-y", "auto");
+    messageList.style.removeProperty("overscroll-behavior");
+    messageList.style.removeProperty("touch-action");
+    messageList.style.removeProperty("-webkit-overflow-scrolling");
   }
+  chatKeyboardInitialScrollPending = false;
 }
 
 if (!window.__matchChatKeyboardLayoutBound) {
@@ -8957,6 +8975,7 @@ if (!window.__matchChatKeyboardLayoutBound) {
   document.addEventListener("focusin", event => {
     if (event.target?.id === "chatMessageInput") {
       chatKeyboardLayoutActive = true;
+      chatKeyboardInitialScrollPending = true;
       scheduleChatKeyboardLayout();
     }
   });
@@ -12163,7 +12182,11 @@ $("authForm").onsubmit = async e => {
 
     if (result.data.session) {
       const user = result.data.session.user;
-      if (!(await enforceOneAccountPerDevice(user))) return;
+      showMatchSessionOpeningScreen();
+      if (!(await enforceOneAccountPerDevice(user))) {
+        $("matchSessionRestoreScreen")?.remove();
+        return;
+      }
       const savedReferralCode = user.user_metadata?.referral_code;
 
       if (savedReferralCode) {
@@ -13697,8 +13720,25 @@ window.addEventListener("match-firebase-registration-invalid", (event) => {
   }
 });
 
+function showMatchSessionOpeningScreen() {
+  let bootScreen = $("matchSessionRestoreScreen");
+  if (!bootScreen) {
+    bootScreen = document.createElement("div");
+    bootScreen.id = "matchSessionRestoreScreen";
+    bootScreen.setAttribute("role", "status");
+    bootScreen.setAttribute("aria-live", "polite");
+    bootScreen.style.cssText = "position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:24px;background:#080808;color:#e6c77f;text-align:center;font-size:18px;font-weight:700;";
+    document.body.appendChild(bootScreen);
+  }
+  bootScreen.textContent = "Opening The Match…";
+}
+
 async function showProfile(user, restoreToDiscover = false){
-if (!(await enforceMemberModeration(user))) return;
+showMatchSessionOpeningScreen();
+if (!(await enforceMemberModeration(user))) {
+  $("matchSessionRestoreScreen")?.remove();
+  return;
+}
 if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
 currentUser=user;
 window.matchNativePushPendingUserId = user.id;
@@ -13815,18 +13855,7 @@ if (ownActiveBadgeError) {
   ownSpecialBadge.setAttribute("aria-label", "Your active Special Profile Badge");
   $("greeting").appendChild(ownSpecialBadge);
 }
-// Keep the previous page covered while we verify the saved profile.
-  // Completed members are routed directly to Discover; incomplete members
-  // are sent to Profile only after the required fields/photos are checked.
-  const existingBootScreen = $("matchSessionRestoreScreen");
-  existingBootScreen?.remove();
-  const bootScreen = document.createElement("div");
-  bootScreen.id = "matchSessionRestoreScreen";
-  bootScreen.setAttribute("role", "status");
-  bootScreen.setAttribute("aria-live", "polite");
-  bootScreen.style.cssText = "position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:24px;background:#080808;color:#e6c77f;text-align:center;font-size:18px;font-weight:700;";
-  bootScreen.textContent = "Opening The Match…";
-  document.body.appendChild(bootScreen);
+  // The opening screen is already covering the previous page.
   status("profileStatus","Checking your saved profile...");
 
 try{

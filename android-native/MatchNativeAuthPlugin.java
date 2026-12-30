@@ -150,6 +150,14 @@ public class MatchNativeAuthPlugin extends Plugin {
             @Override public void onSubmit(Bundle payload) {
                 lastAuthPayload = new Bundle(payload);
                 lastGoogleFlow = false;
+                String mode = payload.getString("mode", "login");
+                String email = payload.getString("email", "");
+                String password = payload.getString("password", "");
+                Log.i("MatchNativeAuth",
+                    "submit_emitted mode=" + mode +
+                    " email_present=" + (!email.trim().isEmpty()) +
+                    " password_present=" + (!password.isEmpty()) +
+                    " elapsed_ms=" + android.os.SystemClock.elapsedRealtime());
                 notifyListeners("submit", bundleToJson(payload), true);
             }
             @Override public void onGoogle() { lastGoogleFlow = true; startGoogleCredentialFlow(); }

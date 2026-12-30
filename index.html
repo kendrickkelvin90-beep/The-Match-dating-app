@@ -6786,6 +6786,7 @@ body.light-theme #profile .profile-premium-membership-status{background:linear-g
 </style>
 
 <style id="tm-new-year-2027-banner-style">
+.tm-new-year-banner[hidden]{display:none!important;}
 .tm-new-year-banner{position:relative;display:flex;align-items:center;gap:14px;max-width:1120px;margin:12px auto 0;padding:15px 18px;overflow:hidden;border:1px solid rgba(215,183,119,.48);border-radius:18px;background:radial-gradient(ellipse at 85% 50%,rgba(215,183,119,.2),transparent 42%),linear-gradient(115deg,#17130d,#241b10 58%,#17130d);color:#f8f1df;box-shadow:0 8px 28px rgba(0,0,0,.2);}
 .tm-new-year-sparkle{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid rgba(225,195,132,.55);border-radius:50%;color:#e5c37d;font-size:23px;}
 .tm-new-year-copy{position:relative;z-index:1;min-width:0;}
@@ -28625,7 +28626,7 @@ body.light-theme #chatPage:not(.hidden) .chat-empty-state,[data-empty-message]{b
 
  async function refreshPremiumMembershipStatus(){
   const badge=$('profilePremiumMembershipStatus');if(!badge)return;
-  if(!window.currentUser?.id){badge.hidden=true;return;}
+  if(typeof currentUser==='undefined'||!currentUser?.id){badge.hidden=true;return;}
   try{
    const [legacyActive,tier]=await Promise.all([
     typeof matchHasLegacyPremium==='function'?matchHasLegacyPremium(window.currentUser.id):Promise.resolve(false),

@@ -12873,8 +12873,9 @@ $("authForm").onsubmit = async e => {
   if (window.MATCHNativeAuth?.isAvailable?.()) {
     if (!matchAuthDiagnostics.attempts[authAction]) matchBeginAuthAttempt(authAction);
     matchRecordAuthStage(authAction, "auth_form_handler_entered");
+  } else {
+    matchBeginAuthAttempt(authAction);
   }
-  matchBeginAuthAttempt(authAction);
   const button = $("submit");
   button.disabled = true;
   status("authStatus", "Please wait...");

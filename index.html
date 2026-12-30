@@ -8879,6 +8879,7 @@ let activeChatUserId = null;
 let activeReplyToMessage = null;
 let chatKeyboardLayoutActive = false;
 let chatKeyboardLayoutFrame = 0;
+let chatKeyboardInitialScrollPending = false;
 
 function updateChatKeyboardLayout() {
   if (!chatKeyboardLayoutActive) return;
@@ -8888,6 +8889,12 @@ function updateChatKeyboardLayout() {
   const conversation = $("activeConversation");
   const messageList = $("chatMessages");
   if (!messagesPage || !conversation || !messageList) return;
+  messagesPage.style.setProperty("position", "fixed", "important");
+  messagesPage.style.setProperty("top", Math.max(0, Math.round(viewport?.offsetTop || 0)) + "px", "important");
+  messagesPage.style.setProperty("left", "0", "important");
+  messagesPage.style.setProperty("right", "0", "important");
+  messagesPage.style.setProperty("width", "100vw", "important");
+  messagesPage.style.setProperty("z-index", "30", "important");
   messagesPage.style.setProperty("display", "flex", "important");
   messagesPage.style.setProperty("flex-direction", "column", "important");
   messagesPage.style.setProperty("box-sizing", "border-box", "important");
@@ -8903,9 +8910,16 @@ function updateChatKeyboardLayout() {
   messageList.style.setProperty("min-height", "0", "important");
   messageList.style.setProperty("max-height", "none", "important");
   messageList.style.setProperty("overflow-y", "auto", "important");
+  messageList.style.setProperty("overscroll-behavior", "contain", "important");
+  messageList.style.setProperty("touch-action", "pan-y", "important");
+  messageList.style.setProperty("-webkit-overflow-scrolling", "touch");
   if (chatKeyboardLayoutFrame) cancelAnimationFrame(chatKeyboardLayoutFrame);
   chatKeyboardLayoutFrame = requestAnimationFrame(() => {
     chatKeyboardLayoutFrame = 0;
+    if (chatKeyboardInitialScrollPending) {
+      messageList.scrollTop = messageList.scrollHeight;
+      chatKeyboardInitialScrollPending = false;
+    }
     const input = $("chatMessageInput");
     if (input && document.activeElement === input) {
       const rect = input.getBoundingClientRect();
@@ -8925,7 +8939,7 @@ function clearChatKeyboardLayout() {
   const conversation = $("activeConversation");
   const messageList = $("chatMessages");
   if (messagesPage) {
-    ["display","flex-direction","box-sizing","height","min-height","max-height","overflow"].forEach(prop => messagesPage.style.removeProperty(prop));
+    ["position","top","left","right","width","z-index","display","flex-direction","box-sizing","height","min-height","max-height","overflow"].forEach(prop => messagesPage.style.removeProperty(prop));
   }
   if (conversation) {
     conversation.style.setProperty("display", "flex");
@@ -8941,7 +8955,11 @@ function clearChatKeyboardLayout() {
     messageList.style.setProperty("max-height", "none");
     messageList.style.setProperty("flex-direction", "column");
     messageList.style.setProperty("overflow-y", "auto");
+    messageList.style.removeProperty("overscroll-behavior");
+    messageList.style.removeProperty("touch-action");
+    messageList.style.removeProperty("-webkit-overflow-scrolling");
   }
+  chatKeyboardInitialScrollPending = false;
 }
 
 if (!window.__matchChatKeyboardLayoutBound) {
@@ -8957,6 +8975,7 @@ if (!window.__matchChatKeyboardLayoutBound) {
   document.addEventListener("focusin", event => {
     if (event.target?.id === "chatMessageInput") {
       chatKeyboardLayoutActive = true;
+      chatKeyboardInitialScrollPending = true;
       scheduleChatKeyboardLayout();
     }
   });
@@ -8974,7 +8993,8 @@ function setChatReplyTarget(target) {
   const preview = $("chatReplyPreview");
   const previewText = $("chatReplyPreviewText");
   const input = $("chatMessageInput");
-  const senderLabel = target.sender_id === currentUser?.id ? "your message" : "their message";
+  const partnerName = $("chatPartnerName")?.textContent?.trim() || "your match";
+  const senderLabel = target.sender_id === currentUser?.id ? "your message" : partnerName;
   const excerpt = String(target.body || (target.media_type === "video" ? "Video" : target.media_type === "image" ? "Photo" : "Message")).replace(/\s+/g, " ").slice(0, 140);
   activeReplyToMessage = { id: target.id || null, mediaId: target.mediaId || null, body: excerpt, sender_id: target.sender_id || null, media_type: target.media_type || null };
   if (previewText) {
@@ -12163,7 +12183,11 @@ $("authForm").onsubmit = async e => {
 
     if (result.data.session) {
       const user = result.data.session.user;
-      if (!(await enforceOneAccountPerDevice(user))) return;
+      showMatchSessionOpeningScreen();
+      if (!(await enforceOneAccountPerDevice(user))) {
+        $("matchSessionRestoreScreen")?.remove();
+        return;
+      }
       const savedReferralCode = user.user_metadata?.referral_code;
 
       if (savedReferralCode) {
@@ -13697,8 +13721,25 @@ window.addEventListener("match-firebase-registration-invalid", (event) => {
   }
 });
 
+function showMatchSessionOpeningScreen() {
+  let bootScreen = $("matchSessionRestoreScreen");
+  if (!bootScreen) {
+    bootScreen = document.createElement("div");
+    bootScreen.id = "matchSessionRestoreScreen";
+    bootScreen.setAttribute("role", "status");
+    bootScreen.setAttribute("aria-live", "polite");
+    bootScreen.style.cssText = "position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:24px;background:#080808;color:#e6c77f;text-align:center;font-size:18px;font-weight:700;";
+    document.body.appendChild(bootScreen);
+  }
+  bootScreen.textContent = "Opening The Match…";
+}
+
 async function showProfile(user, restoreToDiscover = false){
-if (!(await enforceMemberModeration(user))) return;
+showMatchSessionOpeningScreen();
+if (!(await enforceMemberModeration(user))) {
+  $("matchSessionRestoreScreen")?.remove();
+  return;
+}
 if (currentUser?.id !== user?.id) resetMatchPageMemoryCache(user?.id || null);
 currentUser=user;
 window.matchNativePushPendingUserId = user.id;
@@ -13761,7 +13802,10 @@ if (queerRoleSection) queerRoleSection.hidden = currentMemberCommunity !== "lgbt
     }, 1800);
   }
   loadPushNotificationPreferences(user.id);
-  if (!(await enforceVerificationGracePeriod(user))) return;
+  if (!(await enforceVerificationGracePeriod(user))) {
+    $("matchSessionRestoreScreen")?.remove();
+    return;
+  }
   // Re-check while the member remains signed in. Otherwise an already-open
   // session could outlive the 14-day period without reaching the next renewal.
   if (window.matchVerificationGraceInterval) clearInterval(window.matchVerificationGraceInterval);
@@ -13815,18 +13859,7 @@ if (ownActiveBadgeError) {
   ownSpecialBadge.setAttribute("aria-label", "Your active Special Profile Badge");
   $("greeting").appendChild(ownSpecialBadge);
 }
-// Keep the previous page covered while we verify the saved profile.
-  // Completed members are routed directly to Discover; incomplete members
-  // are sent to Profile only after the required fields/photos are checked.
-  const existingBootScreen = $("matchSessionRestoreScreen");
-  existingBootScreen?.remove();
-  const bootScreen = document.createElement("div");
-  bootScreen.id = "matchSessionRestoreScreen";
-  bootScreen.setAttribute("role", "status");
-  bootScreen.setAttribute("aria-live", "polite");
-  bootScreen.style.cssText = "position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:24px;background:#080808;color:#e6c77f;text-align:center;font-size:18px;font-weight:700;";
-  bootScreen.textContent = "Opening The Match…";
-  document.body.appendChild(bootScreen);
+  // The opening screen is already covering the previous page.
   status("profileStatus","Checking your saved profile...");
 
 try{
@@ -22148,7 +22181,8 @@ Promise.all(
         if (message.reply_to_message_id) {
           const repliedMessage = (data || []).find(item => item.id === message.reply_to_message_id);
           const quote = document.createElement("div");
-          quote.textContent = repliedMessage ? "↪ " + (repliedMessage.sender_id === me ? "You: " : "Them: ") + (repliedMessage.body || "Message") : "↪ Replied to a message";
+          const partnerName = $("chatPartnerName")?.textContent?.trim() || "Match";
+          quote.textContent = repliedMessage ? "↪ " + (repliedMessage.sender_id === me ? "You: " : partnerName + ": ") + (repliedMessage.body || "Message") : "↪ Replied to a message";
           quote.style.cssText = "padding:6px 8px;margin-bottom:7px;border-left:3px solid #d2ad68;background:#171717;border-radius:6px;color:#f2d89f;font-size:11px;";
           bubble.appendChild(quote);
         } else if (message.reply_to_media_id) {
@@ -30589,24 +30623,22 @@ body.light-theme #messages .conversation-waiting-dot{background:#80612c;box-shad
   const page=document.getElementById("chatPage");
   if(!input || !messages || !page || page.dataset.composerViewportReady==="true") return;
   page.dataset.composerViewportReady="true";
-  const viewport=window.visualViewport;
-  let frame=0;
-  const keepNewestVisible=()=>{
-    if(document.activeElement!==input || page.classList.contains("hidden")) return;
-    messages.scrollTop=messages.scrollHeight;
-  };
-  const schedule=()=>{
-    if(frame) cancelAnimationFrame(frame);
-    frame=requestAnimationFrame(()=>{
-      frame=0;
-      keepNewestVisible();
+
+  // The conversation itself owns vertical scrolling while the keyboard is open.
+  // Move to the newest message once on focus, then leave scrolling to the member.
+  messages.style.minHeight="0";
+  messages.style.flex="1 1 auto";
+  messages.style.overflowY="auto";
+  messages.style.overscrollBehaviorY="contain";
+  messages.style.webkitOverflowScrolling="touch";
+  messages.style.touchAction="pan-y";
+
+  input.addEventListener("focus",()=>{
+    requestAnimationFrame(()=>{
+      if(document.activeElement!==input || page.classList.contains("hidden")) return;
+      messages.scrollTop=messages.scrollHeight;
     });
-  };
-  viewport?.addEventListener("resize",schedule,{passive:true});
-  viewport?.addEventListener("scroll",schedule,{passive:true});
-  window.addEventListener("resize",schedule,{passive:true});
-  input.addEventListener("focus",schedule);
-  input.addEventListener("input",schedule);
+  });
 })();
 </script>
   <script defer src="/assets/back-navigation.js?v=1"></script>

@@ -5,7 +5,7 @@
   const path=()=>location.pathname+location.search+location.hash;
   const visible=el=>!!el&&el.isConnected&&!el.classList.contains("hidden")&&getComputedStyle(el).display!=="none"&&getComputedStyle(el).visibility!=="hidden";
   const selector='[role="dialog"],[aria-modal="true"],.modal:not(.hidden),.sheet:not(.hidden),.bottom-sheet:not(.hidden),.tm-story-viewer,#chatMediaFullViewer,#tmEventFlyerViewer,#chatMediaPreview';
-  const overlayStack=[];let closingFromUi=false;let replayingProfileBack=false;let trackedPage=document.querySelector("main > .panel:not(.hidden)")?.id||"discover";let loggedOut=!hasUser();let profileDirty=false;let profileBaseline="";
+  const overlayStack=[];let closingFromUi=false;let overlayDismissedByPop=false;let replayingProfileBack=false;let trackedPage=document.querySelector("main > .panel:not(.hidden)")?.id||"discover";let loggedOut=!hasUser();let profileDirty=false;let profileBaseline="";
   const isPublic=id=>["welcome","onboarding","auth","reset"].includes(id);
   const hasUser=()=>typeof currentUser!=="undefined"&&!!currentUser;
   const page=()=>document.querySelector("main > .panel:not(.hidden)")?.id||trackedPage;
@@ -21,7 +21,7 @@
   function syncOverlays(){
     const now=getOverlays();
     for(const el of now){if(overlayStack.some(x=>x.el===el))continue;const item={el,id:el.id||String(el.className||"overlay")};overlayStack.push(item);push("overlay",{overlayId:item.id});}
-    for(let i=overlayStack.length-1;i>=0;i--){const item=overlayStack[i];if(item.el.isConnected&&visible(item.el))continue;overlayStack.splice(i,1);if(closingFromUi){closingFromUi=false;}else{closingFromUi=true;history.back();}}
+    for(let i=overlayStack.length-1;i>=0;i--){const item=overlayStack[i];if(item.el.isConnected&&visible(item.el))continue;overlayStack.splice(i,1);if(overlayDismissedByPop){overlayDismissedByPop=false;}else if(closingFromUi){closingFromUi=false;}else{closingFromUi=true;history.back();}}
   }
   new MutationObserver(()=>queueMicrotask(syncOverlays)).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style","aria-hidden","open"]});
   const form=document.getElementById("profileForm");
@@ -46,7 +46,7 @@
   async function handleBack(event){
     if(closingFromUi){closingFromUi=false;return;}
     const overlays=getOverlays();
-    if(overlays.length){closingFromUi=true;closeOverlay(overlays[overlays.length-1]);return;}
+    if(overlays.length){overlayDismissedByPop=true;closeOverlay(overlays[overlays.length-1]);return;}
     const active=page();
     if(active==="chatPage"){returnToMessages();return;}
     if(active==="profile"&&document.getElementById("profile")?.classList.contains("profile-edit-mode")){
@@ -55,7 +55,7 @@
       if(!confirmEditLeave()){push("page",{from:"profile",to:"profile"});return;}
     }
     const previous=event.state?.page;
-    if(previous&&!isPublic(previous)&&hasUser()){(window.show||originalShow)?.(previous,false);setPage(previous);if(previous==="messages"&&typeof window.loadMyConversations==="function")void window.loadMyConversations();return;}
+    if(previous&&previous!==active&&!isPublic(previous)&&hasUser()){(window.show||originalShow)?.(previous,false);setPage(previous);if(previous==="messages"&&typeof window.loadMyConversations==="function")void window.loadMyConversations();return;}
     if(active==="discover")return;
     if(!hasUser()&&!isPublic(active)){(window.show||originalShow)?.("auth",false);setPage("auth");loggedOut=true;}
   }

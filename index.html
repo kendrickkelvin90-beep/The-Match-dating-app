@@ -28629,8 +28629,8 @@ body.light-theme #chatPage:not(.hidden) .chat-empty-state,[data-empty-message]{b
   if(typeof currentUser==='undefined'||!currentUser?.id){badge.hidden=true;return;}
   try{
    const [legacyActive,tier]=await Promise.all([
-    typeof matchHasLegacyPremium==='function'?matchHasLegacyPremium(window.currentUser.id):Promise.resolve(false),
-    typeof matchPlusTier==='function'?matchPlusTier(window.currentUser.id):Promise.resolve(null)
+    typeof matchHasLegacyPremium==='function'?matchHasLegacyPremium(currentUser.id):Promise.resolve(false),
+    typeof matchPlusTier==='function'?matchPlusTier(currentUser.id):Promise.resolve(null)
    ]);
    const active=legacyActive===true||['plus','quarterly','annual'].includes(String(tier||'').toLowerCase());
    badge.hidden=!active;

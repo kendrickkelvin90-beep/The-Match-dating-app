@@ -6777,6 +6777,25 @@ body.light-theme #firebaseMigrationInvite button:focus-visible {
 }
 </style>
 
+
+<style id="tm-profile-premium-membership-status">
+#profile .profile-home-identity{flex-wrap:wrap!important;}
+#profile .profile-premium-membership-status{display:inline-flex;align-items:center;gap:7px;flex:0 0 100%;width:max-content;max-width:100%;margin:8px 0 2px;padding:9px 13px;border:1px solid rgba(214,180,110,.58);border-radius:999px;background:linear-gradient(120deg,rgba(214,180,110,.17),rgba(120,84,33,.12));color:#e7c985;font-size:12px;font-weight:800;letter-spacing:.15px;box-shadow:0 4px 16px rgba(214,180,110,.09);}
+#profile .profile-premium-membership-status[hidden]{display:none!important;}
+body.light-theme #profile .profile-premium-membership-status{background:linear-gradient(120deg,#fff8e8,#f5ead1);border-color:#d8bd7b;color:#78571e;}
+</style>
+
+<style id="tm-new-year-2027-banner-style">
+.tm-new-year-banner{position:relative;display:flex;align-items:center;gap:14px;max-width:1120px;margin:12px auto 0;padding:15px 18px;overflow:hidden;border:1px solid rgba(215,183,119,.48);border-radius:18px;background:radial-gradient(ellipse at 85% 50%,rgba(215,183,119,.2),transparent 42%),linear-gradient(115deg,#17130d,#241b10 58%,#17130d);color:#f8f1df;box-shadow:0 8px 28px rgba(0,0,0,.2);}
+.tm-new-year-sparkle{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid rgba(225,195,132,.55);border-radius:50%;color:#e5c37d;font-size:23px;}
+.tm-new-year-copy{position:relative;z-index:1;min-width:0;}
+.tm-new-year-eyebrow{margin:0 0 3px!important;color:#d9bd80!important;font-size:9px!important;font-weight:800;letter-spacing:2.1px;}
+.tm-new-year-copy h2{margin:0!important;color:#fff8e9!important;font-size:clamp(19px,4vw,27px)!important;font-weight:900;letter-spacing:1.2px;line-height:1.15;}
+.tm-new-year-copy h2 span{color:#e5c37d!important;}
+.tm-new-year-copy>p:last-child{margin:5px 0 0!important;color:#d6cbb6!important;font-size:11px!important;line-height:1.45;}
+.tm-new-year-yearmark{margin-left:auto;color:rgba(229,195,125,.16);font-size:clamp(32px,8vw,58px);font-weight:900;letter-spacing:-3px;line-height:1;}
+@media(max-width:430px){.tm-new-year-banner{margin:9px 10px 0;padding:12px 13px;gap:10px;border-radius:14px}.tm-new-year-sparkle{flex-basis:31px;width:31px;height:31px;font-size:18px}.tm-new-year-copy>p:last-child{max-width:230px;font-size:10px!important}.tm-new-year-yearmark{font-size:32px;letter-spacing:-2px}}
+</style>
 </head>
 <body>
 <div id="stars" aria-hidden="true"></div>
@@ -6859,6 +6878,11 @@ body.light-theme #firebaseMigrationInvite button:focus-visible {
   </button>
 </header>
 
+<section id="tmNewYear2027" class="tm-new-year-banner" aria-label="The Match welcomes 2027">
+  <div class="tm-new-year-sparkle" aria-hidden="true">✦</div>
+  <div class="tm-new-year-copy"><p class="tm-new-year-eyebrow">A NEW CHAPTER BEGINS</p><h2>WELCOME TO <span>2027</span></h2><p>New year. New possibilities. More meaningful connections.</p></div>
+  <div class="tm-new-year-yearmark" aria-hidden="true">2027</div>
+</section>
 
 <main>
 <section class="hero" id="heroSection">
@@ -7008,7 +7032,7 @@ body.light-theme #firebaseMigrationInvite button:focus-visible {
   <div id="profileHomeDashboard" class="profile-home-dashboard">
     <div class="profile-home-identity">
       <div class="profile-home-avatar" id="profileHomeAvatar">♥</div>
-      <div class="profile-home-identity-copy"><h3 id="profileHomeName">Your profile</h3><p id="profileHomeMeta">Your Match account</p></div>
+      <div class="profile-home-identity-copy"><h3 id="profileHomeName">Your profile</h3><p id="profileHomeMeta">Your Match account</p></div><span id="profilePremiumMembershipStatus" class="profile-premium-membership-status" hidden><span aria-hidden="true">♛</span> Premium Membership Active</span>
       <span class="profile-home-status" id="profileHomePresence" data-online="false"><span class="profile-home-presence-dot" aria-hidden="true"></span><span class="profile-home-presence-label">Offline</span></span>
     </div>
     <button type="button" id="addPhotoFromProfileHome" class="profile-home-photo-prompt" onclick="document.getElementById('photoFiles')?.click()" hidden>＋ Add a photo <small>A photo helps members recognise you</small></button>
@@ -28598,6 +28622,19 @@ body.light-theme #chatPage:not(.hidden) .chat-empty-state,[data-empty-message]{b
  const value=id=>($(id)?.value||'').trim();
  function completed(){return !!(/[\p{L}]/u.test(value('displayName'))&&Number(value('age'))>=18&&value('gender')&&value('interest')&&value('city')&&value('bio'));}
  function facts(){return [value('age')?value('age')+' years old':'',value('gender'),value('interest')? 'Interested in '+value('interest'):'',value('city'),value('profilePronouns')].filter(Boolean);}
+
+ async function refreshPremiumMembershipStatus(){
+  const badge=$('profilePremiumMembershipStatus');if(!badge)return;
+  if(!window.currentUser?.id){badge.hidden=true;return;}
+  try{
+   const [legacyActive,tier]=await Promise.all([
+    typeof matchHasLegacyPremium==='function'?matchHasLegacyPremium(window.currentUser.id):Promise.resolve(false),
+    typeof matchPlusTier==='function'?matchPlusTier(window.currentUser.id):Promise.resolve(null)
+   ]);
+   const active=legacyActive===true||['plus','quarterly','annual'].includes(String(tier||'').toLowerCase());
+   badge.hidden=!active;
+  }catch(error){badge.hidden=true;console.warn('Premium profile status could not be verified:',error);}
+ }
  function refreshPreview(){
   const name=value('displayName')||'Your profile';const meta=facts().slice(0,3).join(' · ');
   $('profileHomeName').textContent=name;$('profileHomeMeta').textContent=meta||'Your Match account';
@@ -28607,7 +28644,7 @@ body.light-theme #chatPage:not(.hidden) .chat-empty-state,[data-empty-message]{b
   $('profilePreviewBio').textContent=value('bio')||'Add a short introduction to tell members about yourself.';
   $('profilePreviewFacts').replaceChildren(...facts().map(item=>{const span=document.createElement('span');span.textContent=item;return span;}));
  }
- function showHome(){root.classList.remove('profile-edit-mode','profile-preview-mode');refreshPreview();updateProfileHomeOnlineStatus();}
+ function showHome(){root.classList.remove('profile-edit-mode','profile-preview-mode');refreshPreview();updateProfileHomeOnlineStatus();void refreshPremiumMembershipStatus();}
  function showEdit(){root.classList.remove('profile-preview-mode');root.classList.add('profile-edit-mode');const p=$('profile');if(p)p.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});}
  function showPreview(){refreshPreview();root.classList.remove('profile-edit-mode');root.classList.add('profile-preview-mode');}
  $('editMyProfile')?.addEventListener('click',showEdit);$('editFromProfilePreview')?.addEventListener('click',showEdit);
@@ -28623,7 +28660,7 @@ body.light-theme #chatPage:not(.hidden) .chat-empty-state,[data-empty-message]{b
  const sync=()=>{if(!root.classList.contains('profile-edit-mode')&&!root.classList.contains('profile-preview-mode')){if(completed())showHome();else showEdit();}};
  const observer=new MutationObserver(()=>{if(!root.classList.contains('hidden')){window.setTimeout(sync,250);}});
  observer.observe(root,{attributes:true,attributeFilter:['class']});
- window.addEventListener('match:profile-loaded',()=>{window.setTimeout(()=>{if(completed())showHome();else showEdit();},100);});
+ window.addEventListener('match:profile-loaded',()=>{window.setTimeout(()=>{if(completed())showHome();else showEdit();void refreshPremiumMembershipStatus();},100);});
  window.setTimeout(sync,500);
 })();
 </script>
@@ -30641,7 +30678,10 @@ body.light-theme #messages .conversation-waiting-dot{background:#80612c;box-shad
   });
 })();
 </script>
-  <script defer src="/assets/back-navigation.js?v=2"></script>
+<script id="tm-new-year-2027-banner-controller">
+(()=>{const banner=document.getElementById('tmNewYear2027');if(!banner)return;const now=new Date();const day=Number(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric'}).format(now))*10000+Number(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',month:'2-digit'}).format(now))*100+Number(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',day:'2-digit'}).format(now));banner.hidden=day<20261230||day>20270107;})();
+</script>
+  <script defer src="/assets/back-navigation.js?v=3"></script>
   <script defer src="/assets/native-feel.js?v=2"></script>
 <script defer src="/assets/story-viewer.js?v=7"></script>
 </body></html>

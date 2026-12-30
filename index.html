@@ -12418,6 +12418,7 @@ status("profileStatus",err.code===1?"Permission denied. You can still save your 
 
 
 let notificationSoundContext = null;
+let notificationSoundMasterGain = null;
 let knownReceivedLikes = new Set();
   let knownReceivedLikeCount = 0;
 let knownReceivedMessageIds = new Set();
@@ -12428,54 +12429,113 @@ function isMatchNotificationSoundEnabled() {
   return localStorage.getItem("matchNotificationSoundEnabled_" + userId) !== "false";
 }
 
-function playMatchSound(type) {
+function getMatchNotificationAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+
+  if (!notificationSoundContext) {
+    notificationSoundContext = new AudioContextClass();
+    notificationSoundMasterGain = notificationSoundContext.createGain();
+    notificationSoundMasterGain.gain.value = 1.0;
+    notificationSoundMasterGain.connect(notificationSoundContext.destination);
+  }
+
+  if (notificationSoundContext.state === "suspended") {
+    notificationSoundContext.resume().catch(error => {
+      console.warn("Notification audio could not resume:", error);
+    });
+  }
+
+  return {
+    context: notificationSoundContext,
+    output: notificationSoundMasterGain
+  };
+}
+
+function playMatchSpark() {
   if (!isMatchNotificationSoundEnabled()) return;
   try {
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
+    const audio = getMatchNotificationAudio();
+    if (!audio) return;
+    const { context, output } = audio;
+    const notes = [523.25, 659.25, 783.99];
+    const startAt = context.currentTime + 0.012;
 
-    if (!AudioContextClass) return;
+    notes.forEach((baseFrequency, index) => {
+      const start = startAt + index * 0.085;
+      const frequency = baseFrequency * 1.335;
 
-    if (!notificationSoundContext) {
-      notificationSoundContext = new AudioContextClass();
-    }
+      const sine = context.createOscillator();
+      const sineGain = context.createGain();
+      sine.type = "sine";
+      sine.frequency.setValueAtTime(frequency, start);
+      sineGain.gain.setValueAtTime(0.0001, start);
+      sineGain.gain.exponentialRampToValueAtTime(0.32, start + 0.018);
+      sineGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
+      sine.connect(sineGain);
+      sineGain.connect(output);
+      sine.start(start);
+      sine.stop(start + 0.31);
 
-    const audio = notificationSoundContext;
-
-    if (audio.state === "suspended") {
-      audio.resume();
-    }
-
-    const notes = type === "like"
-      ? [880, 1174]
-      : [587, 784];
-
-    notes.forEach((frequency, index) => {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-
-      oscillator.type = "sine";
-      oscillator.frequency.value = frequency;
-
-      gain.gain.setValueAtTime(0.0001, audio.currentTime);
-      gain.gain.exponentialRampToValueAtTime(
-        0.12,
-        audio.currentTime + 0.03
-      );
-      gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        audio.currentTime + 0.22
-      );
-
-      oscillator.connect(gain);
-      gain.connect(audio.destination);
-
-      const start = audio.currentTime + index * 0.16;
-      oscillator.start(start);
-      oscillator.stop(start + 0.24);
+      const triangle = context.createOscillator();
+      const triangleGain = context.createGain();
+      triangle.type = "triangle";
+      triangle.frequency.setValueAtTime(frequency, start);
+      triangleGain.gain.setValueAtTime(0.0001, start);
+      triangleGain.gain.exponentialRampToValueAtTime(0.075, start + 0.018);
+      triangleGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
+      triangle.connect(triangleGain);
+      triangleGain.connect(output);
+      triangle.start(start);
+      triangle.stop(start + 0.31);
     });
   } catch (error) {
-    console.warn("Notification sound unavailable:", error);
+    console.warn("Match Spark sound unavailable:", error);
+  }
+}
+
+function playMessageSound() {
+  if (!isMatchNotificationSoundEnabled()) return;
+  try {
+    const audio = getMatchNotificationAudio();
+    if (!audio) return;
+    const { context, output } = audio;
+    const start = context.currentTime + 0.012;
+    const baseFrequency = 1480 * 1.335;
+
+    const glass = context.createOscillator();
+    const glassGain = context.createGain();
+    glass.type = "sine";
+    glass.frequency.setValueAtTime(baseFrequency, start);
+    glassGain.gain.setValueAtTime(0.0001, start);
+    glassGain.gain.exponentialRampToValueAtTime(0.18, start + 0.006);
+    glassGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.138);
+    glass.connect(glassGain);
+    glassGain.connect(output);
+    glass.start(start);
+    glass.stop(start + 0.145);
+
+    const partial = context.createOscillator();
+    const partialGain = context.createGain();
+    partial.type = "sine";
+    partial.frequency.setValueAtTime(baseFrequency * 2.02, start);
+    partialGain.gain.setValueAtTime(0.0001, start);
+    partialGain.gain.exponentialRampToValueAtTime(0.055, start + 0.006);
+    partialGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.138);
+    partial.connect(partialGain);
+    partialGain.connect(output);
+    partial.start(start);
+    partial.stop(start + 0.145);
+  } catch (error) {
+    console.warn("Message notification sound unavailable:", error);
+  }
+}
+
+function playMatchSound(type) {
+  if (type === "message") {
+    playMessageSound();
+  } else {
+    playMatchSpark();
   }
 }
 

@@ -8993,7 +8993,8 @@ function setChatReplyTarget(target) {
   const preview = $("chatReplyPreview");
   const previewText = $("chatReplyPreviewText");
   const input = $("chatMessageInput");
-  const senderLabel = target.sender_id === currentUser?.id ? "your message" : "their message";
+  const partnerName = $("chatPartnerName")?.textContent?.trim() || "your match";
+  const senderLabel = target.sender_id === currentUser?.id ? "your message" : partnerName;
   const excerpt = String(target.body || (target.media_type === "video" ? "Video" : target.media_type === "image" ? "Photo" : "Message")).replace(/\s+/g, " ").slice(0, 140);
   activeReplyToMessage = { id: target.id || null, mediaId: target.mediaId || null, body: excerpt, sender_id: target.sender_id || null, media_type: target.media_type || null };
   if (previewText) {
@@ -22180,7 +22181,8 @@ Promise.all(
         if (message.reply_to_message_id) {
           const repliedMessage = (data || []).find(item => item.id === message.reply_to_message_id);
           const quote = document.createElement("div");
-          quote.textContent = repliedMessage ? "↪ " + (repliedMessage.sender_id === me ? "You: " : "Them: ") + (repliedMessage.body || "Message") : "↪ Replied to a message";
+          const partnerName = $("chatPartnerName")?.textContent?.trim() || "Match";
+          quote.textContent = repliedMessage ? "↪ " + (repliedMessage.sender_id === me ? "You: " : partnerName + ": ") + (repliedMessage.body || "Message") : "↪ Replied to a message";
           quote.style.cssText = "padding:6px 8px;margin-bottom:7px;border-left:3px solid #d2ad68;background:#171717;border-radius:6px;color:#f2d89f;font-size:11px;";
           bubble.appendChild(quote);
         } else if (message.reply_to_media_id) {
@@ -30621,24 +30623,22 @@ body.light-theme #messages .conversation-waiting-dot{background:#80612c;box-shad
   const page=document.getElementById("chatPage");
   if(!input || !messages || !page || page.dataset.composerViewportReady==="true") return;
   page.dataset.composerViewportReady="true";
-  const viewport=window.visualViewport;
-  let frame=0;
-  const keepNewestVisible=()=>{
-    if(document.activeElement!==input || page.classList.contains("hidden")) return;
-    messages.scrollTop=messages.scrollHeight;
-  };
-  const schedule=()=>{
-    if(frame) cancelAnimationFrame(frame);
-    frame=requestAnimationFrame(()=>{
-      frame=0;
-      keepNewestVisible();
+
+  // The conversation itself owns vertical scrolling while the keyboard is open.
+  // Move to the newest message once on focus, then leave scrolling to the member.
+  messages.style.minHeight="0";
+  messages.style.flex="1 1 auto";
+  messages.style.overflowY="auto";
+  messages.style.overscrollBehaviorY="contain";
+  messages.style.webkitOverflowScrolling="touch";
+  messages.style.touchAction="pan-y";
+
+  input.addEventListener("focus",()=>{
+    requestAnimationFrame(()=>{
+      if(document.activeElement!==input || page.classList.contains("hidden")) return;
+      messages.scrollTop=messages.scrollHeight;
     });
-  };
-  viewport?.addEventListener("resize",schedule,{passive:true});
-  viewport?.addEventListener("scroll",schedule,{passive:true});
-  window.addEventListener("resize",schedule,{passive:true});
-  input.addEventListener("focus",schedule);
-  input.addEventListener("input",schedule);
+  });
 })();
 </script>
   <script defer src="/assets/back-navigation.js?v=1"></script>

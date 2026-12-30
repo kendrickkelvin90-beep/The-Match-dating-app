@@ -8217,6 +8217,7 @@ body.light-theme .voice-call-history-person strong { color:#30291d; }
       <label for="pushPrefMessages" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMessages" type="checkbox" checked disabled><span>New messages</span></label>
       <label for="pushPrefMessageText" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefMessageText" type="checkbox" checked disabled><span>Show message text in notifications</span></label>
       <label for="matchNotificationSoundToggle" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="matchNotificationSoundToggle" type="checkbox" checked><span>Notification sound</span></label>
+      <button class="btn secondary" id="testMatchNotificationSound" type="button" style="margin-top:6px">Test notification sound</button>
       <label for="pushPrefStories" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefStories" type="checkbox" checked disabled><span>New Stories</span></label>
       <label for="pushPrefEvents" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefEvents" type="checkbox" checked disabled><span>New events</span></label>
       <label for="pushPrefProfileViews" style="display:flex;align-items:center;gap:12px;min-height:38px"><input id="pushPrefProfileViews" type="checkbox" checked disabled><span>Profile views</span></label>
@@ -12451,6 +12452,22 @@ function getMatchNotificationAudio() {
     output: notificationSoundMasterGain
   };
 }
+
+// Browsers require a real user gesture before Web Audio can play.
+// Unlock the shared audio context on the first tap/key interaction so later
+// incoming notifications can play without being blocked by autoplay policy.
+function unlockMatchNotificationAudio() {
+  try {
+    const audio = getMatchNotificationAudio();
+    if (audio?.context?.state === "suspended") {
+      audio.context.resume().catch(error => console.warn("Notification audio unlock failed:", error));
+    }
+  } catch (error) {
+    console.warn("Notification audio unlock unavailable:", error);
+  }
+}
+document.addEventListener("pointerdown", unlockMatchNotificationAudio, { once: true, capture: true });
+document.addEventListener("keydown", unlockMatchNotificationAudio, { once: true, capture: true });
 
 function playMatchSpark() {
   if (!isMatchNotificationSoundEnabled()) return;
@@ -18560,6 +18577,17 @@ function syncMatchNotificationSoundControl() {
   if (!control) return;
   control.checked = isMatchNotificationSoundEnabled();
 }
+$("testMatchNotificationSound")?.addEventListener("click", () => {
+  const toggle = $("matchNotificationSoundToggle");
+  if (toggle && !toggle.checked) {
+    const statusEl = $("pushPreferenceStatus");
+    if (statusEl) statusEl.textContent = "Turn on Notification sound first, then test it again.";
+    return;
+  }
+  playMatchSpark();
+  const statusEl = $("pushPreferenceStatus");
+  if (statusEl) statusEl.textContent = "Playing a Match Spark test sound.";
+});
 $("matchNotificationSoundToggle")?.addEventListener("change", event => {
   const userId = currentUser?.id || "guest";
   localStorage.setItem(

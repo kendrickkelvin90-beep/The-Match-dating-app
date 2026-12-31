@@ -7,7 +7,7 @@
  <application android:allowBackup="false" android:label="The Match"
   android:icon="@drawable/the_match_logo" android:roundIcon="@drawable/the_match_logo"
   android:supportsRtl="true" android:theme="@style/Theme.Match.Starting">
-  <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_match" />
+  <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_notification" />
   <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/match_notification_color" />
   <service android:name=".notifications.MatchFirebaseMessagingService" android:exported="false">
    <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>

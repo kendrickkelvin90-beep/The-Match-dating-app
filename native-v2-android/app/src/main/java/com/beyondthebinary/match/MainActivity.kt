@@ -153,8 +153,16 @@ private fun MatchNavigation(
     var activeChatId by remember { mutableStateOf("") }
     var activeChatName by remember { mutableStateOf("Conversation") }
     var activeRecoveryToken by remember { mutableStateOf<String?>(null) }
+    var sessionReady by remember { mutableStateOf(false) }
+    var pendingPushDestination by remember { mutableStateOf<NotificationDestination?>(null) }
     LaunchedEffect(nav) {
         com.beyondthebinary.match.notifications.PushNavigationBus.events.collect { destination ->
+            pendingPushDestination = destination
+        }
+    }
+    LaunchedEffect(sessionReady, pendingPushDestination) {
+        val destination = pendingPushDestination
+        if (sessionReady && destination != null) {
             when (destination.route) {
                 NotificationRoute.CHAT -> { activeChatId = destination.userId; activeChatName = destination.userName.ifBlank { "Conversation" }; nav.navigate("conversation") }
                 NotificationRoute.INBOX -> nav.navigate("conversation-inbox")
@@ -164,6 +172,7 @@ private fun MatchNavigation(
                 NotificationRoute.DISCOVER -> nav.navigate("discover")
                 NotificationRoute.PROFILE -> nav.navigate("profile")
             }
+            pendingPushDestination = null
         }
     }
     LaunchedEffect(recoveryToken) {
@@ -183,7 +192,7 @@ private fun MatchNavigation(
     ) {
         composable("session-check") {
             SessionCheckScreen(
-                onRestored = { nav.navigate("discover") { popUpTo("session-check") { inclusive = true } } },
+                onRestored = { sessionReady = true; nav.navigate("discover") { popUpTo("session-check") { inclusive = true } } },
                 onSignInRequired = { nav.navigate("welcome") { popUpTo("session-check") { inclusive = true } } }
             )
         }
@@ -195,7 +204,7 @@ private fun MatchNavigation(
                 onCreate = { nav.navigate("create-account") }
             )
         }
-        composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { com.beyondthebinary.match.notifications.NativePushManager.registerToken(context); nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }) }
+        composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { sessionReady = true; com.beyondthebinary.match.notifications.NativePushManager.registerToken(context); nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }) }
         composable("create-account") {
             CreateAccountScreen(
                 onBack = { nav.popBackStack() },

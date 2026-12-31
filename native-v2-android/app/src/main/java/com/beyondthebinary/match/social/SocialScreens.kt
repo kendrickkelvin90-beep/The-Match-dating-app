@@ -182,7 +182,7 @@ class NativeSocialRepository(context: Context) {
 
     suspend fun sendMessage(id: String, body: String) = withContext(Dispatchers.IO) {
         val trimmed = body.trim()
-        require(trimmed.isNotEmpty() && trimmed.length <= 2000) { "Messages must contain between 1 and 2,000 characters." }
+        require(trimmed.isNotEmpty() && trimmed.length <= 500) { "Messages must contain between 1 and 500 characters." }
         val a = auth()
         call(a.token, "POST", "/rest/v1/messages",
             JSONObject().put("sender_id", a.id).put("receiver_id", id).put("body", trimmed), "return=minimal")
@@ -465,10 +465,11 @@ fun ConversationScreen(userId: String, userName: String, onBack: () -> Unit) {
         ) {
             OutlinedTextField(
                 value = draft,
-                onValueChange = { draft = it.take(2000) },
+                onValueChange = { draft = it.take(500) },
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Write a message…") },
-                maxLines = 4,
+                maxLines = 6,
+                supportingText = { Text(draft.length.toString() + "/500") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { sendCurrentMessage() })
             )

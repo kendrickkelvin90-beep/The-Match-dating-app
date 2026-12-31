@@ -74,6 +74,6 @@ jobs:
           name: The-Match-native-v2-design-system-1.2.9
           path: |
             native-v2-android/app/build/outputs/apk/debug/*.apk
-            design-gallery/*.png
+            design-gallery/
           if-no-files-found: error
           retention-days: 7

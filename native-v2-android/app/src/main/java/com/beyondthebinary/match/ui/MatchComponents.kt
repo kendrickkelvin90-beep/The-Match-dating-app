@@ -64,14 +64,14 @@ private val PillShape = RoundedCornerShape(28.dp)
 
 @Composable
 fun TheMatchTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(48.dp), contentAlignment = Alignment.CenterStart) {
-            if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+    Box(Modifier.fillMaxWidth().height(56.dp)) {
+        Text(title, modifier = Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (onBack != null) Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Text("←", color = MaterialTheme.colorScheme.onSurface, fontSize = 28.sp)
             }
         }
-        Text(title, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(Modifier.defaultMinSize(minWidth = 48.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = actions)
+        Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
 

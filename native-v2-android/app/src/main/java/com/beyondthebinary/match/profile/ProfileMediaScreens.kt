@@ -410,6 +410,7 @@ private fun FaceScanCamera(
     var ready by remember { mutableStateOf(false) }
     var taking by remember { mutableStateOf(false) }
     var brighten by remember { mutableStateOf(true) }
+    var cameraError by remember { mutableStateOf("") }
 
     DisposableEffect(lifecycleOwner) {
         val future = ProcessCameraProvider.getInstance(context)
@@ -424,7 +425,8 @@ private fun FaceScanCamera(
                     provider?.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageCapture)
                     ready = true
                 } catch (error: Exception) {
-                    onError("The front camera couldn't be opened. Check camera permission and try again.")
+                    cameraError = "The front camera couldn't be opened. Check camera permission and try again."
+                    onError(cameraError)
                 }
             }
         }
@@ -487,16 +489,18 @@ private fun FaceScanCamera(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (cameraError.isNotBlank()) Text(cameraError, color = Color(0xFFFF8A80))
             Button(
                 onClick = {
                     if (!ready || taking) return@Button
                     taking = true
+                    cameraError = ""
+                    val previewRatio = if (previewView.height > 0) previewView.width.toFloat() / previewView.height.toFloat() else 0.5f
                     val file = File(context.cacheDir, "match-face-scan-" + System.currentTimeMillis() + ".jpg")
                     val options = ImageCapture.OutputFileOptions.Builder(file).build()
                     imageCapture.takePicture(options, cameraExecutor, object : ImageCapture.OnImageSavedCallback {
                         override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                             try {
-                                val previewRatio = if (previewView.height > 0) previewView.width.toFloat() / previewView.height.toFloat() else 0.5f
                                 val bytes = cropFaceOval(file, previewRatio)
                                 file.delete()
                                 mainExecutor.execute { taking = false; onCaptured(bytes) }
@@ -504,21 +508,23 @@ private fun FaceScanCamera(
                                 file.delete()
                                 mainExecutor.execute {
                                     taking = false
-                                    onError(error.message ?: "Could not prepare the captured scan. Please try again.")
+                                    cameraError = error.message ?: "Could not prepare the captured scan. Please try again."
+                                    onError(cameraError)
                                 }
                             }
                         }
                         override fun onError(exception: ImageCaptureException) {
                             mainExecutor.execute {
                                 taking = false
-                                onError("Capture failed. Please check the camera and try again.")
+                                cameraError = "Capture failed. Please check the camera and try again."
+                                onError(cameraError)
                             }
                         }
                     })
                 },
                 enabled = ready && !taking,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text(if (!ready) "Opening camera…" else if (taking) "Capturing…" else "Capture face scan") }
+            ) { Text(if (cameraError.isNotBlank()) "Camera unavailable" else if (!ready) "Opening camera…" else if (taking) "Capturing…" else "Capture face scan") }
             OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
         }
     }

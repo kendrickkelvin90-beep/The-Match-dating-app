@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -44,6 +45,7 @@ data class MatchCelebrationData(val otherId: String, val myName: String, val myP
 data class SocialMember(val id: String, val name: String, val age: Int, val city: String, val photo: String?, val verified: Boolean, val isNew: Boolean = false)
 data class LikesSnapshot(val canSeeLikes: Boolean, val incomingCount: Int, val incoming: List<SocialMember>, val outgoing: List<SocialMember>)
 data class ChatLine(val id: String, val senderId: String, val body: String, val createdAt: String)
+data class ConversationRow(val member: SocialMember, val preview: String, val unread: Int, val favorite: Boolean, val waitingForMe: Boolean)
 
 class NativeSocialRepository(context: Context) {
     private val app = context.applicationContext
@@ -186,6 +188,92 @@ class NativeSocialRepository(context: Context) {
         val a = auth()
         call(a.token, "POST", "/rest/v1/messages",
             JSONObject().put("sender_id", a.id).put("receiver_id", id).put("body", trimmed), "return=minimal")
+    }
+    suspend fun conversationRows(): List<ConversationRow> = withContext(Dispatchers.IO) {
+        val a = auth()
+        val raw = JSONArray(call(a.token, "GET", "/rest/v1/messages?select=id,sender_id,receiver_id,body,created_at,read_at,unsent_at&or=(sender_id.eq." + enc(a.id) + ",receiver_id.eq." + enc(a.id) + ")&unsent_at=is.null&order=created_at.desc&limit=500"))
+        val latest = linkedMapOf<String, JSONObject>()
+        val unread = mutableMapOf<String, Int>()
+        for (i in 0 until raw.length()) {
+            val row = raw.optJSONObject(i) ?: continue
+            val sender = row.optString("sender_id")
+            val receiver = row.optString("receiver_id")
+            val other = if (sender == a.id) receiver else sender
+            if (other.isBlank() || other == a.id) continue
+            if (!latest.containsKey(other)) latest[other] = row
+            if (receiver == a.id && row.isNull("read_at")) unread[other] = (unread[other] ?: 0) + 1
+        }
+        val favRows = JSONArray(call(a.token, "GET", "/rest/v1/conversation_favorites?select=conversation_user_id&user_id=eq." + enc(a.id)))
+        val favorites = (0 until favRows.length()).mapNotNull { favRows.optJSONObject(it)?.optString("conversation_user_id") }.toSet()
+        latest.mapNotNull { (id, row) ->
+            runCatching {
+                val person = profile(a.token, id) ?: return@runCatching null
+                ConversationRow(person, row.optString("body").ifBlank { "Media message" }, unread[id] ?: 0, id in favorites, row.optString("sender_id") != a.id)
+            }.getOrNull()
+        }.sortedWith(compareByDescending<ConversationRow> { it.favorite }.thenByDescending { it.unread > 0 })
+    }
+
+    suspend fun favoriteConversation(id: String, favorite: Boolean) = withContext(Dispatchers.IO) {
+        val a = auth()
+        val path = "/rest/v1/conversation_favorites?user_id=eq." + enc(a.id) + "&conversation_user_id=eq." + enc(id)
+        if (favorite) call(a.token, "POST", "/rest/v1/conversation_favorites", JSONObject().put("user_id", a.id).put("conversation_user_id", id), "resolution=ignore-duplicates,return=minimal")
+        else call(a.token, "DELETE", path, null, "return=minimal")
+    }
+
+}
+
+
+@Composable
+fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit) {
+    val repo = remember { NativeSocialRepository(LocalContext.current) }
+    val scope = rememberCoroutineScope()
+    var rows by remember { mutableStateOf<List<ConversationRow>>(emptyList()) }
+    var busy by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var refresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(refresh) {
+        busy = true; error = ""
+        try { rows = repo.conversationRows() } catch (e: Exception) { error = e.message ?: "Messages could not load." }
+        finally { busy = false }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("Back") }
+            Text("Messages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = { refresh++ }) { Text("Refresh") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !favoritesOnly, onClick = { favoritesOnly = false }, label = { Text("All") })
+            FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = true }, label = { Text("Favourites ★") })
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (error.isNotBlank()) { Text(error, color = MaterialTheme.colorScheme.error); Button(onClick = { refresh++ }) { Text("Retry") } }
+        val shown = rows.filter { !favoritesOnly || it.favorite }
+        if (!busy && error.isBlank() && shown.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(if (favoritesOnly) "No favourites yet." else "Your conversations will appear here.") }
+        } else {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                items(shown, key = { it.member.id }) { row ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable { onChat(row.member.id, row.member.name) }.padding(vertical = 6.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        AsyncImage(row.member.photo, contentDescription = row.member.name, modifier = Modifier.size(56.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(row.member.name, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(row.preview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            if (row.unread > 0) Badge { Text(if (row.unread > 99) "99+" else row.unread.toString()) }
+                            if (row.waitingForMe) Text("●", color = Color(0xFFC9A24B), style = MaterialTheme.typography.labelSmall)
+                            IconButton(onClick = { scope.launch { try { repo.favoriteConversation(row.member.id, !row.favorite); refresh++ } catch (e: Exception) { error = e.message ?: "Favourite could not update." } } }) {
+                                Text(if (row.favorite) "★" else "☆", color = if (row.favorite) Color(0xFFC9A24B) else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
     }
 }
 

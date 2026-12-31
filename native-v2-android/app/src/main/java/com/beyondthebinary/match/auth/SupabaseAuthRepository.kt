@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
 data class AuthResult(val success: Boolean, val message: String, val needsEmailConfirmation: Boolean = false)
 
@@ -22,12 +23,14 @@ class SupabaseAuthRepository(context: Context) {
     suspend fun signIn(email: String, password: String): AuthResult =
         request("/auth/v1/token?grant_type=password", JSONObject().put("email", email).put("password", password), persistSession = true)
 
-    suspend fun sendPasswordReset(email: String): AuthResult =
-        request(
-            "/auth/v1/recover",
-            JSONObject().put("email", email).put("redirect_to", "com.beyondthebinary.match://auth/callback"),
+    suspend fun sendPasswordReset(email: String): AuthResult {
+        val redirect = URLEncoder.encode("com.beyondthebinary.match://auth/callback", "UTF-8")
+        return request(
+            "/auth/v1/recover?redirect_to=$redirect",
+            JSONObject().put("email", email),
             persistSession = false
         )
+    }
 
     suspend fun updatePassword(accessToken: String, password: String): AuthResult =
         withMatchNetworkTimeout {

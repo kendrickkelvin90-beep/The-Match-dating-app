@@ -159,7 +159,59 @@ fun MyPhotosScreen(onBack: () -> Unit) {
                                 contentScale = ContentScale.Crop
                             )
                             Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Text(if (photo.position == 0) "Main photo" else "Photo " + (photo.position + 1), style = MaterialTheme.typography.titleMedium)
+                                Text(if (photo.position == 0) "Main photo · 1" else "Photo " + (photo.position + 1), style = MaterialTheme.typography.titleMedium)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedButton(
+                                        enabled = !busy && photo.position > 0,
+                                        onClick = {
+                                            val index = photos.indexOfFirst { it.id == photo.id }
+                                            if (index > 0) {
+                                                val target = photos.toMutableList()
+                                                val previous = target[index - 1]
+                                                target[index - 1] = target[index]
+                                                target[index] = previous
+                                                scope.launch {
+                                                    busy = true
+                                                    message = "Changing photo order…"
+                                                    isError = false
+                                                    try {
+                                                        repository.reorderPhotos(target)
+                                                        photos = repository.loadPhotos()
+                                                        message = "Photo moved up."
+                                                    } catch (error: Exception) {
+                                                        runCatching { photos = repository.loadPhotos() }
+                                                        reportError(error.message ?: "Couldn't move this photo.")
+                                                    } finally { busy = false }
+                                                }
+                                            }
+                                        }
+                                    ) { Text("↑ Up") }
+                                    OutlinedButton(
+                                        enabled = !busy && photo.position < photos.lastIndex,
+                                        onClick = {
+                                            val index = photos.indexOfFirst { it.id == photo.id }
+                                            if (index >= 0 && index < photos.lastIndex) {
+                                                val target = photos.toMutableList()
+                                                val next = target[index + 1]
+                                                target[index + 1] = target[index]
+                                                target[index] = next
+                                                scope.launch {
+                                                    busy = true
+                                                    message = "Changing photo order…"
+                                                    isError = false
+                                                    try {
+                                                        repository.reorderPhotos(target)
+                                                        photos = repository.loadPhotos()
+                                                        message = "Photo moved down."
+                                                    } catch (error: Exception) {
+                                                        runCatching { photos = repository.loadPhotos() }
+                                                        reportError(error.message ?: "Couldn't move this photo.")
+                                                    } finally { busy = false }
+                                                }
+                                            }
+                                        }
+                                    ) { Text("↓ Down") }
+                                }
                                 if (photo.position != 0) {
                                     OutlinedButton(
                                         enabled = !busy,
@@ -168,14 +220,16 @@ fun MyPhotosScreen(onBack: () -> Unit) {
                                                 busy = true
                                                 try {
                                                     repository.makeMain(photo.id)
-                                                    refreshKey++
-                                                    message = "Main photo updated. It is now first in your photo order."
+                                                    photos = repository.loadPhotos()
+                                                    message = "Main photo updated."
                                                     isError = false
-                                                } catch (error: Exception) { reportError(error.message ?: "Couldn't change your main photo.") }
-                                                finally { busy = false }
+                                                } catch (error: Exception) {
+                                                    runCatching { photos = repository.loadPhotos() }
+                                                    reportError(error.message ?: "Couldn't change your main photo.")
+                                                } finally { busy = false }
                                             }
                                         }
-                                    ) { Text("Make main / move first") }
+                                    ) { Text("Make main") }
                                 }
                                 OutlinedButton(
                                     enabled = !busy && photos.size > 2,
@@ -184,7 +238,7 @@ fun MyPhotosScreen(onBack: () -> Unit) {
                                             busy = true
                                             try {
                                                 repository.deletePhoto(photo)
-                                                refreshKey++
+                                                photos = repository.loadPhotos()
                                                 message = "Photo deleted."
                                                 isError = false
                                             } catch (error: Exception) { reportError(error.message ?: "Couldn't delete this photo.") }
@@ -204,7 +258,7 @@ fun MyPhotosScreen(onBack: () -> Unit) {
             enabled = !busy && !loading && photos.size < 7,
             modifier = Modifier.fillMaxWidth().height(50.dp)
         ) { Text(if (busy) "Please wait…" else if (photos.size >= 7) "Photo limit reached" else "Choose photos") }
-        Text("The first photo is your main photo. Making another photo main moves it to the first position. The current website service supports main-photo promotion, not arbitrary position swaps.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Use Up and Down to arrange all seven positions. Your first photo is your main photo. At least two photos must remain on your profile.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

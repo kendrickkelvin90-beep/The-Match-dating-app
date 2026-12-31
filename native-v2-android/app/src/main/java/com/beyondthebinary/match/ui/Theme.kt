@@ -22,6 +22,7 @@ object MatchColors {
     val DarkMuted = Color(0xFFB9AE9A)
     val Danger = Color(0xFFE5484D)
     val Success = Color(0xFF3DBB7A)
+    val LightSuccess = Color(0xFF176B43)
     val LightBackground = Color(0xFFF7F2E8)
     val LightSurface = Color(0xFFFFFCF5)
     val LightElevated = Color(0xFFEFE7D8)

@@ -171,8 +171,15 @@ fun MatchAvatar(initials: String, modifier: Modifier = Modifier, size: Dp = 52.d
 
 @Composable
 fun MatchBadge(text: String, modifier: Modifier = Modifier, positive: Boolean = false) {
+    val isLight = MaterialTheme.colorScheme.background == MatchColors.LightBackground
+    val badgeTextColor = when {
+        positive && isLight -> MatchColors.LightSuccess
+        positive -> MatchColors.Success
+        isLight -> MatchColors.LightGoldPressed
+        else -> MatchColors.Gold
+    }
     Surface(modifier, shape = PillShape, color = if (positive) MatchColors.Success.copy(alpha = 0.18f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)) {
-        Text(text, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = if (positive) MatchColors.Success else MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = badgeTextColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

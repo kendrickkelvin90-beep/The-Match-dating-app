@@ -54,6 +54,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.beyondthebinary.match.diagnostics.RequestDiagnostics
+import com.beyondthebinary.match.profile.DiscoverScreen
+import com.beyondthebinary.match.profile.ProfileHomeScreen
+import com.beyondthebinary.match.profile.EditProfileScreen
 import com.beyondthebinary.match.security.EncryptedSessionStore
 import com.beyondthebinary.match.ui.MatchTheme
 
@@ -185,7 +188,9 @@ private fun MatchNavigation(
                 onBack = { nav.popBackStack() }
             )
         }
-        composable("discover") { PlaceholderScreen("Discover", "Your native Match experience starts here.") }
+        composable("discover") { DiscoverScreen(onProfile = { nav.navigate("profile") }) }
+        composable("profile") { ProfileHomeScreen(onBack = { nav.popBackStack() }, onEdit = { nav.navigate("edit-profile") }) }
+        composable("edit-profile") { EditProfileScreen(onBack = { nav.popBackStack() }, onSaved = { nav.popBackStack() }) }
         composable("diagnostics") { DiagnosticsScreen { nav.popBackStack() } }
     }
     BackHandler(enabled = nav.previousBackStackEntry != null) { nav.popBackStack() }

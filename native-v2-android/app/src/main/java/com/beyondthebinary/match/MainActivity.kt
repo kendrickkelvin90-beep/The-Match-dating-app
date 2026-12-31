@@ -111,10 +111,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleNotificationIntent(intent: Intent?) {
-        val type = intent?.getStringExtra("notification_type") ?: intent?.getStringExtra("type") ?: return
-        val related = intent.getStringExtra("notification_related_user_id") ?: intent.getStringExtra("related_user_id").orEmpty()
-        val action = intent.getStringExtra("notification_action_url") ?: intent.getStringExtra("action_url").orEmpty()
-        val title = intent.getStringExtra("title").orEmpty()
+        val source = intent ?: return
+        val type = source.getStringExtra("notification_type") ?: source.getStringExtra("type") ?: return
+        val related = source.getStringExtra("notification_related_user_id") ?: source.getStringExtra("related_user_id").orEmpty()
+        val action = source.getStringExtra("notification_action_url") ?: source.getStringExtra("action_url").orEmpty()
+        val title = source.getStringExtra("title").orEmpty()
         val route = when {
             type == "message" && related.isNotBlank() -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.CHAT, related, title)
             type == "message" -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.INBOX)
@@ -126,8 +127,8 @@ class MainActivity : ComponentActivity() {
             else -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.DISCOVER)
         }
         com.beyondthebinary.match.notifications.PushNavigationBus.open(route)
-        intent.removeExtra("notification_type")
-        intent.removeExtra("type")
+        source.removeExtra("notification_type")
+        source.removeExtra("type")
     }
 
     private fun extractRecoveryAccessToken(uri: Uri?): String? {

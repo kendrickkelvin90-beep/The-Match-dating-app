@@ -23,7 +23,45 @@ class SupabaseAuthRepository(context: Context) {
         request("/auth/v1/token?grant_type=password", JSONObject().put("email", email).put("password", password), persistSession = true)
 
     suspend fun sendPasswordReset(email: String): AuthResult =
-        request("/auth/v1/recover", JSONObject().put("email", email), persistSession = false)
+        request(
+            "/auth/v1/recover",
+            JSONObject().put("email", email).put("redirect_to", "com.beyondthebinary.match://auth/callback"),
+            persistSession = false
+        )
+
+    suspend fun updatePassword(accessToken: String, password: String): AuthResult =
+        withMatchNetworkTimeout {
+            withContext(Dispatchers.IO) {
+                val started = System.nanoTime()
+                var connection: HttpURLConnection? = null
+                try {
+                    connection = (URL(SupabaseConfiguration.url.trimEnd('/') + "/auth/v1/user").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "PUT"
+                        connectTimeout = 15_000
+                        readTimeout = 15_000
+                        doOutput = true
+                        setRequestProperty("Content-Type", "application/json")
+                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("apikey", SupabaseConfiguration.publishableKey)
+                        setRequestProperty("Authorization", "Bearer $accessToken")
+                    }
+                    connection.outputStream.use { it.write(JSONObject().put("password", password).toString().toByteArray(Charsets.UTF_8)) }
+                    val status = connection.responseCode
+                    val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                    val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    if (status in 200..299) AuthResult(true, "Password updated. Sign in with your new password.")
+                    else {
+                        val response = runCatching { JSONObject(body) }.getOrElse { JSONObject() }
+                        val message = response.optString("message").ifBlank { response.optString("msg").ifBlank { "Password update failed (HTTP $status)." } }
+                        RequestDiagnostics.recordFailure(URL(SupabaseConfiguration.url).host, status, message, (System.nanoTime() - started) / 1_000_000)
+                        AuthResult(false, message.take(180))
+                    }
+                } catch (error: Exception) {
+                    RequestDiagnostics.recordFailure(URL(SupabaseConfiguration.url).host, null, error.message ?: "Password update failed.", (System.nanoTime() - started) / 1_000_000)
+                    AuthResult(false, "Couldn't update your password securely. The link may have expired; request a new one.")
+                } finally { connection?.disconnect() }
+            }
+        }
 
     suspend fun resendSignupConfirmation(email: String): AuthResult =
         request(

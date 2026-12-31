@@ -25,6 +25,13 @@ class SupabaseAuthRepository(context: Context) {
     suspend fun sendPasswordReset(email: String): AuthResult =
         request("/auth/v1/recover", JSONObject().put("email", email), persistSession = false)
 
+    suspend fun resendSignupConfirmation(email: String): AuthResult =
+        request(
+            "/auth/v1/resend",
+            JSONObject().put("type", "signup").put("email", email),
+            persistSession = false
+        )
+
     private suspend fun request(path: String, body: JSONObject, persistSession: Boolean): AuthResult =
         withMatchNetworkTimeout {
             withContext(Dispatchers.IO) {
@@ -67,6 +74,8 @@ class SupabaseAuthRepository(context: Context) {
                             AuthResult(true, "Signed in successfully.")
                         } else if (path.contains("/recover")) {
                             AuthResult(true, "If an account exists for this email, a password reset link has been sent.")
+                        } else if (path.contains("/resend")) {
+                            AuthResult(true, "A new confirmation email has been requested. Check your inbox and spam folder.")
                         } else {
                             AuthResult(true, "Account created. Check your email for confirmation.", needsEmailConfirmation = true)
                         }

@@ -13,7 +13,7 @@ android {
   versionCode = 3
   versionName = "1.0.2"
   buildConfigField("String", "SUPABASE_URL", "\"https://rxbdmgzmwhjnkcclyrcq.supabase.co\"")
-  buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\" \"")
+  buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"\"")
  }
  compileOptions {
   sourceCompatibility = JavaVersion.VERSION_17

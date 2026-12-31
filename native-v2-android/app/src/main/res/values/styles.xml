@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <style name="Theme.Match" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:fontFamily">sans</item>
+  <item name="android:colorAccent">#C9A24B</item>
+  <item name="android:navigationBarColor">#101014</item>
+  <item name="android:statusBarColor">#101014</item>
+  <item name="android:windowLightStatusBar">false</item>
+ </style>
+ <style name="Theme.Match.Starting" parent="Theme.SplashScreen">
+  <item name="windowSplashScreenBackground">#101014</item>
+  <item name="windowSplashScreenAnimatedIcon">@drawable/the_match_logo</item>
+  <item name="postSplashScreenTheme">@style/Theme.Match</item>
+ </style>
+</resources>

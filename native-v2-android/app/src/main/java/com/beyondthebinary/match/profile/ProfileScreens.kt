@@ -46,20 +46,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun DiscoverScreen(onProfile: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text("Discover", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("Your native Match experience starts here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Your profile", style = MaterialTheme.typography.titleLarge)
-                Text("Manage your details and dating preferences.")
-                Button(onClick = onProfile, modifier = Modifier.fillMaxWidth()) { Text("Open my profile") }
-            }
-        }
-    }
+    com.beyondthebinary.match.discover.NativeDiscoverScreen(onProfile = onProfile)
 }
 
 @Composable

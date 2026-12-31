@@ -203,6 +203,56 @@ private val signupSteps = listOf(
 )
 
 @Composable
+private fun EmailSignInScreen(onBack: () -> Unit, onForgot: () -> Unit, onSuccess: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    val validEmail = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    Column(
+        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Sign in", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text("Welcome back to The Match.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it; notice = "" },
+            label = { Text("Email address") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it; notice = "" },
+            label = { Text("Password") },
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error)
+        Button(
+            onClick = {
+                busy = true
+                notice = ""
+                scope.launch {
+                    val result = repository.signIn(email.trim(), password)
+                    busy = false
+                    if (result.success) onSuccess() else notice = result.message
+                }
+            },
+            enabled = !busy && validEmail && password.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (busy) "Signing in…" else "Sign in") }
+        OutlinedButton(onClick = onForgot, modifier = Modifier.fillMaxWidth()) { Text("Forgot password?") }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+    }
+}
+
+@Composable
 private fun CreateAccountScreen(onBack: () -> Unit, onContinue: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

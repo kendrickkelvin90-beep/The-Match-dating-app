@@ -38,6 +38,15 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - name: Configure Firebase Android app when its GitHub secret is available
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > native-v2-android/app/google-services.json
+          else
+            echo "GOOGLE_SERVICES_JSON is not set; push registration will remain unavailable in this preview build."
+          fi
       - name: Compile and test native-v2
         working-directory: native-v2-android
         env:

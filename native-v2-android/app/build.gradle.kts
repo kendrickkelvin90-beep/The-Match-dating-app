@@ -2,7 +2,12 @@ plugins {
  id("com.android.application")
  id("org.jetbrains.kotlin.android")
  id("org.jetbrains.kotlin.plugin.compose")
+ id("com.google.gms.google-services") version "4.4.2" apply false
 }
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
  namespace = "com.beyondthebinary.match"
  compileSdk = 35
@@ -10,8 +15,8 @@ android {
   applicationId = "com.beyondthebinary.match"
   minSdk = 26
   targetSdk = 35
-  versionCode = 27
-  versionName = "1.2.5"
+  versionCode = 28
+  versionName = "1.2.6"
   buildConfigField("String", "SUPABASE_URL", "\"https://rxbdmgzmwhjnkcclyrcq.supabase.co\"")
   buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${System.getenv("SUPABASE_PUBLISHABLE_KEY") ?: ""}\"")
  }
@@ -23,6 +28,8 @@ android {
  buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {
+ implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+ implementation("com.google.firebase:firebase-messaging")
  val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
  implementation(composeBom)
  androidTestImplementation(composeBom)

@@ -2,6 +2,10 @@ package com.beyondthebinary.match.notifications
 
 import android.content.Context
 import android.util.Base64
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -247,6 +251,12 @@ fun NativeNotificationsScreen(
     val unread = rows.count { !it.isRead }
     val categories = listOf("All", "Messages", "Matches", "Likes", "Stories", "Events", "Discover", "Profile", "Account")
     val visible = if (selected == "All") rows else rows.filter { it.category() == selected }
+    var pushEnabled by remember(context) { mutableStateOf(com.beyondthebinary.match.notifications.NativePushManager.hasPermission(context)) }
+    val pushPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        pushEnabled = granted
+        if (granted) com.beyondthebinary.match.notifications.NativePushManager.registerToken(context)
+        else notice = "Notifications are off. You can enable them in Android Settings."
+    }
 
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -275,6 +285,16 @@ fun NativeNotificationsScreen(
             }
         }
 
+        if (!com.beyondthebinary.match.notifications.NativePushManager.isConfigured(context)) {
+            Text("In-app alerts are ready. Phone push still needs The Match Firebase Android configuration.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        } else if (!pushEnabled) {
+            OutlinedButton(onClick = {
+                if (Build.VERSION.SDK_INT >= 33) pushPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else { pushEnabled = true; com.beyondthebinary.match.notifications.NativePushManager.registerToken(context) }
+            }) { Text("Enable phone notifications") }
+        } else {
+            Text("Phone notifications are enabled on this device.", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall)
+        }
         if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall)
 
         when {
@@ -303,6 +323,7 @@ fun NativeNotificationsScreen(
                                 onOpen(notification.destination())
                                 busy = false
                                 if (!notification.isRead) reload++
+                                }
                             },
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(

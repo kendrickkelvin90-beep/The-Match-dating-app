@@ -80,6 +80,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        com.beyondthebinary.match.notifications.NativePushManager.initialize(applicationContext)
+        handleNotificationIntent(intent)
         val initialRecoveryToken = extractRecoveryAccessToken(intent?.data)
         setContent {
             var recoveryToken by remember { mutableStateOf(initialRecoveryToken) }
@@ -101,10 +103,31 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleNotificationIntent(intent)
         extractRecoveryAccessToken(intent.data)?.let { token ->
             val handler = recoveryLinkHandler
             if (handler != null) handler(token) else pendingRecoveryToken = token
         }
+    }
+
+    private fun handleNotificationIntent(intent: Intent?) {
+        val type = intent?.getStringExtra("notification_type") ?: intent?.getStringExtra("type") ?: return
+        val related = intent.getStringExtra("notification_related_user_id") ?: intent.getStringExtra("related_user_id").orEmpty()
+        val action = intent.getStringExtra("notification_action_url") ?: intent.getStringExtra("action_url").orEmpty()
+        val title = intent.getStringExtra("title").orEmpty()
+        val route = when {
+            type == "message" && related.isNotBlank() -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.CHAT, related, title)
+            type == "message" -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.INBOX)
+            type == "match" -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.MATCHES)
+            type == "like" -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.LIKES)
+            type == "event_published" || action.contains("events", true) -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.EVENTS)
+            type == "story_uploaded" || action.contains("stories", true) -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.DISCOVER)
+            type == "profile_viewed" || action.contains("profile", true) -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.PROFILE)
+            else -> com.beyondthebinary.match.notifications.NotificationDestination(com.beyondthebinary.match.notifications.NotificationRoute.DISCOVER)
+        }
+        com.beyondthebinary.match.notifications.PushNavigationBus.open(route)
+        intent.removeExtra("notification_type")
+        intent.removeExtra("type")
     }
 
     private fun extractRecoveryAccessToken(uri: Uri?): String? {
@@ -124,6 +147,20 @@ private fun MatchNavigation(
     onRecoveryHandled: () -> Unit
 ) {
     val nav = rememberNavController()
+    val context = LocalContext.current
+    LaunchedEffect(nav) {
+        com.beyondthebinary.match.notifications.PushNavigationBus.events.collect { destination ->
+            when (destination.route) {
+                NotificationRoute.CHAT -> { activeChatId = destination.userId; activeChatName = destination.userName.ifBlank { "Conversation" }; nav.navigate("conversation") }
+                NotificationRoute.INBOX -> nav.navigate("conversation-inbox")
+                NotificationRoute.MATCHES -> nav.navigate("matches")
+                NotificationRoute.LIKES -> nav.navigate("likes")
+                NotificationRoute.EVENTS -> nav.navigate("events")
+                NotificationRoute.DISCOVER -> nav.navigate("discover")
+                NotificationRoute.PROFILE -> nav.navigate("profile")
+            }
+        }
+    }
     var activeMatch by remember { mutableStateOf<MatchCelebrationData?>(null) }
     var activeChatId by remember { mutableStateOf("") }
     var activeChatName by remember { mutableStateOf("Conversation") }
@@ -157,7 +194,7 @@ private fun MatchNavigation(
                 onCreate = { nav.navigate("create-account") }
             )
         }
-        composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }) }
+        composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { com.beyondthebinary.match.notifications.NativePushManager.registerToken(context); nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }) }
         composable("create-account") {
             CreateAccountScreen(
                 onBack = { nav.popBackStack() },
@@ -754,7 +791,7 @@ private fun SessionCheckScreen(
         val result = repository.restoreSession()
         busy = false
         when (result.state) {
-            com.beyondthebinary.match.auth.SessionRestoreResult.State.RESTORED -> onRestored()
+            com.beyondthebinary.match.auth.SessionRestoreResult.State.RESTORED -> { com.beyondthebinary.match.notifications.NativePushManager.registerToken(context); onRestored() }
             com.beyondthebinary.match.auth.SessionRestoreResult.State.SIGN_IN_REQUIRED -> onSignInRequired()
             com.beyondthebinary.match.auth.SessionRestoreResult.State.RETRY -> notice = result.message
         }

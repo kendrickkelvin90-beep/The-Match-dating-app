@@ -278,7 +278,7 @@ fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit
 }
 
 @Composable
-fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit) {
+fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox: () -> Unit) {
     val context = LocalContext.current
     val repo = remember { NativeSocialRepository(context) }
     var people by remember { mutableStateOf<List<SocialMember>>(emptyList()) }
@@ -293,7 +293,8 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("Back") }
-            Text("Matches", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Matches", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = onInbox) { Text("Messages") }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (error.isNotBlank()) { Text(error, color = MaterialTheme.colorScheme.error); Button(onClick = { retry++ }) { Text("Retry") } }

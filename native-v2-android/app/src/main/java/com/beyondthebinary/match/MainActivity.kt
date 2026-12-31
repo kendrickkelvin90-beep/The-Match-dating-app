@@ -62,6 +62,7 @@ import com.beyondthebinary.match.social.LikesScreen
 import com.beyondthebinary.match.social.MatchCelebrationScreen
 import com.beyondthebinary.match.social.MatchCelebrationData
 import com.beyondthebinary.match.social.ConversationScreen
+import com.beyondthebinary.match.social.ConversationInboxScreen
 import com.beyondthebinary.match.profile.ProfileHomeScreen
 import com.beyondthebinary.match.profile.EditProfileScreen
 import com.beyondthebinary.match.profile.MyPhotosScreen
@@ -239,6 +240,11 @@ private fun MatchNavigation(
                 onSendMessage = { activeChatId = match.otherId; activeChatName = match.otherName; nav.navigate("conversation") },
                 onContinue = { nav.popBackStack("discover", false) }
             )
+        }
+        composable("conversation-inbox") {
+            ConversationInboxScreen(onBack = { nav.popBackStack() }, onChat = { id, name ->
+                activeChatId = id; activeChatName = name; nav.navigate("conversation")
+            })
         }
         composable("conversation") {
             ConversationScreen(userId = activeChatId, userName = activeChatName, onBack = { nav.popBackStack() })

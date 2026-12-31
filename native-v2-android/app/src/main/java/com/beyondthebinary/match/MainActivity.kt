@@ -2,6 +2,8 @@ package com.beyondthebinary.match
 
 import android.os.Bundle
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -31,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -55,26 +58,61 @@ import com.beyondthebinary.match.security.EncryptedSessionStore
 import com.beyondthebinary.match.ui.MatchTheme
 
 class MainActivity : ComponentActivity() {
+    private var recoveryLinkHandler: ((String) -> Unit)? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         val hasRestorableSession = runCatching {
             EncryptedSessionStore(applicationContext).load() != null
         }.getOrDefault(false)
+        val initialRecoveryToken = extractRecoveryAccessToken(intent?.data)
         setContent {
+            var recoveryToken by remember { mutableStateOf(initialRecoveryToken) }
+            recoveryLinkHandler = { token -> recoveryToken = token }
             MatchTheme {
                 MatchNavigation(
                     hasRestorableSession = hasRestorableSession,
-                    diagnosticsEnabled = BuildConfig.DEBUG
+                    diagnosticsEnabled = BuildConfig.DEBUG,
+                    recoveryToken = recoveryToken,
+                    onRecoveryHandled = { recoveryToken = null }
                 )
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractRecoveryAccessToken(intent.data)?.let { recoveryLinkHandler?.invoke(it) }
+    }
+
+    private fun extractRecoveryAccessToken(uri: Uri?): String? {
+        if (uri == null || uri.scheme != "com.beyondthebinary.match" || uri.host != "auth" || uri.path != "/callback") return null
+        val fragment = uri.fragment ?: ""
+        val fragmentParams = Uri.parse("https://callback.invalid/?$fragment")
+        val token = uri.getQueryParameter("access_token") ?: fragmentParams.getQueryParameter("access_token")
+        val type = uri.getQueryParameter("type") ?: fragmentParams.getQueryParameter("type")
+        return token?.takeIf { it.isNotBlank() && type == "recovery" }
+    }
 }
 
 @Composable
-private fun MatchNavigation(hasRestorableSession: Boolean, diagnosticsEnabled: Boolean) {
+private fun MatchNavigation(
+    hasRestorableSession: Boolean,
+    diagnosticsEnabled: Boolean,
+    recoveryToken: String?,
+    onRecoveryHandled: () -> Unit
+) {
     val nav = rememberNavController()
+    var activeRecoveryToken by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(recoveryToken) {
+        if (!recoveryToken.isNullOrBlank()) {
+            activeRecoveryToken = recoveryToken
+            if (nav.currentDestination?.route != "set-new-password") nav.navigate("set-new-password")
+            onRecoveryHandled()
+        }
+    }
     var pendingConfirmationEmail by remember { mutableStateOf("") }
     var confirmationRequired by remember { mutableStateOf(true) }
     var pendingResetEmail by remember { mutableStateOf("") }
@@ -128,7 +166,16 @@ private fun MatchNavigation(hasRestorableSession: Boolean, diagnosticsEnabled: B
                 onBackToSignIn = { nav.navigate("sign-in") { popUpTo("welcome") } }
             )
         }
-        composable("set-new-password") { AuthScreen("Set new password", "Choose a new password and confirm it.", "Update password", onBack = { nav.popBackStack() }, onForgot = null, confirmPassword = true) }
+        composable("set-new-password") {
+            SetNewPasswordScreen(
+                accessToken = activeRecoveryToken.orEmpty(),
+                onUpdated = {
+                    activeRecoveryToken = null
+                    nav.navigate("sign-in") { popUpTo("welcome") }
+                },
+                onBack = { nav.popBackStack() }
+            )
+        }
         composable("discover") { PlaceholderScreen("Discover", "Your native Match experience starts here.") }
         composable("diagnostics") { DiagnosticsScreen { nav.popBackStack() } }
     }
@@ -452,6 +499,45 @@ private fun EmailConfirmationScreen(
             Spacer(Modifier.height(10.dp))
         }
         Button(onClick = onBackToSignIn, modifier = Modifier.fillMaxWidth()) { Text("Back to sign in") }
+    }
+}
+
+@Composable
+private fun SetNewPasswordScreen(accessToken: String, onUpdated: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    var failed by remember { mutableStateOf(false) }
+    val valid = password.length >= 8 && password == confirmation
+    Column(
+        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Set new password", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text("Choose a new password of at least 8 characters.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(password, { password = it; notice = "" }, label = { Text("New password") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(confirmation, { confirmation = it; notice = "" }, label = { Text("Confirm new password") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
+        if (notice.isNotBlank()) Text(notice, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+        Button(
+            onClick = {
+                busy = true
+                notice = ""
+                failed = false
+                scope.launch {
+                    val result = repository.updatePassword(accessToken, password)
+                    busy = false
+                    if (result.success) onUpdated() else { failed = true; notice = result.message }
+                }
+            },
+            enabled = !busy && valid && accessToken.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (busy) "Updating…" else "Update password") }
+        if (accessToken.isBlank()) Text("This recovery link is missing or expired. Request a new password-reset email.", color = MaterialTheme.colorScheme.error)
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
     }
 }
 

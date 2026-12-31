@@ -14,8 +14,180 @@ import java.net.URLEncoder
 
 data class AuthResult(val success: Boolean, val message: String, val needsEmailConfirmation: Boolean = false)
 
+data class SessionRestoreResult(
+    val state: State,
+    val message: String = ""
+) {
+    enum class State { RESTORED, SIGN_IN_REQUIRED, RETRY }
+}
+
 class SupabaseAuthRepository(context: Context) {
     private val sessions = EncryptedSessionStore(context.applicationContext)
+
+
+    /**
+     * Restores a previously encrypted Supabase session. Expiring access tokens are
+     * rotated with the refresh token, and every restored access token is verified
+     * against /auth/v1/user before the app enters its signed-in area.
+     */
+    suspend fun restoreSession(): SessionRestoreResult =
+        withMatchNetworkTimeout {
+            withContext(Dispatchers.IO) {
+                if (!SupabaseConfiguration.isConfigured) {
+                    return@withContext SessionRestoreResult(
+                        SessionRestoreResult.State.RETRY,
+                        "Authentication is not configured. Check your connection and try again."
+                    )
+                }
+                val serialized = runCatching { sessions.load() }.getOrNull()
+                    ?: return@withContext SessionRestoreResult(SessionRestoreResult.State.SIGN_IN_REQUIRED)
+                val saved = runCatching { JSONObject(serialized) }.getOrNull()
+                    ?: run {
+                        runCatching { sessions.clear() }
+                        return@withContext SessionRestoreResult(SessionRestoreResult.State.SIGN_IN_REQUIRED)
+                    }
+                val accessToken = saved.optString("access_token")
+                val refreshToken = saved.optString("refresh_token")
+                if (accessToken.isBlank() || refreshToken.isBlank()) {
+                    runCatching { sessions.clear() }
+                    return@withContext SessionRestoreResult(SessionRestoreResult.State.SIGN_IN_REQUIRED)
+                }
+
+                val expiresAt = saved.optLong("expires_at", 0L)
+                val shouldRefresh = expiresAt > 0L && expiresAt <= (System.currentTimeMillis() / 1000L) + 60L
+                if (!shouldRefresh) {
+                    when (verifyAccessToken(accessToken)) {
+                        200 -> return@withContext SessionRestoreResult(SessionRestoreResult.State.RESTORED)
+                        401, 403 -> Unit // Access token expired or revoked; try the refresh token.
+                        null -> return@withContext SessionRestoreResult(
+                            SessionRestoreResult.State.RETRY,
+                            "Couldn't verify your saved session. Check your connection and retry."
+                        )
+                        else -> return@withContext SessionRestoreResult(
+                            SessionRestoreResult.State.RETRY,
+                            "The sign-in service is temporarily unavailable. Please retry."
+                        )
+                    }
+                }
+
+                val refreshed = refreshSession(refreshToken)
+                if (refreshed.first == null) {
+                    val status = refreshed.second
+                    if (status == 400 || status == 401 || status == 403) {
+                        runCatching { sessions.clear() }
+                        return@withContext SessionRestoreResult(SessionRestoreResult.State.SIGN_IN_REQUIRED)
+                    }
+                    return@withContext SessionRestoreResult(
+                        SessionRestoreResult.State.RETRY,
+                        "Couldn't refresh your saved session. Check your connection and retry."
+                    )
+                }
+                val newSession = refreshed.first!!
+                val newAccessToken = newSession.optString("access_token")
+                val newRefreshToken = newSession.optString("refresh_token")
+                if (newAccessToken.isBlank() || newRefreshToken.isBlank()) {
+                    runCatching { sessions.clear() }
+                    return@withContext SessionRestoreResult(SessionRestoreResult.State.SIGN_IN_REQUIRED)
+                }
+                runCatching { sessions.save(newSession.toString()) }.getOrElse {
+                    return@withContext SessionRestoreResult(
+                        SessionRestoreResult.State.RETRY,
+                        "Your refreshed session couldn't be saved securely. Please retry."
+                    )
+                }
+                when (verifyAccessToken(newAccessToken)) {
+                    200 -> SessionRestoreResult(SessionRestoreResult.State.RESTORED)
+                    401, 403 -> {
+                        runCatching { sessions.clear() }
+                        SessionRestoreResult(SessionRestoreResult.State.SIGN_IN_REQUIRED)
+                    }
+                    else -> SessionRestoreResult(
+                        SessionRestoreResult.State.RETRY,
+                        "Your session was refreshed, but couldn't be verified yet. Please retry."
+                    )
+                }
+            }
+        }
+
+    /** Returns HTTP status, or null when the request could not reach Supabase. */
+    private fun verifyAccessToken(token: String): Int? {
+        var connection: HttpURLConnection? = null
+        val started = System.nanoTime()
+        return try {
+            connection = (URL(SupabaseConfiguration.url.trimEnd('/') + "/auth/v1/user").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15_000
+                readTimeout = 15_000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("apikey", SupabaseConfiguration.publishableKey)
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val status = connection.responseCode
+            if (status !in 200..299 && status !in listOf(401, 403)) {
+                val message = runCatching {
+                    connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                }.getOrDefault("Session verification failed.")
+                RequestDiagnostics.recordFailure(
+                    URL(SupabaseConfiguration.url).host, status, message,
+                    (System.nanoTime() - started) / 1_000_000
+                )
+            }
+            status
+        } catch (error: Exception) {
+            RequestDiagnostics.recordFailure(
+                URL(SupabaseConfiguration.url).host, null, error.message ?: "Session verification failed.",
+                (System.nanoTime() - started) / 1_000_000
+            )
+            null
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    /** Pair of refreshed JSON session (if successful) and HTTP status. */
+    private fun refreshSession(refreshToken: String): Pair<JSONObject?, Int?> {
+        var connection: HttpURLConnection? = null
+        val started = System.nanoTime()
+        return try {
+            connection = (URL(SupabaseConfiguration.url.trimEnd('/') + "/auth/v1/token?grant_type=refresh_token").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15_000
+                readTimeout = 15_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("apikey", SupabaseConfiguration.publishableKey)
+                setRequestProperty("Authorization", "Bearer " + SupabaseConfiguration.publishableKey)
+            }
+            connection.outputStream.use {
+                it.write(JSONObject().put("refresh_token", refreshToken).toString().toByteArray(Charsets.UTF_8))
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (status in 200..299) {
+                Pair(runCatching { JSONObject(responseText) }.getOrNull(), status)
+            } else {
+                val response = runCatching { JSONObject(responseText) }.getOrElse { JSONObject() }
+                val message = response.optString("message").ifBlank {
+                    response.optString("msg").ifBlank { "Session refresh failed (HTTP $status)." }
+                }
+                RequestDiagnostics.recordFailure(
+                    URL(SupabaseConfiguration.url).host, status, message,
+                    (System.nanoTime() - started) / 1_000_000
+                )
+                Pair(null, status)
+            }
+        } catch (error: Exception) {
+            RequestDiagnostics.recordFailure(
+                URL(SupabaseConfiguration.url).host, null, error.message ?: "Session refresh failed.",
+                (System.nanoTime() - started) / 1_000_000
+            )
+            Pair(null, null)
+        } finally {
+            connection?.disconnect()
+        }
+    }
 
     suspend fun signUp(email: String, password: String): AuthResult =
         request("/auth/v1/signup", JSONObject().put("email", email).put("password", password), persistSession = true)

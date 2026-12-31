@@ -204,6 +204,10 @@ private val signupSteps = listOf(
 
 @Composable
 private fun CreateAccountScreen(onBack: () -> Unit, onContinue: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
+    var busy by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
@@ -249,13 +253,20 @@ private fun CreateAccountScreen(onBack: () -> Unit, onContinue: () -> Unit) {
                     !passwordsMatch -> "The passwords do not match."
                     else -> ""
                 }
-                if (notice.isBlank()) onContinue()
+                if (notice.isBlank()) {
+                    busy = true
+                    scope.launch {
+                        val result = repository.signUp(email.trim(), password)
+                        busy = false
+                        if (result.success) onContinue() else notice = result.message
+                    }
+                }
             },
-            enabled = validEmail && validPassword && passwordsMatch,
+            enabled = !busy && validEmail && validPassword && passwordsMatch,
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Continue") }
+        ) { Text(if (busy) "Creating account…" else "Continue") }
         Text(
-            "Your account will only be created after the secure Supabase connection is added.",
+            "Your details are sent securely to the existing Match Supabase project.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

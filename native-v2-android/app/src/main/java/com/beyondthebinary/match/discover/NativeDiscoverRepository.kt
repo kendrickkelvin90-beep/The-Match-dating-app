@@ -67,6 +67,7 @@ class NativeDiscoverRepository(context: Context) {
             val city = prefs.optString("location").takeIf { it.isNotBlank() }
             val showMe = prefs.optString("showMe", "everyone")
             val roles = prefs.optJSONArray("rolePreferences") ?: JSONArray()
+            val connectionGoal = prefs.optString("lookingFor").takeIf { it.isNotBlank() } ?: JSONObject.NULL
             val eligibleArgs = JSONObject()
                 .put("p_max_distance_km", maxDistance.toDouble())
                 .put("p_min_age", minAge)
@@ -75,7 +76,7 @@ class NativeDiscoverRepository(context: Context) {
                 .put("p_show_me", showMe)
                 .put("p_role_preferences", roles)
                 .put("p_verified_only", premium && prefs.optBoolean("verifiedOnly", false))
-                .put("p_connection_goal", prefs.optString("lookingFor").ifBlank { JSONObject.NULL })
+                .put("p_connection_goal", connectionGoal)
                 .put("p_max_results", 100)
                 .put("p_dating_lanes", JSONObject.NULL)
             val eligible = JSONArray(call(auth.token, "POST", "/rest/v1/rpc/matchmaking_eligible_candidate_ids_v2", eligibleArgs))
@@ -94,6 +95,7 @@ class NativeDiscoverRepository(context: Context) {
 
             val rows = (0 until profiles.length()).mapNotNull { profiles.optJSONObject(it) }
                 .filter { eligibleIds.contains(it.optString("id")) && !excluded.contains(it.optString("id")) }
+                .take(20)
             val ids = rows.map { it.optString("id") }.filter { it.isNotBlank() }
             val photoRows = if (ids.isEmpty()) JSONArray() else JSONArray(call(
                 auth.token, "GET",

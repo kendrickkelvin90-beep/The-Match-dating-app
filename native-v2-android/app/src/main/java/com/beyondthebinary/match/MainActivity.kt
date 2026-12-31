@@ -55,6 +55,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.beyondthebinary.match.diagnostics.RequestDiagnostics
 import com.beyondthebinary.match.discover.NativeDiscoverScreen
+import com.beyondthebinary.match.events.EventsScreen
 import com.beyondthebinary.match.nearby.NearbyScreen
 import com.beyondthebinary.match.social.MatchesScreen
 import com.beyondthebinary.match.social.LikesScreen
@@ -205,9 +206,11 @@ private fun MatchNavigation(
                 onNearby = { nav.navigate("nearby") },
                 onMatches = { nav.navigate("matches") },
                 onLikes = { nav.navigate("likes") },
+                onEvents = { nav.navigate("events") },
                 onMatch = { data -> activeMatch = data; nav.navigate("match-celebration") }
             )
         }
+        composable("events") { EventsScreen(onBack = { nav.popBackStack() }) }
         composable("nearby") {
             NearbyScreen(
                 onBack = { nav.popBackStack() },

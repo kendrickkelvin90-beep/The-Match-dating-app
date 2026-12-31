@@ -166,7 +166,7 @@ class ProfileMediaRepository(context: Context) {
             if (verified) return@withContext FaceVerificationStatus("approved", "Your profile has been verified by The Match team.")
             val requests = JSONArray(request(
                 auth.token, "GET",
-                "/rest/v1/verification_requests?select=status,reviewer_note,created_at&user_id=eq." +
+                "/rest/v1/verification_requests?select=*&user_id=eq." +
                     enc(auth.userId) + "&order=created_at.desc&limit=1"
             ))
             val latest = requests.optJSONObject(0) ?: return@withContext FaceVerificationStatus("not_submitted", "You have not submitted a face scan yet.")
@@ -174,7 +174,8 @@ class ProfileMediaRepository(context: Context) {
                 "approved" -> FaceVerificationStatus("approved", "Your profile has been verified by The Match team.")
                 "pending" -> FaceVerificationStatus("pending", "Your face scan has been submitted and is under review.")
                 "rejected" -> {
-                    val reason = latest.optString("reviewer_note").takeIf { it.isNotBlank() && it != "null" }
+                    val reason = listOf("reviewer_note", "rejection_reason", "admin_note", "review_note")
+                        .firstNotNullOfOrNull { key -> latest.optString(key).takeIf { it.isNotBlank() && it != "null" } }
                     FaceVerificationStatus("rejected", if (reason.isNullOrBlank()) "Your previous scan was not approved. You can submit a new scan." else "Reason: " + reason)
                 }
                 else -> FaceVerificationStatus("not_submitted", "You have not submitted a face scan yet.")

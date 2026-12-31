@@ -190,7 +190,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
                     Text("There are no eligible profiles available right now.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(onClick = { reload++ }) { Text("Refresh Discover") }
                 }
-                photo != null -> {
+                person != null && photo != null -> {
                     Box(
                         Modifier.fillMaxSize().graphicsLayer { translationX = animatedX; rotationZ = (animatedX / 45f).coerceIn(-12f, 12f) }
                             .pointerInput(person.id, photoIndex) {

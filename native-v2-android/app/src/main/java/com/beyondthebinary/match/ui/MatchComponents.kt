@@ -267,3 +267,38 @@ fun MatchComponentGallery() {
 
 @androidx.compose.ui.tooling.preview.Preview(name = "The Match · Light", widthDp = 360, heightDp = 1800, fontScale = 1.3f, showBackground = true)
 @Composable private fun MatchGalleryLightPreview() { MatchTheme(darkTheme = false) { MatchComponentGallery() } }
+
+
+@androidx.compose.ui.tooling.preview.Preview(name = "Bottom sheet · Dark", widthDp = 360, heightDp = 800, showBackground = true)
+@Composable private fun MatchBottomSheetDarkPreview() {
+    MatchTheme(darkTheme = true) {
+        MatchBottomSheet(onDismiss = {}) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeader("A little more detail", "This is the native bottom-sheet treatment.")
+                PrimaryButton("Done", {})
+            }
+        }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(name = "Dialog · Dark", widthDp = 360, heightDp = 800, showBackground = true)
+@Composable private fun MatchDialogDarkPreview() {
+    MatchTheme(darkTheme = true) { MatchDialog("Discard changes?", "Your unsaved changes will be lost.", "Discard", {}, {}) }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(name = "Bottom sheet · Light", widthDp = 360, heightDp = 800, showBackground = true)
+@Composable private fun MatchBottomSheetLightPreview() {
+    MatchTheme(darkTheme = false) {
+        MatchBottomSheet(onDismiss = {}) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeader("A little more detail", "This is the native bottom-sheet treatment.")
+                PrimaryButton("Done", {})
+            }
+        }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(name = "Dialog · Light", widthDp = 360, heightDp = 800, showBackground = true)
+@Composable private fun MatchDialogLightPreview() {
+    MatchTheme(darkTheme = false) { MatchDialog("Discard changes?", "Your unsaved changes will be lost.", "Discard", {}, {}) }
+}

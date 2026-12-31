@@ -148,6 +148,10 @@ private fun MatchNavigation(
 ) {
     val nav = rememberNavController()
     val context = LocalContext.current
+    var activeMatch by remember { mutableStateOf<MatchCelebrationData?>(null) }
+    var activeChatId by remember { mutableStateOf("") }
+    var activeChatName by remember { mutableStateOf("Conversation") }
+    var activeRecoveryToken by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(nav) {
         com.beyondthebinary.match.notifications.PushNavigationBus.events.collect { destination ->
             when (destination.route) {
@@ -161,10 +165,6 @@ private fun MatchNavigation(
             }
         }
     }
-    var activeMatch by remember { mutableStateOf<MatchCelebrationData?>(null) }
-    var activeChatId by remember { mutableStateOf("") }
-    var activeChatName by remember { mutableStateOf("Conversation") }
-    var activeRecoveryToken by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(recoveryToken) {
         if (!recoveryToken.isNullOrBlank()) {
             activeRecoveryToken = recoveryToken

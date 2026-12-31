@@ -83,6 +83,7 @@ fun MyPhotosScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var photos by remember { mutableStateOf<List<ProfilePhotoItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var loadFailed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
@@ -94,9 +95,11 @@ fun MyPhotosScreen(onBack: () -> Unit) {
             loading = true
             try {
                 photos = repository.loadPhotos()
+                loadFailed = false
                 message = ""
                 isError = false
             } catch (error: Exception) {
+                loadFailed = true
                 reportError(error.message ?: "Your photos couldn't be loaded.")
             } finally { loading = false }
         }
@@ -143,6 +146,13 @@ fun MyPhotosScreen(onBack: () -> Unit) {
         Text(photos.size.toString() + " of 7 photos", color = MaterialTheme.colorScheme.primary)
         if (loading) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if (loadFailed && photos.isEmpty()) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Your photos couldn't be loaded. Check your connection and retry.")
+                    OutlinedButton(onClick = { refreshKey++ }) { Text("Retry loading photos") }
+                }
+            }
         } else if (photos.isEmpty()) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Text("No profile photos yet. Add your main photo and one additional photo to complete your profile.", Modifier.padding(18.dp))
@@ -255,7 +265,7 @@ fun MyPhotosScreen(onBack: () -> Unit) {
         if (message.isNotBlank()) Text(message, color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
         Button(
             onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            enabled = !busy && !loading && photos.size < 7,
+            enabled = !busy && !loading && !loadFailed && photos.size < 7,
             modifier = Modifier.fillMaxWidth().height(50.dp)
         ) { Text(if (busy) "Please wait…" else if (photos.size >= 7) "Photo limit reached" else "Choose photos") }
         Text("Use Up and Down to arrange all seven positions. Your first photo is your main photo. At least two photos must remain on your profile.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

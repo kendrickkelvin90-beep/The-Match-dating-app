@@ -515,7 +515,15 @@ private fun FaceScanCamera(
 }
 
 private fun cropFaceOval(file: File, previewAspectRatio: Float): ByteArray {
-    val raw = BitmapFactory.decodeFile(file.absolutePath) ?: throw IllegalStateException("The camera image could not be read.")
+    // Downsample the camera's full-resolution JPEG before decoding to avoid
+    // excessive memory use on mid-range phones.
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1800) sample *= 2
+    val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sample }
+    val raw = BitmapFactory.decodeFile(file.absolutePath, decodeOptions)
+        ?: throw IllegalStateException("The camera image could not be read.")
     val orientation = ExifInterface(file.absolutePath).getAttributeInt(
         ExifInterface.TAG_ORIENTATION,
         ExifInterface.ORIENTATION_NORMAL
@@ -563,14 +571,19 @@ private fun cropFaceOval(file: File, previewAspectRatio: Float): ByteArray {
     canvas.drawBitmap(cropped, 0f, 0f, paint)
     canvas.restore()
     cropped.recycle()
+    val maxOutputWidth = 900
+    val finalBitmap = if (output.width > maxOutputWidth) {
+        val finalHeight = (output.height * (maxOutputWidth.toFloat() / output.width)).toInt().coerceAtLeast(1)
+        Bitmap.createScaledBitmap(output, maxOutputWidth, finalHeight, true).also { output.recycle() }
+    } else output
     val outputStream = ByteArrayOutputStream()
-    var quality = 90
+    var quality = 78
     do {
         outputStream.reset()
-        output.compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
+        finalBitmap.compress(Bitmap.CompressFormat.JPEG, quality, outputStream)
         quality -= 5
-    } while (outputStream.size() > 5 * 1024 * 1024 && quality >= 65)
-    output.recycle()
+    } while (outputStream.size() > 5 * 1024 * 1024 && quality >= 58)
+    finalBitmap.recycle()
     val bytes = outputStream.toByteArray()
     if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) throw IllegalStateException("The scan is too large. Please retake it.")
     return bytes

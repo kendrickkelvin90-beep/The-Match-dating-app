@@ -335,7 +335,6 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
             }
         }
     }
-}
 
     if (showStoryComposer) {
         StoryComposerDialog(
@@ -350,6 +349,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
             onDismiss = { selectedStoryUser = null; reload++ }
         )
     }
+}
 
 @Composable
 private fun SmallCountBadge(count: Int) {

@@ -76,6 +76,8 @@ class SupabaseAuthRepository(context: Context) {
                             AuthResult(true, "If an account exists for this email, a password reset link has been sent.")
                         } else if (path.contains("/resend")) {
                             AuthResult(true, "A new confirmation email has been requested. Check your inbox and spam folder.")
+                        } else if (path == "/auth/v1/signup") {
+                            AuthResult(true, "Account created and signed in.")
                         } else {
                             AuthResult(true, "Account created. Check your email for confirmation.", needsEmailConfirmation = true)
                         }

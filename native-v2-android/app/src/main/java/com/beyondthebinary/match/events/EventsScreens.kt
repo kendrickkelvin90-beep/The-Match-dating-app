@@ -41,6 +41,7 @@ private data class MatchEvent(
 private data class EventTicket(val name: String, val description: String, val price: Int, val remaining: Int?)
 
 private class NativeEventsRepository(context: Context) {
+    private val app = context.applicationContext
     private val sessions = EncryptedSessionStore(context.applicationContext)
     private data class Auth(val id: String, val token: String)
     private fun auth(): Auth {
@@ -397,6 +398,7 @@ fun EventsScreen(onBack: () -> Unit) {
     }
 }
 
+}
 
 @Composable
 private fun HostEventForm(repo: NativeEventsRepository, onSubmitted: () -> Unit) {

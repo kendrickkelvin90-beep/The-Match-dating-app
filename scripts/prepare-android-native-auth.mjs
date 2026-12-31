@@ -19,6 +19,11 @@ if (!fs.existsSync(rootGradlePath) || !fs.existsSync(appGradlePath)) {
 }
 
 let rootGradle = fs.readFileSync(rootGradlePath, "utf8");
+// Prefer Google's mirror of Maven Central to avoid transient HTTP 429 throttling
+// from repo.maven.apache.org on hosted Android build runners. Keep Maven Central
+// as a fallback for artifacts not yet synchronized to the mirror.
+const centralMirror = "maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }";
+rootGradle = rootGradle.replaceAll("mavenCentral()", centralMirror + "; mavenCentral()");
 const kotlinClasspath = [
   // AGP 9.4.1 provides built-in Kotlin support; the Compose compiler plugin
   // pins the compatible Kotlin Gradle plugin line to 2.5.0.

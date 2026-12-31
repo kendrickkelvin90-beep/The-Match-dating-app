@@ -1,4 +1,5 @@
 name: The Match native-v2 Android preview
+# Trigger a fresh verification build after repository Actions secrets are configured.
 
 on:
   push:

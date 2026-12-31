@@ -77,8 +77,8 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
     }
 
     val person = snapshot?.people?.firstOrNull { it.id !in skippedIds }
-    val photo = person?.photos?.getOrNull(photoIndex.coerceIn(0, (person.photos.size - 1).coerceAtLeast(0)))
-    val nextPhoto = person?.photos?.getOrNull(photoIndex + 1)
+    val photo = person?.let { current -> current.photos.getOrNull(photoIndex.coerceIn(0, (current.photos.size - 1).coerceAtLeast(0))) }
+    val nextPhoto = person?.let { current -> current.photos.getOrNull(photoIndex + 1) }
 
     fun finishSwipe(like: Boolean, superLike: Boolean = false) {
         val current = person ?: return
@@ -142,7 +142,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { notice = "Events feed is being connected to the native navigation." }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+            OutlinedButton(onClick = { showEventsPanel = true }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
                 Text("Events", maxLines = 1)
                 Spacer(Modifier.width(5.dp))
                 SmallCountBadge(snapshot?.eventsCount ?: 0)

@@ -59,6 +59,7 @@ import com.beyondthebinary.match.ui.MatchTheme
 
 class MainActivity : ComponentActivity() {
     private var recoveryLinkHandler: ((String) -> Unit)? = null
+    private var pendingRecoveryToken: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -70,6 +71,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             var recoveryToken by remember { mutableStateOf(initialRecoveryToken) }
             recoveryLinkHandler = { token -> recoveryToken = token }
+            pendingRecoveryToken?.let { token ->
+                recoveryToken = token
+                pendingRecoveryToken = null
+            }
             MatchTheme {
                 MatchNavigation(
                     hasRestorableSession = hasRestorableSession,
@@ -84,7 +89,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        extractRecoveryAccessToken(intent.data)?.let { recoveryLinkHandler?.invoke(it) }
+        extractRecoveryAccessToken(intent.data)?.let { token ->
+            val handler = recoveryLinkHandler
+            if (handler != null) handler(token) else pendingRecoveryToken = token
+        }
     }
 
     private fun extractRecoveryAccessToken(uri: Uri?): String? {

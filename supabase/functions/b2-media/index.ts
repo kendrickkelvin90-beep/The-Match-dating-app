@@ -146,6 +146,6 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("b2-media failure", { stage, message });
-    return json({ error: "Unable to process media request", stage }, 500);
+    return json({ error: "We could not complete your media request. Please try again." }, 500);
   }
 });

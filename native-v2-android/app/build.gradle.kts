@@ -10,8 +10,8 @@ android {
   applicationId = "com.beyondthebinary.match"
   minSdk = 26
   targetSdk = 35
-  versionCode = 16
-  versionName = "1.1.4"
+  versionCode = 17
+  versionName = "1.1.5"
   buildConfigField("String", "SUPABASE_URL", "\"https://rxbdmgzmwhjnkcclyrcq.supabase.co\"")
   buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${System.getenv("SUPABASE_PUBLISHABLE_KEY") ?: ""}\"")
  }

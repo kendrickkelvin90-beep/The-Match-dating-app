@@ -53,6 +53,8 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
     var showPreferences by remember { mutableStateOf(false) }
     var showLikesPanel by remember { mutableStateOf(false) }
     var showEventsPanel by remember { mutableStateOf(false) }
+    var showStoryComposer by remember { mutableStateOf(false) }
+    var selectedStoryUser by remember { mutableStateOf<DiscoverStory?>(null) }
     var skippedIds by remember { mutableStateOf(setOf<String>()) }
     var selectedDistance by remember { mutableIntStateOf(50) }
     var dragX by remember { mutableFloatStateOf(0f) }
@@ -131,7 +133,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
             item {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp).clickable { notice = "Story creation will open here once native story upload is connected." }) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp).clickable { showStoryComposer = true }) {
                     Box(Modifier.size(64.dp).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                         Text("+", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                     }
@@ -139,7 +141,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
                 }
             }
             items(snapshot?.stories ?: emptyList(), key = { it.userId }) { story ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp).clickable { notice = "Story viewer is being connected to native Discover." }) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp).clickable { selectedStoryUser = story }) {
                     AsyncImage(model = story.photoUrl, contentDescription = story.name, contentScale = ContentScale.Crop,
                         modifier = Modifier.size(64.dp).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(3.dp).clip(CircleShape))
                     Text(story.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -334,6 +336,20 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
         }
     }
 }
+
+    if (showStoryComposer) {
+        StoryComposerDialog(
+            onDismiss = { showStoryComposer = false },
+            onPublished = { showStoryComposer = false; reload++ }
+        )
+    }
+    selectedStoryUser?.let { story ->
+        StoryViewerDialog(
+            userId = story.userId,
+            memberName = story.name,
+            onDismiss = { selectedStoryUser = null; reload++ }
+        )
+    }
 
 @Composable
 private fun SmallCountBadge(count: Int) {

@@ -106,6 +106,23 @@ private class NativeStoriesRepository(context: Context) {
             "resolution=merge-duplicates,return=minimal")
     }
 
+    suspend fun storyViewCount(storyId: String): Int = withContext(Dispatchers.IO) {
+        val auth = auth()
+        val rows = JSONArray(request(auth.token, "GET",
+            "/rest/v1/story_views?select=id&story_id=eq.${enc(storyId)}&limit=10000"))
+        rows.length()
+    }
+
+    suspend fun replyToStory(storyId: String, ownerId: String, message: String) = withContext(Dispatchers.IO) {
+        val auth = auth()
+        val clean = message.trim()
+        require(clean.isNotEmpty() && clean.length <= 500) { "Replies must contain 1–500 characters." }
+        request(auth.token, "POST", "/rest/v1/messages",
+            JSONObject().put("sender_id", auth.userId).put("receiver_id", ownerId)
+                .put("body", clean).put("story_id", storyId).toString(),
+            "return=minimal")
+    }
+
     suspend fun publish(uris: List<Uri>, audience: String, caption: String): Int = withContext(Dispatchers.IO) {
         val auth = auth()
         require(uris.isNotEmpty() && uris.size <= 10) { "Choose between one and ten photos or videos." }
@@ -244,11 +261,16 @@ fun StoryComposerDialog(onDismiss: () -> Unit, onPublished: () -> Unit) {
     var caption by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var showDiscardConfirm by remember { mutableStateOf(false) }
+    val hasDraft = selected.isNotEmpty() || caption.isNotBlank()
+    val requestClose = {
+        if (busy) Unit else if (hasDraft) showDiscardConfirm = true else onDismiss()
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         selected = uris.take(10)
         message = if (uris.size > 10) "Only the first ten selected files will be included." else ""
     }
-    Dialog(onDismissRequest = { if (!busy) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = { requestClose() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(16.dp).imePadding(),
             shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface
@@ -277,7 +299,7 @@ fun StoryComposerDialog(onDismiss: () -> Unit, onPublished: () -> Unit) {
                 )
                 if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                    OutlinedButton(onClick = { requestClose() }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Discard") }
                     Button(
                         onClick = {
                             busy = true
@@ -299,6 +321,24 @@ fun StoryComposerDialog(onDismiss: () -> Unit, onPublished: () -> Unit) {
             }
         }
     }
+    if (showDiscardConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirm = false },
+            title = { Text("Discard this Story?") },
+            text = { Text("Your selected photos, videos and caption will be lost. Nothing has been published yet.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    selected = emptyList()
+                    caption = ""
+                    showDiscardConfirm = false
+                    onDismiss()
+                }) { Text("Discard Story") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardConfirm = false }) { Text("Keep editing") }
+            }
+        )
+    }
 }
 
 @Composable
@@ -311,6 +351,10 @@ fun StoryViewerDialog(userId: String, memberName: String, onDismiss: () -> Unit)
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
     var reactionNotice by remember { mutableStateOf("") }
+    var replyText by remember { mutableStateOf("") }
+    var replyBusy by remember { mutableStateOf(false) }
+    var viewCount by remember { mutableIntStateOf(0) }
+    var segmentProgress by remember { mutableFloatStateOf(0f) }
     var reload by remember { mutableIntStateOf(0) }
     val current = stories.getOrNull(index)
 
@@ -327,8 +371,18 @@ fun StoryViewerDialog(userId: String, memberName: String, onDismiss: () -> Unit)
     }
     LaunchedEffect(current?.id) {
         if (current != null) {
-            if (!current.isOwn) runCatching { repository.recordView(current.id) }
-            delay(10_000)
+            segmentProgress = 0f
+            replyText = ""
+            if (!current.isOwn) {
+                runCatching { repository.recordView(current.id) }
+                viewCount = 0
+            } else {
+                viewCount = runCatching { repository.storyViewCount(current.id) }.getOrDefault(0)
+            }
+            repeat(100) { step ->
+                delay(100)
+                segmentProgress = (step + 1) / 100f
+            }
             if (index < stories.lastIndex) index++ else onDismiss()
         }
     }
@@ -362,7 +416,7 @@ fun StoryViewerDialog(userId: String, memberName: String, onDismiss: () -> Unit)
                     Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(top = 12.dp, start = 12.dp, end = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         stories.forEachIndexed { i, _ ->
                             LinearProgressIndicator(
-                                progress = { if (i < index) 1f else if (i == index) .35f else 0f },
+                                progress = { if (i < index) 1f else if (i == index) segmentProgress else 0f },
                                 modifier = Modifier.weight(1f).height(3.dp),
                                 color = Color.White, trackColor = Color.White.copy(alpha = .28f)
                             )
@@ -381,30 +435,78 @@ fun StoryViewerDialog(userId: String, memberName: String, onDismiss: () -> Unit)
                         })
                     }
                     if (current.caption.isNotBlank()) {
-                        Text(current.caption, color = Color.White, modifier = Modifier.align(Alignment.BottomCenter)
-                            .fillMaxWidth().background(Color.Black.copy(alpha = .45f)).padding(16.dp))
+                        Text(current.caption, color = Color.White,
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                .padding(bottom = if (current.isOwn) 58.dp else 132.dp)
+                                .background(Color.Black.copy(alpha = .45f)).padding(16.dp))
                     }
-                    if (!current.isOwn) {
-                        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = if (current.caption.isNotBlank()) 68.dp else 22.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (current.isOwn) {
+                        Surface(
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                            shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = .62f)
+                        ) {
+                            Text(viewCount.toString() + (if (viewCount == 1) " view" else " views"),
+                                color = Color.White, modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
+                        }
+                    } else {
+                        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             listOf("❤️", "🔥", "😂", "👏", "😍").forEach { emoji ->
-                                Surface(shape = CircleShape, color = Color.Black.copy(alpha = .55f)) {
+                                Surface(shape = CircleShape, color = Color.Black.copy(alpha = .62f)) {
                                     Text(emoji, modifier = Modifier.clickable {
                                         scope.launch {
                                             try {
                                                 repository.react(current.id, emoji)
-                                                reactionNotice = "Reaction sent $emoji"
+                                                reactionNotice = "Reaction sent " + emoji
                                             } catch (failure: Exception) {
                                                 reactionNotice = failure.message ?: "Couldn't send reaction."
                                             }
-                                        }.let { }
+                                        }
                                     }.padding(10.dp))
                                 }
                             }
                         }
+                        Row(
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = replyText,
+                                onValueChange = { if (it.length <= 500) replyText = it },
+                                modifier = Modifier.weight(1f),
+                                placeholder = { Text("Reply to " + memberName + "…") },
+                                singleLine = true,
+                                enabled = !replyBusy,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                                    focusedBorderColor = Color.White, unfocusedBorderColor = Color.White.copy(alpha = .55f),
+                                    focusedPlaceholderColor = Color.White.copy(alpha = .7f),
+                                    unfocusedPlaceholderColor = Color.White.copy(alpha = .7f)
+                                )
+                            )
+                            Button(
+                                enabled = !replyBusy && replyText.isNotBlank(),
+                                onClick = {
+                                    replyBusy = true
+                                    scope.launch {
+                                        try {
+                                            repository.replyToStory(current.id, current.userId, replyText)
+                                            replyText = ""
+                                            reactionNotice = "Reply sent to " + memberName
+                                        } catch (failure: Exception) {
+                                            reactionNotice = failure.message ?: "Couldn't send your reply."
+                                        } finally { replyBusy = false }
+                                    }
+                                }
+                            ) { Text(if (replyBusy) "…" else "Send") }
+                        }
                     }
                     if (reactionNotice.isNotBlank()) {
-                        Text(reactionNotice, color = Color.White, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+                        Text(reactionNotice, color = Color.White,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                                .padding(bottom = if (current.isOwn) 60.dp else 124.dp))
                     }
                 }
             }

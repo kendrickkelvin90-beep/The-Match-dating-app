@@ -313,6 +313,7 @@ fun FaceVerificationScreen(onBack: () -> Unit) {
                         "approved" -> "Approved"
                         "pending" -> "Pending"
                         "rejected" -> "Rejected"
+                        "error" -> "Status unavailable"
                         else -> "Not submitted"
                     },
                     style = MaterialTheme.typography.titleLarge,
@@ -351,6 +352,8 @@ fun FaceVerificationScreen(onBack: () -> Unit) {
                     modifier = Modifier.weight(1f)
                 ) { Text(if (busy) "Submitting…" else "Submit") }
             }
+        } else if (status.state == "error") {
+            OutlinedButton(onClick = { refresh++ }, modifier = Modifier.fillMaxWidth()) { Text("Retry status check") }
         } else if (status.state != "approved" && status.state != "pending") {
             Text("Centre your face in the oval. Remove sunglasses and filters, and use good lighting.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(
@@ -364,7 +367,11 @@ fun FaceVerificationScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             ) { Text(if (status.state == "rejected") "Start a new face scan" else "Start live face scan") }
         }
-        if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.error)
+        if (message.isNotBlank()) Text(
+            message,
+            color = if (status.state == "pending" && !busy && message.contains("success", ignoreCase = true))
+                MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+        )
         if (status.state == "rejected") OutlinedButton(onClick = { refresh++ }, modifier = Modifier.fillMaxWidth()) { Text("Refresh status") }
     }
 }
@@ -475,7 +482,8 @@ private fun FaceScanCamera(
                     imageCapture.takePicture(options, cameraExecutor, object : ImageCapture.OnImageSavedCallback {
                         override fun onImageSaved(output: ImageCapture.OutputFileResults) {
                             try {
-                                val bytes = cropFaceOval(file)
+                                val previewRatio = if (previewView.height > 0) previewView.width.toFloat() / previewView.height.toFloat() else 0.5f
+                                val bytes = cropFaceOval(file, previewRatio)
                                 file.delete()
                                 mainExecutor.execute { taking = false; onCaptured(bytes) }
                             } catch (error: Exception) {
@@ -502,7 +510,7 @@ private fun FaceScanCamera(
     }
 }
 
-private fun cropFaceOval(file: File): ByteArray {
+private fun cropFaceOval(file: File, previewAspectRatio: Float): ByteArray {
     val raw = BitmapFactory.decodeFile(file.absolutePath) ?: throw IllegalStateException("The camera image could not be read.")
     val orientation = ExifInterface(file.absolutePath).getAttributeInt(
         ExifInterface.TAG_ORIENTATION,
@@ -520,10 +528,25 @@ private fun cropFaceOval(file: File): ByteArray {
     }
     val upright = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true)
     if (upright !== raw) raw.recycle()
-    val cropWidth = (upright.width * 0.68f).toInt().coerceAtLeast(1)
-    val cropHeight = (upright.height * 0.57f).toInt().coerceAtLeast(1)
-    val left = ((upright.width - cropWidth) / 2).coerceAtLeast(0)
-    val top = ((upright.height - cropHeight) / 2).coerceAtLeast(0)
+    // Match PreviewView's FILL_CENTER viewport first, then crop the same
+    // centred 68% x 57% oval shown by the on-screen guide.
+    val viewRatio = previewAspectRatio.takeIf { it.isFinite() && it > 0f } ?: 0.5f
+    val sourceRatio = upright.width.toFloat() / upright.height.toFloat()
+    val viewportWidth: Int
+    val viewportHeight: Int
+    if (sourceRatio > viewRatio) {
+        viewportHeight = upright.height
+        viewportWidth = (viewportHeight * viewRatio).toInt().coerceIn(1, upright.width)
+    } else {
+        viewportWidth = upright.width
+        viewportHeight = (viewportWidth / viewRatio).toInt().coerceIn(1, upright.height)
+    }
+    val viewportLeft = (upright.width - viewportWidth) / 2
+    val viewportTop = (upright.height - viewportHeight) / 2
+    val cropWidth = (viewportWidth * 0.68f).toInt().coerceAtLeast(1)
+    val cropHeight = (viewportHeight * 0.57f).toInt().coerceAtLeast(1)
+    val left = viewportLeft + (viewportWidth - cropWidth) / 2
+    val top = viewportTop + (viewportHeight - cropHeight) / 2
     val cropped = Bitmap.createBitmap(upright, left, top, cropWidth, cropHeight)
     upright.recycle()
     val output = Bitmap.createBitmap(cropWidth, cropHeight, Bitmap.Config.ARGB_8888)

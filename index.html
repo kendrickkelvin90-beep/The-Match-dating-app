@@ -8834,16 +8834,16 @@ async function uploadMediaToB2(category, file) {
       if (response.ok && result?.storagePath) return result.storagePath;
       const transient = [408, 425, 429, 500, 502, 503, 504, 520, 522, 524].includes(response.status);
       if (!transient || attempt === 2) {
-        throw new Error(result?.error || ("B2 media upload failed (HTTP " + response.status + ")."));
+        throw new Error(result?.error || ("Media upload failed (HTTP " + response.status + ")."));
       }
-      lastError = new Error(result?.error || ("Temporary upload service error (HTTP " + response.status + ")."));
+      lastError = new Error(result?.error || ("Temporary media upload error (HTTP " + response.status + ")."));
     }
     if (attempt === 2) break;
     status("storiesStatus", "Upload connection interrupted. Retrying (" + (attempt + 2) + "/3)...");
     await new Promise(resolve => setTimeout(resolve, 900 * (attempt + 1)));
   }
   console.error("B2 media upload failed after retries:", lastError);
-  throw new Error("Could not connect to the B2 media upload service after 3 attempts. Your selected file is still here; please try again.");
+  throw new Error("We couldn't upload your media right now. Your selected file is still here; please try again.");
 }
 
 // The Events module is a separate script closure and must use the same
@@ -10198,6 +10198,7 @@ let m=e&&e.message?e.message:"Something went wrong.";
 if(/invalid login credentials/i.test(m))return"Incorrect email or password.";
 if(/email not confirmed/i.test(m))return"Please confirm your email first.";
 if(/already registered/i.test(m))return"This email is already registered. Please log in.";
+if(/b2|backblaze|storage|upload.*service|service.*upload/i.test(m))return"We couldn't upload your photo right now. Please try again.";
 return m;
 }
 

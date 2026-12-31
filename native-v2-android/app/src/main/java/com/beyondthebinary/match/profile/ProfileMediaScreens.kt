@@ -404,19 +404,23 @@ private fun FaceScanCamera(
     DisposableEffect(lifecycleOwner) {
         val future = ProcessCameraProvider.getInstance(context)
         var provider: ProcessCameraProvider? = null
+        var disposed = false
         val listener = Runnable {
-            try {
-                provider = future.get()
-                val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-                provider?.unbindAll()
-                provider?.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageCapture)
-                ready = true
-            } catch (error: Exception) {
-                onError("The front camera couldn't be opened. Check camera permission and try again.")
+            if (!disposed) {
+                try {
+                    provider = future.get()
+                    val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                    provider?.unbindAll()
+                    provider?.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, imageCapture)
+                    ready = true
+                } catch (error: Exception) {
+                    onError("The front camera couldn't be opened. Check camera permission and try again.")
+                }
             }
         }
         future.addListener(listener, mainExecutor)
         onDispose {
+            disposed = true
             ready = false
             provider?.unbindAll()
             cameraExecutor.shutdown()

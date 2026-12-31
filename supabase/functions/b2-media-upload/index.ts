@@ -21,7 +21,7 @@ async function moderateStoryImageBytes(bytes: Uint8Array, contentType: string) {
  let binary=""; for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
  const moderation=await fetch("https://api.openai.com/v1/moderations",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model:"omni-moderation-latest",input:[{type:"image_url",image_url:{url:"data:"+contentType+";base64,"+btoa(binary)}}]})});
  if(!moderation.ok) throw new Error("Moderation service unavailable."); const data=await moderation.json(),result=data?.results?.[0];if(!result)throw new Error("Moderation returned an invalid response.");
- if(result.categories?.["sexual/minors"]===true||Number(result.category_scores?.sexual??0)>=0.85)throw new Error("This image appears to contain explicit content that is not allowed.");
+ if(result.categories?.["sexual/minors"]===true)throw new Error("Stories cannot contain sexual content involving minors.");
 }
 
 const allowedTypes = new Set([

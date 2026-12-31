@@ -64,9 +64,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        val hasRestorableSession = runCatching {
-            EncryptedSessionStore(applicationContext).load() != null
-        }.getOrDefault(false)
         val initialRecoveryToken = extractRecoveryAccessToken(intent?.data)
         setContent {
             var recoveryToken by remember { mutableStateOf(initialRecoveryToken) }
@@ -77,7 +74,6 @@ class MainActivity : ComponentActivity() {
             }
             MatchTheme {
                 MatchNavigation(
-                    hasRestorableSession = hasRestorableSession,
                     diagnosticsEnabled = BuildConfig.DEBUG,
                     recoveryToken = recoveryToken,
                     onRecoveryHandled = { recoveryToken = null }
@@ -107,7 +103,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MatchNavigation(
-    hasRestorableSession: Boolean,
     diagnosticsEnabled: Boolean,
     recoveryToken: String?,
     onRecoveryHandled: () -> Unit
@@ -126,9 +121,15 @@ private fun MatchNavigation(
     var pendingResetEmail by remember { mutableStateOf("") }
     NavHost(
         navController = nav,
-        startDestination = if (hasRestorableSession) "discover" else "welcome",
+        startDestination = "session-check",
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
+        composable("session-check") {
+            SessionCheckScreen(
+                onRestored = { nav.navigate("discover") { popUpTo("session-check") { inclusive = true } } },
+                onSignInRequired = { nav.navigate("welcome") { popUpTo("session-check") { inclusive = true } } }
+            )
+        }
         composable("welcome") {
             WelcomeScreen(
                 diagnosticsEnabled,
@@ -628,6 +629,53 @@ private fun MessageScreen(title: String, message: String, action: String, onActi
         Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(24.dp))
         Button(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(action) }
+    }
+}
+
+
+@Composable
+private fun SessionCheckScreen(
+    onRestored: () -> Unit,
+    onSignInRequired: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(true) }
+    var notice by remember { mutableStateOf("") }
+
+    LaunchedEffect(attempt) {
+        busy = true
+        notice = ""
+        val result = repository.restoreSession()
+        busy = false
+        when (result.state) {
+            com.beyondthebinary.match.auth.SessionRestoreResult.State.RESTORED -> onRestored()
+            com.beyondthebinary.match.auth.SessionRestoreResult.State.SIGN_IN_REQUIRED -> onSignInRequired()
+            com.beyondthebinary.match.auth.SessionRestoreResult.State.RETRY -> notice = result.message
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(painterResource(R.drawable.the_match_logo), "The Match", Modifier.size(88.dp))
+        Spacer(Modifier.height(22.dp))
+        Text("Securely restoring your session", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            if (busy) "Checking your saved sign-in…" else notice,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (!busy && notice.isNotBlank()) {
+            Spacer(Modifier.height(18.dp))
+            Button(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth()) { Text("Retry") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onSignInRequired, modifier = Modifier.fillMaxWidth()) { Text("Sign in instead") }
+        }
     }
 }
 

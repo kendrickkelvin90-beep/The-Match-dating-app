@@ -1,5 +1,5 @@
 name: The Match native-v2 Android preview
-# Trigger a fresh verification build after repository Actions secrets are configured.
+# Build and capture the native design system gallery on the isolated native-v2 branch.
 
 on:
   push:
@@ -47,15 +47,33 @@ jobs:
           else
             echo "GOOGLE_SERVICES_JSON is not set; push registration will remain unavailable in this preview build."
           fi
-      - name: Compile and test native-v2
+      - name: Compile and run unit tests
         working-directory: native-v2-android
         env:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: gradle --no-daemon testDebugUnitTest assembleDebug
-      - name: Upload compile-only debug artifact
+      - name: Capture 360dp design galleries with 1.3x font scale
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb shell wm size 1080x5400
+            adb shell wm density 480
+            adb shell settings put system font_scale 1.3
+            cd native-v2-android
+            gradle --no-daemon connectedDebugAndroidTest
+            mkdir -p ../design-gallery
+            adb pull /sdcard/Android/data/com.beyondthebinary.match/files/design-gallery ../design-gallery
+      - name: Upload APK and design gallery
         uses: actions/upload-artifact@v4
         with:
-          name: The-Match-native-v2-foundation-debug-compile-only
-          path: native-v2-android/app/build/outputs/apk/debug/*.apk
+          name: The-Match-native-v2-design-system-1.2.9
+          path: |
+            native-v2-android/app/build/outputs/apk/debug/*.apk
+            design-gallery/*.png
           if-no-files-found: error
           retention-days: 7

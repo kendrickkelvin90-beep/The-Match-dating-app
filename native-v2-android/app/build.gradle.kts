@@ -15,10 +15,11 @@ android {
   applicationId = "com.beyondthebinary.match"
   minSdk = 26
   targetSdk = 35
-  versionCode = 30
-  versionName = "1.2.8"
+  versionCode = 31
+  versionName = "1.2.9"
+  testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   buildConfigField("String", "SUPABASE_URL", "\"https://rxbdmgzmwhjnkcclyrcq.supabase.co\"")
-  buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${System.getenv("SUPABASE_PUBLISHABLE_KEY") ?: ""}\"")
+  buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"\${System.getenv("SUPABASE_PUBLISHABLE_KEY") ?: ""}\"")
  }
  compileOptions {
   sourceCompatibility = JavaVersion.VERSION_17
@@ -51,4 +52,9 @@ dependencies {
  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
  debugImplementation("androidx.compose.ui:ui-tooling")
  testImplementation("junit:junit:4.13.2")
+ androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+ androidTestImplementation("androidx.test:runner:1.6.2")
+ androidTestImplementation("androidx.test:rules:1.6.1")
+ androidTestImplementation("androidx.test.ext:junit:1.2.1")
+ androidTestImplementation("androidx.compose.ui:ui-test-manifest")
 }

@@ -1,0 +1,394 @@
+package com.beyondthebinary.match.social
+
+import android.content.Context
+import android.util.Base64
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.beyondthebinary.match.network.SupabaseConfiguration
+import com.beyondthebinary.match.security.EncryptedSessionStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+data class MatchCelebrationData(val otherId: String, val myName: String, val myPhoto: String?, val otherName: String, val otherPhoto: String?)
+data class SocialMember(val id: String, val name: String, val age: Int, val city: String, val photo: String?, val verified: Boolean, val isNew: Boolean = false)
+data class LikesSnapshot(val canSeeLikes: Boolean, val incomingCount: Int, val incoming: List<SocialMember>, val outgoing: List<SocialMember>)
+data class ChatLine(val id: String, val senderId: String, val body: String, val createdAt: String)
+
+class NativeSocialRepository(context: Context) {
+    private val app = context.applicationContext
+    private val sessions = EncryptedSessionStore(app)
+    private data class Auth(val id: String, val token: String)
+    private fun auth(): Auth {
+        if (!SupabaseConfiguration.isConfigured) error("The Match is not configured.")
+        val saved = sessions.load() ?: error("Your sign-in session is missing.")
+        val token = JSONObject(saved).optString("access_token")
+        val part = token.split(".").getOrNull(1) ?: error("Your session is invalid.")
+        val payload = JSONObject(String(Base64.decode(part, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8))
+        return Auth(payload.optString("sub").takeIf { it.isNotBlank() } ?: error("Your account could not be identified."), token)
+    }
+    private fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
+    private fun call(token: String, method: String, path: String, body: JSONObject? = null, prefer: String? = null): String {
+        var c: HttpURLConnection? = null
+        try {
+            c = (URL(SupabaseConfiguration.url.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
+                requestMethod = method; connectTimeout = 15000; readTimeout = 15000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("apikey", SupabaseConfiguration.publishableKey)
+                setRequestProperty("Authorization", "Bearer " + token)
+                if (body != null) { doOutput = true; setRequestProperty("Content-Type", "application/json") }
+                if (prefer != null) setRequestProperty("Prefer", prefer)
+            }
+            if (body != null) c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val code = c.responseCode
+            val stream = if (code in 200..299) c.inputStream else c.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) error("Request failed (HTTP " + code + "): " + text.take(240))
+            return text
+        } finally { c?.disconnect() }
+    }
+    private fun signedPhoto(token: String, path: String): String? {
+        if (!path.startsWith("b2://users/")) return null
+        return JSONObject(call(token, "POST", "/functions/v1/b2-media",
+            JSONObject().put("action", "create-download-url").put("objectKey", path.removePrefix("b2://"))))
+            .optString("downloadUrl").takeIf { it.startsWith("https://") }
+    }
+    private fun activePremium(token: String, id: String): Boolean {
+        val rows = JSONArray(call(token, "GET", "/rest/v1/premium_memberships?select=premium_until&user_id=eq." + enc(id) + "&limit=1"))
+        val until = rows.optJSONObject(0)?.optString("premium_until").orEmpty()
+        return runCatching { java.time.Instant.parse(until).isAfter(java.time.Instant.now()) }.getOrDefault(false)
+    }
+    private fun tier(token: String): String = runCatching { call(token, "POST", "/rest/v1/rpc/match_plus_active_tier").trim().trim('"') }.getOrDefault("")
+
+    private fun profile(token: String, id: String): SocialMember? {
+        val rows = JSONArray(call(token, "GET", "/rest/v1/profiles?select=id,display_name,age,city,is_verified,verification_level&id=eq." + enc(id) + "&limit=1"))
+        val p = rows.optJSONObject(0) ?: return null
+        val photos = JSONArray(call(token, "GET", "/rest/v1/profile_photos?select=storage_path&user_id=eq." + enc(id) + "&order=position.asc&limit=1"))
+        val photo = photos.optJSONObject(0)?.optString("storage_path")?.let { signedPhoto(token, it) }
+        return SocialMember(id, p.optString("display_name", "Member"), p.optInt("age"), p.optString("city"),
+            photo, p.optBoolean("is_verified") || p.optString("verification_level") in listOf("basic", "enhanced"))
+    }
+
+    suspend fun matches(): List<SocialMember> = withContext(Dispatchers.IO) {
+        val a = auth()
+        val sent = JSONArray(call(a.token, "GET", "/rest/v1/likes?select=liked_id,created_at&liker_id=eq." + enc(a.id) + "&order=created_at.desc"))
+        val candidateIds = (0 until sent.length()).mapNotNull { sent.optJSONObject(it)?.optString("liked_id") }.distinct()
+        val mutual = candidateIds.filter { id ->
+            runCatching {
+                call(a.token, "POST", "/rest/v1/rpc/check_mutual_like", JSONObject().put("p_other_user_id", id)).trim().toBoolean()
+            }.getOrDefault(false)
+        }
+        val eligible = mutual.filter { id ->
+            runCatching { call(a.token, "POST", "/rest/v1/rpc/can_interact_with_member", JSONObject().put("target_user_id", id)).trim().toBoolean() }.getOrDefault(false)
+        }
+        val messages = JSONArray(call(a.token, "GET", "/rest/v1/messages?select=sender_id,receiver_id&or=(sender_id.eq." + enc(a.id) + ",receiver_id.eq." + enc(a.id) + ")&limit=1000"))
+        val chatted = mutableSetOf<String>()
+        for (i in 0 until messages.length()) {
+            val m = messages.optJSONObject(i) ?: continue
+            val other = if (m.optString("sender_id") == a.id) m.optString("receiver_id") else m.optString("sender_id")
+            if (other.isNotBlank()) chatted.add(other)
+        }
+        eligible.mapNotNull { id -> runCatching { profile(a.token, id)?.copy(isNew = id !in chatted) }.getOrNull() }
+    }
+
+    suspend fun likes(): LikesSnapshot = withContext(Dispatchers.IO) {
+        val a = auth()
+        val premium = activePremium(a.token, a.id)
+        val liteRows = JSONArray(call(a.token, "GET", "/rest/v1/lite_memberships?select=lite_until&user_id=eq." + enc(a.id) + "&limit=1"))
+        val liteUntil = liteRows.optJSONObject(0)?.optString("lite_until").orEmpty()
+        val lite = runCatching { java.time.Instant.parse(liteUntil).isAfter(java.time.Instant.now()) }.getOrDefault(false)
+        val tier = tier(a.token)
+        val canSee = premium || lite || tier == "quarterly" || tier == "annual"
+        if (!canSee) {
+            val count = call(a.token, "POST", "/rest/v1/rpc/get_my_incoming_like_count").trim().toIntOrNull() ?: 0
+            return@withContext LikesSnapshot(false, count, emptyList(), emptyList())
+        }
+        val incoming = JSONArray(call(a.token, "POST", "/rest/v1/rpc/get_my_visible_likes", JSONObject().put("p_direction", "incoming")))
+        val outgoing = JSONArray(call(a.token, "POST", "/rest/v1/rpc/get_my_visible_likes", JSONObject().put("p_direction", "outgoing")))
+        val incomingIds = (0 until incoming.length()).mapNotNull { incoming.optJSONObject(it)?.optString("member_id") }.distinct()
+        val outgoingIds = (0 until outgoing.length()).mapNotNull { outgoing.optJSONObject(it)?.optString("member_id") }.distinct().toSet()
+        val incomingMembers = incomingIds.mapNotNull { id -> runCatching { profile(a.token, id) }.getOrNull() }
+        val outgoingMembers = outgoingIds.mapNotNull { id -> runCatching { profile(a.token, id) }.getOrNull() }
+        LikesSnapshot(true, incomingMembers.size, incomingMembers.map { it.copy(isNew = it.id !in outgoingIds) }, outgoingMembers)
+    }
+
+    suspend fun likeBack(id: String): MatchCelebrationData? = withContext(Dispatchers.IO) {
+        val a = auth()
+        val target = profile(a.token, id) ?: error("This member is no longer available.")
+        val insert = JSONObject().put("liker_id", a.id).put("liked_id", id)
+        runCatching { call(a.token, "POST", "/rest/v1/likes", insert, "resolution=ignore-duplicates,return=minimal") }
+            .recoverCatching { call(a.token, "POST", "/rest/v1/likes", insert, "return=minimal") }.getOrThrow()
+        val mutual = call(a.token, "POST", "/rest/v1/rpc/check_mutual_like", JSONObject().put("p_other_user_id", id)).trim().toBoolean()
+        if (!mutual) return@withContext null
+        celebration(a, target)
+    }
+
+    suspend fun celebrationFor(id: String): MatchCelebrationData = withContext(Dispatchers.IO) {
+        val a = auth()
+        celebration(a, profile(a.token, id) ?: error("Your new match could not be loaded."))
+    }
+
+    private fun celebration(a: Auth, other: SocialMember): MatchCelebrationData {
+        val mine = JSONArray(call(a.token, "GET", "/rest/v1/profiles?select=display_name&id=eq." + enc(a.id) + "&limit=1")).optJSONObject(0)
+        val minePhoto = JSONArray(call(a.token, "GET", "/rest/v1/profile_photos?select=storage_path&user_id=eq." + enc(a.id) + "&order=position.asc&limit=1"))
+            .optJSONObject(0)?.optString("storage_path")?.let { signedPhoto(a.token, it) }
+        return MatchCelebrationData(other.id, mine?.optString("display_name") ?: "You", minePhoto, other.name, other.photo)
+    }
+
+    suspend fun declineLike(id: String) = withContext(Dispatchers.IO) {
+        val a = auth()
+        call(a.token, "DELETE", "/rest/v1/likes?liker_id=eq." + enc(id) + "&liked_id=eq." + enc(a.id), null, "return=minimal")
+    }
+
+    suspend fun messages(id: String): List<ChatLine> = withContext(Dispatchers.IO) {
+        val a = auth()
+        val filter = "or=(and(sender_id.eq." + enc(a.id) + ",receiver_id.eq." + enc(id) + "),and(sender_id.eq." + enc(id) + ",receiver_id.eq." + enc(a.id) + "))"
+        val rows = JSONArray(call(a.token, "GET", "/rest/v1/messages?select=id,sender_id,body,created_at&" + filter + "&unsent_at=is.null&order=created_at.asc&limit=200"))
+        (0 until rows.length()).mapNotNull { i ->
+            val row = rows.optJSONObject(i) ?: return@mapNotNull null
+            ChatLine(row.optString("id"), if (row.optString("sender_id") == a.id) "me" else "other", row.optString("body"), row.optString("created_at"))
+        }
+    }
+
+    suspend fun sendMessage(id: String, body: String) = withContext(Dispatchers.IO) {
+        val trimmed = body.trim()
+        require(trimmed.isNotEmpty() && trimmed.length <= 2000) { "Messages must contain between 1 and 2,000 characters." }
+        val a = auth()
+        call(a.token, "POST", "/rest/v1/messages",
+            JSONObject().put("sender_id", a.id).put("receiver_id", id).put("body", trimmed), "return=minimal")
+    }
+}
+
+@Composable
+fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { NativeSocialRepository(context) }
+    var people by remember { mutableStateOf<List<SocialMember>>(emptyList()) }
+    var busy by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(retry) {
+        busy = true; error = ""
+        try { people = repo.matches() } catch (e: Exception) { error = e.message ?: "Matches could not load." }
+        finally { busy = false }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("Back") }
+            Text("Matches", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (error.isNotBlank()) { Text(error, color = MaterialTheme.colorScheme.error); Button(onClick = { retry++ }) { Text("Retry") } }
+        if (!busy && error.isBlank() && people.isEmpty()) Text("No mutual matches yet. Keep discovering members and sending likes.", modifier = Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(people, key = { it.id }) { p ->
+                Card {
+                    Column {
+                        AsyncImage(p.photo, contentDescription = p.name, modifier = Modifier.fillMaxWidth().height(160.dp), contentScale = ContentScale.Crop)
+                        Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(p.name + if (p.verified) " ✓" else "", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1)
+                                if (p.isNew) Text("NEW", color = Color(0xFFC9A24B), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
+                            }
+                            Text(if (p.age > 0) p.age.toString() + " · " + p.city else p.city, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                            Button(onClick = { onChat(p.id, p.name) }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(4.dp)) { Text("Message") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LikesScreen(onBack: () -> Unit, onUpgrade: () -> Unit, onChat: (String, String) -> Unit, onMatch: (MatchCelebrationData) -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { NativeSocialRepository(context) }
+    val scope = rememberCoroutineScope()
+    var data by remember { mutableStateOf<LikesSnapshot?>(null) }
+    var busy by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(retry) {
+        busy = true; error = ""
+        try { data = repo.likes() } catch (e: Exception) { error = e.message ?: "Likes could not load." }
+        finally { busy = false }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("Back") }
+            Text("Likes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (error.isNotBlank()) { Text(error, color = MaterialTheme.colorScheme.error); Button(onClick = { retry++ }) { Text("Retry") } }
+        if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.secondary)
+        if (!busy && error.isBlank() && data?.canSeeLikes == false) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("♛  🔒", style = MaterialTheme.typography.displaySmall)
+                    Text(if (data?.incomingCount == 1) "Someone likes you" else data?.incomingCount.toString() + " people like you", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            repeat(3) {
+                                Box(Modifier.size(76.dp).blur(12.dp).clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(Color(0xFFB98C42), Color(0xFF3B2934)))))
+                            }
+                        }
+                    }
+                    Text("Unlock incoming likes and full profile photos with the eligible memberships shown on the website.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = onUpgrade) { Text("Explore membership") }
+                }
+            }
+        }
+        if (data?.canSeeLikes == true) {
+            Text("People who like you", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                items(data?.incoming ?: emptyList(), key = { it.id }) { p ->
+                    Card {
+                        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage(p.photo, contentDescription = p.name, modifier = Modifier.size(68.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(p.name, fontWeight = FontWeight.Bold)
+                                Text("Interested in you", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                if (p.isNew) Text("NEW", color = Color(0xFFC9A24B), style = MaterialTheme.typography.labelSmall)
+                                Button(onClick = {
+                                    scope.launch {
+                                        try {
+                                            val match = repo.likeBack(p.id)
+                                            if (match != null) onMatch(match) else { message = "Like sent. You'll match when they have liked you too."; retry++ }
+                                        } catch (e: Exception) { message = e.message ?: "Could not send like." }
+                                    }
+                                }) { Text("Like back") }
+                                TextButton(onClick = {
+                                    scope.launch { try { repo.declineLike(p.id); message = "Like removed."; retry++ } catch (e: Exception) { message = e.message ?: "Could not remove like." } }
+                                }) { Text("Decline") }
+                            }
+                        }
+                    }
+                }
+                item { Text("People you've liked", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
+                items(data?.outgoing ?: emptyList(), key = { "out-" + it.id }) { p ->
+                    Card {
+                        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            AsyncImage(p.photo, contentDescription = p.name, modifier = Modifier.size(58.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) { Text(p.name, fontWeight = FontWeight.Bold); Text("You liked this member", style = MaterialTheme.typography.bodySmall) }
+                            TextButton(onClick = { onChat(p.id, p.name) }) { Text("Chat") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MatchCelebrationScreen(data: MatchCelebrationData, onSendMessage: () -> Unit, onContinue: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF080705)).padding(horizontal = 20.dp, vertical = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text("THE MATCH", color = Color(0xFFE0BD79), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black)
+        Spacer(Modifier.height(20.dp))
+        Text("IT'S A", color = Color(0xFFB99A62), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Text("MATCH!", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = Color(0xFFF7E7C4))
+        Text("You both liked each other.", color = Color(0xFFD0C8BB))
+        Spacer(Modifier.height(28.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                AsyncImage(data.myPhoto, contentDescription = data.myName, modifier = Modifier.fillMaxWidth().height(235.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
+                Text(data.myName, color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally), fontWeight = FontWeight.Bold)
+            }
+            Text("♥", color = Color(0xFFE4C37B), style = MaterialTheme.typography.headlineLarge)
+            Column(Modifier.weight(1f)) {
+                AsyncImage(data.otherPhoto, contentDescription = data.otherName, modifier = Modifier.fillMaxWidth().height(235.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
+                Text(data.otherName, color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally), fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(32.dp))
+        Button(onClick = onSendMessage, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC9A24B), contentColor = Color(0xFF171109))) {
+            Text("Send a message", fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text("Continue discovering", color = Color(0xFFE7C984)) }
+    }
+}
+
+@Composable
+fun ConversationScreen(userId: String, userName: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { NativeSocialRepository(context) }
+    val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
+    var messages by remember { mutableStateOf<List<ChatLine>>(emptyList()) }
+    var draft by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(true) }
+    var sending by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(userId, reload) {
+        busy = true; error = ""
+        try { messages = repo.messages(userId) } catch (e: Exception) { error = e.message ?: "Conversation could not load." }
+        finally { busy = false }
+    }
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("Back") }
+            Text(userName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
+            items(messages, key = { it.id }) { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.senderId == "me") Arrangement.End else Arrangement.Start) {
+                    Text(line.body, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(value = draft, onValueChange = { draft = it.take(2000) }, modifier = Modifier.weight(1f),
+                placeholder = { Text("Write a message…") }, maxLines = 4, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = {
+                    if (draft.isNotBlank() && !sending) {
+                        val body = draft
+                        sending = true
+                        scope.launch { try { repo.sendMessage(userId, body); draft = ""; keyboard?.hide(); reload++ } catch (e: Exception) { error = e.message ?: "Message could not send." } finally { sending = false } }
+                    }
+                }))
+            Spacer(Modifier.width(6.dp))
+            Button(enabled = draft.isNotBlank() && !sending, onClick = {
+                val body = draft; sending = true
+                scope.launch { try { repo.sendMessage(userId, body); draft = ""; keyboard?.hide(); reload++ } catch (e: Exception) { error = e.message ?: "Message could not send." } finally { sending = false } }
+            }) { Text("Send") }
+        }
+    }
+}

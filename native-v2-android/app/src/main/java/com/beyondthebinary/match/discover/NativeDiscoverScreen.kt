@@ -31,13 +31,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.beyondthebinary.match.social.MatchCelebrationData
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NativeDiscoverScreen(onProfile: () -> Unit) {
+fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit, onMatches: () -> Unit, onLikes: () -> Unit, onMatch: (MatchCelebrationData) -> Unit) {
     val context = LocalContext.current
     val repository = remember { NativeDiscoverRepository(context) }
     val scope = rememberCoroutineScope()
@@ -100,11 +101,15 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
         notice = if (like) "Sending like…" else "Passing…"
         scope.launch {
             try {
-                if (superLike) repository.superLike(current)
-                else if (like) repository.like(current)
-                else repository.pass(current)
-                notice = if (superLike) "Super Like sent!" else if (like) "Like sent!" else ""
-                reload++
+                val matched = if (superLike) repository.superLike(current)
+                    else if (like) repository.like(current)
+                    else { repository.pass(current); false }
+                if (matched) {
+                    onMatch(repository.matchCelebration(current))
+                } else {
+                    notice = if (superLike) "Super Like sent!" else if (like) "Like sent!" else ""
+                    reload++
+                }
             } catch (failure: Exception) {
                 notice = failure.message ?: "That action couldn't be completed. Please retry."
                 busy = false
@@ -119,8 +124,9 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Discover", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = onProfile) { Text("My profile") }
-            TextButton(onClick = { showPreferences = true }) { Text("Preferences") }
+            TextButton(onClick = onNearby) { Text("Nearby") }
+            TextButton(onClick = onMatches) { Text("Matches") }
+            TextButton(onClick = onProfile) { Text("Profile") }
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
@@ -147,7 +153,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
                 Spacer(Modifier.width(5.dp))
                 SmallCountBadge(snapshot?.eventsCount ?: 0)
             }
-            OutlinedButton(onClick = { showLikesPanel = true }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+            OutlinedButton(onClick = onLikes, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
                 Text("Likes", maxLines = 1)
                 Spacer(Modifier.width(5.dp))
                 SmallCountBadge(snapshot?.likesCount ?: 0)

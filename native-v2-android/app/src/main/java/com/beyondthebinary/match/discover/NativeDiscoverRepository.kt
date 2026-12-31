@@ -5,6 +5,7 @@ import android.util.Base64
 import com.beyondthebinary.match.network.SupabaseConfiguration
 import com.beyondthebinary.match.network.withMatchNetworkTimeout
 import com.beyondthebinary.match.security.EncryptedSessionStore
+import com.beyondthebinary.match.social.MatchCelebrationData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -208,6 +209,22 @@ class NativeDiscoverRepository(context: Context) {
             val auth = auth()
             JSONObject(call(auth.token, "POST", "/rest/v1/rpc/rewind_my_last_swipe", null)).optString("action")
         }
+    }
+
+    suspend fun matchCelebration(person: DiscoverPerson): MatchCelebrationData = withContext(Dispatchers.IO) {
+        val a = auth()
+        val ownProfile = JSONArray(call(a.token, "GET", "/rest/v1/profiles?select=display_name&id=eq." + enc(a.userId) + "&limit=1")).optJSONObject(0)
+        val ownPhotoPath = JSONArray(call(a.token, "GET", "/rest/v1/profile_photos?select=storage_path&user_id=eq." + enc(a.userId) + "&order=position.asc&limit=1"))
+            .optJSONObject(0)?.optString("storage_path")
+        val ownPhoto = ownPhotoPath?.let { path ->
+            runCatching {
+                JSONObject(call(a.token, "POST", "/functions/v1/b2-media",
+                    JSONObject().put("action", "create-download-url").put("objectKey", path.removePrefix("b2://"))))
+                    .optString("downloadUrl").takeIf { it.startsWith("https://") }
+            }.getOrNull()
+        }
+        MatchCelebrationData(person.id, ownProfile?.optString("display_name") ?: "You", ownPhoto,
+            person.name, person.photos.firstOrNull())
     }
 
     private fun loadStories(token: String): List<DiscoverStory> {

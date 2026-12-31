@@ -54,7 +54,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.beyondthebinary.match.diagnostics.RequestDiagnostics
-import com.beyondthebinary.match.profile.DiscoverScreen
+import com.beyondthebinary.match.discover.NativeDiscoverScreen
+import com.beyondthebinary.match.nearby.NearbyScreen
+import com.beyondthebinary.match.social.MatchesScreen
+import com.beyondthebinary.match.social.LikesScreen
+import com.beyondthebinary.match.social.MatchCelebrationScreen
+import com.beyondthebinary.match.social.MatchCelebrationData
+import com.beyondthebinary.match.social.ConversationScreen
 import com.beyondthebinary.match.profile.ProfileHomeScreen
 import com.beyondthebinary.match.profile.EditProfileScreen
 import com.beyondthebinary.match.profile.MyPhotosScreen
@@ -113,6 +119,9 @@ private fun MatchNavigation(
     onRecoveryHandled: () -> Unit
 ) {
     val nav = rememberNavController()
+    var activeMatch by remember { mutableStateOf<MatchCelebrationData?>(null) }
+    var activeChatId by remember { mutableStateOf("") }
+    var activeChatName by remember { mutableStateOf("Conversation") }
     var activeRecoveryToken by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(recoveryToken) {
         if (!recoveryToken.isNullOrBlank()) {
@@ -190,7 +199,50 @@ private fun MatchNavigation(
                 onBack = { nav.popBackStack() }
             )
         }
-        composable("discover") { DiscoverScreen(onProfile = { nav.navigate("profile") }) }
+        composable("discover") {
+            NativeDiscoverScreen(
+                onProfile = { nav.navigate("profile") },
+                onNearby = { nav.navigate("nearby") },
+                onMatches = { nav.navigate("matches") },
+                onLikes = { nav.navigate("likes") },
+                onMatch = { data -> activeMatch = data; nav.navigate("match-celebration") }
+            )
+        }
+        composable("nearby") {
+            NearbyScreen(
+                onBack = { nav.popBackStack() },
+                onUpgrade = { nav.navigate("membership-info") },
+                onMatch = { data -> activeMatch = data; nav.navigate("match-celebration") }
+            )
+        }
+        composable("matches") {
+            MatchesScreen(onBack = { nav.popBackStack() }, onChat = { id, name ->
+                activeChatId = id; activeChatName = name; nav.navigate("conversation")
+            })
+        }
+        composable("likes") {
+            LikesScreen(
+                onBack = { nav.popBackStack() },
+                onUpgrade = { nav.navigate("membership-info") },
+                onChat = { id, name -> activeChatId = id; activeChatName = name; nav.navigate("conversation") },
+                onMatch = { data -> activeMatch = data; nav.navigate("match-celebration") }
+            )
+        }
+        composable("match-celebration") {
+            val match = activeMatch
+            if (match == null) MessageScreen("Match", "Your match details could not be loaded.", "Back") { nav.popBackStack() }
+            else MatchCelebrationScreen(
+                data = match,
+                onSendMessage = { activeChatId = match.otherId; activeChatName = match.otherName; nav.navigate("conversation") },
+                onContinue = { nav.popBackStack("discover", false) }
+            )
+        }
+        composable("conversation") {
+            ConversationScreen(userId = activeChatId, userName = activeChatName, onBack = { nav.popBackStack() })
+        }
+        composable("membership-info") {
+            MessageScreen("Membership", "Membership plans and upgrades are managed through The Match website.", "Back") { nav.popBackStack() }
+        }
         composable("profile") {
             ProfileHomeScreen(
                 onBack = { nav.popBackStack() },

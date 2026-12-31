@@ -50,6 +50,9 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
     var photoIndex by remember { mutableIntStateOf(0) }
     var showInfo by remember { mutableStateOf(false) }
     var showPreferences by remember { mutableStateOf(false) }
+    var showLikesPanel by remember { mutableStateOf(false) }
+    var showEventsPanel by remember { mutableStateOf(false) }
+    var skippedIds by remember { mutableStateOf(setOf<String>()) }
     var selectedDistance by remember { mutableIntStateOf(50) }
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragY by remember { mutableFloatStateOf(0f) }
@@ -70,17 +73,23 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
             error = failure.message ?: "Discover couldn't load. Please try again."
         }
         loading = false
+        busy = false
     }
 
-    val person = snapshot?.people?.firstOrNull()
+    val person = snapshot?.people?.firstOrNull { it.id !in skippedIds }
     val photo = person?.photos?.getOrNull(photoIndex.coerceIn(0, (person.photos.size - 1).coerceAtLeast(0)))
     val nextPhoto = person?.photos?.getOrNull(photoIndex + 1)
 
     fun finishSwipe(like: Boolean, superLike: Boolean = false) {
         val current = person ?: return
         if (busy) return
-        if (current.viewOnly && (like || superLike)) {
-            notice = "This profile is view-only. You can continue browsing."
+        if (current.viewOnly) {
+            if (like || superLike) {
+                notice = "This profile is view-only. You can continue browsing."
+            } else {
+                skippedIds = skippedIds + current.id
+                notice = ""
+            }
             return
         }
         if (superLike && snapshot?.hasSuperLike != true) {
@@ -138,7 +147,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
                 Spacer(Modifier.width(5.dp))
                 SmallCountBadge(snapshot?.eventsCount ?: 0)
             }
-            OutlinedButton(onClick = { notice = "Your received likes will open in the Likes inbox." }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+            OutlinedButton(onClick = { showLikesPanel = true }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
                 Text("Likes", maxLines = 1)
                 Spacer(Modifier.width(5.dp))
                 SmallCountBadge(snapshot?.likesCount ?: 0)
@@ -263,6 +272,22 @@ fun NativeDiscoverScreen(onProfile: () -> Unit) {
 
         if (notice.isNotBlank()) Text(notice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(2.dp))
+    }
+
+
+    if (showLikesPanel || showEventsPanel) {
+        val likesPanel = showLikesPanel
+        ModalBottomSheet(onDismissRequest = { showLikesPanel = false; showEventsPanel = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (likesPanel) "People who like you" else "Community events", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(if (likesPanel) "${snapshot?.likesCount ?: 0} likes are waiting in your Likes inbox." else "${snapshot?.eventsCount ?: 0} published events are available in your community.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (likesPanel) "Your Likes inbox is part of the next native navigation connection." else "Event discovery keeps the existing community and event eligibility rules.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = { showLikesPanel = false; showEventsPanel = false }, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
     }
 
     if (showInfo && person != null) {

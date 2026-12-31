@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build:
-    name: Compile and test native-v2 foundation
+    name: Compile, test and package native-v2 preview
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

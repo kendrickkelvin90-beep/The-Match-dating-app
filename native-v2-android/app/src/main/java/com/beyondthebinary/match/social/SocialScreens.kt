@@ -226,7 +226,8 @@ class NativeSocialRepository(context: Context) {
 
 @Composable
 fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit) {
-    val repo = remember { NativeSocialRepository(LocalContext.current) }
+    val context = LocalContext.current
+    val repo = remember(context) { NativeSocialRepository(context) }
     val scope = rememberCoroutineScope()
     var rows by remember { mutableStateOf<List<ConversationRow>>(emptyList()) }
     var busy by remember { mutableStateOf(true) }

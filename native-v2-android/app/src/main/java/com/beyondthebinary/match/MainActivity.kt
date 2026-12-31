@@ -220,9 +220,11 @@ private fun MatchNavigation(
             )
         }
         composable("matches") {
-            MatchesScreen(onBack = { nav.popBackStack() }, onChat = { id, name ->
-                activeChatId = id; activeChatName = name; nav.navigate("conversation")
-            })
+            MatchesScreen(
+                onBack = { nav.popBackStack() },
+                onChat = { id, name -> activeChatId = id; activeChatName = name; nav.navigate("conversation") },
+                onInbox = { nav.navigate("conversation-inbox") }
+            )
         }
         composable("likes") {
             LikesScreen(

@@ -114,6 +114,20 @@ class ProfileMediaRepository(context: Context) {
         }
     }
 
+    // The website's owner-scoped RPC promotes one photo to position zero while
+    // preserving the relative order of the others. Applying this from the
+    // requested last item to first item yields any requested final ordering
+    // without introducing a new database function or changing schema/RLS.
+    suspend fun reorderPhotos(orderedPhotos: List<ProfilePhotoItem>) {
+        require(orderedPhotos.size in 2..7) { "A profile must keep between two and seven photos." }
+        require(orderedPhotos.map { it.id }.distinct().size == orderedPhotos.size) {
+            "The photo order contains a duplicate."
+        }
+        for (photo in orderedPhotos.asReversed()) {
+            makeMain(photo.id)
+        }
+    }
+
     suspend fun deletePhoto(photo: ProfilePhotoItem) = withMatchNetworkTimeout {
         withContext(Dispatchers.IO) {
             val auth = authContext()

@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit, onMatches: () -> Unit, onLikes: () -> Unit, onMatch: (MatchCelebrationData) -> Unit) {
+fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMatches: () -> Unit = {}, onLikes: () -> Unit = {}, onMatch: (MatchCelebrationData) -> Unit = {}) {
     val context = LocalContext.current
     val repository = remember { NativeDiscoverRepository(context) }
     val scope = rememberCoroutineScope()

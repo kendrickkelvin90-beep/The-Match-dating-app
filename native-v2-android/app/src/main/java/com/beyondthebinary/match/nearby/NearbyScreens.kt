@@ -49,7 +49,7 @@ import kotlin.coroutines.resume
 
 data class NearbyPin(val id: String, val latitude: Double, val longitude: Double, val area: String)
 data class NearbyMember(val id: String, val name: String, val age: Int, val city: String, val area: String, val distanceKm: Double?, val verified: Boolean, val photo: String?, val bio: String)
-data class NearbySnapshot(val pins: List<NearbyPin>, val members: List<NearbyMember>, val canViewCards: Boolean, val centerLatitude: Double?, val centerLongitude: Double)
+data class NearbySnapshot(val pins: List<NearbyPin>, val members: List<NearbyMember>, val canViewCards: Boolean, val centerLatitude: Double?, val centerLongitude: Double?)
 
 class NearbyRepository(context: Context) {
     private val app = context.applicationContext

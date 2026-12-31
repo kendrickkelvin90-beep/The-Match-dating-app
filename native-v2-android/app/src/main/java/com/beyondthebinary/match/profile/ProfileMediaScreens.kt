@@ -273,7 +273,7 @@ fun FaceVerificationScreen(onBack: () -> Unit) {
             }
         }
         if (captured != null) {
-            val bitmap = remember(captured) { BitmapFactory.decodeByteArray(captured, 0, captured!!.size)?.asImageBitmap() }
+            val bitmap = remember(captured) { captured?.let { bytes -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() } }
             if (bitmap != null) Image(bitmap, contentDescription = "Cropped face scan preview", modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Fit)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { captured = null; cameraOpen = true }, modifier = Modifier.weight(1f)) { Text("Retake") }

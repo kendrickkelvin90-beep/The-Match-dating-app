@@ -122,7 +122,7 @@ class NativeProfileRepository(context: Context) {
             .put("age", age)
             .put("gender_identity", profile.genderIdentity)
             .put("interested_in", profile.interestedIn)
-            .put("pronouns", profile.pronouns.ifBlank { JSONObject.NULL })
+            .put("pronouns", if (profile.pronouns.isBlank()) JSONObject.NULL else profile.pronouns)
             .put("city", profile.city.trim())
             .put("bio", profile.bio.trim())
         send(auth.accessToken, "POST", "/rest/v1/profiles?on_conflict=id", profileBody, "resolution=merge-duplicates,return=minimal")

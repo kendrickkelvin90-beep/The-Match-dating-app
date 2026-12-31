@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMatches: () -> Unit = {}, onLikes: () -> Unit = {}, onEvents: () -> Unit = {}, onMatch: (MatchCelebrationData) -> Unit = {}) {
+fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMatches: () -> Unit = {}, onLikes: () -> Unit = {}, onEvents: () -> Unit = {}, onNotifications: () -> Unit = {}, onMatch: (MatchCelebrationData) -> Unit = {}) {
     val context = LocalContext.current
     val repository = remember { NativeDiscoverRepository(context) }
     val scope = rememberCoroutineScope()
@@ -129,6 +129,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
             TextButton(onClick = onNearby) { Text("Nearby") }
             TextButton(onClick = onMatches) { Text("Matches") }
             TextButton(onClick = onProfile) { Text("Profile") }
+            TextButton(onClick = onNotifications) { Text("Alerts") }
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 2.dp)) {

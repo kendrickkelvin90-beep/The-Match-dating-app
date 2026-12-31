@@ -69,6 +69,9 @@ import com.beyondthebinary.match.profile.MyPhotosScreen
 import com.beyondthebinary.match.profile.FaceVerificationScreen
 import com.beyondthebinary.match.security.EncryptedSessionStore
 import com.beyondthebinary.match.ui.MatchTheme
+import com.beyondthebinary.match.notifications.NativeNotificationsScreen
+import com.beyondthebinary.match.notifications.NotificationDestination
+import com.beyondthebinary.match.notifications.NotificationRoute
 
 class MainActivity : ComponentActivity() {
     private var recoveryLinkHandler: ((String) -> Unit)? = null
@@ -208,7 +211,28 @@ private fun MatchNavigation(
                 onMatches = { nav.navigate("matches") },
                 onLikes = { nav.navigate("likes") },
                 onEvents = { nav.navigate("events") },
+                onNotifications = { nav.navigate("notifications") },
                 onMatch = { data -> activeMatch = data; nav.navigate("match-celebration") }
+            )
+        }
+        composable("notifications") {
+            NativeNotificationsScreen(
+                onBack = { nav.popBackStack() },
+                onOpen = { destination ->
+                    when (destination.route) {
+                        NotificationRoute.CHAT -> {
+                            activeChatId = destination.userId
+                            activeChatName = destination.userName.ifBlank { "Conversation" }
+                            nav.navigate("conversation")
+                        }
+                        NotificationRoute.INBOX -> nav.navigate("conversation-inbox")
+                        NotificationRoute.MATCHES -> nav.navigate("matches")
+                        NotificationRoute.LIKES -> nav.navigate("likes")
+                        NotificationRoute.EVENTS -> nav.navigate("events")
+                        NotificationRoute.DISCOVER -> nav.navigate("discover")
+                        NotificationRoute.PROFILE -> nav.navigate("profile")
+                    }
+                }
             )
         }
         composable("events") { EventsScreen(onBack = { nav.popBackStack() }) }

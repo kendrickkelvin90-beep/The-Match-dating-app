@@ -1,6 +1,7 @@
 package com.beyondthebinary.match
 
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -30,6 +31,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -84,7 +88,7 @@ private fun MatchNavigation(hasRestorableSession: Boolean, diagnosticsEnabled: B
                 onCreate = { nav.navigate("create-account") }
             )
         }
-        composable("sign-in") { AuthScreen("Sign in", "Welcome back.", "Sign in", onBack = { nav.popBackStack() }, onForgot = { nav.navigate("forgot-password") }) }
+        composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }) }
         composable("create-account") {
             CreateAccountScreen(
                 onBack = { nav.popBackStack() },

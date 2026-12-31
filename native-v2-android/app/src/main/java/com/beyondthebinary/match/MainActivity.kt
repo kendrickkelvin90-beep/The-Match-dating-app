@@ -75,6 +75,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MatchNavigation(hasRestorableSession: Boolean, diagnosticsEnabled: Boolean) {
     val nav = rememberNavController()
+    var pendingConfirmationEmail by remember { mutableStateOf("") }
+    var confirmationRequired by remember { mutableStateOf(true) }
+    var pendingResetEmail by remember { mutableStateOf("") }
     NavHost(
         navController = nav,
         startDestination = if (hasRestorableSession) "discover" else "welcome",
@@ -92,14 +95,39 @@ private fun MatchNavigation(hasRestorableSession: Boolean, diagnosticsEnabled: B
         composable("create-account") {
             CreateAccountScreen(
                 onBack = { nav.popBackStack() },
-                onContinue = { nav.navigate("registration") }
+                onContinue = { email, needsConfirmation ->
+                    pendingConfirmationEmail = email
+                    confirmationRequired = needsConfirmation
+                    nav.navigate("registration")
+                }
             )
         }
         composable("registration") {
             SignupFlow(onBack = { nav.popBackStack() }, onComplete = { nav.navigate("email-confirmation") })
         }
-        composable("forgot-password") { AuthScreen("Forgot password", "We’ll guide you through a secure password reset.", "Send reset link", onBack = { nav.popBackStack() }, onForgot = null) }
-        composable("email-confirmation") { MessageScreen("Check your email", "We’ve prepared the email-confirmation step. Resend and deep-link handling will be connected in the authentication phase.", "Back to sign in") { nav.navigate("sign-in") { popUpTo("welcome") } } }
+        composable("forgot-password") {
+            ForgotPasswordScreen(
+                onBack = { nav.popBackStack() },
+                onSent = { email ->
+                    pendingResetEmail = email
+                    nav.navigate("reset-email-sent")
+                }
+            )
+        }
+        composable("reset-email-sent") {
+            MessageScreen(
+                "Check your email",
+                "If an account exists for $pendingResetEmail, a password reset link has been sent. Open the email to continue.",
+                "Back to sign in"
+            ) { nav.navigate("sign-in") { popUpTo("welcome") } }
+        }
+        composable("email-confirmation") {
+            EmailConfirmationScreen(
+                email = pendingConfirmationEmail,
+                confirmationRequired = confirmationRequired,
+                onBackToSignIn = { nav.navigate("sign-in") { popUpTo("welcome") } }
+            )
+        }
         composable("set-new-password") { AuthScreen("Set new password", "Choose a new password and confirm it.", "Update password", onBack = { nav.popBackStack() }, onForgot = null, confirmPassword = true) }
         composable("discover") { PlaceholderScreen("Discover", "Your native Match experience starts here.") }
         composable("diagnostics") { DiagnosticsScreen { nav.popBackStack() } }
@@ -253,7 +281,7 @@ private fun EmailSignInScreen(onBack: () -> Unit, onForgot: () -> Unit, onSucces
 }
 
 @Composable
-private fun CreateAccountScreen(onBack: () -> Unit, onContinue: () -> Unit) {
+private fun CreateAccountScreen(onBack: () -> Unit, onContinue: (String, Boolean) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
@@ -308,7 +336,7 @@ private fun CreateAccountScreen(onBack: () -> Unit, onContinue: () -> Unit) {
                     scope.launch {
                         val result = repository.signUp(email.trim(), password)
                         busy = false
-                        if (result.success) onContinue() else notice = result.message
+                        if (result.success) onContinue(email.trim(), result.needsEmailConfirmation) else notice = result.message
                     }
                 }
             },
@@ -321,6 +349,109 @@ private fun CreateAccountScreen(onBack: () -> Unit, onContinue: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+    }
+}
+
+@Composable
+private fun ForgotPasswordScreen(onBack: () -> Unit, onSent: (String) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
+    var email by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    var failed by remember { mutableStateOf(false) }
+    val validEmail = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    Column(
+        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Forgot password", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text("Enter the email address on your account. We’ll send a secure password-reset link.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it; notice = ""; failed = false },
+            label = { Text("Email address") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        if (notice.isNotBlank()) {
+            Text(notice, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+        }
+        Button(
+            onClick = {
+                busy = true
+                notice = ""
+                scope.launch {
+                    val result = repository.sendPasswordReset(email.trim())
+                    busy = false
+                    if (result.success) onSent(email.trim()) else {
+                        failed = true
+                        notice = result.message
+                    }
+                }
+            },
+            enabled = !busy && validEmail,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (busy) "Sending…" else "Send reset link") }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+    }
+}
+
+@Composable
+private fun EmailConfirmationScreen(
+    email: String,
+    confirmationRequired: Boolean,
+    onBackToSignIn: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    var failed by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(painterResource(R.drawable.the_match_logo), "The Match", Modifier.size(104.dp))
+        Spacer(Modifier.height(24.dp))
+        Text(
+            if (confirmationRequired) "Check your email" else "Your account is ready",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            if (confirmationRequired) "We sent a confirmation link to $email. Confirm your email address before signing in."
+            else "Your account does not require email confirmation. You can sign in now.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (notice.isNotBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(notice, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+        }
+        Spacer(Modifier.height(24.dp))
+        if (confirmationRequired) {
+            Button(
+                onClick = {
+                    busy = true
+                    notice = ""
+                    failed = false
+                    scope.launch {
+                        val result = repository.resendSignupConfirmation(email)
+                        busy = false
+                        notice = result.message
+                        failed = !result.success
+                    }
+                },
+                enabled = !busy && email.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (busy) "Resending…" else "Resend confirmation email") }
+            Spacer(Modifier.height(10.dp))
+        }
+        Button(onClick = onBackToSignIn, modifier = Modifier.fillMaxWidth()) { Text("Back to sign in") }
     }
 }
 

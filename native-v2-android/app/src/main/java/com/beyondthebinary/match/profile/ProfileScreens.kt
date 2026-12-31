@@ -63,7 +63,7 @@ fun DiscoverScreen(onProfile: () -> Unit) {
 }
 
 @Composable
-fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit) {
+fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Unit, onVerification: () -> Unit) {
     val context = LocalContext.current
     val repository = remember { NativeProfileRepository(context) }
     var profile by remember { mutableStateOf<MatchProfileData?>(null) }
@@ -107,15 +107,17 @@ fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit) {
             }
             Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text("Edit profile") }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("My photos", style = MaterialTheme.typography.titleMedium)
-                    Text("Photo management is the next implementation phase.")
+                    Text("Manage up to seven private profile photos, choose your main photo and remove photos.")
+                    Button(onClick = onPhotos, modifier = Modifier.fillMaxWidth()) { Text("Manage photos") }
                 }
             }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Face verification", style = MaterialTheme.typography.titleMedium)
-                    Text("Live face-scan verification is being added in the verification phase.")
+                    Text("Complete a private live-camera face scan and track its review status.")
+                    Button(onClick = onVerification, modifier = Modifier.fillMaxWidth()) { Text("Open verification") }
                 }
             }
         }

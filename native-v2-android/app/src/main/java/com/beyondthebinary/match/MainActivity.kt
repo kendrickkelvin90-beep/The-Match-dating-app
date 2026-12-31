@@ -85,7 +85,15 @@ private fun MatchNavigation(hasRestorableSession: Boolean, diagnosticsEnabled: B
             )
         }
         composable("sign-in") { AuthScreen("Sign in", "Welcome back.", "Sign in", onBack = { nav.popBackStack() }, onForgot = { nav.navigate("forgot-password") }) }
-        composable("create-account") { SignupFlow(onBack = { nav.popBackStack() }, onComplete = { nav.navigate("email-confirmation") }) }
+        composable("create-account") {
+            CreateAccountScreen(
+                onBack = { nav.popBackStack() },
+                onContinue = { nav.navigate("registration") }
+            )
+        }
+        composable("registration") {
+            SignupFlow(onBack = { nav.popBackStack() }, onComplete = { nav.navigate("email-confirmation") })
+        }
         composable("forgot-password") { AuthScreen("Forgot password", "We’ll guide you through a secure password reset.", "Send reset link", onBack = { nav.popBackStack() }, onForgot = null) }
         composable("email-confirmation") { MessageScreen("Check your email", "We’ve prepared the email-confirmation step. Resend and deep-link handling will be connected in the authentication phase.", "Back to sign in") { nav.navigate("sign-in") { popUpTo("welcome") } } }
         composable("set-new-password") { AuthScreen("Set new password", "Choose a new password and confirm it.", "Update password", onBack = { nav.popBackStack() }, onForgot = null, confirmPassword = true) }
@@ -189,6 +197,67 @@ private val signupSteps = listOf(
     SignupStep("About you and lifestyle", "Add the details that help introduce you. Date of birth is not requested.", fields = listOf("Display name", "Age", "Pronouns (optional)", "City", "A short bio", "Interests and hobbies (up to 10)", "Smoking", "Drinking", "Activity level", "Pets", "Children")),
     SignupStep("Your ideal connection", "Choose the preferences that describe the people you hope to meet.", fields = listOf("Partner smoking preference", "Partner drinking preference", "Partner activity preference", "Partner pets preference", "Partner children preference", "Relationship intention", "Communication style", "Languages", "Education (optional)", "Occupation (optional)", "Favorite music, movies or food (optional)"))
 )
+
+@Composable
+private fun CreateAccountScreen(onBack: () -> Unit, onContinue: () -> Unit) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+    val validEmail = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    val validPassword = password.length >= 8
+    val passwordsMatch = password == confirmation
+    Column(
+        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Create your account", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text("Start with your email and a secure password. You’ll then complete the 11 registration steps.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it; notice = "" },
+            label = { Text("Email address") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it; notice = "" },
+            label = { Text("Password (at least 8 characters)") },
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = confirmation,
+            onValueChange = { confirmation = it; notice = "" },
+            label = { Text("Confirm password") },
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error)
+        Button(
+            onClick = {
+                notice = when {
+                    !validEmail -> "Enter a valid email address."
+                    !validPassword -> "Your password must contain at least 8 characters."
+                    !passwordsMatch -> "The passwords do not match."
+                    else -> ""
+                }
+                if (notice.isBlank()) onContinue()
+            },
+            enabled = validEmail && validPassword && passwordsMatch,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Continue") }
+        Text(
+            "Your account will only be created after the secure Supabase connection is added.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+    }
+}
 
 @Composable
 private fun SignupFlow(onBack: () -> Unit, onComplete: () -> Unit) {

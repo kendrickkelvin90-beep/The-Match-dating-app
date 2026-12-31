@@ -57,6 +57,8 @@ import com.beyondthebinary.match.diagnostics.RequestDiagnostics
 import com.beyondthebinary.match.profile.DiscoverScreen
 import com.beyondthebinary.match.profile.ProfileHomeScreen
 import com.beyondthebinary.match.profile.EditProfileScreen
+import com.beyondthebinary.match.profile.MyPhotosScreen
+import com.beyondthebinary.match.profile.FaceVerificationScreen
 import com.beyondthebinary.match.security.EncryptedSessionStore
 import com.beyondthebinary.match.ui.MatchTheme
 
@@ -189,8 +191,17 @@ private fun MatchNavigation(
             )
         }
         composable("discover") { DiscoverScreen(onProfile = { nav.navigate("profile") }) }
-        composable("profile") { ProfileHomeScreen(onBack = { nav.popBackStack() }, onEdit = { nav.navigate("edit-profile") }) }
+        composable("profile") {
+            ProfileHomeScreen(
+                onBack = { nav.popBackStack() },
+                onEdit = { nav.navigate("edit-profile") },
+                onPhotos = { nav.navigate("my-photos") },
+                onVerification = { nav.navigate("face-verification") }
+            )
+        }
         composable("edit-profile") { EditProfileScreen(onBack = { nav.popBackStack() }, onSaved = { nav.popBackStack() }) }
+        composable("my-photos") { MyPhotosScreen(onBack = { nav.popBackStack() }) }
+        composable("face-verification") { FaceVerificationScreen(onBack = { nav.popBackStack() }) }
         composable("diagnostics") { DiagnosticsScreen { nav.popBackStack() } }
     }
     BackHandler(enabled = nav.previousBackStackEntry != null) { nav.popBackStack() }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,6 +32,7 @@ import com.beyondthebinary.match.network.SupabaseConfiguration
 import com.beyondthebinary.match.security.EncryptedSessionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -349,46 +351,134 @@ fun ConversationScreen(userId: String, userName: String, onBack: () -> Unit) {
     val repo = remember { NativeSocialRepository(context) }
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
+    val listState = rememberLazyListState()
     var messages by remember { mutableStateOf<List<ChatLine>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(true) }
     var sending by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
+
     LaunchedEffect(userId, reload) {
-        busy = true; error = ""
-        try { messages = repo.messages(userId) } catch (e: Exception) { error = e.message ?: "Conversation could not load." }
-        finally { busy = false }
-    }
-    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Text(userName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        busy = true
+        error = ""
+        try {
+            messages = repo.messages(userId)
+        } catch (e: Exception) {
+            error = e.message ?: "Conversation could not load."
+        } finally {
+            busy = false
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
-            items(messages, key = { it.id }) { line ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.senderId == "me") Arrangement.End else Arrangement.Start) {
-                    Text(line.body, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp))
+    }
+
+    // Keep the conversation current without requiring the member to leave and reopen it.
+    LaunchedEffect(userId) {
+        while (true) {
+            delay(15000)
+            try {
+                messages = repo.messages(userId)
+                if (error.isNotBlank()) error = ""
+            } catch (e: Exception) {
+                error = e.message ?: "Messages could not refresh. Tap refresh to retry."
+            }
+        }
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
+
+    fun sendCurrentMessage() {
+        val body = draft.trim()
+        if (body.isEmpty() || sending) return
+        sending = true
+        error = ""
+        scope.launch {
+            try {
+                repo.sendMessage(userId, body)
+                draft = ""
+                messages = repo.messages(userId)
+                keyboard?.hide()
+            } catch (e: Exception) {
+                error = e.message ?: "Message could not send. Please retry."
+            } finally {
+                sending = false
+            }
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) { Text("Back") }
+            Text(userName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f), maxLines = 1)
+            TextButton(enabled = !busy, onClick = { reload++ }) { Text("Refresh") }
+        }
+        if (busy && messages.isEmpty()) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        if (error.isNotBlank()) {
+            Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+        if (!busy && messages.isEmpty() && error.isBlank()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text("Say hello and start the conversation.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 10.dp)
+            ) {
+                items(messages, key = { it.id }) { line ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = if (line.senderId == "me") Arrangement.End else Arrangement.Start
+                    ) {
+                        Text(
+                            line.body,
+                            modifier = Modifier.widthIn(max = 300.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    if (line.senderId == "me") MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant
+                                )
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            color = if (line.senderId == "me") MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(value = draft, onValueChange = { draft = it.take(2000) }, modifier = Modifier.weight(1f),
-                placeholder = { Text("Write a message…") }, maxLines = 4, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = {
-                    if (draft.isNotBlank() && !sending) {
-                        val body = draft
-                        sending = true
-                        scope.launch { try { repo.sendMessage(userId, body); draft = ""; keyboard?.hide(); reload++ } catch (e: Exception) { error = e.message ?: "Message could not send." } finally { sending = false } }
-                    }
-                }))
-            Spacer(Modifier.width(6.dp))
-            Button(enabled = draft.isNotBlank() && !sending, onClick = {
-                val body = draft; sending = true
-                scope.launch { try { repo.sendMessage(userId, body); draft = ""; keyboard?.hide(); reload++ } catch (e: Exception) { error = e.message ?: "Message could not send." } finally { sending = false } }
-            }) { Text("Send") }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it.take(2000) },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Write a message…") },
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { sendCurrentMessage() })
+            )
+            Button(
+                enabled = draft.isNotBlank() && !sending,
+                onClick = { sendCurrentMessage() },
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(if (sending) "Sending…" else "Send")
+            }
         }
     }
 }

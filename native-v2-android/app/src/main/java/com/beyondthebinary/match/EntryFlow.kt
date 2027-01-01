@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -427,9 +428,10 @@ internal fun EntryWelcomeScreen(
         Spacer(Modifier.height(34.dp))
         EntryGradientButton("Create account", onCreate)
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(56.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MatchBlack, contentColor = MatchWhite),
-            shape = RoundedCornerShape(50)) { Text("I already have an account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        OutlinedButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50)) { Text("Sign in", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        Spacer(Modifier.height(8.dp))
+        Text("or", color = MatchWhite.copy(alpha = .7f), fontSize = 14.sp)
+        OutlinedButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50)) { Text("G   Continue with Google", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(22.dp))
         Text(
             "Adults 18+ only. By continuing, you agree to our Terms & Privacy Policy.",
@@ -441,10 +443,10 @@ internal fun EntryWelcomeScreen(
 }
 
 @Composable
-private fun EntryGradientButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(50))
+internal fun EntryGradientButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Box(modifier.fillMaxWidth().height(56.dp).graphicsLayer { alpha = if (enabled) 1f else .3f }.clip(RoundedCornerShape(50))
         .background(Brush.horizontalGradient(listOf(MatchRed, MatchPink)))) {
-        Button(onClick = onClick, modifier = Modifier.fillMaxSize(),
+        Button(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxSize(),
             colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = MatchWhite),
             shape = RoundedCornerShape(50), elevation = ButtonDefaults.buttonElevation(0.dp)) {
             Text("$label  →", color = MatchWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold)

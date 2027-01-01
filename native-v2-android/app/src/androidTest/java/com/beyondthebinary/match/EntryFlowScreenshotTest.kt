@@ -161,7 +161,7 @@ class EntryFlowScreenshotTest {
                 com.beyondthebinary.match.ui.MatchTheme {
                     Box(Modifier.width(360.dp).height(800.dp).testTag("frame")) {
                         Column(Modifier.fillMaxSize()) {
-                            Box(Modifier.weight(1f).fillMaxSize()) {
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
                                 NativeDiscoverScreen(
                                     onProfile = {},
                                     previewSnapshot = DiscoverSnapshot(

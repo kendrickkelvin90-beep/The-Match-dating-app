@@ -189,8 +189,72 @@ class SupabaseAuthRepository(context: Context) {
         }
     }
 
-    suspend fun signUp(email: String, password: String): AuthResult =
-        request("/auth/v1/signup", JSONObject().put("email", email).put("password", password), persistSession = true)
+    suspend fun signUp(email: String, password: String, registrationAnswers: JSONObject): AuthResult {
+        val metadata = JSONObject().put("registration_answers", registrationAnswers)
+        return request(
+            "/auth/v1/signup",
+            JSONObject().put("email", email).put("password", password).put("data", metadata),
+            persistSession = true
+        )
+    }
+
+    /** Starts Supabase's hosted Google OAuth flow and returns to the native app callback. */
+    fun googleOAuthUrl(): String? {
+        if (!SupabaseConfiguration.isConfigured) return null
+        val redirect = URLEncoder.encode("com.beyondthebinary.match://auth/callback", "UTF-8")
+        return SupabaseConfiguration.url.trimEnd('/') +
+            "/auth/v1/authorize?provider=google&redirect_to=$redirect"
+    }
+
+    /** Validates and securely stores the session returned by Supabase after Google OAuth. */
+    suspend fun acceptOAuthTokens(accessToken: String, refreshToken: String, expiresIn: Long): AuthResult =
+        withMatchNetworkTimeout {
+            withContext(Dispatchers.IO) {
+                if (!SupabaseConfiguration.isConfigured) {
+                    return@withContext AuthResult(false, "Google sign-in is not configured. Please try email sign-in.")
+                }
+                if (accessToken.isBlank() || refreshToken.isBlank()) {
+                    return@withContext AuthResult(false, "Google sign-in did not return a complete session. Please try again.")
+                }
+                var connection: HttpURLConnection? = null
+                val started = System.nanoTime()
+                try {
+                    connection = (URL(SupabaseConfiguration.url.trimEnd('/') + "/auth/v1/user").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 15_000
+                        readTimeout = 15_000
+                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("apikey", SupabaseConfiguration.publishableKey)
+                        setRequestProperty("Authorization", "Bearer $accessToken")
+                    }
+                    val status = connection.responseCode
+                    val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                        ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    if (status !in 200..299) {
+                        val response = runCatching { JSONObject(body) }.getOrElse { JSONObject() }
+                        val message = response.optString("message").ifBlank {
+                            response.optString("error_description").ifBlank { "Google sign-in could not be verified (HTTP $status)." }
+                        }
+                        RequestDiagnostics.recordFailure(URL(SupabaseConfiguration.url).host, status, message, (System.nanoTime() - started) / 1_000_000)
+                        return@withContext AuthResult(false, message.take(180))
+                    }
+                    val session = JSONObject()
+                        .put("access_token", accessToken)
+                        .put("refresh_token", refreshToken)
+                        .put("token_type", "bearer")
+                        .put("expires_in", expiresIn)
+                        .put("expires_at", System.currentTimeMillis() / 1000L + expiresIn)
+                        .put("user", JSONObject(body))
+                    sessions.save(session.toString())
+                    AuthResult(true, "Signed in with Google.")
+                } catch (error: Exception) {
+                    RequestDiagnostics.recordFailure(URL(SupabaseConfiguration.url).host, null, error.message ?: "Google sign-in failed.", (System.nanoTime() - started) / 1_000_000)
+                    AuthResult(false, "Couldn't complete Google sign-in securely. Please retry.")
+                } finally {
+                    connection?.disconnect()
+                }
+            }
+        }
 
     suspend fun signIn(email: String, password: String): AuthResult =
         request("/auth/v1/token?grant_type=password", JSONObject().put("email", email).put("password", password), persistSession = true)

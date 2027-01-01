@@ -67,14 +67,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.PathMeasure
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import android.graphics.Paint as AndroidPaint
-import android.graphics.Path as AndroidPath
-import android.graphics.PathMeasure
 
 private val MatchBlack = Color(0xFF000000)
 private val MatchRed = Color(0xFFE0143C)
@@ -214,20 +210,21 @@ private fun SplashBrandMotion(reduceMotion: Boolean) {
                         drawCircle(MatchPink.copy(alpha = (1f - r) * 0.28f), radius = 68f + r * 48f, center = Offset(100f, 82f), style = Stroke(width = 1.1f))
                     }
                 }
-                val androidPath = AndroidPath().apply {
-                    moveTo(34f, 138f); lineTo(34f, 34f); lineTo(100f, 110f); lineTo(166f, 34f); lineTo(166f, 138f)
+                val mark = Path().apply {
+                    moveTo(34f, 138f)
+                    lineTo(34f, 34f)
+                    lineTo(100f, 110f)
+                    lineTo(166f, 34f)
+                    lineTo(166f, 138f)
                 }
-                val measure = PathMeasure(androidPath, false)
-                val segment = AndroidPath()
+                val measure = PathMeasure().apply { setPath(mark, false) }
+                val segment = Path()
                 measure.getSegment(0f, measure.length * strokeProgress.value, segment, true)
-                val paint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                    color = android.graphics.Color.WHITE
-                    style = AndroidPaint.Style.STROKE
-                    strokeWidth = 26f
-                    strokeCap = AndroidPaint.Cap.ROUND
-                    strokeJoin = AndroidPaint.Join.ROUND
-                }
-                drawIntoCanvas { canvas -> canvas.nativeCanvas.drawPath(segment, paint) }
+                drawPath(
+                    segment,
+                    MatchWhite,
+                    style = Stroke(width = 26f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
                 drawCircle(MatchPink, radius = 10f * dotScale.value, center = Offset(188f, 16f))
                 drawContext.transform.scale(1f / scaleX, 1f / scaleY, Offset.Zero)
             }
@@ -392,7 +389,7 @@ private fun StartYourStory() {
 @Composable
 private fun FeatureMark(glyph: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0xFF1A0710)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(CircleShape).background(MatchRed.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
             Text(glyph, color = MatchPink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
         Text(label, color = MatchWhite, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -432,15 +429,22 @@ internal fun EntryWelcomeScreen(
             if (diagnosticsEnabled) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onDiagnostics() }) } else Modifier
         ))
         Spacer(Modifier.height(24.dp))
-        Text("THE MATCH", color = MatchWhite, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 5.sp)
+        Text("Start Your Story.", color = MatchWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp)
         Spacer(Modifier.height(10.dp))
-        Text("One world. Every connection.", color = MatchWhite, fontSize = 15.sp)
-        Spacer(Modifier.height(42.dp))
+        Text("Sign in or create an account to begin.", color = MatchWhite, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(34.dp))
         EntryGradientButton("Create account", onCreate)
         Spacer(Modifier.height(12.dp))
         Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(56.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MatchBlack, contentColor = MatchWhite),
-            shape = RoundedCornerShape(50)) { Text("Sign in", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+            shape = RoundedCornerShape(50)) { Text("I already have an account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        Spacer(Modifier.height(22.dp))
+        Text(
+            "Adults 18+ only. By continuing, you agree to our Terms & Privacy Policy.",
+            color = MatchWhite.copy(alpha = 0.72f),
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

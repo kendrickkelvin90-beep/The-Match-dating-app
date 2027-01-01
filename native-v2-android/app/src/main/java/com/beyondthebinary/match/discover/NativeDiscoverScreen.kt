@@ -51,6 +51,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
     var photoIndex by remember { mutableIntStateOf(0) }
     var showInfo by remember { mutableStateOf(false) }
     var showPreferences by remember { mutableStateOf(false) }
+    var showDistanceChips by remember { mutableStateOf(false) }
     var showLikesPanel by remember { mutableStateOf(false) }
     var showEventsPanel by remember { mutableStateOf(false) }
     var showStoryComposer by remember { mutableStateOf(false) }
@@ -122,173 +123,145 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
                     reload++
                 }
             } catch (failure: Exception) {
-                notice = failure.message ?: "That action couldn't be completed. Please retry."
-                busy = false
+                notice = failure.message ?: "That action couldn't be completed. Please retr    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        when {
+            loading -> DiscoverCardSkeleton()
+            error.isNotBlank() -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(error, color = Color.White)
+                Button(onClick = { reload++ }) { Text("Retry") }
             }
+            person == null || photo == null -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("You are all caught up", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Widen your distance to see more people.", color = Color(0xFFA8A3A6))
+                Button(onClick = { reload++ }) { Text("Refresh Discover") }
+            }
+            else -> {
+                Box(
+                    Modifier.fillMaxSize()
+                        .graphicsLayer { translationX = animatedX; rotationZ = (animatedX / 45f).coerceIn(-12f, 12f) }
+                        .pointerInput(person.id, photoIndex) {
+                            detectTapGestures { tap ->
+                                if (tap.x < size.width * .35f) photoIndex = (photoIndex - 1).coerceAtLeast(0)
+                                else if (tap.x > size.width * .65f) photoIndex = (photoIndex + 1).coerceAtMost(person.photos.lastIndex)
+                                else showInfo = true
+                            }
+                        }
+                        .pointerInput(person.id) {
+                            detectDragGestures(
+                                onDrag = { change, amount -> change.consume(); dragX += amount.x; dragY += amount.y },
+                                onDragEnd = { val x = dragX; dragX = 0f; dragY = 0f; if (abs(x) > 105f) finishSwipe(x > 0) },
+                                onDragCancel = { dragX = 0f; dragY = 0f }
+                            )
+                        }
+                ) {
+                    AsyncImage(model = photo, contentDescription = person.name + " profile photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    if (nextPhoto != null) AsyncImage(model = nextPhoto, contentDescription = null, modifier = Modifier.size(1.dp).align(Alignment.TopStart), alpha = 0f)
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .52f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = .88f)))))
+                    Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        person.photos.forEachIndexed { index, _ ->
+                            Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = if (index == photoIndex) 1f else .35f)))
+                        }
+                    }
+                    if (dragX > 40) SwipeStamp("LIKE", Modifier.align(Alignment.CenterStart).padding(20.dp), Color(0xFF4DFFA8))
+                    if (dragX < -40) SwipeStamp("PASS", Modifier.align(Alignment.CenterEnd).padding(20.dp), Color(0xFFFF5C7A))
+                    Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(person.name, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("  ${person.age}", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                            if (person.verified) {
+                                Spacer(Modifier.width(7.dp))
+                                Text("✓", color = Color.White, modifier = Modifier.size(22.dp).clip(CircleShape).background(Color(0xFF2E9BFF)), fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Text((person.distanceKm?.let { "${it.toInt()} km away" } ?: person.city) + " · " + person.city,
+                            color = Color.White.copy(alpha = .92f), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        }
+
+        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .78f), Color.Black.copy(alpha = .38f), Color.Transparent)))
+            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 20.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Discover", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                Surface(color = Color(0xFF120F10), shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2426)),
+                    modifier = Modifier.clickable { showDistanceChips = !showDistanceChips }) {
+                    Text("${if (selectedDistance == 20050) "Anywhere" else "$selectedDistance km"}  ▾", color = Color.White, modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp), style = MaterialTheme.typography.labelLarge)
+                }
+                Spacer(Modifier.width(7.dp))
+                Surface(color = Color(0xFF120F10), shape = CircleShape, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2426)),
+                    modifier = Modifier.size(42.dp).clickable(onClick = onEvents)) {
+                    Box(contentAlignment = Alignment.Center) { Text("▦", color = Color.White, style = MaterialTheme.typography.titleLarge) }
+                }
+                Spacer(Modifier.width(7.dp))
+                Surface(color = Color(0xFF120F10), shape = CircleShape, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2426)),
+                    modifier = Modifier.size(42.dp).clickable(onClick = onLikes)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("♡", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                        if ((snapshot?.likesCount ?: 0) > 0) Surface(color = Color(0xFFE0143C), shape = CircleShape, modifier = Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp)) {
+                            Text(if ((snapshot?.likesCount ?: 0) > 99) "99+" else (snapshot?.likesCount ?: 0).toString(), color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
+                        }
+                    }
+                }
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 4.dp)) {
+                item {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(58.dp).clickable { showStoryComposer = true }) {
+                        Box(Modifier.size(54.dp).border(2.dp, Color(0xFF5A5256), CircleShape).padding(3.dp).clip(CircleShape).background(Color(0xFF1A1618)), contentAlignment = Alignment.Center) {
+                            Text("+", color = Color(0xFFFF2E93), style = MaterialTheme.typography.headlineMedium)
+                        }
+                        Text("Your story", color = Color(0xFFD8D2D5), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    }
+                }
+                items(snapshot?.stories ?: emptyList(), key = { it.userId }) { story ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(58.dp).clickable { selectedStoryUser = story }) {
+                        AsyncImage(model = story.photoUrl, contentDescription = story.name, contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(54.dp).border(2.dp, Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))), CircleShape).padding(3.dp).clip(CircleShape))
+                        Text(story.name, color = Color(0xFFD8D2D5), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            if (showDistanceChips) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(10, 20, 30, 50, 20050).forEach { km ->
+                        val label = if (km == 20050) "Anywhere ★" else "$km km"
+                        FilterChip(selected = selectedDistance == km, onClick = {
+                            if (km == 20050 && snapshot?.isPremium != true) notice = "Anywhere is available with Premium."
+                            else {
+                                selectedDistance = km
+                                scope.launch { try { repository.saveDistance(km, snapshot?.preferences ?: org.json.JSONObject()); reload++ }
+                                    catch (failure: Exception) { notice = failure.message ?: "Couldn't save distance." } }
+                                showDistanceChips = false
+                            }
+                        }, label = { Text(if (km == 20050 && snapshot?.isPremium != true) "Anywhere 🔒" else label) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFFE0143C), selectedLabelColor = Color.White,
+                                containerColor = Color(0xFF0E0C0D), labelColor = Color.White))
+                    }
+                    TextButton(onClick = { showPreferences = true; showDistanceChips = false }) { Text("Filters", color = Color.White) }
+                }
+            }
+        }
+
+        if (notice.isNotBlank()) Text(notice, color = Color.White, style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp, start = 16.dp, end = 16.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            SwipeActionCircle("↶", 42, Color(0xFF120F10), Color.White, "Rewind") {
+                if (snapshot?.canRewind == true) scope.launch { try { repository.rewind(); reload++ } catch (failure: Exception) { notice = failure.message ?: "Couldn't rewind." } }
+                else notice = "Rewind is included with eligible Match Plus tiers or Premium."
+            }
+            Spacer(Modifier.width(17.dp))
+            SwipeActionCircle("×", 56, Color(0xFF120F10), Color(0xFFFF5C7A), "Pass", enabled = person != null && !busy) { finishSwipe(false) }
+            Spacer(Modifier.width(17.dp))
+            SwipeActionCircle("✦", 48, Color(0xFF120F10), Color(0xFF5CC8FF), "Super Like", enabled = person != null && !busy && snapshot?.hasSuperLike == true) { finishSwipe(true, true) }
+            Spacer(Modifier.width(17.dp))
+            SwipeActionCircle("♥", 66, Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))), Color.White, "Like", enabled = person != null && !busy && person?.viewOnly == false) { finishSwipe(true) }
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(Modifier.fillMaxWidth().padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text("Discover", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Find your next connection", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton(onClick = onNotifications) { Text("Alerts") }
-        }
-
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-            item {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp).clickable { showStoryComposer = true }) {
-                    Box(Modifier.size(64.dp).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                        Text("+", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Text("Add Story", style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                }
-            }
-            items(snapshot?.stories ?: emptyList(), key = { it.userId }) { story ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp).clickable { selectedStoryUser = story }) {
-                    AsyncImage(model = story.photoUrl, contentDescription = story.name, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(64.dp).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(3.dp).clip(CircleShape))
-                    Text(story.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onEvents, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
-                Text("Events", maxLines = 1)
-                Spacer(Modifier.width(5.dp))
-                SmallCountBadge(snapshot?.eventsCount ?: 0)
-            }
-            OutlinedButton(onClick = onLikes, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
-                Text("Likes", maxLines = 1)
-                Spacer(Modifier.width(5.dp))
-                SmallCountBadge(snapshot?.likesCount ?: 0)
-            }
-            OutlinedButton(onClick = { showPreferences = true }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) { Text("Filters", maxLines = 1) }
-        }
-
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf(10, 20, 30, 50, 20050).forEach { km ->
-                val label = if (km == 20050) "Anywhere" else "$km km"
-                FilterChip(
-                    selected = selectedDistance == km,
-                    onClick = {
-                        if (km == 20050 && snapshot?.isPremium != true) {
-                            notice = "Anywhere is available with Premium."
-                        } else {
-                            selectedDistance = km
-                            scope.launch {
-                                try {
-                                    repository.saveDistance(km, snapshot?.preferences ?: org.json.JSONObject())
-                                    reload++
-                                } catch (failure: Exception) { notice = failure.message ?: "Couldn't save distance." }
-                            }
-                        }
-                    },
-                    label = { Text(if (km == 20050 && snapshot?.isPremium != true) "Anywhere 🔒" else label) }
-                )
-            }
-        }
-
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(26.dp))) {
-            when {
-                loading -> DiscoverCardSkeleton()
-                error.isNotBlank() -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(error, color = MaterialTheme.colorScheme.error)
-                    Button(onClick = { reload++ }) { Text("Retry") }
-                }
-                person == null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("You're all caught up", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("There are no eligible profiles available right now.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { reload++ }) { Text("Refresh Discover") }
-                }
-                person != null && photo != null -> {
-                    Box(
-                        Modifier.fillMaxSize().graphicsLayer { translationX = animatedX; rotationZ = (animatedX / 45f).coerceIn(-12f, 12f) }
-                            .pointerInput(person.id, photoIndex) {
-                                detectTapGestures { tap ->
-                                    if (tap.x < size.width * .35f) photoIndex = (photoIndex - 1).coerceAtLeast(0)
-                                    else if (tap.x > size.width * .65f) photoIndex = (photoIndex + 1).coerceAtMost(person.photos.lastIndex)
-                                    else showInfo = true
-                                }
-                            }
-                            .pointerInput(person.id) {
-                                detectDragGestures(
-                                    onDrag = { change, amount ->
-                                        change.consume()
-                                        dragX += amount.x
-                                        dragY += amount.y
-                                    },
-                                    onDragEnd = {
-                                        val x = dragX
-                                        dragX = 0f
-                                        dragY = 0f
-                                        if (abs(x) > 105f) finishSwipe(x > 0)
-                                    },
-                                    onDragCancel = { dragX = 0f; dragY = 0f }
-                                )
-                            }
-                            .background(Color.Black, RoundedCornerShape(26.dp))
-                    ) {
-                        AsyncImage(model = photo, contentDescription = person.name + " profile photo", contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)))
-                        // Preload the next image without changing the visible photo.
-                        if (nextPhoto != null) AsyncImage(model = nextPhoto, contentDescription = null,
-                            modifier = Modifier.size(1.dp).align(Alignment.TopStart), alpha = 0f)
-                        Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            person.photos.forEachIndexed { index, _ ->
-                                Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = if (index == photoIndex) .98f else .38f)))
-                            }
-                        }
-                        if (dragX > 40) SwipeStamp("LIKE", Modifier.align(Alignment.TopStart).padding(22.dp), Color(0xFF68D391))
-                        if (dragX < -40) SwipeStamp("PASS", Modifier.align(Alignment.TopEnd).padding(22.dp), Color(0xFFFF7373))
-                        Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .93f)))).padding(horizontal = 18.dp, vertical = 20.dp)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(person.name, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (person.verified) {
-                                        Spacer(Modifier.width(7.dp))
-                                        Text("✓", color = Color(0xFF8FD3FF), fontWeight = FontWeight.Black,
-                                            modifier = Modifier.clip(CircleShape).background(Color.White.copy(alpha = .18f)).padding(horizontal = 7.dp, vertical = 2.dp))
-                                    }
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(person.age.toString(), color = Color.White, style = MaterialTheme.typography.titleMedium)
-                                    Text(person.city, color = Color.White.copy(alpha = .88f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    person.distanceKm?.let { Text("· ${it.toInt()} km away", color = Color.White.copy(alpha = .88f), maxLines = 1) }
-                                }
-                                Text("Tap left or right to browse photos · Tap centre for details", color = Color.White.copy(alpha = .75f), style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(
-                onClick = {
-                    if (snapshot?.canRewind == true) {
-                        scope.launch { try { repository.rewind(); reload++ } catch (failure: Exception) { notice = failure.message ?: "Couldn't rewind." } }
-                    } else notice = "Rewind is included with eligible Match Plus tiers or Premium."
-                },
-                modifier = Modifier.size(40.dp), contentPadding = PaddingValues(0.dp), shape = CircleShape
-            ) { Text("↶", style = MaterialTheme.typography.titleLarge) }
-            Spacer(Modifier.width(14.dp))
-            FloatingSwipeButton("×", 56, Color(0xFF292929), Color.White, "Pass", enabled = person != null && !busy) { finishSwipe(false) }
-            Spacer(Modifier.width(12.dp))
-            FloatingSwipeButton("✦", 48, Color(0xFFB68A43), Color.White, "Super Like", enabled = person != null && !busy && snapshot?.hasSuperLike == true) { finishSwipe(true, true) }
-            Spacer(Modifier.width(12.dp))
-            FloatingSwipeButton("♥", 64, Color(0xFFC99B4B), Color(0xFF211707), "Like", enabled = person != null && !busy && person?.viewOnly == false) { finishSwipe(true) }
-        }
-
-        if (notice.isNotBlank()) Text(notice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+verflow.Ellipsis)
         Spacer(Modifier.height(2.dp))
     }
 

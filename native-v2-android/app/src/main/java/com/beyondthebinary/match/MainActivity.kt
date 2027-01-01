@@ -428,22 +428,17 @@ internal fun MatchBottomNavigation(currentRoute: String, onSelect: (String) -> U
         Triple("conversation-inbox", "Messages", "▤"),
         Triple("profile", "Profile", "●")
     )
-    NavigationBar(containerColor = MatchColors.DarkBackground, tonalElevation = 0.dp) {
+    Row(Modifier.fillMaxWidth().height(68.dp).background(Color(0xFF050304))
+        .padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         tabs.forEach { (route, label, symbol) ->
-            NavigationBarItem(
-                selected = currentRoute == route,
-                onClick = { onSelect(route) },
-                icon = { Text(symbol, fontSize = 19.sp, fontWeight = FontWeight.Bold) },
-                label = { Text(label, fontSize = 10.sp, maxLines = 1) },
-                alwaysShowLabel = true,
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MatchColors.BrandPink,
-                    selectedTextColor = MatchColors.DarkText,
-                    indicatorColor = MatchColors.BrandPink.copy(alpha = 0.16f),
-                    unselectedIconColor = MatchColors.DarkText.copy(alpha = 0.68f),
-                    unselectedTextColor = MatchColors.DarkText.copy(alpha = 0.68f)
-                )
-            )
+            val selected = currentRoute == route
+            Column(Modifier.weight(1f).fillMaxHeight().clickable { onSelect(route) }.padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text(symbol, color = if (selected) Color(0xFFFF2E93) else Color(0xFF7D777A),
+                    fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(label, color = if (selected) Color(0xFFFF2E93) else Color(0xFF7D777A),
+                    fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
     }
 }

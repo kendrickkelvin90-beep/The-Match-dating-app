@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
@@ -53,6 +55,8 @@ fun DiscoverScreen(onProfile: () -> Unit) {
 fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Unit, onVerification: () -> Unit) {
     val context = LocalContext.current
     val repository = remember { NativeProfileRepository(context) }
+    val mediaRepository = remember { ProfileMediaRepository(context) }
+    var mainPhotoUrl by remember { mutableStateOf<String?>(null) }
     var profile by remember { mutableStateOf<MatchProfileData?>(null) }
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
@@ -60,8 +64,10 @@ fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Un
     LaunchedEffect(retry) {
         busy = true
         error = ""
-        try { profile = repository.load() }
-        catch (failure: Exception) { error = failure.message ?: "Couldn't load your profile." }
+        try {
+            profile = repository.load()
+            mainPhotoUrl = runCatching { mediaRepository.loadPhotos().firstOrNull()?.downloadUrl }.getOrNull()
+        } catch (failure: Exception) { error = failure.message ?: "Couldn't load your profile." }
         busy = false
     }
     Column(
@@ -82,7 +88,15 @@ fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Un
         } else {
             val p = profile ?: MatchProfileData()
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(
+                        model = mainPhotoUrl,
+                        contentDescription = "Your main profile photo",
+                        modifier = Modifier.size(88.dp).clip(androidx.compose.foundation.shape.CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(p.displayName.ifBlank { "Your profile" }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     val details = listOf(
                         p.age.takeIf { it.isNotBlank() }?.let { it + " years" },
@@ -90,6 +104,7 @@ fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Un
                     ).filterNotNull().joinToString(" · ")
                     Text(details.ifBlank { "Add your details to introduce yourself." }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (p.bio.isNotBlank()) Text(p.bio)
+                    }
                 }
             }
             Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text("Edit profile") }

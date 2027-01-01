@@ -33,6 +33,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -60,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.beyondthebinary.match.diagnostics.RequestDiagnostics
 import com.beyondthebinary.match.discover.NativeDiscoverScreen
@@ -179,6 +184,8 @@ private fun MatchNavigation(
     oauthTokens: PendingOAuthTokens?, onOAuthHandled: () -> Unit
 ) {
     val nav = rememberNavController()
+    val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
+    val bottomBarRoutes = setOf("discover", "nearby", "matches", "conversation-inbox", "profile")
     val context = LocalContext.current
     var activeMatch by remember { mutableStateOf<MatchCelebrationData?>(null) }
     var activeChatId by remember { mutableStateOf("") }
@@ -231,10 +238,24 @@ private fun MatchNavigation(
     var pendingConfirmationEmail by remember { mutableStateOf("") }
     var confirmationRequired by remember { mutableStateOf(true) }
     var pendingResetEmail by remember { mutableStateOf("") }
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        bottomBar = {
+            if (currentRoute in bottomBarRoutes) {
+                MatchBottomNavigation(currentRoute.orEmpty()) { route ->
+                    nav.navigate(route) {
+                        popUpTo("discover") { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            }
+        }
+    ) { contentPadding ->
     NavHost(
         navController = nav,
         startDestination = "entry-splash",
-        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+        modifier = Modifier.fillMaxSize().padding(contentPadding)
     ) {
         composable("entry-splash") {
             EntrySplashScreen(onDestination = { destination ->
@@ -394,7 +415,37 @@ private fun MatchNavigation(
         composable("face-verification") { FaceVerificationScreen(onBack = { nav.popBackStack() }) }
         composable("diagnostics") { DiagnosticsScreen { nav.popBackStack() } }
     }
+    }
     BackHandler(enabled = nav.previousBackStackEntry != null) { nav.popBackStack() }
+}
+
+@Composable
+internal fun MatchBottomNavigation(currentRoute: String, onSelect: (String) -> Unit) {
+    val tabs = listOf(
+        Triple("discover", "Discover", "✦"),
+        Triple("nearby", "Nearby", "⌖"),
+        Triple("matches", "Matches", "♥"),
+        Triple("conversation-inbox", "Messages", "▤"),
+        Triple("profile", "Profile", "●")
+    )
+    NavigationBar(containerColor = MatchColors.DarkBackground, tonalElevation = 0.dp) {
+        tabs.forEach { (route, label, symbol) ->
+            NavigationBarItem(
+                selected = currentRoute == route,
+                onClick = { onSelect(route) },
+                icon = { Text(symbol, fontSize = 19.sp, fontWeight = FontWeight.Bold) },
+                label = { Text(label, fontSize = 10.sp, maxLines = 1) },
+                alwaysShowLabel = true,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MatchColors.BrandPink,
+                    selectedTextColor = MatchColors.DarkText,
+                    indicatorColor = MatchColors.BrandPink.copy(alpha = 0.16f),
+                    unselectedIconColor = MatchColors.DarkText.copy(alpha = 0.68f),
+                    unselectedTextColor = MatchColors.DarkText.copy(alpha = 0.68f)
+                )
+            )
+        }
+    }
 }
 
 @Composable

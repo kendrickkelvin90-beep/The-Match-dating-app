@@ -125,7 +125,7 @@ class SupabaseAuthRepository(context: Context) {
             val status = connection.responseCode
             if (status !in 200..299 && status !in listOf(401, 403)) {
                 val message = runCatching {
-                    connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    connection?.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                 }.getOrDefault("Session verification failed.")
                 RequestDiagnostics.recordFailure(
                     URL(SupabaseConfiguration.url).host, status, message,

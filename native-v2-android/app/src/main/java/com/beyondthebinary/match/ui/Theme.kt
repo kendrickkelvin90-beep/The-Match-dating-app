@@ -16,6 +16,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object MatchColors {
+    val BrandRed = Color(0xFFE0143C)
+    val BrandPink = Color(0xFFFF2E93)
+    val FieldSurface = Color(0xFF0E0C0D)
+    val FieldBorder = Color(0xFF2C2628)
+    val FieldFocus = Color(0xFFFF2E93)
     val DarkBackground = Color(0xFF000000)
     val DarkSurface = Color(0xFF0E0C0D)
     val DarkElevated = Color(0xFF0E0C0D)

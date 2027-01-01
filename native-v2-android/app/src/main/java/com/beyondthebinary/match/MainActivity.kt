@@ -76,6 +76,7 @@ import com.beyondthebinary.match.profile.MyPhotosScreen
 import com.beyondthebinary.match.profile.FaceVerificationScreen
 import com.beyondthebinary.match.security.EncryptedSessionStore
 import com.beyondthebinary.match.ui.MatchTheme
+import com.beyondthebinary.match.ui.MatchColors
 import com.beyondthebinary.match.notifications.NativeNotificationsScreen
 import com.beyondthebinary.match.notifications.NotificationDestination
 import com.beyondthebinary.match.notifications.NotificationRoute
@@ -233,7 +234,7 @@ private fun MatchNavigation(
                 onCreate = { nav.navigate("create-account") }
             )
         }
-        composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { sessionReady = true; com.beyondthebinary.match.notifications.NativePushManager.registerToken(context); nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }) }
+        composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onCreate = { nav.navigate("create-account") }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { sessionReady = true; com.beyondthebinary.match.notifications.NativePushManager.registerToken(context); nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }) }
         composable("create-account") {
             SignupFlow(onBack = { nav.popBackStack() }, onComplete = { email, needsConfirmation ->
                 pendingConfirmationEmail = email
@@ -441,7 +442,7 @@ private val signupSteps = listOf(
 )
 
 @Composable
-internal fun EmailSignInScreen(onBack: () -> Unit, onForgot: () -> Unit, onSuccess: () -> Unit) {
+internal fun EmailSignInScreen(onBack: () -> Unit, onCreate: () -> Unit, onForgot: () -> Unit, onSuccess: () -> Unit) {
  val context=LocalContext.current; val scope=rememberCoroutineScope()
  val repository=remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
  var email by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
@@ -457,7 +458,7 @@ internal fun EmailSignInScreen(onBack: () -> Unit, onForgot: () -> Unit, onSucce
   Button(onClick={busy=true;notice="";scope.launch{val r=kotlinx.coroutines.withTimeoutOrNull(15_000L){repository.signIn(email.trim(),password)};busy=false;if(r?.success==true)onSuccess()else notice=r?.message?:"That took too long. Please retry."}},enabled=!busy&&valid&&password.isNotBlank(),modifier=Modifier.fillMaxWidth().height(56.dp)){Text(if(busy)"Signing in…" else "Log in",fontSize=16.sp)}
   Text("or",Modifier.fillMaxWidth(),color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=14.sp)
   OutlinedButton(onClick={notice="Google sign-in is not yet connected in this preview."},modifier=Modifier.fillMaxWidth().height(56.dp)){Text("G   Continue with Google",fontSize=15.sp)}
-  Text("New here? Create an account",Modifier.fillMaxWidth().clickable(onClick=onBack).padding(10.dp),color=MaterialTheme.colorScheme.primary,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=14.sp)
+  Text("New here? Create an account",Modifier.fillMaxWidth().clickable(onClick=onCreate).padding(10.dp),color=MaterialTheme.colorScheme.primary,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=14.sp)
  }
 }
 @Composable
@@ -684,7 +685,7 @@ internal fun SignupFlow(onBack:()->Unit,onComplete:(String,Boolean)->Unit) {
  val valid=when(step){0->adult;1->gender.isNotBlank()&&interested.isNotBlank();2->name.trim().length>=2&&city.isNotBlank();3->android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()&&password.length>=8;else->consent}
  Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
   Row(verticalAlignment=Alignment.CenterVertically){Text("←",Modifier.size(48.dp).clickable{if(step>0){step--;notice=""}else onBack()},fontSize=28.sp,color=MaterialTheme.colorScheme.onBackground);Column{Text("Create your account",fontSize=20.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onBackground);Text("Step ${step+1} of 5",fontSize=14.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){repeat(5){i->Box(Modifier.weight(1f).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if(i<=step)Brush.horizontalGradient(listOf(Color(0xFFE0143C),Color(0xFFFF2E93))) else Brush.horizontalGradient(listOf(Color(0xFF2C2628),Color(0xFF2C2628))))}}
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){repeat(5){i->Box(Modifier.weight(1f).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if(i<=step)Brush.horizontalGradient(listOf(MatchColors.BrandRed,MatchColors.BrandPink)) else Brush.horizontalGradient(listOf(MatchColors.FieldBorder,Color(0xFF2C2628))))}}
   when(step){
    0->{Text("Your birthday",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);Text("The Match is for adults 18 and over.",fontSize=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);OutlinedTextField(birthday,{birthday=it;notice=""},label={Text("Birthday (YYYY-MM-DD)")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}
    1->{Text("I am",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);listOf("Man","Woman","Non-binary","Prefer not to say").forEach{v->OutlinedButton({gender=v},Modifier.fillMaxWidth().height(48.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(gender==v)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)){Text(v,fontSize=14.sp)}};Text("Interested in",fontSize=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);listOf("Men","Women","Everyone").forEach{v->OutlinedButton({interested=v},Modifier.fillMaxWidth().height(48.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(interested==v)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)){Text(v,fontSize=14.sp)}}}

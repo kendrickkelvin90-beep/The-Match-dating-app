@@ -72,10 +72,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-private val MatchBlack = Color(0xFF000000)
-private val MatchRed = Color(0xFFE0143C)
-private val MatchPink = Color(0xFFFF2E93)
-private val MatchWhite = Color(0xFFFFFFFF)
+private val MatchBlack = MatchColors.DarkBackground
+private val MatchRed = MatchColors.BrandRed
+private val MatchPink = MatchColors.BrandPink
+private val MatchWhite = MatchColors.DarkText
 private val OnboardingPrefs = "the_match_entry"
 private const val OnboardingSeenKey = "onboarding_seen"
 

@@ -82,9 +82,12 @@ import com.beyondthebinary.match.notifications.NativeNotificationsScreen
 import com.beyondthebinary.match.notifications.NotificationDestination
 import com.beyondthebinary.match.notifications.NotificationRoute
 
+internal data class PendingOAuthTokens(val accessToken: String, val refreshToken: String, val expiresIn: Long)
 class MainActivity : ComponentActivity() {
     private var recoveryLinkHandler: ((String) -> Unit)? = null
     private var pendingRecoveryToken: String? = null
+    private var oauthLinkHandler: ((PendingOAuthTokens) -> Unit)? = null
+    private var pendingOAuthTokens: PendingOAuthTokens? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -99,19 +102,18 @@ class MainActivity : ComponentActivity() {
         com.beyondthebinary.match.notifications.NativePushManager.initialize(applicationContext)
         handleNotificationIntent(intent)
         val initialRecoveryToken = extractRecoveryAccessToken(intent?.data)
+        val initialOAuthTokens = extractOAuthTokens(intent?.data)
         setContent {
             var recoveryToken by remember { mutableStateOf(initialRecoveryToken) }
+            var oauthTokens by remember { mutableStateOf(initialOAuthTokens) }
             recoveryLinkHandler = { token -> recoveryToken = token }
-            pendingRecoveryToken?.let { token ->
-                recoveryToken = token
-                pendingRecoveryToken = null
-            }
+            oauthLinkHandler = { tokens -> oauthTokens = tokens }
+            pendingRecoveryToken?.let { token -> recoveryToken = token; pendingRecoveryToken = null }
+            pendingOAuthTokens?.let { tokens -> oauthTokens = tokens; pendingOAuthTokens = null }
             MatchTheme {
-                MatchNavigation(
-                    diagnosticsEnabled = false,
-                    recoveryToken = recoveryToken,
-                    onRecoveryHandled = { recoveryToken = null }
-                )
+                MatchNavigation(diagnosticsEnabled = false, recoveryToken = recoveryToken,
+                    onRecoveryHandled = { recoveryToken = null }, oauthTokens = oauthTokens,
+                    onOAuthHandled = { oauthTokens = null })
             }
         }
     }
@@ -123,6 +125,10 @@ class MainActivity : ComponentActivity() {
         extractRecoveryAccessToken(intent.data)?.let { token ->
             val handler = recoveryLinkHandler
             if (handler != null) handler(token) else pendingRecoveryToken = token
+        }
+        extractOAuthTokens(intent.data)?.let { tokens ->
+            val handler = oauthLinkHandler
+            if (handler != null) handler(tokens) else pendingOAuthTokens = tokens
         }
     }
 
@@ -147,21 +153,30 @@ class MainActivity : ComponentActivity() {
         source.removeExtra("type")
     }
 
+    private fun callbackParams(uri: Uri): Uri = Uri.parse("https://callback.invalid/?${uri.fragment.orEmpty()}")
     private fun extractRecoveryAccessToken(uri: Uri?): String? {
         if (uri == null || uri.scheme != "com.beyondthebinary.match" || uri.host != "auth" || uri.path != "/callback") return null
-        val fragment = uri.fragment ?: ""
-        val fragmentParams = Uri.parse("https://callback.invalid/?$fragment")
-        val token = uri.getQueryParameter("access_token") ?: fragmentParams.getQueryParameter("access_token")
-        val type = uri.getQueryParameter("type") ?: fragmentParams.getQueryParameter("type")
-        return token?.takeIf { it.isNotBlank() && type == "recovery" }
+        val params=callbackParams(uri)
+        val token=uri.getQueryParameter("access_token") ?: params.getQueryParameter("access_token")
+        val type=uri.getQueryParameter("type") ?: params.getQueryParameter("type")
+        return token?.takeIf { it.isNotBlank() && type=="recovery" }
+    }
+    private fun extractOAuthTokens(uri: Uri?): PendingOAuthTokens? {
+        if (uri == null || uri.scheme != "com.beyondthebinary.match" || uri.host != "auth" || uri.path != "/callback") return null
+        val params=callbackParams(uri)
+        if ((uri.getQueryParameter("type") ?: params.getQueryParameter("type"))=="recovery") return null
+        val access=uri.getQueryParameter("access_token") ?: params.getQueryParameter("access_token")
+        val refresh=uri.getQueryParameter("refresh_token") ?: params.getQueryParameter("refresh_token")
+        val expires=uri.getQueryParameter("expires_in") ?: params.getQueryParameter("expires_in")
+        if(access.isNullOrBlank()||refresh.isNullOrBlank())return null
+        return PendingOAuthTokens(access,refresh,expires?.toLongOrNull()?:3600L)
     }
 }
 
 @Composable
 private fun MatchNavigation(
-    diagnosticsEnabled: Boolean,
-    recoveryToken: String?,
-    onRecoveryHandled: () -> Unit
+    diagnosticsEnabled: Boolean, recoveryToken: String?, onRecoveryHandled: () -> Unit,
+    oauthTokens: PendingOAuthTokens?, onOAuthHandled: () -> Unit
 ) {
     val nav = rememberNavController()
     val context = LocalContext.current
@@ -170,6 +185,7 @@ private fun MatchNavigation(
     var activeChatName by remember { mutableStateOf("Conversation") }
     var activeRecoveryToken by remember { mutableStateOf<String?>(null) }
     var sessionReady by remember { mutableStateOf(false) }
+    var oauthError by remember { mutableStateOf("") }
     var pendingPushDestination by remember { mutableStateOf<NotificationDestination?>(null) }
     LaunchedEffect(nav) {
         com.beyondthebinary.match.notifications.PushNavigationBus.events.collect { destination ->
@@ -196,6 +212,20 @@ private fun MatchNavigation(
             activeRecoveryToken = recoveryToken
             if (nav.currentDestination?.route != "set-new-password") nav.navigate("set-new-password")
             onRecoveryHandled()
+        }
+    }
+    LaunchedEffect(oauthTokens) {
+        val tokens=oauthTokens ?: return@LaunchedEffect
+        val repository=com.beyondthebinary.match.auth.SupabaseAuthRepository(context)
+        val result=kotlinx.coroutines.withTimeoutOrNull(15_000L){repository.acceptOAuthTokens(tokens.accessToken,tokens.refreshToken,tokens.expiresIn)}
+        onOAuthHandled()
+        if(result?.success==true){
+            oauthError=""; sessionReady=true
+            com.beyondthebinary.match.notifications.NativePushManager.registerToken(context)
+            nav.navigate("discover"){popUpTo("welcome"){inclusive=true}}
+        }else{
+            oauthError=result?.message?:"Google sign-in timed out. Please retry."
+            nav.navigate("sign-in")
         }
     }
     var pendingConfirmationEmail by remember { mutableStateOf("") }
@@ -235,7 +265,7 @@ private fun MatchNavigation(
                 onCreate = { nav.navigate("create-account") }
             )
         }
-        composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onCreate = { nav.navigate("create-account") }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { sessionReady = true; com.beyondthebinary.match.notifications.NativePushManager.registerToken(context); nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }) }
+        composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onCreate = { nav.navigate("create-account") }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { sessionReady = true; com.beyondthebinary.match.notifications.NativePushManager.registerToken(context); nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }, initialNotice = oauthError) }
         composable("create-account") {
             SignupFlow(onBack = { nav.popBackStack() }, onComplete = { email, needsConfirmation ->
                 pendingConfirmationEmail = email
@@ -382,11 +412,11 @@ private fun WelcomeScreen(
 }
 
 @Composable
-internal fun EmailSignInScreen(onBack: () -> Unit, onCreate: () -> Unit, onForgot: () -> Unit, onSuccess: () -> Unit) {
+internal fun EmailSignInScreen(onBack: () -> Unit, onCreate: () -> Unit, onForgot: () -> Unit, onSuccess: () -> Unit, initialNotice: String = "") {
  val context=LocalContext.current; val scope=rememberCoroutineScope()
  val repository=remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
  var email by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
- var show by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }; var notice by remember { mutableStateOf("") }
+ var show by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }; var notice by remember { mutableStateOf(initialNotice) }
  val valid=android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
  Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
   Row(verticalAlignment=Alignment.CenterVertically) { Text("←",Modifier.size(48.dp).clickable(onClick=onBack),fontSize=28.sp,color=MaterialTheme.colorScheme.onBackground); Image(painterResource(R.drawable.the_match_logo),"The Match",Modifier.size(42.dp)) }
@@ -397,7 +427,7 @@ internal fun EmailSignInScreen(onBack: () -> Unit, onCreate: () -> Unit, onForgo
   if(notice.isNotBlank())Text(notice,color=MaterialTheme.colorScheme.error,fontSize=14.sp)
   Button(onClick={busy=true;notice="";scope.launch{val r=kotlinx.coroutines.withTimeoutOrNull(15_000L){repository.signIn(email.trim(),password)};busy=false;if(r?.success==true)onSuccess()else notice=r?.message?:"That took too long. Please retry."}},enabled=!busy&&valid&&password.isNotBlank(),modifier=Modifier.fillMaxWidth().height(56.dp)){Text(if(busy)"Signing in…" else "Log in",fontSize=16.sp)}
   Text("or",Modifier.fillMaxWidth(),color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=14.sp)
-  OutlinedButton(onClick={notice="Google sign-in is not yet connected in this preview."},modifier=Modifier.fillMaxWidth().height(56.dp)){Text("G   Continue with Google",fontSize=15.sp)}
+  OutlinedButton(onClick={val url=repository.googleOAuthUrl();if(url.isNullOrBlank())notice="Google sign-in is not configured yet. Please use email sign-in." else runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}.onFailure{notice="Couldn't open Google sign-in. Please retry."}},enabled=!busy,modifier=Modifier.fillMaxWidth().height(56.dp)){Text("G   Continue with Google",fontSize=15.sp)}
   Text("New here? Create an account",Modifier.fillMaxWidth().clickable(onClick=onCreate).padding(10.dp),color=MaterialTheme.colorScheme.primary,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=14.sp)
  }
 }
@@ -433,7 +463,7 @@ private fun ForgotPasswordScreen(onBack: () -> Unit, onSent: (String) -> Unit) {
                 busy = true
                 notice = ""
                 scope.launch {
-                    val result = repository.sendPasswordReset(email.trim())
+                    val result = kotlinx.coroutines.withTimeoutOrNull(15_000L) { repository.sendPasswordReset(email.trim()) } ?: com.beyondthebinary.match.auth.AuthResult(false, "That took too long. Please retry.")
                     busy = false
                     if (result.success) onSent(email.trim()) else {
                         failed = true
@@ -490,7 +520,7 @@ private fun EmailConfirmationScreen(
                     notice = ""
                     failed = false
                     scope.launch {
-                        val result = repository.resendSignupConfirmation(email)
+                        val result = kotlinx.coroutines.withTimeoutOrNull(15_000L) { repository.resendSignupConfirmation(email) } ?: com.beyondthebinary.match.auth.AuthResult(false, "That took too long. Please retry.")
                         busy = false
                         notice = result.message
                         failed = !result.success
@@ -546,24 +576,42 @@ private fun SetNewPasswordScreen(accessToken: String, onUpdated: () -> Unit, onB
 
 @Composable
 internal fun SignupFlow(onBack:()->Unit,onComplete:(String,Boolean)->Unit) {
- val context=LocalContext.current; val scope=rememberCoroutineScope(); val repo=remember{com.beyondthebinary.match.auth.SupabaseAuthRepository(context)}
- var step by remember{mutableIntStateOf(0)}; var birthday by remember{mutableStateOf("")}; var gender by remember{mutableStateOf("")}; var interested by remember{mutableStateOf("")}
- var name by remember{mutableStateOf("")}; var city by remember{mutableStateOf("")}; var email by remember{mutableStateOf("")}; var password by remember{mutableStateOf("")}; var consent by remember{mutableStateOf(false)}
- var show by remember{mutableStateOf(false)}; var busy by remember{mutableStateOf(false)}; var notice by remember{mutableStateOf("")}
+ val context=LocalContext.current;val scope=rememberCoroutineScope();val repo=remember{com.beyondthebinary.match.auth.SupabaseAuthRepository(context)}
+ var step by remember{mutableIntStateOf(0)}
+ var birthday by remember{mutableStateOf("")};var gender by remember{mutableStateOf("")};var interested by remember{mutableStateOf("")};var orientation by remember{mutableStateOf("")}
+ var name by remember{mutableStateOf("")};var city by remember{mutableStateOf("")};var email by remember{mutableStateOf("")};var password by remember{mutableStateOf("")}
+ var safetyConsent by remember{mutableStateOf(false)};var termsConsent by remember{mutableStateOf(false)};var privacyConsent by remember{mutableStateOf(false)};var sensitiveConsent by remember{mutableStateOf(false)}
+ var show by remember{mutableStateOf(false)};var busy by remember{mutableStateOf(false)};var notice by remember{mutableStateOf("")}
  val adult=runCatching{java.time.Period.between(java.time.LocalDate.parse(birthday),java.time.LocalDate.now()).years>=18}.getOrDefault(false)
- val valid=when(step){0->adult;1->gender.isNotBlank()&&interested.isNotBlank();2->name.trim().length>=2&&city.isNotBlank();3->android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()&&password.length>=8;else->consent}
+ val valid=when(step){0->adult;1->gender.isNotBlank()&&interested.isNotBlank()&&orientation.isNotBlank();2->name.trim().length>=2&&city.trim().isNotBlank();3->android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()&&password.length>=8;else->safetyConsent&&termsConsent&&privacyConsent&&sensitiveConsent}
+ val genders=listOf("Man","Woman","Non-binary","Trans man","Trans woman","Genderqueer","Prefer to self-describe","Prefer not to say")
+ val interests=listOf("Men","Women","Men and women","All genders","Non-binary people","Not sure yet")
+ val orientations=listOf("Straight / heterosexual","Gay","Lesbian","Bisexual","Pansexual","Queer","Asexual","Questioning","Another orientation","Prefer not to say")
  Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
-  Row(verticalAlignment=Alignment.CenterVertically){Text("←",Modifier.size(48.dp).clickable{if(step>0){step--;notice=""}else onBack()},fontSize=28.sp,color=MaterialTheme.colorScheme.onBackground);Column{Text("Create your account",fontSize=20.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onBackground);Text("Step ${step+1} of 5",fontSize=14.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){ repeat(5){ i -> Box(Modifier.weight(1f).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.horizontalGradient(if(i<=step) listOf(MatchColors.BrandRed,MatchColors.BrandPink) else listOf(MatchColors.FieldBorder,MatchColors.FieldBorder)))) } }
+  Row(verticalAlignment=Alignment.CenterVertically){Text("←",Modifier.size(48.dp).clickable{if(step>0){step--;notice=""}else onBack()},fontSize=28.sp,color=MaterialTheme.colorScheme.onBackground);Column{Text("Create your account",fontSize=20.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onBackground);Text("Step \${step+1} of 5",fontSize=14.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){repeat(5){i->Box(Modifier.weight(1f).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.horizontalGradient(if(i<=step)listOf(MatchColors.BrandRed,MatchColors.BrandPink)else listOf(MatchColors.FieldBorder,MatchColors.FieldBorder))))}}
   when(step){
-   0->{Text("Your birthday",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);Text("The Match is for adults 18 and over.",fontSize=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);OutlinedTextField(birthday,{birthday=it;notice=""},label={Text("Birthday (YYYY-MM-DD)")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,colors=com.beyondthebinary.match.ui.MatchOutlinedTextFieldColors(),shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}
-   1->{Text("I am",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);listOf("Man","Woman","Non-binary","Prefer not to say").forEach{v->OutlinedButton({gender=v},Modifier.fillMaxWidth().height(48.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(gender==v)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)){Text(v,fontSize=14.sp)}};Text("Interested in",fontSize=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);listOf("Men","Women","Everyone").forEach{v->OutlinedButton({interested=v},Modifier.fillMaxWidth().height(48.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(interested==v)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)){Text(v,fontSize=14.sp)}}}
+   0->{Text("Your birthday",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);Text("The Match is for adults 18 and over.",fontSize=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);OutlinedTextField(birthday,{birthday=it;notice=""},label={Text("Birthday (YYYY-MM-DD)")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,colors=com.beyondthebinary.match.ui.MatchOutlinedTextFieldColors(),shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp));if(birthday.isNotBlank()&&!adult)Text("You must be at least 18 to create an account.",color=MaterialTheme.colorScheme.error,fontSize=13.sp)}
+   1->{Text("I am",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);genders.forEach{v->OutlinedButton({gender=v;notice=""},Modifier.fillMaxWidth().height(46.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(gender==v)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)){Text(v,fontSize=14.sp)}}
+    Text("Interested in",fontSize=18.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onBackground);Text("Choose who you want to meet. This preference is used with your private orientation answer to keep dating lanes appropriately separated.",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);interests.forEach{v->OutlinedButton({interested=v;notice=""},Modifier.fillMaxWidth().height(46.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(interested==v)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)){Text(v,fontSize=14.sp)}}
+    Text("Sexual orientation (private)",fontSize=16.sp,fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.onBackground);Text("Used for dating-lane matching and not shown as a public profile field.",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);orientations.forEach{v->OutlinedButton({orientation=v;notice=""},Modifier.fillMaxWidth().height(44.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(orientation==v)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)){Text(v,fontSize=13.sp)}}}
    2->{Text("Your display name and city",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);OutlinedTextField(name,{name=it;notice=""},label={Text("Display name")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp));OutlinedTextField(city,{city=it;notice=""},label={Text("City")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}
    3->{Text("Your sign-in details",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);OutlinedTextField(email,{email=it;notice=""},label={Text("Email address")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp));OutlinedTextField(password,{password=it;notice=""},label={Text("Password (8+ characters)")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,visualTransformation=if(show)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={Text(if(show)"Hide" else "Show",Modifier.clickable{show=!show}.padding(8.dp),fontSize=14.sp,color=MaterialTheme.colorScheme.primary)},shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}
-   else->{Text("Safety and consent",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);Text("Respect boundaries, protect privacy, and treat every member with care.",fontSize=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);Row(Modifier.fillMaxWidth().clickable{consent=!consent}.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){Checkbox(consent,{consent=it});Text("I agree to the Terms, Privacy Policy and Community Guidelines.",fontSize=14.sp,color=MaterialTheme.colorScheme.onBackground)}}
+   else->{Text("Safety and consent",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);Text("Each agreement below is separate. You must agree to all four to create your account.",fontSize=14.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){Checkbox(safetyConsent,{safetyConsent=it});Text("I will respect consent, boundaries, privacy and other members. I understand harassment, threats, impersonation, scams and sharing private information without permission are not allowed.",Modifier.weight(1f).padding(top=12.dp),fontSize=14.sp,color=MaterialTheme.colorScheme.onBackground)}
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){Checkbox(termsConsent,{termsConsent=it});Text("I agree to the Terms of Service and Community Guidelines.",Modifier.weight(1f).padding(top=12.dp),fontSize=14.sp,color=MaterialTheme.colorScheme.onBackground)}
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){Checkbox(privacyConsent,{privacyConsent=it});Text("I have read and understood the Privacy Policy.",Modifier.weight(1f).padding(top=12.dp),fontSize=14.sp,color=MaterialTheme.colorScheme.onBackground)}
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){Checkbox(sensitiveConsent,{sensitiveConsent=it});Text("I explicitly consent to the use of sensitive information I choose to provide, including information about sexual orientation, for the dating and safety features explained in the Privacy Policy.",Modifier.weight(1f).padding(top=12.dp),fontSize=14.sp,color=MaterialTheme.colorScheme.onBackground)}}
   }
   if(notice.isNotBlank())Text(notice,color=MaterialTheme.colorScheme.error,fontSize=14.sp)
-  EntryGradientButton(if(busy)"Creating account…" else if(step==4)"Create account" else "Continue",{notice="";if(step<4)step++ else{busy=true;scope.launch{val r=kotlinx.coroutines.withTimeoutOrNull(15_000L){repo.signUp(email.trim(),password)};busy=false;if(r?.success==true)onComplete(email.trim(),r.needsEmailConfirmation)else notice=r?.message?:"That took too long. Please retry."}}},enabled=valid&&!busy)
+  EntryGradientButton(if(busy)"Creating account…" else if(step==4)"Create account" else "Continue",{
+   notice=""
+   if(step<4)step++ else{
+    val answers=org.json.JSONObject().put("age_confirmed","yes").put("birthday",birthday.trim()).put("gender_identity",gender).put("interested_in",interested).put("sexual_orientation",orientation).put("display_name",name.trim()).put("city",city.trim()).put("safety_commitment","yes").put("respect_boundaries","yes").put("community_safety","yes").put("terms_accepted","yes").put("privacy_acknowledged","yes").put("sensitive_data_consent","yes")
+    busy=true
+    scope.launch{val r=kotlinx.coroutines.withTimeoutOrNull(15_000L){repo.signUp(email.trim(),password,answers)};busy=false;if(r?.success==true)onComplete(email.trim(),r.needsEmailConfirmation)else notice=r?.message?:"That took too long. Please retry."}
+   }
+  },enabled=valid&&!busy)
  }
 }
 @Composable

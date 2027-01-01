@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.StartOffset
@@ -16,6 +17,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.graphicsLayer
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -57,13 +58,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextLetterSpacing
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.nativeCanvas
@@ -89,15 +90,14 @@ internal fun EntrySplashScreen(onDestination: (String) -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(true) }
     var notice by remember { mutableStateOf("") }
-    var splashElapsed by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(attempt) {
         busy = true
         notice = ""
         progress.snapTo(0f)
         val started = SystemClock.elapsedRealtime()
-        val progressAnimation = kotlinx.coroutines.coroutineScope {
-            launch { progress.animateTo(0.9f, tween(4_500, easing = FastOutSlowInEasing)) }
+        val progressAnimation = launch {
+            progress.animateTo(0.9f, tween(4_500, easing = FastOutSlowInEasing))
         }
         val result = withTimeoutOrNull(15_000L) { repository.restoreSession() }
         val elapsed = SystemClock.elapsedRealtime() - started
@@ -174,14 +174,14 @@ private fun SplashBrandMotion(reduceMotion: Boolean) {
         animationSpec = infiniteRepeatable(tween(if (reduceMotion) 1 else 2_400, delayMillis = 1_000), RepeatMode.Restart),
         label = "ripple-two"
     )
-    var strokeProgress by remember { mutableFloatStateOf(if (reduceMotion) 1f else 0f) }
+    val strokeProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
     var dotVisible by remember { mutableStateOf(reduceMotion) }
     var textVisible by remember { mutableStateOf(reduceMotion) }
     LaunchedEffect(reduceMotion) {
         if (!reduceMotion) {
             delay(400)
-            strokeProgress = 1f
-            delay(1_200)
+            launch { strokeProgress.animateTo(1f, tween(1_700, easing = CubicBezierEasing(0.6f, 0f, 0.2f, 1f))) }
+            delay(1_600)
             dotVisible = true
             delay(150)
             textVisible = true
@@ -218,7 +218,7 @@ private fun SplashBrandMotion(reduceMotion: Boolean) {
                 }
                 val measure = PathMeasure(androidPath, false)
                 val segment = AndroidPath()
-                measure.getSegment(0f, measure.length * strokeProgress, segment, true)
+                measure.getSegment(0f, measure.length * strokeProgress.value, segment, true)
                 val paint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                     color = android.graphics.Color.WHITE
                     style = AndroidPaint.Style.STROKE
@@ -283,14 +283,10 @@ internal fun EntryOnboardingScreen(onFinish: () -> Unit) {
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = MatchWhite, fontSize = 34.sp, modifier = Modifier.size(48.dp).pointerInput(page) {
-                detectHorizontalDragGestures(onHorizontalDrag = { _, _ -> }, onDragEnd = { if (page > 0) page-- })
-            })
+            Text("‹", color = MatchWhite, fontSize = 34.sp, modifier = Modifier.size(48.dp).clickable { if (page > 0) page-- })
             Spacer(Modifier.weight(1f))
             Text("Skip", color = MatchPink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(8.dp).pointerInput(Unit) {
-                    detectHorizontalDragGestures(onHorizontalDrag = { _, _ -> }, onDragEnd = { finish() })
-                })
+                modifier = Modifier.padding(8.dp).size(width = 52.dp, height = 48.dp).clickable { page = pageCount - 1 })
         }
         Column(
             Modifier.fillMaxSize().padding(top = 64.dp, bottom = 92.dp),
@@ -432,7 +428,7 @@ internal fun EntryWelcomeScreen(
         verticalArrangement = Arrangement.Center
     ) {
         MatchBrandMark(Modifier.size(width = 210.dp, height = 168.dp).then(
-            if (diagnosticsEnabled) Modifier.pointerInput(Unit) { detectHorizontalDragGestures(onHorizontalDrag = { _, _ -> }, onDragEnd = onDiagnostics) } else Modifier
+            if (diagnosticsEnabled) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onDiagnostics() }) } else Modifier
         ))
         Spacer(Modifier.height(24.dp))
         Text("THE MATCH", color = MatchWhite, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 5.sp)

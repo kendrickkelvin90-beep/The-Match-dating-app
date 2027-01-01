@@ -58,6 +58,18 @@ jobs:
         env:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Capture 360dp entry screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          working-directory: native-v2-android
+          script: |
+            gradle --no-daemon connectedDebugAndroidTest
+            mkdir -p ../entry-flow-screenshots
+            adb pull /sdcard/Android/data/com.beyondthebinary.match/files/entry-flow-tests ../entry-flow-screenshots
       - name: Upload preview APK
         if: success()
         uses: actions/upload-artifact@v4
@@ -65,5 +77,6 @@ jobs:
           name: The-Match-native-v2-preview
           path: |
             native-v2-android/app/build/outputs/apk/debug/*.apk
+            entry-flow-screenshots/
           if-no-files-found: error
           retention-days: 7

@@ -1,8 +1,7 @@
 package com.beyondthebinary.match
 
-import com.beyondthebinary.match.ui.MatchTheme
-
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,8 +10,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -29,35 +28,72 @@ import java.io.FileOutputStream
 class EntryFlowScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test
-    fun captureAllOnboardingPagesAt360dpAndFontScale130() {
+    @Test fun captureWelcomeAt360dp() {
         compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1.3f)) {
-                MatchTheme {
-                    Box(Modifier.width(360.dp).height(800.dp).testTag("entry-frame")) {
-                        EntryOnboardingScreen(onFinish = {})
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1f)) {
+                com.beyondthebinary.match.ui.MatchTheme {
+                    Box(Modifier.width(360.dp).height(800.dp).testTag("frame")) {
+                        EntryWelcomeScreen(false, {}, {}, {})
                     }
                 }
             }
         }
         compose.waitForIdle()
-        save("entry-onboarding-1-360dp-font130.png")
-        compose.onNodeWithText("Continue", substring = true).performClick()
+        save("welcome-360dp.png")
+    }
+
+    @Test fun captureSignInAt360dp() {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1f)) {
+                com.beyondthebinary.match.ui.MatchTheme {
+                    Box(Modifier.width(360.dp).height(800.dp).testTag("frame")) {
+                        EmailSignInScreen({}, {}, {}, {})
+                    }
+                }
+            }
+        }
         compose.waitForIdle()
-        save("entry-onboarding-2-360dp-font130.png")
-        compose.onNodeWithText("Continue", substring = true).performClick()
+        save("sign-in-360dp.png")
+    }
+
+    @Test fun captureAllFiveSignupStepsAt360dp() {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1f)) {
+                com.beyondthebinary.match.ui.MatchTheme {
+                    Box(Modifier.width(360.dp).height(800.dp).testTag("frame")) {
+                        SignupFlow({}, { _, _ -> })
+                    }
+                }
+            }
+        }
         compose.waitForIdle()
-        save("entry-onboarding-3-360dp-font130.png")
-        compose.onNodeWithText("Continue", substring = true).performClick()
+        save("signup-step-1-birthday-360dp.png")
+        compose.onNodeWithText("Birthday (YYYY-MM-DD)").performTextInput("2000-09-19")
+        compose.onNodeWithText("Continue").performClick()
         compose.waitForIdle()
-        save("entry-start-story-360dp-font130.png")
+        save("signup-step-2-interests-360dp.png")
+        compose.onNodeWithText("Man").performClick()
+        compose.onNodeWithText("Men").performClick()
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForIdle()
+        save("signup-step-3-name-city-360dp.png")
+        compose.onNodeWithText("Display name").performTextInput("Kelvin")
+        compose.onNodeWithText("City").performTextInput("Lagos")
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForIdle()
+        save("signup-step-4-email-password-360dp.png")
+        compose.onNodeWithText("Email address").performTextInput("preview@example.com")
+        compose.onNodeWithText("Password (8+ characters)").performTextInput("PreviewPass123")
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForIdle()
+        save("signup-step-5-safety-consent-360dp.png")
     }
 
     private fun save(name: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val output = File(context.getExternalFilesDir(null), "entry-flow-tests")
         output.mkdirs()
-        val bitmap = compose.onNodeWithTag("entry-frame").captureToImage().asAndroidBitmap()
+        val bitmap = compose.onNodeWithTag("frame").captureToImage().asAndroidBitmap()
         FileOutputStream(File(output, name)).use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

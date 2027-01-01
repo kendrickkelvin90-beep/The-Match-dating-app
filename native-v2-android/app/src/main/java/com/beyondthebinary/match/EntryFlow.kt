@@ -325,7 +325,7 @@ private fun OnboardingOne() {
             MatchBrandMark(Modifier.size(width = 178.dp, height = 142.dp))
         }
         Text("Meet. Connect. Belong.", color = MatchWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("Meaningful connections begin with being yourself.", color = MatchWhite.copy(alpha = .82f), fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text("Meaningful connections begin with being yourself.", color = MatchWhite, fontSize = 15.sp, textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             FeatureMark("♡", "Meet"); FeatureMark("↗", "Connect"); FeatureMark("✦", "Discover"); FeatureMark("✓", "Belong")
         }
@@ -350,7 +350,7 @@ private fun OnboardingTwo() {
             }
         }
         Text("Real Love. Your Pace.", color = MatchWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("Take your time. Build trust. Let every connection grow naturally.", color = MatchWhite.copy(alpha = .82f), fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text("Take your time. Build trust. Let every connection grow naturally.", color = MatchWhite, fontSize = 15.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -367,7 +367,7 @@ private fun OnboardingThree() {
             }
         }
         Text("Safe. Verified. Yours.", color = MatchWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("Your comfort comes first, with tools that help you stay in control.", color = MatchWhite.copy(alpha = .82f), fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text("Your comfort comes first, with tools that help you stay in control.", color = MatchWhite, fontSize = 15.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -377,7 +377,7 @@ private fun StartYourStory() {
         Spacer(Modifier.height(28.dp))
         MatchBrandMark(Modifier.size(width = 210.dp, height = 168.dp))
         Text("Your story starts here.", color = MatchWhite, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("Be open to possibility. Your next connection could change everything.", color = MatchWhite.copy(alpha = .82f), fontSize = 16.sp, textAlign = TextAlign.Center)
+        Text("Be open to possibility. Your next connection could change everything.", color = MatchWhite, fontSize = 16.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -432,12 +432,12 @@ internal fun EntryWelcomeScreen(
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50)) { Text("Sign in", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(8.dp))
-        Text("or", color = MatchWhite.copy(alpha = .7f), fontSize = 14.sp)
+        Text("or", color = MatchWhite, fontSize = 14.sp)
         OutlinedButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50)) { Text("G   Continue with Google", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(22.dp))
         Text(
             "Adults 18+ only. By continuing, you agree to our Terms & Privacy Policy.",
-            color = MatchWhite.copy(alpha = 0.72f),
+            color = MatchWhite,
             fontSize = 14.sp,
             textAlign = TextAlign.Center
         )

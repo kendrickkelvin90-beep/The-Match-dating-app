@@ -433,7 +433,7 @@ internal fun EmailSignInScreen(onBack: () -> Unit, onCreate: () -> Unit, onForgo
 }
 
 @Composable
-private fun ForgotPasswordScreen(onBack: () -> Unit, onSent: (String) -> Unit) {
+internal fun ForgotPasswordScreen(onBack: () -> Unit, onSent: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }

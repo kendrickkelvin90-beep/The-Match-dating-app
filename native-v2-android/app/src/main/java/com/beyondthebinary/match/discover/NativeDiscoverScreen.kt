@@ -38,12 +38,12 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMatches: () -> Unit = {}, onLikes: () -> Unit = {}, onEvents: () -> Unit = {}, onNotifications: () -> Unit = {}, onMatch: (MatchCelebrationData) -> Unit = {}) {
+fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMatches: () -> Unit = {}, onLikes: () -> Unit = {}, onEvents: () -> Unit = {}, onNotifications: () -> Unit = {}, onMatch: (MatchCelebrationData) -> Unit = {}, previewSnapshot: DiscoverSnapshot? = null) {
     val context = LocalContext.current
     val repository = remember { NativeDiscoverRepository(context) }
     val scope = rememberCoroutineScope()
-    var snapshot by remember { mutableStateOf<DiscoverSnapshot?>(null) }
-    var loading by remember { mutableStateOf(true) }
+    var snapshot by remember { mutableStateOf(previewSnapshot) }
+    var loading by remember { mutableStateOf(previewSnapshot == null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
@@ -64,6 +64,15 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
     val animatedX by animateFloatAsState(dragX, label = "discover-card-drag")
 
     LaunchedEffect(reload) {
+        if (previewSnapshot != null) {
+            snapshot = previewSnapshot
+            selectedDistance = previewSnapshot.distance
+            minAge = previewSnapshot.minAge
+            maxAge = previewSnapshot.maxAge
+            loading = false
+            busy = false
+            return@LaunchedEffect
+        }
         loading = true
         error = ""
         try {
@@ -125,10 +134,10 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Discover", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = onNearby) { Text("Nearby") }
-            TextButton(onClick = onMatches) { Text("Matches") }
-            TextButton(onClick = onProfile) { Text("Profile") }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text("Discover", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Find your next connection", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             TextButton(onClick = onNotifications) { Text("Alerts") }
         }
 

@@ -221,17 +221,11 @@ private fun MatchNavigation(
         }
         composable("sign-in") { EmailSignInScreen(onBack = { nav.popBackStack() }, onForgot = { nav.navigate("forgot-password") }, onSuccess = { sessionReady = true; com.beyondthebinary.match.notifications.NativePushManager.registerToken(context); nav.navigate("discover") { popUpTo("welcome") { inclusive = true } } }) }
         composable("create-account") {
-            CreateAccountScreen(
-                onBack = { nav.popBackStack() },
-                onContinue = { email, needsConfirmation ->
-                    pendingConfirmationEmail = email
-                    confirmationRequired = needsConfirmation
-                    nav.navigate("registration")
-                }
-            )
-        }
-        composable("registration") {
-            SignupFlow(onBack = { nav.popBackStack() }, onComplete = { nav.navigate("email-confirmation") })
+            SignupFlow(onBack = { nav.popBackStack() }, onComplete = { email, needsConfirmation ->
+                pendingConfirmationEmail = email
+                confirmationRequired = needsConfirmation
+                nav.navigate("email-confirmation")
+            })
         }
         composable("forgot-password") {
             ForgotPasswordScreen(
@@ -434,54 +428,24 @@ private val signupSteps = listOf(
 
 @Composable
 private fun EmailSignInScreen(onBack: () -> Unit, onForgot: () -> Unit, onSuccess: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val repository = remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf("") }
-    val validEmail = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
-    Column(
-        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text("Sign in", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("Welcome back to The Match.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it; notice = "" },
-            label = { Text("Email address") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it; notice = "" },
-            label = { Text("Password") },
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
-        if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error)
-        Button(
-            onClick = {
-                busy = true
-                notice = ""
-                scope.launch {
-                    val result = repository.signIn(email.trim(), password)
-                    busy = false
-                    if (result.success) onSuccess() else notice = result.message
-                }
-            },
-            enabled = !busy && validEmail && password.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(if (busy) "Signing in…" else "Sign in") }
-        OutlinedButton(onClick = onForgot, modifier = Modifier.fillMaxWidth()) { Text("Forgot password?") }
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
-    }
+ val context=LocalContext.current; val scope=rememberCoroutineScope()
+ val repository=remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
+ var email by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
+ var show by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }; var notice by remember { mutableStateOf("") }
+ val valid=android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+ Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+  Row(verticalAlignment=Alignment.CenterVertically) { Text("←",Modifier.size(48.dp).clickable(onClick=onBack),fontSize=28.sp,color=MaterialTheme.colorScheme.onBackground); Image(painterResource(R.drawable.the_match_logo),"The Match",Modifier.size(42.dp)) }
+  Text("Welcome back.",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground)
+  OutlinedTextField(email,{email=it;notice=""},label={Text("Email address")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+  OutlinedTextField(password,{password=it;notice=""},label={Text("Password")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,visualTransformation=if(show) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={Text(if(show)"Hide" else "Show",Modifier.clickable{show=!show}.padding(8.dp),fontSize=14.sp,color=MaterialTheme.colorScheme.primary)},shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+  Text("Forgot password?",Modifier.fillMaxWidth().clickable(onClick=onForgot).padding(8.dp),color=MaterialTheme.colorScheme.primary,textAlign=androidx.compose.ui.text.style.TextAlign.End,fontSize=14.sp)
+  if(notice.isNotBlank())Text(notice,color=MaterialTheme.colorScheme.error,fontSize=14.sp)
+  Button(onClick={busy=true;notice="";scope.launch{val r=kotlinx.coroutines.withTimeoutOrNull(15_000L){repository.signIn(email.trim(),password)};busy=false;if(r?.success==true)onSuccess()else notice=r?.message?:"That took too long. Please retry."}},enabled=!busy&&valid&&password.isNotBlank(),modifier=Modifier.fillMaxWidth().height(56.dp)){Text(if(busy)"Signing in…" else "Log in",fontSize=16.sp)}
+  Text("or",Modifier.fillMaxWidth(),color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=14.sp)
+  OutlinedButton(onClick={notice="Google sign-in is not yet connected in this preview."},modifier=Modifier.fillMaxWidth().height(56.dp)){Text("G   Continue with Google",fontSize=15.sp)}
+  Text("New here? Create an account",Modifier.fillMaxWidth().clickable(onClick=onBack).padding(10.dp),color=MaterialTheme.colorScheme.primary,textAlign=androidx.compose.ui.text.style.TextAlign.Center,fontSize=14.sp)
+ }
 }
-
 @Composable
 private fun CreateAccountScreen(onBack: () -> Unit, onContinue: (String, Boolean) -> Unit) {
     val context = LocalContext.current
@@ -697,70 +661,27 @@ private fun SetNewPasswordScreen(accessToken: String, onUpdated: () -> Unit, onB
 }
 
 @Composable
-private fun SignupFlow(onBack: () -> Unit, onComplete: () -> Unit) {
-    var step by remember { mutableIntStateOf(0) }
-    val answers = remember { mutableStateMapOf<String, String>() }
-    var notice by remember { mutableStateOf("") }
-    val current = signupSteps[step]
-    val key = "step_$step"
-    Column(
-        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Create your account", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Step ${step + 1} of 11", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-        Text(current.title, style = MaterialTheme.typography.headlineSmall)
-        Text(current.prompt, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        current.options.forEach { option ->
-            val selected = answers[key]?.split("|")?.contains(option) == true
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable {
-                    answers[key] = if (current.multi) {
-                        val set = answers[key]?.split("|")?.filter { it.isNotBlank() }?.toMutableSet() ?: mutableSetOf()
-                        if (selected) set.remove(option) else set.add(option)
-                        set.joinToString("|")
-                    } else option
-                }.padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(checked = selected, onCheckedChange = { checked ->
-                    answers[key] = if (current.multi) {
-                        val set = answers[key]?.split("|")?.filter { it.isNotBlank() }?.toMutableSet() ?: mutableSetOf()
-                        if (checked) set.add(option) else set.remove(option)
-                        set.joinToString("|")
-                    } else if (checked) option else ""
-                })
-                Text(option)
-            }
-        }
-        current.fields.forEachIndexed { index, field ->
-            val fieldKey = "${key}_field_$index"
-            OutlinedTextField(
-                value = answers[fieldKey].orEmpty(),
-                onValueChange = { answers[fieldKey] = it },
-                label = { Text(field) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = if (field.contains("bio", true) || field.contains("Interests", true) || field.contains("Favorite", true)) 2 else 1
-            )
-        }
-        if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error)
-        Button(
-            onClick = {
-                val value = answers[key].orEmpty()
-                val fieldsFilled = current.fields.isEmpty() || current.fields.indices.any { !answers["${key}_field_$it"].isNullOrBlank() }
-                val valid = if (step == 0) value == "Yes" else if (step == 1) value == "I agree" else if (step == 2) value.split("|").filter { it.isNotBlank() }.size == 3 else if (current.options.isNotEmpty()) value.isNotBlank() else fieldsFilled
-                if (!valid) notice = if (step == 0 && value == "No") "The Match is for adults aged 18 and over." else "Please complete this step before continuing."
-                else if (step == signupSteps.lastIndex) onComplete() else { notice = ""; step++ }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(if (step == signupSteps.lastIndex) "Continue to email confirmation" else "Continue") }
-        OutlinedButton(
-            onClick = { if (step > 0) { step--; notice = "" } else onBack() },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Back") }
-    }
+private fun SignupFlow(onBack:()->Unit,onComplete:(String,Boolean)->Unit) {
+ val context=LocalContext.current; val scope=rememberCoroutineScope(); val repo=remember{com.beyondthebinary.match.auth.SupabaseAuthRepository(context)}
+ var step by remember{mutableIntStateOf(0)}; var birthday by remember{mutableStateOf("")}; var gender by remember{mutableStateOf("")}; var interested by remember{mutableStateOf("")}
+ var name by remember{mutableStateOf("")}; var city by remember{mutableStateOf("")}; var email by remember{mutableStateOf("")}; var password by remember{mutableStateOf("")}; var consent by remember{mutableStateOf(false)}
+ var show by remember{mutableStateOf(false)}; var busy by remember{mutableStateOf(false)}; var notice by remember{mutableStateOf("")}
+ val adult=runCatching{java.time.Period.between(java.time.LocalDate.parse(birthday),java.time.LocalDate.now()).years>=18}.getOrDefault(false)
+ val valid=when(step){0->adult;1->gender.isNotBlank()&&interested.isNotBlank();2->name.trim().length>=2&&city.isNotBlank();3->android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()&&password.length>=8;else->consent}
+ Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=22.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
+  Row(verticalAlignment=Alignment.CenterVertically){Text("←",Modifier.size(48.dp).clickable{if(step>0){step--;notice=""}else onBack()},fontSize=28.sp,color=MaterialTheme.colorScheme.onBackground);Column{Text("Create your account",fontSize=20.sp,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onBackground);Text("Step ${step+1} of 5",fontSize=14.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){repeat(5){i->Box(Modifier.weight(1f).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if(i<=step)Brush.horizontalGradient(listOf(Color(0xFFE0143C),Color(0xFFFF2E93))) else Brush.horizontalGradient(listOf(Color(0xFF2C2628),Color(0xFF2C2628))))}}
+  when(step){
+   0->{Text("Your birthday",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);Text("The Match is for adults 18 and over.",fontSize=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);OutlinedTextField(birthday,{birthday=it;notice=""},label={Text("Birthday (YYYY-MM-DD)")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}
+   1->{Text("I am",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);listOf("Man","Woman","Non-binary","Prefer not to say").forEach{v->OutlinedButton({gender=v},Modifier.fillMaxWidth().height(48.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(gender==v)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)){Text(v,fontSize=14.sp)}};Text("Interested in",fontSize=16.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);listOf("Men","Women","Everyone").forEach{v->OutlinedButton({interested=v},Modifier.fillMaxWidth().height(48.dp),border=androidx.compose.foundation.BorderStroke(1.dp,if(interested==v)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)){Text(v,fontSize=14.sp)}}}
+   2->{Text("Your display name and city",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);OutlinedTextField(name,{name=it;notice=""},label={Text("Display name")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp));OutlinedTextField(city,{city=it;notice=""},label={Text("City")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}
+   3->{Text("Your sign-in details",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);OutlinedTextField(email,{email=it;notice=""},label={Text("Email address")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp));OutlinedTextField(password,{password=it;notice=""},label={Text("Password (8+ characters)")},modifier=Modifier.fillMaxWidth().height(64.dp),singleLine=true,visualTransformation=if(show)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={Text(if(show)"Hide" else "Show",Modifier.clickable{show=!show}.padding(8.dp),fontSize=14.sp,color=MaterialTheme.colorScheme.primary)},shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp))}
+   else->{Text("Safety and consent",style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.onBackground);Text("Respect boundaries, protect privacy, and treat every member with care.",fontSize=15.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);Row(Modifier.fillMaxWidth().clickable{consent=!consent}.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){Checkbox(consent,{consent=it});Text("I agree to the Terms, Privacy Policy and Community Guidelines.",fontSize=14.sp,color=MaterialTheme.colorScheme.onBackground)}}
+  }
+  if(notice.isNotBlank())Text(notice,color=MaterialTheme.colorScheme.error,fontSize=14.sp)
+  Button(onClick={notice="";if(step<4)step++ else{busy=true;scope.launch{val r=kotlinx.coroutines.withTimeoutOrNull(15_000L){repo.signUp(email.trim(),password)};busy=false;if(r?.success==true)onComplete(email.trim(),r.needsEmailConfirmation)else notice=r?.message?:"That took too long. Please retry."}}},enabled=valid&&!busy,modifier=Modifier.fillMaxWidth().height(56.dp)){Text(if(busy)"Creating account…" else if(step==4)"Create account" else "Continue",fontSize=16.sp)}
+ }
 }
-
 @Composable
 private fun MessageScreen(title: String, message: String, action: String, onAction: () -> Unit) {
     Column(

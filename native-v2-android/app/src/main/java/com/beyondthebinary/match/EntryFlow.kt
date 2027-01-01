@@ -259,7 +259,7 @@ internal fun EntryOnboardingScreen(onFinish: () -> Unit, onBack: () -> Unit = {}
     val context = LocalContext.current
     var page by remember { mutableIntStateOf(0) }
     var dragTotal by remember { mutableFloatStateOf(0f) }
-    val pageCount = 4
+    val pageCount = 3
     fun finish() {
         context.getSharedPreferences(OnboardingPrefs, Context.MODE_PRIVATE)
             .edit().putBoolean(OnboardingSeenKey, true).apply()
@@ -295,7 +295,7 @@ internal fun EntryOnboardingScreen(onFinish: () -> Unit, onBack: () -> Unit = {}
                 0 -> OnboardingOne()
                 1 -> OnboardingTwo()
                 2 -> OnboardingThree()
-                else -> StartYourStory()
+                else -> OnboardingThree()
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 repeat(pageCount) { index ->
@@ -305,7 +305,7 @@ internal fun EntryOnboardingScreen(onFinish: () -> Unit, onBack: () -> Unit = {}
             }
         }
         EntryGradientButton(
-            if (page == pageCount - 1) "Start your story" else "Continue",
+            if (page == pageCount - 1) "Get started" else "Continue",
             { if (page < pageCount - 1) page++ else finish() },
             Modifier.align(Alignment.BottomCenter)
         )
@@ -314,28 +314,20 @@ internal fun EntryOnboardingScreen(onFinish: () -> Unit, onBack: () -> Unit = {}
 
 @Composable
 private fun OnboardingOne() {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        // Figma couple photography is intentionally not substituted: the approved source asset
-        // is not available in the native-v2 branch while Figma access is paused.
-        Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(28.dp))
-            .background(Brush.verticalGradient(listOf(MatchRed.copy(alpha = 0.22f), MatchBlack))),
-            contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                MatchBrandMark(Modifier.size(width = 170.dp, height = 136.dp))
-                Text("A world of possibilities", color = MatchWhite, fontSize = 14.sp)
-            }
+    val transition = rememberInfiniteTransition(label = "onboarding-logo")
+    val breath by transition.animateFloat(1f, 1.06f, infiniteRepeatable(tween(2_000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "logo-breath")
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Box(Modifier.size(width = 220.dp, height = 190.dp).graphicsLayer { scaleX = breath; scaleY = breath }, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) { drawCircle(Brush.radialGradient(listOf(MatchPink.copy(alpha = .24f), Color.Transparent)), radius = size.minDimension * .48f) }
+            MatchBrandMark(Modifier.size(width = 178.dp, height = 142.dp))
         }
         Text("Meet. Connect. Belong.", color = MatchWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("Meaningful connections begin with being yourself.", color = MatchWhite.copy(alpha = 0.82f), fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text("Meaningful connections begin with being yourself.", color = MatchWhite.copy(alpha = .82f), fontSize = 15.sp, textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            FeatureMark("♡", "Meet")
-            FeatureMark("↗", "Connect")
-            FeatureMark("✦", "Discover")
-            FeatureMark("✓", "Belong")
+            FeatureMark("♡", "Meet"); FeatureMark("↗", "Connect"); FeatureMark("✦", "Discover"); FeatureMark("✓", "Belong")
         }
     }
 }
-
 @Composable
 private fun OnboardingTwo() {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -392,7 +384,7 @@ private fun FeatureMark(glyph: String, label: String) {
         Box(Modifier.size(48.dp).clip(CircleShape).background(MatchRed.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
             Text(glyph, color = MatchPink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
-        Text(label, color = MatchWhite, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = MatchWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.sp
 
 object MatchColors {
     val DarkBackground = Color(0xFF000000)
-    val DarkSurface = Color(0xFF000000)
-    val DarkElevated = Color(0xFF000000)
-    val Gold = Color(0xFFE0143C)
+    val DarkSurface = Color(0xFF0E0C0D)
+    val DarkElevated = Color(0xFF0E0C0D)
+    val Gold = Color(0xFFFF2E93)
     val GoldPressed = Color(0xFFE0143C)
     val DarkText = Color(0xFFFFFFFF)
-    val DarkMuted = Color(0xFFFFFFFF)
+    val DarkMuted = Color(0xFFBDB6B8)
     val Danger = Color(0xFFFF2E93)
     val Success = Color(0xFFFF2E93)
     val LightSuccess = Color(0xFFFF2E93)
@@ -49,10 +49,10 @@ private val MatchTypography = Typography(
     titleLarge = TextStyle(fontFamily = InterFontFamily, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 26.sp),
     bodyLarge = TextStyle(fontFamily = InterFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Normal, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontFamily = InterFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 16.sp),
+    bodySmall = TextStyle(fontFamily = InterFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 20.sp),
     labelLarge = TextStyle(fontFamily = InterFontFamily, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
     labelMedium = TextStyle(fontFamily = InterFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 18.sp),
-    labelSmall = TextStyle(fontFamily = InterFontFamily, fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 16.sp)
+    labelSmall = TextStyle(fontFamily = InterFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 18.sp)
 )
 
 @Composable
@@ -63,8 +63,8 @@ fun MatchTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
         secondary = MatchColors.Gold, onSecondary = Color.White,
         background = MatchColors.DarkBackground, onBackground = Color.White,
         surface = MatchColors.DarkSurface, onSurface = Color.White,
-        surfaceVariant = MatchColors.DarkElevated, onSurfaceVariant = Color.White,
-        outline = MatchColors.Gold, error = MatchColors.Danger, onError = Color.White
+        surfaceVariant = MatchColors.DarkElevated, onSurfaceVariant = Color(0xFFBDB6B8),
+        outline = Color(0xFF2C2628), error = Color(0xFFE0143C), onError = Color.White
     )
     MaterialTheme(colorScheme = scheme, typography = MatchTypography, shapes = Shapes(), content = content)
 }

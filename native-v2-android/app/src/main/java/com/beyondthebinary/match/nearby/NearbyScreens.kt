@@ -258,18 +258,20 @@ fun NearbyScreen(onBack: () -> Unit, onUpgrade: () -> Unit, onMatch: (MatchCeleb
                         .height(42.dp)
                         .clip(RoundedCornerShape(50))
                         .background(
-                            if (selected) androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                listOf(
-                                    androidx.compose.ui.graphics.Color(0xFFE0143C),
-                                    androidx.compose.ui.graphics.Color(0xFFFF2E93)
-                                )
-                            ) else androidx.compose.ui.graphics.Color(0xFF0E0C0D)
-                        )
-                        .then(
-                            if (selected) Modifier else Modifier.background(
-                                androidx.compose.ui.graphics.Color(0xFF0E0C0D),
-                                RoundedCornerShape(50)
-                            )
+                            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                if (selected) {
+                                    listOf(
+                                        androidx.compose.ui.graphics.Color(0xFFE0143C),
+                                        androidx.compose.ui.graphics.Color(0xFFFF2E93)
+                                    )
+                                } else {
+                                    listOf(
+                                        androidx.compose.ui.graphics.Color(0xFF0E0C0D),
+                                        androidx.compose.ui.graphics.Color(0xFF0E0C0D)
+                                    )
+                                }
+                            ),
+                            shape = RoundedCornerShape(50)
                         )
                         .clickable { radius = km },
                     contentAlignment = Alignment.Center

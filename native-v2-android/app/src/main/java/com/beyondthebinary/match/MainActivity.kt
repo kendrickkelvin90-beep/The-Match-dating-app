@@ -187,9 +187,19 @@ private fun MatchNavigation(
     var pendingResetEmail by remember { mutableStateOf("") }
     NavHost(
         navController = nav,
-        startDestination = "session-check",
+        startDestination = "entry-splash",
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
+        composable("entry-splash") {
+            EntrySplashScreen(onDestination = { destination ->
+                nav.navigate(destination) { popUpTo("entry-splash") { inclusive = true } }
+            })
+        }
+        composable("onboarding") {
+            EntryOnboardingScreen(onFinish = {
+                nav.navigate("welcome") { popUpTo("onboarding") { inclusive = true } }
+            })
+        }
         composable("session-check") {
             SessionCheckScreen(
                 onRestored = { sessionReady = true; nav.navigate("discover") { popUpTo("session-check") { inclusive = true } } },
@@ -348,31 +358,12 @@ private fun WelcomeScreen(
     onSignIn: () -> Unit,
     onCreate: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(28.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Image(
-            painter = painterResource(R.drawable.the_match_logo),
-            contentDescription = "The Match",
-            modifier = Modifier.size(144.dp).then(
-                if (diagnosticsEnabled) Modifier.pointerInput(Unit) {
-                    detectTapGestures(onLongPress = { onDiagnostics() })
-                } else Modifier
-            )
-        )
-        Spacer(Modifier.height(24.dp))
-        Text("The Match", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text("One world. Every connection.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(32.dp))
-        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text("Sign in") }
-        Spacer(Modifier.height(10.dp))
-        OutlinedButton(onClick = onCreate, modifier = Modifier.fillMaxWidth()) { Text("Create account") }
-        Spacer(Modifier.height(12.dp))
-        Text("Google sign-in will be enabled when the native OAuth client is configured.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    EntryWelcomeScreen(
+        diagnosticsEnabled = diagnosticsEnabled,
+        onDiagnostics = onDiagnostics,
+        onSignIn = onSignIn,
+        onCreate = onCreate
+    )
 }
 
 @Composable

@@ -241,7 +241,7 @@ private fun MatchNavigation(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            if (currentRoute in bottomBarRoutes) {
+            if (currentRoute != null && currentRoute in bottomBarRoutes) {
                 MatchBottomNavigation(currentRoute.orEmpty()) { route ->
                     nav.navigate(route) {
                         popUpTo("discover") { saveState = true }

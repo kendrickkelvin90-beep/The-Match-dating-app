@@ -1,5 +1,7 @@
 package com.beyondthebinary.match
 
+import com.beyondthebinary.match.ui.MatchColors
+
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
@@ -436,7 +438,7 @@ internal fun EntryWelcomeScreen(
         Text(
             "Adults 18+ only. By continuing, you agree to our Terms & Privacy Policy.",
             color = MatchWhite.copy(alpha = 0.72f),
-            fontSize = 11.sp,
+            fontSize = 14.sp,
             textAlign = TextAlign.Center
         )
     }

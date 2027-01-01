@@ -198,11 +198,11 @@ private fun SplashBrandMotion(reduceMotion: Boolean) {
         animationSpec = tween(650),
         label = "wordmark-fade"
     )
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.graphicsLayer {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(width = 250.dp, height = 200.dp).graphicsLayer {
         scaleX = if (reduceMotion) 1f else breath
         scaleY = if (reduceMotion) 1f else breath
-    }) {
-        Box(Modifier.size(width = 250.dp, height = 200.dp), contentAlignment = Alignment.Center) {
+        }, contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val scaleX = size.width / 200f
                 val scaleY = size.height / 160f

@@ -90,6 +90,28 @@ class EntryFlowScreenshotTest {
         save("signup-step-5-safety-consent-360dp.png")
     }
 
+
+    @Test fun captureGroupAAt360dpFontScale130() {
+        fun setScreen(content: @androidx.compose.runtime.Composable () -> Unit) {
+            compose.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f, 1.3f)) {
+                    com.beyondthebinary.match.ui.MatchTheme {
+                        Box(Modifier.width(360.dp).height(800.dp).testTag("frame")) { content() }
+                    }
+                }
+            }
+            compose.waitForIdle()
+        }
+        setScreen { EntryWelcomeScreen(false, {}, {}, {}) }
+        save("group-a-start-your-story-360dp-font-1.3x.png")
+        setScreen { EntryOnboardingScreen({}, {}) }
+        save("group-a-onboarding-360dp-font-1.3x.png")
+        setScreen { EmailSignInScreen({}, {}, {}, {}) }
+        save("group-a-sign-in-360dp-font-1.3x.png")
+        setScreen { ForgotPasswordScreen({}, {}) }
+        save("group-a-forgot-password-360dp-font-1.3x.png")
+    }
+
     private fun save(name: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val output = File(context.getExternalFilesDir(null), "entry-flow-tests")

@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
@@ -150,7 +151,7 @@ internal fun EntrySplashScreen(onDestination: (String) -> Unit) {
                 Spacer(Modifier.height(14.dp))
                 EntryGradientButton("Retry", { attempt++ })
                 Spacer(Modifier.height(8.dp))
-                Text("Continue to sign in", color = MatchPink, fontSize = 14.sp)
+                Text("Continue to sign in", color = MatchPink, fontSize = 14.sp, modifier = Modifier.height(48.dp).clickable { onDestination("welcome") }.padding(12.dp))
             }
         }
     }

@@ -47,6 +47,12 @@ jobs:
           else
             echo "GOOGLE_SERVICES_JSON is not set; push registration will remain unavailable in this preview build."
           fi
+      - name: Fetch licensed Inter variable font
+        run: |
+          mkdir -p native-v2-android/app/src/main/res/font native-v2-android/licenses
+          curl --fail --location --silent --show-error "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf" --output native-v2-android/app/src/main/res/font/inter_variable.ttf
+          curl --fail --location --silent --show-error "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt" --output native-v2-android/licenses/Inter-OFL.txt
+          test -s native-v2-android/app/src/main/res/font/inter_variable.ttf
       - name: Compile and run unit tests
         working-directory: native-v2-android
         env:

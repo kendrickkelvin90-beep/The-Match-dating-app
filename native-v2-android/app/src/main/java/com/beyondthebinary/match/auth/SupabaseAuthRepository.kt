@@ -416,6 +416,11 @@ class SupabaseAuthRepository(context: Context) {
                         AuthResult(false, message.take(180))
                     } else {
                         if (persistSession && response.has("access_token") && response.has("refresh_token")) {
+                            val accessToken = response.optString("access_token")
+                            val user = response.optJSONObject("user") ?: JSONObject()
+                            if (!persistRegistrationAnswers(accessToken, user)) {
+                                return@withContext AuthResult(false, "Your account is signed in, but we couldn't save your dating preferences yet. Please retry sign-in so we can finish setting up your dating lane.")
+                            }
                             sessions.save(response.toString())
                         }
                         if (persistSession && !response.has("access_token")) {

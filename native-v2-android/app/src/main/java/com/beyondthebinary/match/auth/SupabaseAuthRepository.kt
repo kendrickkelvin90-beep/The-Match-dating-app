@@ -191,8 +191,9 @@ class SupabaseAuthRepository(context: Context) {
 
     suspend fun signUp(email: String, password: String, registrationAnswers: JSONObject): AuthResult {
         val metadata = JSONObject().put("registration_answers", registrationAnswers)
+        val redirect = URLEncoder.encode("com.beyondthebinary.match://auth/callback", "UTF-8")
         return request(
-            "/auth/v1/signup",
+            "/auth/v1/signup?redirect_to=$redirect",
             JSONObject().put("email", email).put("password", password).put("data", metadata),
             persistSession = true
         )
@@ -302,12 +303,14 @@ class SupabaseAuthRepository(context: Context) {
             }
         }
 
-    suspend fun resendSignupConfirmation(email: String): AuthResult =
-        request(
-            "/auth/v1/resend",
+    suspend fun resendSignupConfirmation(email: String): AuthResult {
+        val redirect = URLEncoder.encode("com.beyondthebinary.match://auth/callback", "UTF-8")
+        return request(
+            "/auth/v1/resend?redirect_to=$redirect",
             JSONObject().put("type", "signup").put("email", email),
             persistSession = false
         )
+    }
 
     private suspend fun request(path: String, body: JSONObject, persistSession: Boolean): AuthResult =
         withMatchNetworkTimeout {

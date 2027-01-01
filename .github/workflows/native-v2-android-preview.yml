@@ -58,7 +58,7 @@ jobs:
         working-directory: native-v2-android
         env:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
+        run: gradle --no-daemon testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug
       - name: Upload preview APK
         if: always() && steps.compile.outcome == 'success'
         uses: actions/upload-artifact@v4

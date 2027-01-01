@@ -480,7 +480,7 @@ internal fun ForgotPasswordScreen(onBack: () -> Unit, onSent: (String) -> Unit) 
 }
 
 @Composable
-private fun EmailConfirmationScreen(
+internal fun EmailConfirmationScreen(
     email: String,
     confirmationRequired: Boolean,
     onBackToSignIn: () -> Unit,

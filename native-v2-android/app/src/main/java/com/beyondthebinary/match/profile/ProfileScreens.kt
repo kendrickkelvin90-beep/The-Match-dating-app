@@ -59,6 +59,7 @@ fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Un
     val repository = remember { NativeProfileRepository(context) }
     val mediaRepository = remember { ProfileMediaRepository(context) }
     var mainPhotoUrl by remember { mutableStateOf<String?>(null) }
+    var photoError by remember { mutableStateOf("") }
     var profile by remember { mutableStateOf<MatchProfileData?>(null) }
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
@@ -68,7 +69,13 @@ fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Un
         error = ""
         try {
             profile = repository.load()
-            mainPhotoUrl = runCatching { mediaRepository.loadPhotos().firstOrNull()?.downloadUrl }.getOrNull()
+            try {
+                mainPhotoUrl = mediaRepository.loadPhotos().firstOrNull()?.downloadUrl
+                photoError = ""
+            } catch (photoFailure: Exception) {
+                mainPhotoUrl = null
+                photoError = photoFailure.message ?: "Your profile photo could not load."
+            }
         } catch (failure: Exception) { error = failure.message ?: "Couldn't load your profile." }
         busy = false
     }
@@ -108,6 +115,10 @@ fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Un
                     if (p.bio.isNotBlank()) Text(p.bio)
                     }
                 }
+            }
+            if (photoError.isNotBlank()) {
+                Text(photoError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { retry++ }) { Text("Retry photo") }
             }
             Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text("Edit profile") }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {

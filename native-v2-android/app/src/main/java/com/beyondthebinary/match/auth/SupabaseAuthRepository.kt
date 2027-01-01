@@ -304,6 +304,10 @@ class SupabaseAuthRepository(context: Context) {
             }
             val status = connection.responseCode
             if (status in 200..299) {
+                // Match the website: clear the temporary sensitive Auth metadata
+                // only after the existing onboarding row has been saved.
+                clearPendingRegistrationAnswers(accessToken)
+                metadata.put("registration_answers", JSONObject.NULL)
                 true
             } else {
                 val message = runCatching {
@@ -322,6 +326,41 @@ class SupabaseAuthRepository(context: Context) {
                 (System.nanoTime() - started) / 1_000_000
             )
             false
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    private fun clearPendingRegistrationAnswers(accessToken: String) {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL(SupabaseConfiguration.url.trimEnd('/') + "/auth/v1/user").openConnection() as HttpURLConnection).apply {
+                requestMethod = "PUT"
+                connectTimeout = 15_000
+                readTimeout = 15_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("apikey", SupabaseConfiguration.publishableKey)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+            }
+            connection.outputStream.use {
+                it.write(JSONObject().put("data", JSONObject().put("registration_answers", JSONObject.NULL))
+                    .toString().toByteArray(Charsets.UTF_8))
+            }
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                RequestDiagnostics.recordFailure(
+                    URL(SupabaseConfiguration.url).host, status,
+                    "Saved onboarding answers, but temporary Auth metadata could not be cleared.",
+                    0
+                )
+            }
+        } catch (error: Exception) {
+            RequestDiagnostics.recordFailure(
+                URL(SupabaseConfiguration.url).host, null,
+                error.message ?: "Temporary Auth metadata could not be cleared.", 0
+            )
         } finally {
             connection?.disconnect()
         }

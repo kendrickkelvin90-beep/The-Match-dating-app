@@ -1,9 +1,11 @@
 package com.beyondthebinary.match
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -22,6 +24,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.json.JSONObject
+import com.beyondthebinary.match.discover.DiscoverSnapshot
+import com.beyondthebinary.match.discover.NativeDiscoverScreen
 import java.io.File
 import java.io.FileOutputStream
 
@@ -148,6 +153,40 @@ class EntryFlowScreenshotTest {
         save("group-b-step-5-four-consents-360dp-font-1.3x.png")
         setScreen { EmailConfirmationScreen("preview@example.com", true, {}, {}) }
         save("group-b-check-your-email-360dp-font-1.3x.png")
+    }
+
+    @Test fun captureGroupCDiscoverAndBottomNavigationAt360dpFontScale130() {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.3f)) {
+                com.beyondthebinary.match.ui.MatchTheme {
+                    Box(Modifier.width(360.dp).height(800.dp).testTag("frame")) {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f).fillMaxSize()) {
+                                NativeDiscoverScreen(
+                                    onProfile = {},
+                                    previewSnapshot = DiscoverSnapshot(
+                                        people = emptyList(),
+                                        stories = emptyList(),
+                                        isPremium = false,
+                                        canRewind = false,
+                                        hasSuperLike = false,
+                                        likesCount = 0,
+                                        eventsCount = 0,
+                                        distance = 50,
+                                        minAge = 18,
+                                        maxAge = 79,
+                                        preferences = JSONObject()
+                                    )
+                                )
+                            }
+                            MatchBottomNavigation("discover") {}
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        save("group-c-discover-bottom-navigation-360dp-font-1.3x.png")
     }
 
     private fun save(name: String) {

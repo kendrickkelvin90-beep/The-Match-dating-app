@@ -189,130 +189,185 @@ class NearbyRepository(context: Context) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NearbyScreen(onBack: () -> Unit, onUpgrade: () -> Unit, onMatch: (MatchCelebrationData) -> Unit) {
     val context = LocalContext.current
     val repo = remember { NearbyRepository(context) }
-    val socialRepo = remember { NativeSocialRepository(context) }
     val scope = rememberCoroutineScope()
-    var radius by remember { mutableIntStateOf(50) }
-    var view by remember { mutableStateOf("map") }
+    var radius by remember { mutableIntStateOf(20) }
     var snapshot by remember { mutableStateOf<NearbySnapshot?>(null) }
     var center by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
+
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) scope.launch {
-            busy = true; error = ""; message = "Updating your approximate area…"
-            try { center = repo.refreshApproximateLocation(); message = "Approximate area updated."; reload++ }
-            catch (e: Exception) { error = e.message ?: "Could not update your area." }
-            finally { busy = false }
-        } else error = "Approximate location permission was denied. You can still view previously shared Nearby areas."
-    }
-    LaunchedEffect(reload, radius) {
-        busy = true; error = ""
-        try { snapshot = repo.load(radius, center) }
-        catch (e: Exception) { error = e.message ?: "Nearby could not load." }
-        finally { busy = false }
-    }
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Text("Nearby", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = {
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                    scope.launch {
-                        busy = true
-                        try { center = repo.refreshApproximateLocation(); message = "Approximate area updated."; reload++ }
-                        catch (e: Exception) { error = e.message ?: "Could not update your area." }
-                        finally { busy = false }
-                    }
-                } else permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-            }) { Text("Update area") }
-        }
-        Text("Locations are approximate. The map never displays exact member coordinates.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(10, 20, 30, 50).forEach { km ->
-                FilterChip(selected = radius == km, onClick = { radius = km }, label = { Text(km.toString() + " km") })
+            busy = true
+            error = ""
+            try {
+                center = repo.refreshApproximateLocation()
+                reload++
+            } catch (e: Exception) {
+                error = e.message ?: "Could not update your approximate area."
+            } finally {
+                busy = false
             }
+        } else {
+            error = "Approximate location permission was denied. Previously shared Nearby areas can still appear."
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            FilterChip(selected = view == "map", onClick = { view = "map" }, label = { Text("Map") })
-            FilterChip(selected = view == "cards", onClick = {
-                if (snapshot?.canViewCards == true) view = "cards" else message = "Nearby cards are included with eligible Premium or Match Plus memberships."
-            }, label = { Text("Cards") })
+    }
+
+    LaunchedEffect(reload, radius) {
+        busy = true
+        error = ""
+        try {
+            snapshot = repo.load(radius, center)
+        } catch (e: Exception) {
+            error = e.message ?: "Nearby could not load."
+        } finally {
+            busy = false
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (error.isNotBlank()) {
-            Text(error, color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = { reload++ }) { Text("Retry") }
-        }
-        if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-        if (view == "map") {
-            NearbyMap(snapshot, Modifier.fillMaxWidth().weight(1f))
-        } else if (snapshot?.canViewCards == true) {
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(snapshot?.members ?: emptyList(), key = { it.id }) { member ->
-                    Card {
-                        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(member.photo, contentDescription = member.name, modifier = Modifier.size(84.dp).clip(RoundedCornerShape(14.dp)))
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(member.name + if (member.verified) " ✓" else "", fontWeight = FontWeight.Bold)
-                                Text(member.age.toString() + " · " + member.area.ifBlank { member.city }, style = MaterialTheme.typography.bodySmall)
-                                member.distanceKm?.let { Text(it.toInt().toString() + " km away", style = MaterialTheme.typography.labelSmall) }
-                                if (member.bio.isNotBlank()) Text(member.bio, maxLines = 2, style = MaterialTheme.typography.bodySmall)
-                            }
-                            Button(onClick = { scope.launch { try { val match = socialRepo.likeBack(member.id); if (match != null) onMatch(match) else message = "Like sent. You will match if they have liked you too." } catch (e: Exception) { message = e.message ?: "Could not send like." } } }) { Text("Like") }
-                        }
-                    }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color.Black)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Text(
+            text = "Nearby",
+            color = androidx.compose.ui.graphics.Color.White,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.ExtraBold
+        )
+
+        Spacer(Modifier.height(18.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(10, 20, 30, 50).forEach { km ->
+                val selected = radius == km
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (selected) androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.Color(0xFFE0143C),
+                                    androidx.compose.ui.graphics.Color(0xFFFF2E93)
+                                )
+                            ) else androidx.compose.ui.graphics.Color(0xFF0E0C0D)
+                        )
+                        .then(
+                            if (selected) Modifier else Modifier.background(
+                                androidx.compose.ui.graphics.Color(0xFF0E0C0D),
+                                RoundedCornerShape(50)
+                            )
+                        )
+                        .clickable { radius = km },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "$km km",
+                        color = androidx.compose.ui.graphics.Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             }
-        } else if (view == "cards") {
-            Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text("Nearby cards are a Premium feature", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("You can still explore approximate member areas on the map.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = onUpgrade) { Text("Explore membership") }
+        }
+
+        if (busy) {
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = androidx.compose.ui.graphics.Color(0xFFFF2E93),
+                trackColor = androidx.compose.ui.graphics.Color(0xFF21191D)
+            )
+        }
+
+        if (error.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text(error, color = androidx.compose.ui.graphics.Color(0xFFFF7B9A), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { reload++ }) {
+                Text("Retry", color = androidx.compose.ui.graphics.Color(0xFFFF2E93))
             }
         }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentAlignment = Alignment.Center
+        ) {
+            NearbyRadar(
+                pins = snapshot?.pins.orEmpty(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .padding(horizontal = 2.dp)
+            )
+        }
+
+        Text(
+            text = "Approximate locations only",
+            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+            color = androidx.compose.ui.graphics.Color(0xFFA8A3A6),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }
 }
 
 @Composable
-private fun NearbyMap(snapshot: NearbySnapshot?, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val mapView = remember {
-        Configuration.getInstance().userAgentValue = context.packageName
-        MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
-            setMultiTouchControls(true)
-            controller.setZoom(8.0)
-            controller.setCenter(GeoPoint(9.08, 8.67))
+private fun NearbyRadar(pins: List<NearbyPin>, modifier: Modifier = Modifier) {
+    val pink = androidx.compose.ui.graphics.Color(0xFFFF2E93)
+    val ring = androidx.compose.ui.graphics.Color(0xFF3A1A28)
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        val centerX = size.width / 2f
+        val centerY = size.height / 2f
+        val radius = minOf(size.width, size.height) * 0.44f
+
+        drawCircle(
+            color = pink.copy(alpha = 0.045f),
+            radius = radius,
+            center = androidx.compose.ui.geometry.Offset(centerX, centerY)
+        )
+        listOf(1f, 2f / 3f, 1f / 3f).forEach { fraction ->
+            drawCircle(
+                color = ring,
+                radius = radius * fraction,
+                center = androidx.compose.ui.geometry.Offset(centerX, centerY),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
+            )
         }
-    }
-    AndroidView(factory = { mapView }, modifier = modifier.clip(RoundedCornerShape(18.dp)), update = { map ->
-        map.overlays.removeAll { it is Marker }
-        val centerLat = snapshot?.centerLatitude
-        val centerLon = snapshot?.centerLongitude
-        if (centerLat != null && centerLon != null) {
-            map.controller.setZoom(10.0)
-            map.controller.setCenter(GeoPoint(centerLat, centerLon))
+
+        // Plot only server-returned approximate member markers. Their exact coordinates
+        // are deliberately not translated into screen positions.
+        pins.forEachIndexed { index, pin ->
+            val seed = pin.id.hashCode().toLong() * 1103515245L + 12345L
+            val angle = ((seed ushr 8) % 6283L).toFloat() / 1000f
+            val radial = 0.28f + (((seed ushr 20) % 600L).toFloat() / 1000f)
+            val distance = radius * radial.coerceIn(0.28f, 0.88f)
+            val x = centerX + kotlin.math.cos(angle) * distance
+            val y = centerY + kotlin.math.sin(angle) * distance
+            drawCircle(
+                color = pink,
+                radius = 6.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(x, y)
+            )
         }
-        snapshot?.pins?.forEach { pin ->
-            val marker = Marker(map)
-            marker.position = GeoPoint(pin.latitude, pin.longitude)
-            marker.title = pin.area.ifBlank { "Approximate member area" }
-            marker.snippet = "Approximate area only"
-            map.overlays.add(marker)
-        }
-        map.invalidate()
-    })
-    DisposableEffect(mapView) {
-        mapView.onResume()
-        onDispose { mapView.onPause(); mapView.onDetach() }
+
+        drawCircle(
+            color = androidx.compose.ui.graphics.Color.White,
+            radius = 5.dp.toPx(),
+            center = androidx.compose.ui.geometry.Offset(centerX, centerY)
+        )
     }
 }

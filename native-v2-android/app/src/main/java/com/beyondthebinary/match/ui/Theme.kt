@@ -62,7 +62,6 @@ private val MatchTypography = Typography(
 )
 
 @Composable
-@Composable
 fun MatchOutlinedTextFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = MatchColors.FieldSurface,
     unfocusedContainerColor = MatchColors.FieldSurface,
@@ -79,6 +78,7 @@ fun MatchOutlinedTextFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedPlaceholderColor = MatchColors.DarkMuted
 )
 
+@Composable
 fun MatchTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
     val scheme = darkColorScheme(
         primary = MatchColors.Gold, onPrimary = Color.White,

@@ -1,5 +1,7 @@
 package com.beyondthebinary.match.ui
 
+import com.beyondthebinary.match.R
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography

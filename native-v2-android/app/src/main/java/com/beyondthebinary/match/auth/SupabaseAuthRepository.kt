@@ -239,15 +239,19 @@ class SupabaseAuthRepository(context: Context) {
                         RequestDiagnostics.recordFailure(URL(SupabaseConfiguration.url).host, status, message, (System.nanoTime() - started) / 1_000_000)
                         return@withContext AuthResult(false, message.take(180))
                     }
+                    val user = JSONObject(body)
+                    if (!persistRegistrationAnswers(accessToken, user)) {
+                        return@withContext AuthResult(false, "Your account is signed in, but we couldn't save your dating preferences yet. Please retry sign-in so we can finish setting up your dating lane.")
+                    }
                     val session = JSONObject()
                         .put("access_token", accessToken)
                         .put("refresh_token", refreshToken)
                         .put("token_type", "bearer")
                         .put("expires_in", expiresIn)
                         .put("expires_at", System.currentTimeMillis() / 1000L + expiresIn)
-                        .put("user", JSONObject(body))
+                        .put("user", user)
                     sessions.save(session.toString())
-                    AuthResult(true, "Signed in with Google.")
+                    AuthResult(true, "Signed in successfully.")
                 } catch (error: Exception) {
                     RequestDiagnostics.recordFailure(URL(SupabaseConfiguration.url).host, null, error.message ?: "Google sign-in failed.", (System.nanoTime() - started) / 1_000_000)
                     AuthResult(false, "Couldn't complete Google sign-in securely. Please retry.")
@@ -256,6 +260,72 @@ class SupabaseAuthRepository(context: Context) {
                 }
             }
         }
+
+    /**
+     * Mirrors the website's existing persistPendingRegistrationAnswers() path.
+     * The existing member_onboarding RLS policy permits an authenticated member
+     * to upsert only their own row. No schema, policy, or lane-classifier changes.
+     */
+    private fun persistRegistrationAnswers(accessToken: String, user: JSONObject): Boolean {
+        val metadata = user.optJSONObject("user_metadata") ?: return true
+        val answers = metadata.optJSONObject("registration_answers") ?: return true
+        if (answers.length() == 0) return true
+
+        var connection: HttpURLConnection? = null
+        val started = System.nanoTime()
+        return try {
+            val now = java.time.Instant.now().toString()
+            val safetyAccepted = answers.optString("respect_boundaries") == "yes" &&
+                answers.optString("community_safety") == "yes"
+            val payload = JSONObject()
+                .put("user_id", user.optString("id"))
+                .put("current_step", 3)
+                .put("answers", answers)
+                .put("safety_accepted", safetyAccepted)
+                .put("terms_accepted", answers.optString("terms_accepted") == "yes")
+                .put("age_confirmed", answers.optString("age_confirmed") == "yes")
+                .put("completed_at", now)
+                .put("updated_at", now)
+
+            connection = (URL(SupabaseConfiguration.url.trimEnd('/') +
+                "/rest/v1/member_onboarding?on_conflict=user_id").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15_000
+                readTimeout = 15_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+                setRequestProperty("apikey", SupabaseConfiguration.publishableKey)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+            }
+            connection.outputStream.use {
+                it.write(payload.toString().toByteArray(Charsets.UTF_8))
+            }
+            val status = connection.responseCode
+            if (status in 200..299) {
+                true
+            } else {
+                val message = runCatching {
+                    connection.errorStream?.bufferedReader()?.use { it.readText() }
+                }.getOrNull().orEmpty().ifBlank { "Registration answers could not be saved (HTTP $status)." }
+                RequestDiagnostics.recordFailure(
+                    URL(SupabaseConfiguration.url).host, status, message,
+                    (System.nanoTime() - started) / 1_000_000
+                )
+                false
+            }
+        } catch (error: Exception) {
+            RequestDiagnostics.recordFailure(
+                URL(SupabaseConfiguration.url).host, null,
+                error.message ?: "Registration answers could not be saved.",
+                (System.nanoTime() - started) / 1_000_000
+            )
+            false
+        } finally {
+            connection?.disconnect()
+        }
+    }
 
     suspend fun signIn(email: String, password: String): AuthResult =
         request("/auth/v1/token?grant_type=password", JSONObject().put("email", email).put("password", password), persistSession = true)

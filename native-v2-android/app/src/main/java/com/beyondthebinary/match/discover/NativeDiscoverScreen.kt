@@ -123,71 +123,79 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
                     reload++
                 }
             } catch (failure: Exception) {
-                notice = failure.message ?: "That action couldn't be completed. Please retr    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        when {
-            loading -> DiscoverCardSkeleton()
-            error.isNotBlank() -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                notice = failure.message ?: "That action couldn't be completed. Please retry."
+                busy = false
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (loading) {
+            DiscoverCardSkeleton()
+        } else if (error.isNotBlank()) {
+            Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(error, color = Color.White)
                 Button(onClick = { reload++ }) { Text("Retry") }
             }
-            person == null || photo == null -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        } else if (person != null && photo != null) {
+            Box(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { translationX = animatedX; rotationZ = (animatedX / 45f).coerceIn(-12f, 12f) }
+                    .pointerInput(person.id, photoIndex) {
+                        detectTapGestures { tap ->
+                            if (tap.x < size.width * .35f) photoIndex = (photoIndex - 1).coerceAtLeast(0)
+                            else if (tap.x > size.width * .65f) photoIndex = (photoIndex + 1).coerceAtMost(person.photos.lastIndex)
+                            else showInfo = true
+                        }
+                    }
+                    .pointerInput(person.id) {
+                        detectDragGestures(
+                            onDrag = { change, amount -> change.consume(); dragX += amount.x; dragY += amount.y },
+                            onDragEnd = { val x = dragX; dragX = 0f; dragY = 0f; if (abs(x) > 105f) finishSwipe(x > 0) },
+                            onDragCancel = { dragX = 0f; dragY = 0f }
+                        )
+                    }
+            ) {
+                AsyncImage(model = photo, contentDescription = person.name + " profile photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                if (nextPhoto != null) AsyncImage(model = nextPhoto, contentDescription = null, modifier = Modifier.size(1.dp).align(Alignment.TopStart), alpha = 0f)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .5f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = .9f)))))
+                Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    person.photos.forEachIndexed { index, _ ->
+                        Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = if (index == photoIndex) 1f else .35f)))
+                    }
+                }
+                if (dragX > 40) SwipeStamp("LIKE", Modifier.align(Alignment.CenterStart).padding(20.dp), Color(0xFF4DFFA8))
+                if (dragX < -40) SwipeStamp("PASS", Modifier.align(Alignment.CenterEnd).padding(20.dp), Color(0xFFFF5C7A))
+                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(person.name, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("  ${person.age}", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                        if (person.verified) {
+                            Spacer(Modifier.width(7.dp))
+                            Text("✓", color = Color.White, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.size(22.dp).clip(CircleShape).background(Color(0xFF2E9BFF)).wrapContentSize())
+                        }
+                    }
+                    Text((person.distanceKm?.let { "${it.toInt()} km away" } ?: person.city) + " · " + person.city, color = Color.White.copy(alpha = .92f), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        } else {
+            Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("You are all caught up", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Widen your distance to see more people.", color = Color(0xFFA8A3A6))
                 Button(onClick = { reload++ }) { Text("Refresh Discover") }
             }
-            else -> {
-                Box(
-                    Modifier.fillMaxSize()
-                        .graphicsLayer { translationX = animatedX; rotationZ = (animatedX / 45f).coerceIn(-12f, 12f) }
-                        .pointerInput(person.id, photoIndex) {
-                            detectTapGestures { tap ->
-                                if (tap.x < size.width * .35f) photoIndex = (photoIndex - 1).coerceAtLeast(0)
-                                else if (tap.x > size.width * .65f) photoIndex = (photoIndex + 1).coerceAtMost(person.photos.lastIndex)
-                                else showInfo = true
-                            }
-                        }
-                        .pointerInput(person.id) {
-                            detectDragGestures(
-                                onDrag = { change, amount -> change.consume(); dragX += amount.x; dragY += amount.y },
-                                onDragEnd = { val x = dragX; dragX = 0f; dragY = 0f; if (abs(x) > 105f) finishSwipe(x > 0) },
-                                onDragCancel = { dragX = 0f; dragY = 0f }
-                            )
-                        }
-                ) {
-                    AsyncImage(model = photo, contentDescription = person.name + " profile photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    if (nextPhoto != null) AsyncImage(model = nextPhoto, contentDescription = null, modifier = Modifier.size(1.dp).align(Alignment.TopStart), alpha = 0f)
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .52f), Color.Transparent, Color.Transparent, Color.Black.copy(alpha = .88f)))))
-                    Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        person.photos.forEachIndexed { index, _ ->
-                            Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = if (index == photoIndex) 1f else .35f)))
-                        }
-                    }
-                    if (dragX > 40) SwipeStamp("LIKE", Modifier.align(Alignment.CenterStart).padding(20.dp), Color(0xFF4DFFA8))
-                    if (dragX < -40) SwipeStamp("PASS", Modifier.align(Alignment.CenterEnd).padding(20.dp), Color(0xFFFF5C7A))
-                    Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(person.name, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("  ${person.age}", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-                            if (person.verified) {
-                                Spacer(Modifier.width(7.dp))
-                                Text("✓", color = Color.White, modifier = Modifier.size(22.dp).clip(CircleShape).background(Color(0xFF2E9BFF)), fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        Text((person.distanceKm?.let { "${it.toInt()} km away" } ?: person.city) + " · " + person.city,
-                            color = Color.White.copy(alpha = .92f), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
         }
 
         Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .78f), Color.Black.copy(alpha = .38f), Color.Transparent)))
+            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .8f), Color.Black.copy(alpha = .38f), Color.Transparent)))
             .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 20.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Discover", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                val distanceLabel = if (selectedDistance == 20050) "Anywhere" else "$selectedDistance km"
                 Surface(color = Color(0xFF120F10), shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2426)),
                     modifier = Modifier.clickable { showDistanceChips = !showDistanceChips }) {
-                    Text("${if (selectedDistance == 20050) "Anywhere" else "$selectedDistance km"}  ▾", color = Color.White, modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp), style = MaterialTheme.typography.labelLarge)
+                    Text("$distanceLabel  ▾", color = Color.White, modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp), style = MaterialTheme.typography.labelLarge)
                 }
                 Spacer(Modifier.width(7.dp))
                 Surface(color = Color(0xFF120F10), shape = CircleShape, border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2426)),
@@ -199,8 +207,9 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
                     modifier = Modifier.size(42.dp).clickable(onClick = onLikes)) {
                     Box(contentAlignment = Alignment.Center) {
                         Text("♡", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                        if ((snapshot?.likesCount ?: 0) > 0) Surface(color = Color(0xFFE0143C), shape = CircleShape, modifier = Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp)) {
-                            Text(if ((snapshot?.likesCount ?: 0) > 99) "99+" else (snapshot?.likesCount ?: 0).toString(), color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
+                        val likes = snapshot?.likesCount ?: 0
+                        if (likes > 0) Surface(color = Color(0xFFE0143C), shape = CircleShape, modifier = Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp)) {
+                            Text(if (likes > 99) "99+" else likes.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
                         }
                     }
                 }
@@ -257,14 +266,9 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
             Spacer(Modifier.width(17.dp))
             SwipeActionCircle("✦", 48, Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))), Color(0xFF5CC8FF), "Super Like", enabled = person != null && !busy && snapshot?.hasSuperLike == true) { finishSwipe(true, true) }
             Spacer(Modifier.width(17.dp))
-            SwipeActionCircle("♥", 66, Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))), Color.White, "Like", enabled = person != null && !busy && person?.viewOnly == false) { finishSwipe(true) }
+            SwipeActionCircle("♥", 66, Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))), Color.White, "Like", enabled = person != null && !busy && person.viewOnly.not()) { finishSwipe(true) }
         }
     }
-
-verflow.Ellipsis)
-        Spacer(Modifier.height(2.dp))
-    }
-
 
     if (showLikesPanel || showEventsPanel) {
         val likesPanel = showLikesPanel
@@ -364,25 +368,12 @@ private fun FloatingSwipeButton(label: String, size: Int, background: Color, for
     }
 }
 
-
 @Composable
-private fun SwipeActionCircle(
-    label: String,
-    size: Int,
-    background: Brush,
-    foreground: Color,
-    description: String,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    Box(
-        Modifier.size(size.dp).shadow(8.dp, CircleShape).clip(CircleShape)
-            .background(background).border(1.dp, Color.White.copy(alpha = .18f), CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(label, color = foreground.copy(alpha = if (enabled) 1f else .38f),
-            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+private fun SwipeActionCircle(label: String, size: Int, background: Brush, foreground: Color, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(Modifier.size(size.dp).shadow(8.dp, CircleShape).clip(CircleShape).background(background)
+        .border(1.dp, Color.White.copy(alpha = .18f), CircleShape).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Text(label, color = foreground.copy(alpha = if (enabled) 1f else .38f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     }
 }
 

@@ -35,7 +35,7 @@ object MatchContrast {
             "dark success badge" to (MatchColors.Success to darkSuccessTint),
             "light success badge" to (MatchColors.LightSuccess to lightSuccessTint),
             "dark error text" to (MatchColors.Danger to MatchColors.DarkSurface),
-            "light error text" to (Color(0xFFB4232A) to MatchColors.LightSurface)
+            "light error text" to (Color(0xFFF04452) to MatchColors.LightSurface)
         )
         val failures = pairs.mapNotNull { (name, pair) ->
             val value = ratio(pair.first, pair.second)

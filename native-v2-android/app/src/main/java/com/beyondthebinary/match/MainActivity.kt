@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -429,7 +430,7 @@ internal fun MatchBottomNavigation(currentRoute: String, onSelect: (String) -> U
         Triple("conversation-inbox", "Messages", "▤"),
         Triple("profile", "Profile", "●")
     )
-    Row(Modifier.fillMaxWidth().height(68.dp).background(Color(0xFF050304))
+    Row(Modifier.fillMaxWidth().background(Color(0xFF050304)).navigationBarsPadding().height(68.dp)
         .padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         tabs.forEach { (route, label, symbol) ->
             val selected = currentRoute == route

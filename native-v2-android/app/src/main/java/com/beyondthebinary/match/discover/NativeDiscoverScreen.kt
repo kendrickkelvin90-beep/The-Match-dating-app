@@ -248,14 +248,14 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
 
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            SwipeActionCircle("↶", 42, Color(0xFF120F10), Color.White, "Rewind") {
+            SwipeActionCircle("↶", 42, Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))), Color.White, "Rewind") {
                 if (snapshot?.canRewind == true) scope.launch { try { repository.rewind(); reload++ } catch (failure: Exception) { notice = failure.message ?: "Couldn't rewind." } }
                 else notice = "Rewind is included with eligible Match Plus tiers or Premium."
             }
             Spacer(Modifier.width(17.dp))
-            SwipeActionCircle("×", 56, Color(0xFF120F10), Color(0xFFFF5C7A), "Pass", enabled = person != null && !busy) { finishSwipe(false) }
+            SwipeActionCircle("×", 56, Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))), Color(0xFFFF5C7A), "Pass", enabled = person != null && !busy) { finishSwipe(false) }
             Spacer(Modifier.width(17.dp))
-            SwipeActionCircle("✦", 48, Color(0xFF120F10), Color(0xFF5CC8FF), "Super Like", enabled = person != null && !busy && snapshot?.hasSuperLike == true) { finishSwipe(true, true) }
+            SwipeActionCircle("✦", 48, Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))), Color(0xFF5CC8FF), "Super Like", enabled = person != null && !busy && snapshot?.hasSuperLike == true) { finishSwipe(true, true) }
             Spacer(Modifier.width(17.dp))
             SwipeActionCircle("♥", 66, Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))), Color.White, "Like", enabled = person != null && !busy && person?.viewOnly == false) { finishSwipe(true) }
         }
@@ -361,6 +361,28 @@ private fun FloatingSwipeButton(label: String, size: Int, background: Color, for
             Text(label, color = foreground.copy(alpha = if (enabled) 1f else .38f),
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+
+@Composable
+private fun SwipeActionCircle(
+    label: String,
+    size: Int,
+    background: Brush,
+    foreground: Color,
+    description: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier.size(size.dp).shadow(8.dp, CircleShape).clip(CircleShape)
+            .background(background).border(1.dp, Color.White.copy(alpha = .18f), CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = foreground.copy(alpha = if (enabled) 1f else .38f),
+            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     }
 }
 

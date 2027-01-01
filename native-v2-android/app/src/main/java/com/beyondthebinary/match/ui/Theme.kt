@@ -23,7 +23,7 @@ object MatchColors {
     val GoldPressed = Color(0xFFE0143C)
     val DarkText = Color(0xFFFFFFFF)
     val DarkMuted = Color(0xFFFFFFFF)
-    val Danger = Color(0xFFE0143C)
+    val Danger = Color(0xFFFF2E93)
     val Success = Color(0xFFFF2E93)
     val LightSuccess = Color(0xFFFF2E93)
     val LightBackground = Color(0xFF000000)

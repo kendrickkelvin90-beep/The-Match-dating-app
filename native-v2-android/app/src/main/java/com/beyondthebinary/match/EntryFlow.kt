@@ -358,7 +358,7 @@ private fun OnboardingTwo() {
 private fun OnboardingThree() {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Column(Modifier.fillMaxWidth().height(330.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            listOf("✓" to "Verified profiles", "♡" to "Respectful connections", "⌑" to "Your privacy matters").forEach { (glyph, label) ->
+            listOf("✓" to "Verified profiles", "♡" to "Respectful connections", "▣" to "Your privacy matters").forEach { (glyph, label) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).clip(RoundedCornerShape(18.dp))
                     .background(MatchRed.copy(alpha = 0.12f)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(glyph, color = MatchPink, fontSize = 30.sp, fontWeight = FontWeight.Bold)

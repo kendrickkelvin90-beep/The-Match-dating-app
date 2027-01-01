@@ -3,6 +3,7 @@ package com.beyondthebinary.match.ui
 import com.beyondthebinary.match.R
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -61,6 +62,23 @@ private val MatchTypography = Typography(
 )
 
 @Composable
+@Composable
+fun MatchOutlinedTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = MatchColors.FieldSurface,
+    unfocusedContainerColor = MatchColors.FieldSurface,
+    disabledContainerColor = MatchColors.FieldSurface,
+    focusedTextColor = MatchColors.DarkText,
+    unfocusedTextColor = MatchColors.DarkText,
+    disabledTextColor = MatchColors.DarkMuted,
+    cursorColor = MatchColors.FieldFocus,
+    focusedBorderColor = MatchColors.FieldFocus,
+    unfocusedBorderColor = MatchColors.FieldBorder,
+    focusedLabelColor = MatchColors.FieldFocus,
+    unfocusedLabelColor = MatchColors.DarkMuted,
+    focusedPlaceholderColor = MatchColors.DarkMuted,
+    unfocusedPlaceholderColor = MatchColors.DarkMuted
+)
+
 fun MatchTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
     val scheme = darkColorScheme(
         primary = MatchColors.Gold, onPrimary = Color.White,
@@ -68,8 +86,8 @@ fun MatchTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
         secondary = MatchColors.Gold, onSecondary = Color.White,
         background = MatchColors.DarkBackground, onBackground = Color.White,
         surface = MatchColors.DarkSurface, onSurface = Color.White,
-        surfaceVariant = MatchColors.DarkElevated, onSurfaceVariant = Color(0xFFBDB6B8),
-        outline = Color(0xFF2C2628), error = Color(0xFFE0143C), onError = Color.White
+        surfaceVariant = MatchColors.DarkElevated, onSurfaceVariant = MatchColors.DarkMuted,
+        outline = MatchColors.FieldBorder, error = MatchColors.BrandRed, onError = Color.White
     )
     MaterialTheme(colorScheme = scheme, typography = MatchTypography, shapes = Shapes(), content = content)
 }

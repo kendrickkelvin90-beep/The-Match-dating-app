@@ -8,10 +8,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +48,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
@@ -80,6 +87,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.BLACK
+        window.navigationBarColor = android.graphics.Color.BLACK
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
         com.beyondthebinary.match.notifications.NativePushManager.initialize(applicationContext)
         handleNotificationIntent(intent)
         val initialRecoveryToken = extractRecoveryAccessToken(intent?.data)
@@ -427,7 +441,7 @@ private val signupSteps = listOf(
 )
 
 @Composable
-private fun EmailSignInScreen(onBack: () -> Unit, onForgot: () -> Unit, onSuccess: () -> Unit) {
+internal fun EmailSignInScreen(onBack: () -> Unit, onForgot: () -> Unit, onSuccess: () -> Unit) {
  val context=LocalContext.current; val scope=rememberCoroutineScope()
  val repository=remember { com.beyondthebinary.match.auth.SupabaseAuthRepository(context) }
  var email by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
@@ -661,7 +675,7 @@ private fun SetNewPasswordScreen(accessToken: String, onUpdated: () -> Unit, onB
 }
 
 @Composable
-private fun SignupFlow(onBack:()->Unit,onComplete:(String,Boolean)->Unit) {
+internal fun SignupFlow(onBack:()->Unit,onComplete:(String,Boolean)->Unit) {
  val context=LocalContext.current; val scope=rememberCoroutineScope(); val repo=remember{com.beyondthebinary.match.auth.SupabaseAuthRepository(context)}
  var step by remember{mutableIntStateOf(0)}; var birthday by remember{mutableStateOf("")}; var gender by remember{mutableStateOf("")}; var interested by remember{mutableStateOf("")}
  var name by remember{mutableStateOf("")}; var city by remember{mutableStateOf("")}; var email by remember{mutableStateOf("")}; var password by remember{mutableStateOf("")}; var consent by remember{mutableStateOf(false)}

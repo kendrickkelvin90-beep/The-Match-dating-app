@@ -70,7 +70,7 @@ class EntryFlowScreenshotTest {
         compose.waitForIdle()
         save("signup-step-1-birthday-360dp.png")
         compose.onNodeWithText("Birthday (YYYY-MM-DD)").performTextInput("2000-09-19")
-        compose.onNodeWithText("Continue").performClick()
+        compose.onNodeWithText("Continue", substring = true).performClick()
         compose.waitForIdle()
         save("signup-step-2-interests-360dp.png")
         compose.onNodeWithText("Man").performClick()

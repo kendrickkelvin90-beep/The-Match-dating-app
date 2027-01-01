@@ -196,9 +196,14 @@ private fun MatchNavigation(
             })
         }
         composable("onboarding") {
-            EntryOnboardingScreen(onFinish = {
-                nav.navigate("welcome") { popUpTo("onboarding") { inclusive = true } }
-            })
+            EntryOnboardingScreen(
+                onFinish = {
+                    nav.navigate("welcome") { popUpTo("onboarding") { inclusive = true } }
+                },
+                onBack = {
+                    nav.navigate("welcome") { popUpTo("onboarding") { inclusive = true } }
+                }
+            )
         }
         composable("session-check") {
             SessionCheckScreen(

@@ -255,7 +255,7 @@ private fun SplashBrandMotion(reduceMotion: Boolean) {
 }
 
 @Composable
-internal fun EntryOnboardingScreen(onFinish: () -> Unit) {
+internal fun EntryOnboardingScreen(onFinish: () -> Unit, onBack: () -> Unit = {}) {
     val context = LocalContext.current
     var page by remember { mutableIntStateOf(0) }
     var dragTotal by remember { mutableFloatStateOf(0f) }
@@ -281,7 +281,7 @@ internal fun EntryOnboardingScreen(onFinish: () -> Unit) {
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = MatchWhite, fontSize = 34.sp, modifier = Modifier.size(48.dp).clickable { if (page > 0) page-- })
+            Text("‹", color = MatchWhite, fontSize = 34.sp, modifier = Modifier.size(48.dp).clickable { if (page > 0) page-- else onBack() })
             Spacer(Modifier.weight(1f))
             Text("Skip", color = MatchPink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(8.dp).size(width = 52.dp, height = 48.dp).clickable { page = pageCount - 1 })

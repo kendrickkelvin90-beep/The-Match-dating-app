@@ -172,7 +172,7 @@ private fun SplashBrandMotion(reduceMotion: Boolean) {
     )
     val rippleTwo by transition.animateFloat(
         initialValue = 0f, targetValue = if (reduceMotion) 0f else 1f,
-        animationSpec = infiniteRepeatable(tween(if (reduceMotion) 1 else 2_400, delayMillis = 1_000), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(if (reduceMotion) 1 else 2_400), RepeatMode.Restart, initialStartOffset = StartOffset(1_000, StartOffsetType.Delay)),
         label = "ripple-two"
     )
     val strokeProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
@@ -321,7 +321,7 @@ private fun OnboardingOne() {
         // Figma couple photography is intentionally not substituted: the approved source asset
         // is not available in the native-v2 branch while Figma access is paused.
         Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(28.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF16070D), MatchBlack))),
+            .background(Brush.verticalGradient(listOf(MatchRed.copy(alpha = 0.22f), MatchBlack))),
             contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 MatchBrandMark(Modifier.size(width = 170.dp, height = 136.dp))
@@ -368,7 +368,7 @@ private fun OnboardingThree() {
         Column(Modifier.fillMaxWidth().height(330.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             listOf("✓" to "Verified profiles", "♡" to "Respectful connections", "⌑" to "Your privacy matters").forEach { (glyph, label) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF12070B)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    .background(MatchRed.copy(alpha = 0.12f)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(glyph, color = MatchPink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text(label, color = MatchWhite, fontSize = 16.sp, modifier = Modifier.padding(start = 18.dp))
                 }

@@ -75,6 +75,7 @@ class EntryFlowScreenshotTest {
         save("signup-step-2-interests-360dp.png")
         compose.onNodeWithText("Man").performClick()
         compose.onNodeWithText("Men").performClick()
+        compose.onNodeWithText("Straight / heterosexual").performClick()
         compose.onNodeWithText("Continue").performClick()
         compose.waitForIdle()
         save("signup-step-3-name-city-360dp.png")
@@ -110,6 +111,43 @@ class EntryFlowScreenshotTest {
         save("group-a-sign-in-360dp-font-1.3x.png")
         setScreen { ForgotPasswordScreen({}, {}) }
         save("group-a-forgot-password-360dp-font-1.3x.png")
+    }
+
+    @Test fun captureGroupBAt360dpFontScale130() {
+        fun setScreen(content: @androidx.compose.runtime.Composable () -> Unit) {
+            compose.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f, 1.3f)) {
+                    com.beyondthebinary.match.ui.MatchTheme {
+                        Box(Modifier.width(360.dp).height(800.dp).testTag("frame")) { content() }
+                    }
+                }
+            }
+            compose.waitForIdle()
+        }
+        setScreen { SignupFlow({}, { _, _ -> }) }
+        save("group-b-step-1-birthday-360dp-font-1.3x.png")
+        compose.onNodeWithText("Birthday (YYYY-MM-DD)").performTextInput("2000-09-19")
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForIdle()
+        save("group-b-step-2-identity-preferences-360dp-font-1.3x.png")
+        compose.onNodeWithText("Man").performClick()
+        compose.onNodeWithText("Men").performClick()
+        compose.onNodeWithText("Straight / heterosexual").performClick()
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForIdle()
+        save("group-b-step-3-name-city-360dp-font-1.3x.png")
+        compose.onNodeWithText("Display name").performTextInput("Preview Member")
+        compose.onNodeWithText("City").performTextInput("Lagos")
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForIdle()
+        save("group-b-step-4-email-password-360dp-font-1.3x.png")
+        compose.onNodeWithText("Email address").performTextInput("preview@example.com")
+        compose.onNodeWithText("Password (8+ characters)").performTextInput("PreviewPass123")
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForIdle()
+        save("group-b-step-5-four-consents-360dp-font-1.3x.png")
+        setScreen { EmailConfirmationScreen("preview@example.com", true, {}, {}) }
+        save("group-b-check-your-email-360dp-font-1.3x.png")
     }
 
     private fun save(name: String) {

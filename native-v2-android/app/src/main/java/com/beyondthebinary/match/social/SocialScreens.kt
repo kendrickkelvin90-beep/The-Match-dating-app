@@ -212,8 +212,10 @@ class NativeSocialRepository(context: Context) {
             if (!latest.containsKey(other)) latest[other] = row
             if (receiver == a.id && row.isNull("read_at")) unread[other] = (unread[other] ?: 0) + 1
         }
-        val favRows = JSONArray(call(a.token, "GET", "/rest/v1/conversation_favorites?select=conversation_user_id&user_id=eq." + enc(a.id)))
-        val favorites = (0 until favRows.length()).mapNotNull { favRows.optJSONObject(it)?.optString("conversation_user_id") }.toSet()
+        // Keep favourites available even when the optional remote favourites table is
+        // unavailable. This is device-local UI state and does not require a schema change.
+        val favorites = app.getSharedPreferences("match_conversation_favorites", Context.MODE_PRIVATE)
+            .getStringSet("user_" + a.id, emptySet())?.toSet().orEmpty()
         val conversations = linkedMapOf<String, ConversationRow>()
         latest.forEach { (id, row) ->
             val person = runCatching { profile(a.token, id) }.getOrNull() ?: return@forEach
@@ -251,9 +253,11 @@ class NativeSocialRepository(context: Context) {
 
     suspend fun favoriteConversation(id: String, favorite: Boolean) = withContext(Dispatchers.IO) {
         val a = auth()
-        val path = "/rest/v1/conversation_favorites?user_id=eq." + enc(a.id) + "&conversation_user_id=eq." + enc(id)
-        if (favorite) call(a.token, "POST", "/rest/v1/conversation_favorites", JSONObject().put("user_id", a.id).put("conversation_user_id", id), "resolution=ignore-duplicates,return=minimal")
-        else call(a.token, "DELETE", path, null, "return=minimal")
+        val prefs = app.getSharedPreferences("match_conversation_favorites", Context.MODE_PRIVATE)
+        val key = "user_" + a.id
+        val saved = prefs.getStringSet(key, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (favorite) saved.add(id) else saved.remove(id)
+        prefs.edit().putStringSet(key, saved).apply()
     }
 
 }
@@ -444,7 +448,17 @@ fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (row.favorite) "★" else "☆",
+                            color = if (row.favorite) Color(0xFFFF2E93) else Color(0xFF8F888C),
+                            fontSize = 23.sp,
+                            modifier = Modifier.clickable {
+                                val next = !row.favorite
+                                rows = rows.map { if (it.member.id == row.member.id) it.copy(favorite = next) else it }
+                                scope.launch { runCatching { repo.favoriteConversation(row.member.id, next) } }
+                            }.padding(horizontal = 3.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
                         Column(
                             horizontalAlignment = Alignment.End,
                             verticalArrangement = Arrangement.spacedBy(5.dp)

@@ -85,6 +85,8 @@ import com.beyondthebinary.match.profile.ProfileHomeScreen
 import com.beyondthebinary.match.profile.EditProfileScreen
 import com.beyondthebinary.match.profile.MyPhotosScreen
 import com.beyondthebinary.match.profile.FaceVerificationScreen
+import com.beyondthebinary.match.profile.SettingsScreen
+import com.beyondthebinary.match.profile.CoinsPremiumScreen
 import com.beyondthebinary.match.security.EncryptedSessionStore
 import com.beyondthebinary.match.ui.MatchTheme
 import com.beyondthebinary.match.ui.MatchColors
@@ -405,7 +407,7 @@ private fun MatchNavigation(
             ConversationScreen(userId = activeChatId, userName = activeChatName, onBack = { nav.popBackStack() })
         }
         composable("membership-info") {
-            MessageScreen("Membership", "Membership plans and upgrades are managed through The Match website.", "Back") { nav.popBackStack() }
+            CoinsPremiumScreen(onBack = { nav.popBackStack() })
         }
         composable("profile") {
             ProfileHomeScreen(
@@ -413,12 +415,21 @@ private fun MatchNavigation(
                 onEdit = { nav.navigate("edit-profile") },
                 onPhotos = { nav.navigate("my-photos") },
                 onVerification = { nav.navigate("face-verification") },
-                onPremium = { nav.navigate("membership-info") }
+                onPremium = { nav.navigate("membership-info") },
+                onSettings = { nav.navigate("settings") }
             )
         }
         composable("edit-profile") { EditProfileScreen(onBack = { nav.popBackStack() }, onSaved = { nav.popBackStack() }) }
         composable("my-photos") { MyPhotosScreen(onBack = { nav.popBackStack() }) }
         composable("face-verification") { FaceVerificationScreen(onBack = { nav.popBackStack() }) }
+        composable("settings") {
+            SettingsScreen(
+                onBack = { nav.popBackStack() },
+                onAccount = { nav.navigate("edit-profile") },
+                onCoins = { nav.navigate("membership-info") },
+                onSignedOut = { sessionReady = false; nav.navigate("welcome") { popUpTo(0) { inclusive = true } } }
+            )
+        }
         composable("diagnostics") { DiagnosticsScreen { nav.popBackStack() } }
     }
     }

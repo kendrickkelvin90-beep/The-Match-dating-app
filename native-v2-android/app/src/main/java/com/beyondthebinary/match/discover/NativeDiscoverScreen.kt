@@ -79,7 +79,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
         error = ""
         try {
             snapshot = repository.load()
-            selectedDistance = snapshot?.distance ?: 50
+            selectedDistance = snapshot?.distance ?: 20
             minAge = snapshot?.minAge ?: 18
             maxAge = snapshot?.maxAge ?: 79
             photoIndex = 0

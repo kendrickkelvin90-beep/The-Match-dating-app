@@ -48,7 +48,7 @@ data class MatchCelebrationData(val otherId: String, val myName: String, val myP
 data class SocialMember(val id: String, val name: String, val age: Int, val city: String, val photo: String?, val verified: Boolean, val isNew: Boolean = false)
 data class LikesSnapshot(val canSeeLikes: Boolean, val incomingCount: Int, val incoming: List<SocialMember>, val outgoing: List<SocialMember>)
 data class ChatLine(val id: String, val senderId: String, val body: String, val createdAt: String)
-data class ConversationRow(val member: SocialMember, val preview: String, val unread: Int, val favorite: Boolean, val waitingForMe: Boolean)
+data class ConversationRow(val member: SocialMember, val preview: String, val unread: Int, val favorite: Boolean, val waitingForMe: Boolean, val createdAt: String)
 
 class NativeSocialRepository(context: Context) {
     private val app = context.applicationContext
@@ -211,7 +211,7 @@ class NativeSocialRepository(context: Context) {
         latest.mapNotNull { (id, row) ->
             runCatching {
                 val person = profile(a.token, id) ?: return@runCatching null
-                ConversationRow(person, row.optString("body").ifBlank { "Media message" }, unread[id] ?: 0, id in favorites, row.optString("sender_id") != a.id)
+                ConversationRow(person, row.optString("body").ifBlank { "Media message" }, unread[id] ?: 0, id in favorites, row.optString("sender_id") != a.id, row.optString("created_at"))
             }.getOrNull()
         }.sortedWith(compareByDescending<ConversationRow> { it.favorite }.thenByDescending { it.unread > 0 })
     }
@@ -226,6 +226,18 @@ class NativeSocialRepository(context: Context) {
 }
 
 
+private fun conversationTimeLabel(value: String): String {
+    return runCatching {
+        val instant = java.time.Instant.parse(value)
+        val zone = java.time.ZoneId.systemDefault()
+        val date = instant.atZone(zone).toLocalDate()
+        val today = java.time.LocalDate.now(zone)
+        val pattern = if (date == today) "h:mm a" else "MMM d"
+        java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.getDefault())
+            .withZone(zone).format(instant)
+    }.getOrDefault("")
+}
+
 @Composable
 fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit) {
     val context = LocalContext.current
@@ -234,47 +246,193 @@ fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit
     var rows by remember { mutableStateOf<List<ConversationRow>>(emptyList()) }
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
-    var favoritesOnly by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf("All") }
     var refresh by remember { mutableIntStateOf(0) }
+
     LaunchedEffect(refresh) {
-        busy = true; error = ""
-        try { rows = repo.conversationRows() } catch (e: Exception) { error = e.message ?: "Messages could not load." }
-        finally { busy = false }
+        busy = true
+        error = ""
+        try {
+            rows = kotlinx.coroutines.withTimeoutOrNull(30_000L) { repo.conversationRows() }
+                ?: error("Messages are taking too long to load. Please try again.")
+        } catch (e: Exception) {
+            error = e.message ?: "Messages could not load."
+        } finally {
+            busy = false
+        }
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Text("Messages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = { refresh++ }) { Text("Refresh") }
+
+    val shown = when (filter) {
+        "Unread" -> rows.filter { it.unread > 0 }
+        "Favourites" -> rows.filter { it.favorite }
+        else -> rows
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 16.dp)
+    ) {
+        Text(
+            "Messages",
+            color = Color.White,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-0.4).sp,
+            modifier = Modifier.fillMaxWidth().height(44.dp).wrapContentHeight(Alignment.CenterVertically)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("All", "Unread", "Favourites").forEach { label ->
+                val selected = filter == label
+                Box(
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp))
+                        .background(
+                            if (selected) Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93)))
+                            else Brush.horizontalGradient(listOf(Color(0xFF0E0C0D), Color(0xFF0E0C0D)))
+                        )
+                        .then(
+                            if (selected) Modifier else Modifier.background(Color(0xFF0E0C0D), RoundedCornerShape(999.dp))
+                        )
+                        .clickable { filter = label }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        label,
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !favoritesOnly, onClick = { favoritesOnly = false }, label = { Text("All") })
-            FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = true }, label = { Text("Favourites ★") })
+
+        if (busy) {
+            LinearProgressIndicator(
+                Modifier.fillMaxWidth().height(2.dp),
+                color = Color(0xFFFF2E93),
+                trackColor = Color(0xFF262224)
+            )
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (error.isNotBlank()) { Text(error, color = MaterialTheme.colorScheme.error); Button(onClick = { refresh++ }) { Text("Retry") } }
-        val shown = rows.filter { !favoritesOnly || it.favorite }
+
+        if (error.isNotBlank()) {
+            Column(
+                Modifier.fillMaxWidth().padding(top = 12.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF0E0C0D)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(error, color = Color(0xFFFFA0B2), fontSize = 13.sp)
+                Text(
+                    "Retry",
+                    color = Color(0xFFFF2E93),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { refresh++ }.padding(vertical = 4.dp)
+                )
+            }
+        }
+
         if (!busy && error.isBlank() && shown.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(if (favoritesOnly) "No favourites yet." else "Your conversations will appear here.") }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(
+                    when (filter) {
+                        "Unread" -> "No unread messages."
+                        "Favourites" -> "No favourite conversations yet."
+                        else -> "Your conversations will appear here."
+                    },
+                    color = Color(0xFFA8A3A6),
+                    fontSize = 14.sp
+                )
+            }
         } else {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(top = 2.dp, bottom = 12.dp)
+            ) {
                 items(shown, key = { it.member.id }) { row ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable { onChat(row.member.id, row.member.name) }.padding(vertical = 6.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        AsyncImage(row.member.photo, contentDescription = row.member.name, modifier = Modifier.size(56.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(row.member.name, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Text(row.preview, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Row(
+                        Modifier.fillMaxWidth().height(76.dp)
+                            .clickable { onChat(row.member.id, row.member.name) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(56.dp).clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(0xFFE0143C), Color(0xFFFF2E93))
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!row.member.photo.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = row.member.photo,
+                                    contentDescription = row.member.name,
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Text(
+                                    row.member.name.take(1).uppercase(),
+                                    color = Color.White,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            if (row.unread > 0) Badge { Text(if (row.unread > 99) "99+" else row.unread.toString()) }
-                            if (row.waitingForMe) Text("●", color = Color(0xFFC9A24B), style = MaterialTheme.typography.labelSmall)
-                            IconButton(onClick = { scope.launch { try { repo.favoriteConversation(row.member.id, !row.favorite); refresh++ } catch (e: Exception) { error = e.message ?: "Favourite could not update." } } }) {
-                                Text(if (row.favorite) "★" else "☆", color = if (row.favorite) Color(0xFFC9A24B) else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(14.dp))
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                row.member.name,
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                            Text(
+                                row.preview,
+                                color = Color(0xFFA8A3A6),
+                                fontSize = 14.sp,
+                                maxLines = 1
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                conversationTimeLabel(row.createdAt),
+                                color = Color(0xFFA8A3A6),
+                                fontSize = 12.sp,
+                                maxLines = 1
+                            )
+                            if (row.unread > 0) {
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(999.dp))
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(Color(0xFFE0143C), Color(0xFFFF2E93))
+                                            )
+                                        )
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        if (row.unread > 99) "99+" else row.unread.toString(),
+                                        color = Color.White,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
                     }
-                    HorizontalDivider()
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF151213)))
                 }
             }
         }

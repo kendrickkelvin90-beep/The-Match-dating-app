@@ -46,7 +46,8 @@ data class MatchProfileData(
     val partnerPets: String = "any",
     val partnerChildren: String = "any",
     val partnerIntention: String = "any",
-    val partnerPreferenceModesJson: String = "{}"
+    val partnerPreferenceModesJson: String = "{}",
+    val isVerified: Boolean = false
 )
 
 class NativeProfileRepository(context: Context) {
@@ -54,7 +55,7 @@ class NativeProfileRepository(context: Context) {
 
     suspend fun load(): MatchProfileData {
         val auth = authContext()
-        val profilePath = "/rest/v1/profiles?select=id,display_name,age,gender_identity,interested_in,pronouns,city,bio&id=eq." + encode(auth.userId) + "&limit=1"
+        val profilePath = "/rest/v1/profiles?select=id,display_name,age,gender_identity,interested_in,pronouns,city,bio,is_verified,verification_level&id=eq." + encode(auth.userId) + "&limit=1"
         val detailsPath = "/rest/v1/member_dating_details?select=interests,smoking,drinking,activity_level,pets,children,share_interests,share_lifestyle,relationship_intention,communication_style,languages,education_level,occupation,favorite_music,favorite_movies,favorite_food,share_profile_extras,partner_preferences,partner_preference_modes&user_id=eq." + encode(auth.userId) + "&limit=1"
         val profileRows = send(auth.accessToken, "GET", profilePath) as JSONArray
         val detailsRows = send(auth.accessToken, "GET", detailsPath) as JSONArray
@@ -73,6 +74,7 @@ class NativeProfileRepository(context: Context) {
             pronouns = p.optString("pronouns"),
             city = p.optString("city"),
             bio = p.optString("bio"),
+            isVerified = p.optBoolean("is_verified") || p.optString("verification_level") in listOf("basic", "enhanced"),
             interests = interests,
             smoking = d.optString("smoking", "Prefer not to say"),
             drinking = d.optString("drinking", "Prefer not to say"),

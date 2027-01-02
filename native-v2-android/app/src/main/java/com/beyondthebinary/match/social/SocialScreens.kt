@@ -213,7 +213,7 @@ class NativeSocialRepository(context: Context) {
                 val person = profile(a.token, id) ?: return@runCatching null
                 ConversationRow(person, row.optString("body").ifBlank { "Media message" }, unread[id] ?: 0, id in favorites, row.optString("sender_id") != a.id, row.optString("created_at"))
             }.getOrNull()
-        }.sortedWith(compareByDescending<ConversationRow> { it.favorite }.thenByDescending { it.unread > 0 })
+        }.sortedByDescending { it.createdAt }
     }
 
     suspend fun favoriteConversation(id: String, favorite: Boolean) = withContext(Dispatchers.IO) {
@@ -254,7 +254,7 @@ fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit
         error = ""
         try {
             rows = kotlinx.coroutines.withTimeoutOrNull(30_000L) { repo.conversationRows() }
-                ?: error("Messages are taking too long to load. Please try again.")
+                ?: throw IllegalStateException("Messages are taking too long to load. Please try again.")
         } catch (e: Exception) {
             error = e.message ?: "Messages could not load."
         } finally {

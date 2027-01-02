@@ -99,7 +99,10 @@ class NativeSocialRepository(context: Context) {
         val rows = JSONArray(call(token, "GET", "/rest/v1/profiles?select=id,display_name,age,city,is_verified,verification_level&id=eq." + enc(id) + "&limit=1"))
         val p = rows.optJSONObject(0) ?: return null
         val photos = JSONArray(call(token, "GET", "/rest/v1/profile_photos?select=storage_path&user_id=eq." + enc(id) + "&order=position.asc&limit=1"))
-        val photo = photos.optJSONObject(0)?.optString("storage_path")?.let { signedPhoto(token, it) }
+        // A temporary media-signing failure must not remove the whole conversation row.
+        val photo = photos.optJSONObject(0)?.optString("storage_path")?.let { path ->
+            runCatching { signedPhoto(token, path) }.getOrNull()
+        }
         return SocialMember(id, p.optString("display_name", "Member"), p.optInt("age"), p.optString("city"),
             photo, p.optBoolean("is_verified") || p.optString("verification_level") in listOf("basic", "enhanced"))
     }
@@ -208,12 +211,39 @@ class NativeSocialRepository(context: Context) {
         }
         val favRows = JSONArray(call(a.token, "GET", "/rest/v1/conversation_favorites?select=conversation_user_id&user_id=eq." + enc(a.id)))
         val favorites = (0 until favRows.length()).mapNotNull { favRows.optJSONObject(it)?.optString("conversation_user_id") }.toSet()
-        latest.mapNotNull { (id, row) ->
-            runCatching {
-                val person = profile(a.token, id) ?: return@runCatching null
-                ConversationRow(person, row.optString("body").ifBlank { "Media message" }, unread[id] ?: 0, id in favorites, row.optString("sender_id") != a.id, row.optString("created_at"))
-            }.getOrNull()
-        }.sortedByDescending { it.createdAt }
+        val conversations = linkedMapOf<String, ConversationRow>()
+        latest.forEach { (id, row) ->
+            val person = runCatching { profile(a.token, id) }.getOrNull() ?: return@forEach
+            conversations[id] = ConversationRow(
+                person,
+                row.optString("body").ifBlank { "Media message" },
+                unread[id] ?: 0,
+                id in favorites,
+                row.optString("sender_id") != a.id,
+                row.optString("created_at")
+            )
+        }
+
+        // Mutual matches with no messages yet are still valid chat starters.
+        // These are real eligible members, not demo profiles or fabricated messages.
+        val matchedMembers = runCatching { matches() }.getOrDefault(emptyList())
+        matchedMembers.forEach { member ->
+            if (!conversations.containsKey(member.id)) {
+                conversations[member.id] = ConversationRow(
+                    member = member,
+                    preview = "You matched — say hello!",
+                    unread = 0,
+                    favorite = member.id in favorites,
+                    waitingForMe = false,
+                    createdAt = ""
+                )
+            }
+        }
+        conversations.values.sortedWith(
+            compareByDescending<ConversationRow> { it.createdAt.isNotBlank() }
+                .thenByDescending { it.createdAt }
+                .thenBy { it.member.name.lowercase() }
+        )
     }
 
     suspend fun favoriteConversation(id: String, favorite: Boolean) = withContext(Dispatchers.IO) {
@@ -227,14 +257,21 @@ class NativeSocialRepository(context: Context) {
 
 
 private fun conversationTimeLabel(value: String): String {
+    if (value.isBlank()) return ""
     return runCatching {
         val instant = java.time.Instant.parse(value)
+        val now = java.time.Instant.now()
+        val minutes = java.time.Duration.between(instant, now).toMinutes().coerceAtLeast(0)
         val zone = java.time.ZoneId.systemDefault()
         val date = instant.atZone(zone).toLocalDate()
         val today = java.time.LocalDate.now(zone)
-        val pattern = if (date == today) "h:mm a" else "MMM d"
-        java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.getDefault())
-            .withZone(zone).format(instant)
+        when {
+            date == today && minutes < 60 -> "${minutes.coerceAtLeast(1)}m"
+            date == today -> "${(minutes / 60).coerceAtLeast(1)}h"
+            date == today.minusDays(1) -> "Yesterday"
+            else -> java.time.format.DateTimeFormatter.ofPattern("EEE", java.util.Locale.getDefault())
+                .withZone(zone).format(instant)
+        }
     }.getOrDefault("")
 }
 

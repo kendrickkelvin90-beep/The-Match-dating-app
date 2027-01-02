@@ -255,24 +255,24 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
         if (notice.isNotBlank()) Text(notice, color = Color.White, style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp, start = 16.dp, end = 16.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
 
-        SwipeActionCircle("↶", 40,
-            Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))),
-            Color.White, "Rewind",
-            enabled = true,
-            onClick = {
-                if (snapshot?.canRewind == true) scope.launch {
-                    try { repository.rewind(); reload++ }
-                    catch (failure: Exception) { notice = failure.message ?: "Couldn't rewind." }
-                } else notice = "Rewind is included with eligible Match Plus tiers or Premium."
-            }
-        )
+        Box(Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 150.dp)) {
+            SwipeActionCircle("↶", 40,
+                Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))),
+                Color.White, "Rewind",
+                enabled = true,
+                onClick = {
+                    if (snapshot?.canRewind == true) scope.launch {
+                        try { repository.rewind(); reload++ }
+                        catch (failure: Exception) { notice = failure.message ?: "Couldn't rewind." }
+                    } else notice = "Rewind is included with eligible Match Plus tiers or Premium."
+                }
+            )
+        }
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically) {
             SwipeActionCircle("×", 56, Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))), Color(0xFFFF5C7A), "Pass", enabled = person != null && !busy) { finishSwipe(false) }
-            Spacer(Modifier.width(17.dp))
             SwipeActionCircle("✦", 48, Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))), Color(0xFF5CC8FF), "Super Like", enabled = person != null && !busy && snapshot?.hasSuperLike == true) { finishSwipe(true, true) }
-            Spacer(Modifier.width(17.dp))
             SwipeActionCircle("♥", 66, Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))), Color.White, "Like", enabled = person != null && !busy && person.viewOnly.not()) { finishSwipe(true) }
         }
     }

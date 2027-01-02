@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -287,33 +288,213 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox:
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
+
     LaunchedEffect(retry) {
-        busy = true; error = ""
-        try { people = repo.matches() } catch (e: Exception) { error = e.message ?: "Matches could not load." }
-        finally { busy = false }
-    }
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Text("Matches", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = onInbox) { Text("Messages") }
+        busy = true
+        error = ""
+        try {
+            people = repo.matches()
+        } catch (e: Exception) {
+            error = e.message ?: "Matches could not load."
+        } finally {
+            busy = false
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (error.isNotBlank()) { Text(error, color = MaterialTheme.colorScheme.error); Button(onClick = { retry++ }) { Text("Retry") } }
-        if (!busy && error.isBlank() && people.isEmpty()) Text("No mutual matches yet. Keep discovering members and sending likes.", modifier = Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f), contentPadding = PaddingValues(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(people, key = { it.id }) { p ->
-                Card {
-                    Column {
-                        AsyncImage(p.photo, contentDescription = p.name, modifier = Modifier.fillMaxWidth().height(160.dp), contentScale = ContentScale.Crop)
-                        Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(p.name + if (p.verified) " ✓" else "", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1)
-                                if (p.isNew) Text("NEW", color = Color(0xFFC9A24B), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
+    }
+
+    val newMatches = people.filter { it.isNew }
+    val rows = people.chunked(2)
+
+    Column(
+        Modifier.fillMaxSize()
+            .background(Color.Black)
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(58.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Matches",
+                color = Color.White,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onInbox) {
+                Text("Messages", color = Color(0xFFFF2E93), fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        if (busy) {
+            LinearProgressIndicator(
+                Modifier.fillMaxWidth(),
+                color = Color(0xFFFF2E93),
+                trackColor = Color(0xFF262224)
+            )
+        }
+        if (error.isNotBlank()) {
+            Text(error, color = Color(0xFFFF6B81), modifier = Modifier.padding(vertical = 10.dp))
+            OutlinedButton(onClick = { retry++ }) {
+                Text("Retry", color = Color.White)
+            }
+        }
+
+        if (!busy && error.isBlank() && people.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("♡", color = Color(0xFFFF2E93), style = MaterialTheme.typography.displayMedium)
+                    Text("No matches yet", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Your next connection could be just around the corner.",
+                        color = Color(0xFFA8A3A6),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        } else if (people.isNotEmpty()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (newMatches.isNotEmpty()) {
+                    item {
+                        Text(
+                            "New matches",
+                            color = Color(0xFFA8A3A6),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(newMatches, key = { "new-" + it.id }) { person ->
+                                Column(
+                                    Modifier.width(64.dp).clickable { onChat(person.id, person.name) },
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(
+                                        Modifier.size(64.dp)
+                                            .background(
+                                                Brush.linearGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))),
+                                                CircleShape
+                                            )
+                                            .padding(3.dp)
+                                            .background(Color.Black, CircleShape)
+                                            .padding(3.dp)
+                                            .clip(CircleShape)
+                                    ) {
+                                        if (!person.photo.isNullOrBlank()) {
+                                            AsyncImage(
+                                                model = person.photo,
+                                                contentDescription = person.name,
+                                                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                        } else {
+                                            Box(
+                                                Modifier.fillMaxSize()
+                                                    .background(Color(0xFF32101F), CircleShape),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(person.name.take(1).uppercase(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        person.name,
+                                        color = Color(0xFFD8D2D5),
+                                        fontSize = 12.sp,
+                                        maxLines = 1
+                                    )
+                                }
                             }
-                            Text(if (p.age > 0) p.age.toString() + " · " + p.city else p.city, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-                            Button(onClick = { onChat(p.id, p.name) }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(4.dp)) { Text("Message") }
                         }
+                    }
+                }
+
+                item {
+                    Text(
+                        "All matches",
+                        color = Color(0xFFA8A3A6),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                    )
+                }
+
+                items(rows, key = { row -> row.joinToString("-") { it.id } }) { row ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        row.forEach { person ->
+                            Box(
+                                Modifier.weight(1f)
+                                    .height(220.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF3A0F22), Color(0xFFE0143C), Color(0xFFFF2E93))
+                                        )
+                                    )
+                                    .clickable { onChat(person.id, person.name) }
+                            ) {
+                                if (!person.photo.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = person.photo,
+                                        contentDescription = person.name,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        Text(
+                                            person.name.take(1).uppercase(),
+                                            color = Color.White.copy(alpha = 0.18f),
+                                            fontSize = 90.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                }
+                                Box(
+                                    Modifier.fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.82f))
+                                            )
+                                        )
+                                )
+                                if (person.isNew) {
+                                    Box(
+                                        Modifier.align(Alignment.TopStart)
+                                            .padding(10.dp)
+                                            .clip(CircleShape)
+                                            .background(Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))))
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text("NEW", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Column(
+                                    Modifier.align(Alignment.BottomStart).padding(12.dp)
+                                ) {
+                                    Text(
+                                        person.name + if (person.age > 0) ", ${person.age}" else "",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        person.city,
+                                        color = Color.White.copy(alpha = 0.82f),
+                                        fontSize = 12.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f).height(220.dp))
                     }
                 }
             }

@@ -3,6 +3,7 @@ package com.beyondthebinary.match.social
 import android.content.Context
 import android.util.Base64
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -841,31 +843,68 @@ fun LikesScreen(onBack: () -> Unit, onUpgrade: () -> Unit, onChat: (String, Stri
 
 @Composable
 fun MatchCelebrationScreen(data: MatchCelebrationData, onSendMessage: () -> Unit, onContinue: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Color(0xFF080705)).padding(horizontal = 20.dp, vertical = 22.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("THE MATCH", color = Color(0xFFE0BD79), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(20.dp))
-        Text("IT'S A", color = Color(0xFFB99A62), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-        Text("MATCH!", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = Color(0xFFF7E7C4))
-        Text("You both liked each other.", color = Color(0xFFD0C8BB))
-        Spacer(Modifier.height(28.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                AsyncImage(data.myPhoto, contentDescription = data.myName, modifier = Modifier.fillMaxWidth().height(235.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
-                Text(data.myName, color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally), fontWeight = FontWeight.Bold)
-            }
-            Text("♥", color = Color(0xFFE4C37B), style = MaterialTheme.typography.headlineLarge)
-            Column(Modifier.weight(1f)) {
-                AsyncImage(data.otherPhoto, contentDescription = data.otherName, modifier = Modifier.fillMaxWidth().height(235.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
-                Text(data.otherName, color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally), fontWeight = FontWeight.Bold)
-            }
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.radialGradient(listOf(Color(0xFF3A0820), Color.Black), radius = 760f))
+            .padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(Modifier.width(214.dp).height(120.dp)) {
+            CelebrationAvatar(data.myPhoto, data.myName, Modifier.align(Alignment.CenterStart))
+            CelebrationAvatar(data.otherPhoto, data.otherName, Modifier.align(Alignment.CenterEnd))
         }
-        Spacer(Modifier.height(32.dp))
-        Button(onClick = onSendMessage, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC9A24B), contentColor = Color(0xFF171109))) {
-            Text("Send a message", fontWeight = FontWeight.Bold)
+        Row(
+            Modifier.padding(top = 22.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text("It's a ", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Match!", color = Color(0xFFFF2E93), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
         }
-        Spacer(Modifier.height(10.dp))
-        OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text("Continue discovering", color = Color(0xFFE7C984)) }
+        Text(
+            "You and ${data.otherName} like each other.",
+            color = Color(0xFFA8A3A6), fontSize = 14.sp,
+            modifier = Modifier.padding(top = 8.dp, bottom = 22.dp)
+        )
+        Box(
+            Modifier.fillMaxWidth().height(56.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))))
+                .clickable(onClick = onSendMessage),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Send a message", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(
+            Modifier.fillMaxWidth().height(56.dp).clip(CircleShape)
+                .background(Color(0xFF0E0C0D))
+                .clickable(onClick = onContinue),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Keep exploring", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun CelebrationAvatar(photo: String?, name: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(120.dp).shadow(14.dp, CircleShape)
+            .clip(CircleShape).background(Color(0xFF1B1020))
+            .border(4.dp, Color(0xFFFF2E93), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!photo.isNullOrBlank()) {
+            AsyncImage(
+                model = photo,
+                contentDescription = name,
+                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Text(name.take(1).uppercase(), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
+        }
     }
 }
 

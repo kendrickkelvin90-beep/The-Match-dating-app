@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -429,13 +430,15 @@ fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit
                                 color = Color.White,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 row.preview,
                                 color = Color(0xFFA8A3A6),
                                 fontSize = 14.sp,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Spacer(Modifier.width(8.dp))
@@ -447,7 +450,8 @@ fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit
                                 conversationTimeLabel(row.createdAt),
                                 color = Color(0xFFA8A3A6),
                                 fontSize = 12.sp,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             if (row.unread > 0) {
                                 Box(

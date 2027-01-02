@@ -69,7 +69,8 @@ fun ProfileHomeScreen(
     onEdit: () -> Unit,
     onPhotos: () -> Unit,
     onVerification: () -> Unit,
-    onPremium: () -> Unit = {}
+    onPremium: () -> Unit = {},
+    onSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val repository = remember { NativeProfileRepository(context) }
@@ -190,7 +191,7 @@ fun ProfileHomeScreen(
             ProfileMenuRow("My photos", "›", onPhotos)
             ProfileMenuRow("Verification", if (p.isVerified) "Verified" else "›", onVerification, verified = p.isVerified)
             ProfileMenuRow("Coins and Premium", "›", onPremium)
-            ProfileMenuRow("Settings", "›", null)
+            ProfileMenuRow("Settings", "›", onSettings)
 
             if (photoError.isNotBlank()) {
                 Text(photoError, color = Color(0xFFFFA0B2), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))

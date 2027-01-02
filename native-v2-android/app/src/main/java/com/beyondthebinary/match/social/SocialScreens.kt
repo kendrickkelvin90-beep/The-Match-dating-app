@@ -335,6 +335,7 @@ fun ConversationInboxScreen(onBack: () -> Unit, onChat: (String, String) -> Unit
                         .then(
                             if (selected) Modifier else Modifier.background(Color(0xFF0E0C0D), RoundedCornerShape(999.dp))
                         )
+                        .border(1.dp, if (selected) Color.Transparent else Color(0xFF2C2628), RoundedCornerShape(999.dp))
                         .clickable { filter = label }
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {

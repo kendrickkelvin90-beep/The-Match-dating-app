@@ -11,6 +11,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -56,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -409,7 +412,8 @@ private fun MatchNavigation(
                 onBack = { nav.popBackStack() },
                 onEdit = { nav.navigate("edit-profile") },
                 onPhotos = { nav.navigate("my-photos") },
-                onVerification = { nav.navigate("face-verification") }
+                onVerification = { nav.navigate("face-verification") },
+                onPremium = { nav.navigate("membership-info") }
             )
         }
         composable("edit-profile") { EditProfileScreen(onBack = { nav.popBackStack() }, onSaved = { nav.popBackStack() }) }
@@ -424,22 +428,88 @@ private fun MatchNavigation(
 @Composable
 internal fun MatchBottomNavigation(currentRoute: String, onSelect: (String) -> Unit) {
     val tabs = listOf(
-        Triple("discover", "Discover", "✦"),
-        Triple("nearby", "Nearby", "⌖"),
-        Triple("matches", "Matches", "♥"),
-        Triple("conversation-inbox", "Messages", "▤"),
-        Triple("profile", "Profile", "●")
+        Triple("discover", "Discover", "discover"),
+        Triple("nearby", "Nearby", "nearby"),
+        Triple("matches", "Matches", "matches"),
+        Triple("conversation-inbox", "Messages", "messages"),
+        Triple("profile", "Profile", "profile")
     )
-    Row(Modifier.fillMaxWidth().background(Color(0xFF050304)).navigationBarsPadding().height(68.dp)
-        .padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        tabs.forEach { (route, label, symbol) ->
+    Row(
+        Modifier.fillMaxWidth().background(Color(0xFF050304))
+            .navigationBarsPadding().height(68.dp).padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tabs.forEach { (route, label, icon) ->
             val selected = currentRoute == route
-            Column(Modifier.weight(1f).fillMaxHeight().clickable { onSelect(route) }.padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(symbol, color = if (selected) Color(0xFFFF2E93) else Color(0xFF7D777A),
-                    fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(label, color = if (selected) Color(0xFFFF2E93) else Color(0xFF7D777A),
-                    fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            val tint = if (selected) Color(0xFFFF2E93) else Color(0xFF7D777A)
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clickable { onSelect(route) }.padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                MatchBottomNavIcon(icon, tint)
+                Text(label, color = tint, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MatchBottomNavIcon(name: String, color: Color) {
+    Canvas(Modifier.size(22.dp)) {
+        val u = size.minDimension / 22f
+        val stroke = Stroke(width = 1.9f * u)
+        fun x(v: Float) = v * u
+        fun y(v: Float) = v * u
+        when (name) {
+            "discover" -> {
+                val p = Path().apply {
+                    moveTo(x(11f), y(20f))
+                    cubicTo(x(8f), y(18f), x(2f), y(13f), x(2f), y(8f))
+                    cubicTo(x(2f), y(4f), x(7f), y(2f), x(11f), y(8f))
+                    cubicTo(x(15f), y(2f), x(20f), y(4f), x(20f), y(8f))
+                    cubicTo(x(20f), y(13f), x(14f), y(18f), x(11f), y(20f))
+                    close()
+                }
+                drawPath(p, color, style = stroke)
+            }
+            "nearby" -> {
+                val p = Path().apply {
+                    moveTo(x(11f), y(21f))
+                    cubicTo(x(8f), y(17f), x(4f), y(13f), x(4f), y(9f))
+                    cubicTo(x(4f), y(4f), x(7f), y(2f), x(11f), y(2f))
+                    cubicTo(x(15f), y(2f), x(18f), y(4f), x(18f), y(9f))
+                    cubicTo(x(18f), y(13f), x(14f), y(17f), x(11f), y(21f))
+                    close()
+                }
+                drawPath(p, color, style = stroke)
+                drawCircle(color, 2.5f * u, androidx.compose.ui.geometry.Offset(x(11f), y(9f)), style = stroke)
+            }
+            "matches" -> {
+                drawCircle(color, 6f * u, androidx.compose.ui.geometry.Offset(x(9f), y(12f)), style = stroke)
+                drawCircle(color, 6f * u, androidx.compose.ui.geometry.Offset(x(15f), y(12f)), style = stroke)
+            }
+            "messages" -> {
+                val p = Path().apply {
+                    moveTo(x(21f), y(12f))
+                    cubicTo(x(21f), y(7f), x(17f), y(4f), x(12f), y(4f))
+                    cubicTo(x(7f), y(4f), x(3f), y(7f), x(3f), y(12f))
+                    cubicTo(x(3f), y(14f), x(4f), y(16f), x(6f), y(17f))
+                    lineTo(x(5f), y(21f))
+                    lineTo(x(10f), y(19f))
+                    cubicTo(x(16f), y(21f), x(21f), y(17f), x(21f), y(12f))
+                    close()
+                }
+                drawPath(p, color, style = stroke)
+            }
+            else -> {
+                drawCircle(color, 4f * u, androidx.compose.ui.geometry.Offset(x(12f), y(7f)), style = stroke)
+                val p = Path().apply {
+                    moveTo(x(4f), y(21f))
+                    cubicTo(x(4f), y(17f), x(7f), y(14f), x(12f), y(14f))
+                    cubicTo(x(17f), y(14f), x(20f), y(17f), x(20f), y(21f))
+                }
+                drawPath(p, color, style = stroke)
             }
         }
     }

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.beyondthebinary.match.social.MatchCelebrationData
 import kotlinx.coroutines.launch
@@ -57,7 +58,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
     var showStoryComposer by remember { mutableStateOf(false) }
     var selectedStoryUser by remember { mutableStateOf<DiscoverStory?>(null) }
     var skippedIds by remember { mutableStateOf(setOf<String>()) }
-    var selectedDistance by remember { mutableIntStateOf(50) }
+    var selectedDistance by remember { mutableIntStateOf(20) }
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragY by remember { mutableFloatStateOf(0f) }
     var minAge by remember { mutableIntStateOf(18) }
@@ -140,6 +141,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
         } else if (person != null && photo != null) {
             Box(
                 Modifier.fillMaxSize()
+                    .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
                     .graphicsLayer { translationX = animatedX; rotationZ = (animatedX / 45f).coerceIn(-12f, 12f) }
                     .pointerInput(person.id, photoIndex) {
                         detectTapGestures { tap ->
@@ -164,12 +166,12 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
                         Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = if (index == photoIndex) 1f else .35f)))
                     }
                 }
-                if (dragX > 40) SwipeStamp("LIKE", Modifier.align(Alignment.CenterStart).padding(20.dp), Color(0xFF4DFFA8))
-                if (dragX < -40) SwipeStamp("PASS", Modifier.align(Alignment.CenterEnd).padding(20.dp), Color(0xFFFF5C7A))
-                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (dragX > 40) SwipeStamp("LIKE", Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 190.dp).graphicsLayer { rotationZ = -14f }, Color(0xFF4DFFA8))
+                if (dragX < -40) SwipeStamp("PASS", Modifier.align(Alignment.TopEnd).padding(end = 18.dp, top = 190.dp).graphicsLayer { rotationZ = 14f }, Color(0xFFFF5C7A))
+                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(person.name, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("  ${person.age}", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                        Text(person.name, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("  ${person.age}", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
                         if (person.verified) {
                             Spacer(Modifier.width(7.dp))
                             Text("✓", color = Color.White, fontWeight = FontWeight.Bold,
@@ -189,7 +191,7 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
 
         Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .8f), Color.Black.copy(alpha = .38f), Color.Transparent)))
-            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 20.dp)) {
+            .padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 30.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Discover", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                 val distanceLabel = if (selectedDistance == 20050) "Anywhere" else "$selectedDistance km"
@@ -214,20 +216,18 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
                     }
                 }
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 4.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 0.dp)) {
                 item {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(58.dp).clickable { showStoryComposer = true }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(54.dp).clickable { showStoryComposer = true }) {
                         Box(Modifier.size(54.dp).border(2.dp, Color(0xFF5A5256), CircleShape).padding(3.dp).clip(CircleShape).background(Color(0xFF1A1618)), contentAlignment = Alignment.Center) {
                             Text("+", color = Color(0xFFFF2E93), style = MaterialTheme.typography.headlineMedium)
                         }
-                        Text("Your story", color = Color(0xFFD8D2D5), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                     }
                 }
                 items(snapshot?.stories ?: emptyList(), key = { it.userId }) { story ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(58.dp).clickable { selectedStoryUser = story }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(54.dp).clickable { selectedStoryUser = story }) {
                         AsyncImage(model = story.photoUrl, contentDescription = story.name, contentScale = ContentScale.Crop,
                             modifier = Modifier.size(54.dp).border(2.dp, Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))), CircleShape).padding(3.dp).clip(CircleShape))
-                        Text(story.name, color = Color(0xFFD8D2D5), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -255,13 +255,20 @@ fun NativeDiscoverScreen(onProfile: () -> Unit, onNearby: () -> Unit = {}, onMat
         if (notice.isNotBlank()) Text(notice, color = Color.White, style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp, start = 16.dp, end = 16.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
 
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            SwipeActionCircle("↶", 42, Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))), Color.White, "Rewind") {
-                if (snapshot?.canRewind == true) scope.launch { try { repository.rewind(); reload++ } catch (failure: Exception) { notice = failure.message ?: "Couldn't rewind." } }
-                else notice = "Rewind is included with eligible Match Plus tiers or Premium."
+        SwipeActionCircle("↶", 40,
+            Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))),
+            Color.White, "Rewind",
+            enabled = true,
+            onClick = {
+                if (snapshot?.canRewind == true) scope.launch {
+                    try { repository.rewind(); reload++ }
+                    catch (failure: Exception) { notice = failure.message ?: "Couldn't rewind." }
+                } else notice = "Rewind is included with eligible Match Plus tiers or Premium."
             }
-            Spacer(Modifier.width(17.dp))
+        )
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
             SwipeActionCircle("×", 56, Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))), Color(0xFFFF5C7A), "Pass", enabled = person != null && !busy) { finishSwipe(false) }
             Spacer(Modifier.width(17.dp))
             SwipeActionCircle("✦", 48, Brush.horizontalGradient(listOf(Color(0xFF120F10), Color(0xFF120F10))), Color(0xFF5CC8FF), "Super Like", enabled = person != null && !busy && snapshot?.hasSuperLike == true) { finishSwipe(true, true) }

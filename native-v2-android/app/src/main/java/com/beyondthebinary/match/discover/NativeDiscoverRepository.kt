@@ -58,7 +58,7 @@ class NativeDiscoverRepository(context: Context) {
                 call(auth.token, "POST", "/rest/v1/rpc/match_plus_active_tier", null).trim().trim('"')
             }.getOrNull().orEmpty()
             val canRewind = premium || tier.isNotBlank() && tier != "null"
-            val selectedDistance = distanceOverride ?: prefs.optInt("distance", 50).let { if (it <= 0) 20050 else it }
+            val selectedDistance = distanceOverride ?: prefs.optInt("distance", 20).let { if (it <= 0) 20050 else it }
             val maxDistance = if (selectedDistance == 20050) {
                 if (premium) 20050 else 50
             } else selectedDistance.coerceIn(10, 50)

@@ -295,10 +295,13 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox:
         error = ""
         try {
             val result = kotlinx.coroutines.withTimeoutOrNull(30_000L) { repo.matches() }
-            if (result == null) error = "Matches are taking too long to load. Check your connection and retry."
-            else people = result
+            if (result == null) {
+                error = "Matches are taking too long to load. Check your connection and try again."
+            } else {
+                people = result
+            }
         } catch (e: Exception) {
-            error = e.message ?: "Matches could not load. Please retry."
+            error = e.message ?: "Your matches could not be loaded."
         } finally {
             busy = false
         }
@@ -308,29 +311,26 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox:
     val rows = people.chunked(2)
 
     Column(
-        Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize()
             .background(Color.Black)
             .padding(horizontal = 16.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth().height(58.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 "Matches",
                 color = Color.White,
-                style = MaterialTheme.typography.headlineMedium,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.weight(1f)
+                letterSpacing = (-0.4).sp
             )
-            TextButton(onClick = onInbox) {
-                Text("Messages", color = Color(0xFFFF2E93), fontWeight = FontWeight.SemiBold)
-            }
         }
 
         if (busy) {
             LinearProgressIndicator(
-                Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(2.dp),
                 color = Color(0xFFFF2E93),
                 trackColor = Color(0xFF262224)
             )
@@ -338,22 +338,22 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox:
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (error.isNotBlank()) {
                 item {
                     Column(
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
                             .background(Color(0xFF171214))
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Text("Couldn't load matches", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text(error, color = Color(0xFFFFA0B2), style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick = { retry++ }) {
-                            Text("Try again", color = Color.White)
+                        Text(error, color = Color(0xFFFFA0B2), fontSize = 12.sp)
+                        TextButton(onClick = { retry++ }, contentPadding = PaddingValues(0.dp)) {
+                            Text("Try again", color = Color(0xFFFF2E93), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -364,20 +364,24 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox:
                     "New matches",
                     color = Color(0xFFA8A3A6),
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 5.dp, bottom = 1.dp)
                 )
             }
 
             if (newMatches.isNotEmpty()) {
                 item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(vertical = 2.dp)
+                    ) {
                         items(newMatches, key = { "new-" + it.id }) { person ->
                             Column(
-                                Modifier.width(68.dp).clickable { onChat(person.id, person.name) },
+                                modifier = Modifier.width(64.dp).clickable { onChat(person.id, person.name) },
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(
-                                    Modifier.size(64.dp)
+                                    modifier = Modifier.size(64.dp)
                                         .background(
                                             Brush.linearGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))),
                                             CircleShape
@@ -396,30 +400,37 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox:
                                         )
                                     } else {
                                         Box(
-                                            Modifier.fillMaxSize().background(Color(0xFF32101F), CircleShape),
+                                            modifier = Modifier.fillMaxSize()
+                                                .background(Color(0xFF32101F), CircleShape),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(person.name.take(1).uppercase(), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                            Text(
+                                                person.name.take(1).uppercase(),
+                                                color = Color.White,
+                                                fontSize = 20.sp,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
                                         }
                                     }
                                 }
-                                Text(person.name, color = Color(0xFFD8D2D5), fontSize = 12.sp, maxLines = 1)
+                                Text(
+                                    person.name,
+                                    color = Color(0xFFD8D2D5),
+                                    fontSize = 12.sp,
+                                    maxLines = 1
+                                )
                             }
                         }
                     }
                 }
-            } else if (!busy && error.isBlank()) {
+            } else {
                 item {
                     Text(
-                        "No new matches yet",
+                        if (busy) "Finding your new connections…" else "Your new matches will appear here",
                         color = Color(0xFF8F888C),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 4.dp)
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(bottom = 2.dp)
                     )
-                }
-            } else if (busy) {
-                item {
-                    Text("Finding your new connections…", color = Color(0xFF8F888C), style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
@@ -429,19 +440,19 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox:
                     color = Color(0xFFA8A3A6),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = 7.dp, bottom = 1.dp)
                 )
             }
 
             if (rows.isNotEmpty()) {
                 items(rows, key = { row -> row.joinToString("-") { it.id } }) { row ->
                     Row(
-                        Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         row.forEach { person ->
                             Box(
-                                Modifier.weight(1f)
+                                modifier = Modifier.weight(1f)
                                     .height(220.dp)
                                     .clip(RoundedCornerShape(20.dp))
                                     .background(
@@ -462,26 +473,29 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox:
                                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                         Text(
                                             person.name.take(1).uppercase(),
-                                            color = Color.White.copy(alpha = 0.18f),
+                                            color = Color.White.copy(alpha = 0.16f),
                                             fontSize = 90.sp,
                                             fontWeight = FontWeight.ExtraBold
                                         )
                                     }
                                 }
                                 Box(
-                                    Modifier.fillMaxSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.82f))
-                                            )
+                                    modifier = Modifier.fillMaxSize().background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.84f))
                                         )
+                                    )
                                 )
                                 if (person.isNew) {
                                     Box(
-                                        Modifier.align(Alignment.TopStart)
+                                        modifier = Modifier.align(Alignment.TopStart)
                                             .padding(10.dp)
                                             .clip(CircleShape)
-                                            .background(Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))))
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(Color(0xFFE0143C), Color(0xFFFF2E93))
+                                                )
+                                            )
                                             .padding(horizontal = 10.dp, vertical = 5.dp)
                                     ) {
                                         Text("NEW", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -491,39 +505,50 @@ fun MatchesScreen(onBack: () -> Unit, onChat: (String, String) -> Unit, onInbox:
                                     Text(
                                         person.name + if (person.age > 0) ", ${person.age}" else "",
                                         color = Color.White,
-                                        fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1
                                     )
-                                    Text(person.city, color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp, maxLines = 1)
+                                    if (person.city.isNotBlank()) {
+                                        Text(
+                                            person.city,
+                                            color = Color.White.copy(alpha = 0.82f),
+                                            fontSize = 12.sp,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
-                        if (row.size == 1) Spacer(Modifier.weight(1f).height(220.dp))
+                        if (row.size == 1) {
+                            Spacer(Modifier.weight(1f).height(220.dp))
+                        }
                     }
                 }
-            } else if (!busy && error.isBlank()) {
+            } else {
                 item {
                     Column(
-                        Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(20.dp))
-                            .background(Color(0xFF110D0F))
-                            .padding(horizontal = 20.dp, vertical = 28.dp),
+                            .background(Color(0xFF0E0C0D))
+                            .padding(horizontal = 20.dp, vertical = 25.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("♡", color = Color(0xFFFF2E93), style = MaterialTheme.typography.displayMedium)
-                        Text("Your matches will appear here", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Text("♡", color = Color(0xFFFF2E93), fontSize = 38.sp)
                         Text(
-                            "When you and another member like each other, you'll find the connection here.",
+                            if (busy) "Loading your matches…" else "Your matches will appear here",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (busy) "Your connections are being retrieved."
+                            else "When you and another member like each other, you'll find the connection here.",
                             color = Color(0xFFA8A3A6),
-                            style = MaterialTheme.typography.bodySmall
+                            fontSize = 12.sp
                         )
                     }
-                }
-            } else if (busy) {
-                item {
-                    Text("Loading your matches…", color = Color(0xFF8F888C), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

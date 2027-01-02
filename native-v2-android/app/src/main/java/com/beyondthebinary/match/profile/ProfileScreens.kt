@@ -1,5 +1,6 @@
 package com.beyondthebinary.match.profile
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -41,9 +44,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
@@ -55,7 +62,13 @@ fun DiscoverScreen(onProfile: () -> Unit) {
 }
 
 @Composable
-fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Unit, onVerification: () -> Unit) {
+fun ProfileHomeScreen(
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onPhotos: () -> Unit,
+    onVerification: () -> Unit,
+    onPremium: () -> Unit = {}
+) {
     val context = LocalContext.current
     val repository = remember { NativeProfileRepository(context) }
     val mediaRepository = remember { ProfileMediaRepository(context) }
@@ -65,6 +78,7 @@ fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Un
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
+
     LaunchedEffect(retry) {
         busy = true
         error = ""
@@ -77,66 +91,142 @@ fun ProfileHomeScreen(onBack: () -> Unit, onEdit: () -> Unit, onPhotos: () -> Un
                 mainPhotoUrl = null
                 photoError = photoFailure.message ?: "Your profile photo could not load."
             }
-        } catch (failure: Exception) { error = failure.message ?: "Couldn't load your profile." }
-        busy = false
-    }
-    Column(
-        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onBack) { Text("Back") }
-            Spacer(Modifier.width(12.dp))
-            Text("My Profile", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        } catch (failure: Exception) {
+            error = failure.message ?: "Couldn't load your profile."
+        } finally {
+            busy = false
         }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(Color.Black)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         if (busy) {
-            CircularProgressIndicator()
-            Text("Loading your profile…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(24.dp))
+            CircularProgressIndicator(color = Color(0xFFFF2E93))
+            Text("Loading your profile…", color = Color(0xFFA8A3A6), modifier = Modifier.padding(top = 12.dp))
         } else if (error.isNotBlank()) {
-            Text(error, color = MaterialTheme.colorScheme.error)
-            Button(onClick = { retry++ }) { Text("Retry") }
+            Spacer(Modifier.height(24.dp))
+            Text(error, color = Color(0xFFFFA0B2), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Button(onClick = { retry++ }, modifier = Modifier.padding(top = 12.dp)) { Text("Retry") }
         } else {
             val p = profile ?: MatchProfileData()
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            val completionFields = listOf(
+                p.displayName.isNotBlank(), p.age.isNotBlank(), p.city.isNotBlank(), p.bio.isNotBlank(),
+                !mainPhotoUrl.isNullOrBlank(), p.interests.isNotEmpty(), p.languages.isNotBlank(), p.occupation.isNotBlank()
+            )
+            val completion = completionFields.count { it } * 100 / completionFields.size
+            val initials = p.displayName.trim().take(1).uppercase().ifBlank { "?" }
+
+            Box(
+                Modifier.padding(top = 2.dp).size(104.dp)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))), CircleShape)
+                    .padding(4.dp).background(Color.Black, CircleShape).padding(4.dp).clip(CircleShape)
+            ) {
+                if (!mainPhotoUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = mainPhotoUrl,
                         contentDescription = "Your main profile photo",
-                        modifier = Modifier.size(88.dp).clip(androidx.compose.foundation.shape.CircleShape),
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
                         contentScale = ContentScale.Crop
                     )
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(p.displayName.ifBlank { "Your profile" }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    val details = listOf(
-                        p.age.takeIf { it.isNotBlank() }?.let { it + " years" },
-                        p.city.takeIf { it.isNotBlank() }
-                    ).filterNotNull().joinToString(" · ")
-                    Text(details.ifBlank { "Add your details to introduce yourself." }, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (p.bio.isNotBlank()) Text(p.bio)
+                } else {
+                    Box(Modifier.fillMaxSize().background(Color(0xFF1A0F14), CircleShape), contentAlignment = Alignment.Center) {
+                        Text(initials, color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    p.displayName.ifBlank { "Your profile" } + if (p.age.isNotBlank()) ", ${p.age}" else "",
+                    color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold
+                )
+                if (p.isVerified) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(Color(0xFF2E9BFF)), contentAlignment = Alignment.Center) {
+                        Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+            }
+            Text(
+                p.city.ifBlank { "Add your city" },
+                color = Color(0xFFA8A3A6), fontSize = 14.sp,
+                modifier = Modifier.padding(top = 3.dp)
+            )
+
+            Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                Text("Profile $completion% complete", color = Color(0xFFA8A3A6), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(8.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1D191B))) {
+                    Box(Modifier.fillMaxWidth(completion / 100f).fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFE0143C), Color(0xFFFF2E93))), RoundedCornerShape(8.dp)))
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ProfileQuickAction("Edit", Modifier.weight(1f), onEdit)
+                ProfileQuickAction("Share", Modifier.weight(1f)) {
+                    val share = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "Join me on The Match: https://match.beyondthebinarymedia.online")
+                    }
+                    runCatching { context.startActivity(Intent.createChooser(share, "Share The Match")) }
+                }
+                ProfileQuickAction("Boost", Modifier.weight(1f), onPremium)
+            }
+
+            ProfileMenuRow("Complete your profile", "›", onEdit)
+            ProfileMenuRow("My photos", "›", onPhotos)
+            ProfileMenuRow("Verification", if (p.isVerified) "Verified" else "›", onVerification, verified = p.isVerified)
+            ProfileMenuRow("Coins and Premium", "›", onPremium)
+            ProfileMenuRow("Settings", "›", null)
+
             if (photoError.isNotBlank()) {
-                Text(photoError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { retry++ }) { Text("Retry photo") }
-            }
-            Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text("Edit profile") }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("My photos", style = MaterialTheme.typography.titleMedium)
-                    Text("Manage up to seven private profile photos, choose your main photo and remove photos.")
-                    Button(onClick = onPhotos, modifier = Modifier.fillMaxWidth()) { Text("Manage photos") }
-                }
-            }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Face verification", style = MaterialTheme.typography.titleMedium)
-                    Text("Complete a private live-camera face scan and track its review status.")
-                    Button(onClick = onVerification, modifier = Modifier.fillMaxWidth()) { Text("Open verification") }
-                }
+                Text(photoError, color = Color(0xFFFFA0B2), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                Text("Retry photo", color = Color(0xFFFF2E93), fontSize = 13.sp,
+                    modifier = Modifier.clickable { retry++ }.padding(vertical = 8.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileQuickAction(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(48.dp).clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF0E0C0D))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun ProfileMenuRow(label: String, trailing: String, onClick: (() -> Unit)?, verified: Boolean = false) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text(
+                trailing,
+                color = if (verified) Color(0xFF4DFFA8) else Color(0xFF6F696C),
+                fontSize = if (verified) 13.sp else 24.sp,
+                fontWeight = if (verified) FontWeight.SemiBold else FontWeight.Normal
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF151213)))
     }
 }
 
